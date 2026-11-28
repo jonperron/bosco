@@ -298,6 +298,7 @@ describe('GET /api/auth/me', () => {
       id: row?.id,
       email: 'manager.one@example.test',
       displayName: 'Manager One',
+      mode: 'google',
     });
   });
 

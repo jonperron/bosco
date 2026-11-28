@@ -1,20 +1,23 @@
 import {
+  CanActivate,
   Controller,
   ForbiddenException,
   Get,
   HttpCode,
   Inject,
+  Injectable,
+  NotFoundException,
   Post,
   Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import {
   ApiCookieAuth,
   ApiForbiddenResponse,
   ApiFoundResponse,
   ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiProperty,
   ApiUnauthorizedResponse,
@@ -22,11 +25,11 @@ import {
 
 import type { CookieOptions, Request, Response } from 'express';
 
-import type { Env } from '../config/env.js';
 import {
   AuthService,
   LOGIN_TRANSACTION_SECONDS,
   SESSION_LIFETIME_SECONDS,
+  type AuthMode,
   type LoginRefusal,
   type LoginTransaction,
 } from './auth.service.js';
@@ -38,7 +41,7 @@ import {
   type AuthenticatedRequest,
 } from './session.guard.js';
 
-/** The signed-in manager's account. */
+/** The signed-in manager's account, and whether the app has sign-in at all. */
 export class MeResponse {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
@@ -48,6 +51,26 @@ export class MeResponse {
 
   @ApiProperty({ type: String, example: 'Alex Martin' })
   displayName!: string;
+
+  @ApiProperty({
+    enum: ['local', 'google'],
+    enumName: 'AuthMode',
+    description: 'local: one implicit manager, no sign-in or sign-out; google: Google sign-in.',
+  })
+  mode!: AuthMode;
+}
+
+const NO_SIGN_IN = 'Local mode: there is no sign-in.';
+
+/** The Google-only routes do not exist in local mode: 404 before the handler touches anything. */
+@Injectable()
+class GoogleModeOnly implements CanActivate {
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+
+  canActivate(): boolean {
+    if (this.auth.mode === 'local') throw new NotFoundException();
+    return true;
+  }
 }
 
 const COOKIE_BASE: CookieOptions = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' };
@@ -68,13 +91,10 @@ function parseTransaction(raw: string | null): LoginTransaction | null {
 
 @Controller('auth')
 export class AuthController {
-  constructor(
-    @Inject(AuthService) private readonly auth: AuthService,
-    @Inject(ConfigService) private readonly config: ConfigService<Env, true>,
-  ) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
   private get publicUrl(): string {
-    return this.config.get('PUBLIC_URL', { infer: true });
+    return this.auth.googleSetting('PUBLIC_URL');
   }
 
   /** Back to the web app; the error code says nothing about which check failed. */
@@ -85,6 +105,8 @@ export class AuthController {
 
   @Get('login')
   @ApiFoundResponse({ description: 'Redirect to Google, or back to the app on failure.' })
+  @UseGuards(GoogleModeOnly)
+  @ApiNotFoundResponse({ description: NO_SIGN_IN })
   async login(@Res() response: Response): Promise<void> {
     const started = await this.auth.startLogin();
     if (started === null) {
@@ -101,6 +123,8 @@ export class AuthController {
 
   @Get('callback')
   @ApiFoundResponse({ description: 'Back to the app, signed in or with ?auth_error=.' })
+  @UseGuards(GoogleModeOnly)
+  @ApiNotFoundResponse({ description: NO_SIGN_IN })
   async callback(@Req() request: Request, @Res() response: Response): Promise<void> {
     const transaction = parseTransaction(readCookie(request, TRANSACTION_COOKIE));
     response.clearCookie(TRANSACTION_COOKIE, COOKIE_BASE);
@@ -133,13 +157,15 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'No valid session.' })
   me(@Req() request: AuthenticatedRequest): MeResponse {
     const { id, email, displayName } = request.account;
-    return { id, email, displayName };
+    return { id, email, displayName, mode: this.auth.mode };
   }
 
   @Post('logout')
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Signed out; the session no longer exists.' })
   @ApiForbiddenResponse({ description: 'Not sent by the app itself (Origin check).' })
+  @UseGuards(GoogleModeOnly)
+  @ApiNotFoundResponse({ description: NO_SIGN_IN })
   async logout(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,

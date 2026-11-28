@@ -40,8 +40,9 @@ function writeTempEnvFile(content: string): string {
   return envFile;
 }
 
-// The required variables, with placeholder values.
+// The variables Google mode requires, with placeholder values.
 const REQUIRED = {
+  GOOGLE_AUTH_ENABLED: 'true',
   DATABASE_URL: 'postgres://user:secret@db.invalid:5432/bosco',
   GOOGLE_CLIENT_ID: 'client-id.apps.googleusercontent.invalid',
   GOOGLE_CLIENT_SECRET: 'client-secret',
@@ -50,12 +51,21 @@ const REQUIRED = {
 };
 
 const REQUIRED_PARSED = {
+  GOOGLE_AUTH_ENABLED: true,
+  HOST: null,
   DATABASE_URL: REQUIRED.DATABASE_URL,
   GOOGLE_CLIENT_ID: REQUIRED.GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: REQUIRED.GOOGLE_CLIENT_SECRET,
   GOOGLE_WORKSPACE_DOMAIN: 'example.test',
   PUBLIC_URL: 'https://bosco.example.test',
 };
+
+const GOOGLE_KEYS = [
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'GOOGLE_WORKSPACE_DOMAIN',
+  'PUBLIC_URL',
+] as const;
 
 describe('validateEnv', () => {
   it('defaults PORT to 3000 and Swagger UI to off when absent', () => {
@@ -83,17 +93,73 @@ describe('validateEnv', () => {
     });
   });
 
-  it.each(Object.keys(REQUIRED))('fails fast when %s is missing or blank', (key) => {
-    expect(() => validateEnv({ ...REQUIRED, [key]: undefined })).toThrowError(
-      new RegExp(`${key} is required`),
-    );
-    expect(() => validateEnv({ ...REQUIRED, [key]: '  ' })).toThrowError(
-      new RegExp(`${key} is required`),
+  it.each(['DATABASE_URL', ...GOOGLE_KEYS])(
+    'fails fast when %s is missing or blank in Google mode',
+    (key) => {
+      expect(() => validateEnv({ ...REQUIRED, [key]: undefined })).toThrowError(
+        new RegExp(`${key} is required`),
+      );
+      expect(() => validateEnv({ ...REQUIRED, [key]: '  ' })).toThrowError(
+        new RegExp(`${key} is required`),
+      );
+    },
+  );
+
+  it('lists every missing variable at once', () => {
+    expect(() => validateEnv({ GOOGLE_AUTH_ENABLED: 'true' })).toThrowError(
+      /DATABASE_URL.*GOOGLE_CLIENT_ID/,
     );
   });
 
-  it('lists every missing variable at once', () => {
-    expect(() => validateEnv({})).toThrowError(/DATABASE_URL.*GOOGLE_CLIENT_ID/);
+  it('fails fast without DATABASE_URL in local mode too', () => {
+    expect(() => validateEnv({})).toThrowError(/DATABASE_URL is required/);
+  });
+
+  it('defaults to local mode on the loopback host, with no Google variable', () => {
+    expect(validateEnv({ DATABASE_URL: REQUIRED.DATABASE_URL })).toEqual({
+      PORT: 3000,
+      WEB_DIST: null,
+      API_DOCS_ENABLED: false,
+      GOOGLE_AUTH_ENABLED: false,
+      HOST: '127.0.0.1',
+      DATABASE_URL: REQUIRED.DATABASE_URL,
+      GOOGLE_CLIENT_ID: null,
+      GOOGLE_CLIENT_SECRET: null,
+      GOOGLE_WORKSPACE_DOMAIN: null,
+      PUBLIC_URL: null,
+    });
+    expect(
+      validateEnv({ DATABASE_URL: REQUIRED.DATABASE_URL, GOOGLE_AUTH_ENABLED: 'false' }),
+    ).toMatchObject({ GOOGLE_AUTH_ENABLED: false });
+  });
+
+  it.each(GOOGLE_KEYS)('refuses %s while Google sign-in is off', (key) => {
+    expect(() =>
+      validateEnv({ DATABASE_URL: REQUIRED.DATABASE_URL, [key]: REQUIRED[key] }),
+    ).toThrowError(new RegExp(`${key} is set but GOOGLE_AUTH_ENABLED is not true`));
+  });
+
+  it('rejects a malformed GOOGLE_AUTH_ENABLED naming the variable', () => {
+    expect(() => validateEnv({ ...REQUIRED, GOOGLE_AUTH_ENABLED: 'yes' })).toThrowError(
+      /GOOGLE_AUTH_ENABLED must be true or false/,
+    );
+  });
+
+  it.each(['127.0.0.1', '::1'])('accepts the loopback HOST %s in local mode', (host) => {
+    expect(validateEnv({ DATABASE_URL: REQUIRED.DATABASE_URL, HOST: host }).HOST).toBe(host);
+  });
+
+  it.each(['0.0.0.0', '::', '127.0.0.2', '192.168.1.10', 'localhost', 'bosco.example.test'])(
+    'refuses to listen on %s in local mode',
+    (host) => {
+      expect(() => validateEnv({ DATABASE_URL: REQUIRED.DATABASE_URL, HOST: host })).toThrowError(
+        /HOST must be a loopback address/,
+      );
+    },
+  );
+
+  it('lets Google mode listen on any HOST', () => {
+    expect(validateEnv({ ...REQUIRED, HOST: '0.0.0.0' }).HOST).toBe('0.0.0.0');
   });
 
   it.each([

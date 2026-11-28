@@ -8,6 +8,7 @@ import { Logger } from '@nestjs/common';
 
 import { createApp, readPackageVersion } from './app.factory.js';
 import { EnvValidationError, loadEnv } from './config/env.js';
+import { AuthService } from './auth/auth.service.js';
 import { DATABASE } from './database/database.module.js';
 
 const logger = new Logger('main');
@@ -28,13 +29,24 @@ async function bootstrap(): Promise<void> {
   // Advisory-locked: instances starting together queue, and only one applies each migration.
   try {
     await runMigrations(app.get<Database>(DATABASE));
+    if (!env.GOOGLE_AUTH_ENABLED) await app.get(AuthService).localAccount();
   } catch (error) {
     // Close the pool, or the failed process lingers until its idle connections time out.
     await app.close();
     throw error;
   }
-  await app.listen(env.PORT);
-  logger.log(`Bosco API listening on http://localhost:${env.PORT}/api`);
+  // shortcut: local mode forces a loopback HOST, so it cannot be reached from outside a container;
+  // running it in the lot 9 Docker image needs its own answer (Google mode, or a published port).
+  if (env.HOST === null) {
+    await app.listen(env.PORT);
+  } else {
+    await app.listen(env.PORT, env.HOST);
+  }
+  const shown =
+    env.HOST === null ? 'localhost' : env.HOST.includes(':') ? `[${env.HOST}]` : env.HOST;
+  logger.log(
+    `Bosco API listening on http://${shown}:${env.PORT}/api (${env.GOOGLE_AUTH_ENABLED ? 'Google sign-in' : 'local mode'})`,
+  );
 }
 
 bootstrap().catch((error: unknown) => {

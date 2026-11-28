@@ -35,6 +35,7 @@ export default defineConfig({
     env: {
       PORT: String(port),
       DATABASE_URL: process.env['DATABASE_URL'] ?? '',
+      GOOGLE_AUTH_ENABLED: 'true',
       GOOGLE_CLIENT_ID: 'e2e-client-id',
       GOOGLE_CLIENT_SECRET: 'e2e-client-secret',
       GOOGLE_WORKSPACE_DOMAIN: 'example.com',
