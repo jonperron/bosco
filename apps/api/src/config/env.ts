@@ -131,8 +131,8 @@ function parsePublicUrl(raw: string, issues: string[]): string | null {
 
 function parseDomain(raw: string, issues: string[]): string | null {
   const domain = raw.toLowerCase();
-  // DNS labels: letters, digits and inner hyphens only.
-  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain)) {
+  // DNS labels: 1 to 63 letters, digits and inner hyphens.
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(domain)) {
     issues.push('GOOGLE_WORKSPACE_DOMAIN must be a bare domain such as example.com');
     return null;
   }

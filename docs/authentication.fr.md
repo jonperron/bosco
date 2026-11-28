@@ -78,14 +78,14 @@ invalide. En mode local, seule `DATABASE_URL` est obligatoire, et une
 variable Google renseignée empêche le démarrage avec un message qui la
 nomme, plutôt que d'être ignorée.
 
-| Variable                  | Valeur                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------- |
-| `DATABASE_URL`            | la base Postgres                                                                |
-| `GOOGLE_AUTH_ENABLED`     | `true` pour le mode Google ; absente ou `false` pour le mode local              |
-| `PUBLIC_URL`              | origine publique de l'installation, sans chemin ; `https`, sauf sur `localhost` |
-| `GOOGLE_CLIENT_ID`        | l'ID du client OAuth                                                            |
-| `GOOGLE_CLIENT_SECRET`    | le code secret du client OAuth                                                  |
-| `GOOGLE_WORKSPACE_DOMAIN` | le domaine Workspace de l'entreprise, par ex. `example.com`                     |
+| Variable                  | Valeur                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | la base Postgres                                                                              |
+| `GOOGLE_AUTH_ENABLED`     | `true` pour le mode Google ; absente ou `false` pour le mode local                            |
+| `PUBLIC_URL`              | origine publique de l'installation, sans chemin ; `https`, sauf sur `localhost`               |
+| `GOOGLE_CLIENT_ID`        | l'ID du client OAuth                                                                          |
+| `GOOGLE_CLIENT_SECRET`    | le code secret du client OAuth                                                                |
+| `GOOGLE_WORKSPACE_DOMAIN` | le domaine Workspace de l'entreprise, par ex. `example.com` ; labels de 63 caractères au plus |
 
 `HOST` est facultatif dans ce mode : absent, l'API écoute sur toutes les
 interfaces.

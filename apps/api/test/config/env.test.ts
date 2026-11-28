@@ -180,14 +180,24 @@ describe('validateEnv', () => {
     },
   );
 
-  it.each(['@example.test', '-example.test', 'example-.test', 'example.-test'])(
-    'rejects the GOOGLE_WORKSPACE_DOMAIN %s, which Google can never send as hd',
-    (domain) => {
-      expect(() => validateEnv({ ...REQUIRED, GOOGLE_WORKSPACE_DOMAIN: domain })).toThrowError(
-        /GOOGLE_WORKSPACE_DOMAIN/,
-      );
-    },
-  );
+  it.each([
+    '@example.test',
+    '-example.test',
+    'example-.test',
+    'example.-test',
+    `${'a'.repeat(64)}.test`,
+  ])('rejects the GOOGLE_WORKSPACE_DOMAIN %s, which Google can never send as hd', (domain) => {
+    expect(() => validateEnv({ ...REQUIRED, GOOGLE_WORKSPACE_DOMAIN: domain })).toThrowError(
+      /GOOGLE_WORKSPACE_DOMAIN/,
+    );
+  });
+
+  it('accepts a 63-character label, the DNS maximum', () => {
+    const domain = `${'a'.repeat(63)}.test`;
+    expect(
+      validateEnv({ ...REQUIRED, GOOGLE_WORKSPACE_DOMAIN: domain }).GOOGLE_WORKSPACE_DOMAIN,
+    ).toBe(domain);
+  });
 
   it('accepts a hyphen inside a domain label', () => {
     expect(
