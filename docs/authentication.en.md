@@ -2,10 +2,50 @@
 
 English · [Français](authentication.fr.md)
 
-One bosco install serves one company. Managers sign in with their Google
-Workspace account; bosco keeps no passwords.
+One bosco install serves one company. It runs in one of two modes, chosen
+by `GOOGLE_AUTH_ENABLED`:
 
-## Who can sign in
+- **local mode** (the default): one manager on their own machine, no
+  sign-in;
+- **Google mode** (`GOOGLE_AUTH_ENABLED=true`): managers sign in with their
+  Google Workspace account; bosco keeps no passwords.
+
+## Local mode (default)
+
+For one manager running bosco on their own machine. Nothing to configure
+but `DATABASE_URL`.
+
+- No sign-in screen. At startup, after the migrations, the API creates one
+  implicit manager account if it is missing: email `manager@localhost`,
+  display name "Local manager". Every request acts as that account; no
+  cookie is used.
+- `GET /api/auth/login`, `GET /api/auth/callback` and
+  `POST /api/auth/logout` answer 404. `GET /api/auth/me` returns the
+  account with `"mode": "local"`.
+- The API listens on `127.0.0.1` only. `HOST` (optional) can change the
+  address, but it must be a loopback IP literal (`127.0.0.1` or `::1`);
+  anything else refuses startup.
+- Requests whose `Host` is not a loopback name, or whose `Origin` (when
+  sent) is not a loopback `http` origin, or that the browser marks
+  `Sec-Fetch-Site: cross-site`, get 403. This protects against
+  other websites open in the same browser (CSRF, DNS rebinding).
+
+Limits:
+
+- Anyone, or any process, on the same machine that can reach the port is
+  the manager. Local mode is for one person per machine; on a shared host,
+  use Google mode.
+- The mode is chosen once per install: switching leaves the other mode's
+  accounts, and their data, unreachable.
+- Running local mode inside a container (the Docker image of lot 9) is not
+  supported yet. Never publish the port beyond `127.0.0.1`.
+
+## Google mode
+
+Set `GOOGLE_AUTH_ENABLED=true` for an install shared by the company's
+managers. The rest of this guide describes this mode.
+
+### Who can sign in
 
 Any Google account of the company's Workspace domain
 (`GOOGLE_WORKSPACE_DOMAIN`) with a verified email signs itself in as a
@@ -14,7 +54,7 @@ administrator, no invitation and no role. The domain is checked on the
 `hd` claim of the Google ID token, not on the email suffix, so a personal
 Gmail address or an account of another Workspace cannot get in.
 
-## Creating the Google OAuth client
+### Creating the Google OAuth client
 
 In the [Google Cloud console](https://console.cloud.google.com/):
 
@@ -27,23 +67,29 @@ In the [Google Cloud console](https://console.cloud.google.com/):
    `https://bosco.example.com/api/auth/callback`.
 5. Copy the client ID and client secret into the API's environment.
 
-## Configuration
+### Configuration
 
-The API reads these variables (sample in `apps/api/.env.example`) and
-refuses to start if one is missing or invalid:
+The API reads these variables (sample in `apps/api/.env.example`). With
+`GOOGLE_AUTH_ENABLED=true`, it refuses to start if one is missing or
+invalid. In local mode, `DATABASE_URL` alone is required, and a Google
+variable that is set refuses startup with a message naming it, rather than
+being ignored.
 
 | Variable                  | Value                                                                 |
 | ------------------------- | --------------------------------------------------------------------- |
 | `DATABASE_URL`            | the Postgres database                                                 |
+| `GOOGLE_AUTH_ENABLED`     | `true` for Google mode; unset or `false` for local mode               |
 | `PUBLIC_URL`              | public origin of the install, no path; `https`, except on `localhost` |
 | `GOOGLE_CLIENT_ID`        | the OAuth client ID                                                   |
 | `GOOGLE_CLIENT_SECRET`    | the OAuth client secret                                               |
 | `GOOGLE_WORKSPACE_DOMAIN` | the company's Workspace domain, e.g. `example.com`                    |
 
+`HOST` is optional in this mode: unset, the API listens on every interface.
+
 At startup the API applies pending migrations before it listens (see the
 [database guide](database.en.md)).
 
-## Routes
+### Routes
 
 - `GET /api/auth/login`: redirects to Google (authorization code flow with
   PKCE).
@@ -53,12 +99,12 @@ At startup the API applies pending migrations before it listens (see the
   wrong domain, unverified email, or an email already held by another
   Google account) or `?auth_error=failed` (the exchange with Google
   failed). Neither creates an account or a session.
-- `GET /api/auth/me`: the signed-in manager (`id`, `email`, `displayName`),
-  or 401.
+- `GET /api/auth/me`: the signed-in manager (`id`, `email`, `displayName`,
+  and `"mode": "google"`), or 401.
 - `POST /api/auth/logout`: deletes the session and clears the cookie;
   answers 204. Refused with 403 unless the `Origin` header is `PUBLIC_URL`.
 
-## Sessions
+### Sessions
 
 The session cookie (`__Host-bosco_session`) is HttpOnly, Secure and
 SameSite=Lax. A session lasts 7 days from sign-in, fixed: using it does not
@@ -68,10 +114,11 @@ the browser held before.
 
 ## Upgrading
 
-Existing installs must add the five variables above to their environment
-before upgrading: without them the new version does not start.
+Local mode is the default. An install that already set the Google
+variables must add `GOOGLE_AUTH_ENABLED=true` before upgrading: without it
+the new version refuses to start.
 
-## Known limits / deferred
+## Known limits / deferred (Google mode)
 
 - No "log out everywhere": logging out ends only the current session.
 - A manager who leaves the company keeps a valid session for up to 7 days:

@@ -39,8 +39,9 @@ generated: { by: "claude-code", at: "2026-11-26T18:56:03.534Z" }
 # API application (NestJS)
 
 `apps/api` (`@bosco/api`) is the NestJS backend of the socle v0. Today it
-carries no management feature: one typed health route, Google Workspace
-sign-in (`src/auth`, see `docs/authentication.en.md`), the OpenAPI
+carries no management feature: one typed health route, sign-in (`src/auth`,
+see `docs/authentication.en.md`: local mode by default, Google Workspace
+opt-in), the OpenAPI
 contract, and the serving of the built frontend. See
 [OpenAPI contract flow](openapi-contract.md) for how the routes become the
 committed contract, and [Web application](web.md) for the client side.
@@ -75,10 +76,14 @@ Scripts (`apps/api/package.json`): `dev` (tsx watch), `build` (tsc),
 ## Configuration
 
 Variables are declared in `ENV_KEYS` (`src/config/env.ts`, sample in
-`apps/api/.env.example`). Required, the API refuses to start without them:
-`DATABASE_URL`, `PUBLIC_URL` (https except on localhost),
-`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_WORKSPACE_DOMAIN` (see
-`docs/authentication.en.md`). Optional:
+`apps/api/.env.example`). Required, the API refuses to start without it:
+`DATABASE_URL`. With `GOOGLE_AUTH_ENABLED=true` (Google mode), also
+`PUBLIC_URL` (https except on localhost), `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, `GOOGLE_WORKSPACE_DOMAIN`; in local mode (the
+default) setting any of them refuses startup (see
+`docs/authentication.en.md`). `HOST` is optional: local mode accepts only a
+loopback IP and defaults to `127.0.0.1`, Google mode defaults to every
+interface. Optional:
 
 | Variable | Default | Validation |
 | --- | --- | --- |

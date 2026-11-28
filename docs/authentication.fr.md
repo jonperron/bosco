@@ -2,10 +2,52 @@
 
 [English](authentication.en.md) · Français
 
-Une installation de bosco sert une entreprise. Les managers se connectent
-avec leur compte Google Workspace ; bosco ne garde aucun mot de passe.
+Une installation de bosco sert une entreprise. Elle fonctionne dans l'un de
+deux modes, choisi par `GOOGLE_AUTH_ENABLED` :
 
-## Qui peut se connecter
+- **mode local** (par défaut) : un manager sur sa propre machine, sans
+  connexion ;
+- **mode Google** (`GOOGLE_AUTH_ENABLED=true`) : les managers se connectent
+  avec leur compte Google Workspace ; bosco ne garde aucun mot de passe.
+
+## Mode local (par défaut)
+
+Pour un manager qui fait tourner bosco sur sa propre machine. Rien à
+configurer hormis `DATABASE_URL`.
+
+- Pas d'écran de connexion. Au démarrage, après les migrations, l'API crée
+  un compte manager implicite s'il manque : e-mail `manager@localhost`, nom
+  affiché « Local manager ». Toute requête agit au nom de ce compte ; aucun
+  cookie n'est utilisé.
+- `GET /api/auth/login`, `GET /api/auth/callback` et
+  `POST /api/auth/logout` répondent 404. `GET /api/auth/me` renvoie le
+  compte avec `"mode": "local"`.
+- L'API n'écoute que sur `127.0.0.1`. `HOST` (facultatif) peut changer
+  l'adresse, mais doit être une adresse IP de boucle locale (`127.0.0.1` ou
+  `::1`) ; toute autre valeur empêche le démarrage.
+- Les requêtes dont l'en-tête `Host` n'est pas un nom de boucle locale, ou
+  dont l'en-tête `Origin` (s'il est envoyé) n'est pas une origine `http` de
+  boucle locale, ou que le navigateur marque `Sec-Fetch-Site: cross-site`,
+  reçoivent 403. Cela protège des autres sites ouverts dans
+  le même navigateur (CSRF, DNS rebinding).
+
+Limites :
+
+- Toute personne, ou tout processus, de la même machine qui peut joindre le
+  port est le manager. Le mode local vaut pour une personne par machine ;
+  sur une machine partagée, utiliser le mode Google.
+- Le mode se choisit une fois par installation : en changer rend
+  inaccessibles les comptes de l'autre mode, et leurs données.
+- Faire tourner le mode local dans un conteneur (l'image Docker du lot 9)
+  n'est pas encore pris en charge. Ne jamais publier le port au-delà de
+  `127.0.0.1`.
+
+## Mode Google
+
+Mettre `GOOGLE_AUTH_ENABLED=true` pour une installation partagée par les
+managers de l'entreprise. La suite de ce guide décrit ce mode.
+
+### Qui peut se connecter
 
 Tout compte Google du domaine Workspace de l'entreprise
 (`GOOGLE_WORKSPACE_DOMAIN`) dont l'e-mail est vérifié se connecte comme
@@ -14,7 +56,7 @@ ni invitation, ni rôle. Le domaine est vérifié sur la claim `hd` de l'ID
 token Google, pas sur le suffixe de l'e-mail : une adresse Gmail
 personnelle ou un compte d'un autre Workspace ne peut pas entrer.
 
-## Créer le client OAuth Google
+### Créer le client OAuth Google
 
 Dans la [console Google Cloud](https://console.cloud.google.com/) :
 
@@ -28,23 +70,30 @@ Dans la [console Google Cloud](https://console.cloud.google.com/) :
 5. Copier l'ID client et le code secret du client dans l'environnement de
    l'API.
 
-## Configuration
+### Configuration
 
-L'API lit ces variables (exemple dans `apps/api/.env.example`) et refuse de
-démarrer si l'une manque ou est invalide :
+L'API lit ces variables (exemple dans `apps/api/.env.example`). Avec
+`GOOGLE_AUTH_ENABLED=true`, elle refuse de démarrer si l'une manque ou est
+invalide. En mode local, seule `DATABASE_URL` est obligatoire, et une
+variable Google renseignée empêche le démarrage avec un message qui la
+nomme, plutôt que d'être ignorée.
 
 | Variable                  | Valeur                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------- |
 | `DATABASE_URL`            | la base Postgres                                                                |
+| `GOOGLE_AUTH_ENABLED`     | `true` pour le mode Google ; absente ou `false` pour le mode local              |
 | `PUBLIC_URL`              | origine publique de l'installation, sans chemin ; `https`, sauf sur `localhost` |
 | `GOOGLE_CLIENT_ID`        | l'ID du client OAuth                                                            |
 | `GOOGLE_CLIENT_SECRET`    | le code secret du client OAuth                                                  |
 | `GOOGLE_WORKSPACE_DOMAIN` | le domaine Workspace de l'entreprise, par ex. `example.com`                     |
 
+`HOST` est facultatif dans ce mode : absent, l'API écoute sur toutes les
+interfaces.
+
 Au démarrage, l'API applique les migrations en attente avant d'écouter (voir
 le [guide de la base de données](database.fr.md)).
 
-## Routes
+### Routes
 
 - `GET /api/auth/login` : redirige vers Google (flux authorization code
   avec PKCE).
@@ -55,12 +104,12 @@ le [guide de la base de données](database.fr.md)).
   vérifié, ou e-mail déjà détenu par un autre compte Google) ou
   `?auth_error=failed` (l'échange avec Google a échoué). Aucun des deux ne
   crée de compte ni de session.
-- `GET /api/auth/me` : le manager connecté (`id`, `email`, `displayName`),
-  ou 401.
+- `GET /api/auth/me` : le manager connecté (`id`, `email`, `displayName`,
+  et `"mode": "google"`), ou 401.
 - `POST /api/auth/logout` : supprime la session et efface le cookie ;
   répond 204. Refusé en 403 sauf si l'en-tête `Origin` vaut `PUBLIC_URL`.
 
-## Sessions
+### Sessions
 
 Le cookie de session (`__Host-bosco_session`) est HttpOnly, Secure et
 SameSite=Lax. Une session dure 7 jours à partir de la connexion, durée
@@ -71,11 +120,11 @@ détenait avant.
 
 ## Mise à jour
 
-Les installations existantes doivent ajouter les cinq variables ci-dessus à
-leur environnement avant la mise à jour : sans elles, la nouvelle version
-ne démarre pas.
+Le mode local est celui par défaut. Une installation qui renseignait déjà
+les variables Google doit ajouter `GOOGLE_AUTH_ENABLED=true` avant la mise à
+jour : sans elle, la nouvelle version refuse de démarrer.
 
-## Limites connues / reporté
+## Limites connues / reporté (mode Google)
 
 - Pas de « se déconnecter partout » : la déconnexion ne termine que la
   session courante.

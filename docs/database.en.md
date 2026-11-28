@@ -64,9 +64,10 @@ come in later lots, with authentication.
 
 ## Accounts and sessions
 
-Any verified Google account of the company domain signs in as a manager,
-and its account is created at its first login: no administrator, no
-invitation, no role. An account holds the OIDC subject (the stable
+In local mode (the default) the API creates one implicit manager account at
+startup. In Google mode, any verified Google account of the company domain
+signs in as a manager, and its account is created at its first login: no
+administrator, no invitation, no role. An account holds the OIDC subject (the stable
 identity, unique), an email (unique ignoring case) and a display name. It
 is not linked to a `person` record: whether a manager's account maps to a
 person is an open question.
