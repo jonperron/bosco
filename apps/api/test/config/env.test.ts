@@ -180,10 +180,20 @@ describe('validateEnv', () => {
     },
   );
 
-  it('rejects a GOOGLE_WORKSPACE_DOMAIN that is not a bare domain', () => {
-    expect(() =>
-      validateEnv({ ...REQUIRED, GOOGLE_WORKSPACE_DOMAIN: '@example.test' }),
-    ).toThrowError(/GOOGLE_WORKSPACE_DOMAIN/);
+  it.each(['@example.test', '-example.test', 'example-.test', 'example.-test'])(
+    'rejects the GOOGLE_WORKSPACE_DOMAIN %s, which Google can never send as hd',
+    (domain) => {
+      expect(() => validateEnv({ ...REQUIRED, GOOGLE_WORKSPACE_DOMAIN: domain })).toThrowError(
+        /GOOGLE_WORKSPACE_DOMAIN/,
+      );
+    },
+  );
+
+  it('accepts a hyphen inside a domain label', () => {
+    expect(
+      validateEnv({ ...REQUIRED, GOOGLE_WORKSPACE_DOMAIN: 'my-company.example' })
+        .GOOGLE_WORKSPACE_DOMAIN,
+    ).toBe('my-company.example');
   });
 
   it('rejects a malformed PORT naming the variable', () => {
