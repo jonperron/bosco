@@ -1,6 +1,14 @@
 {
   "components": {
     "schemas": {
+      "AuthMode": {
+        "description": "local: one implicit manager, no sign-in or sign-out; google: Google sign-in.",
+        "enum": [
+          "local",
+          "google"
+        ],
+        "type": "string"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -39,12 +47,21 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthMode"
+              }
+            ],
+            "description": "local: one implicit manager, no sign-in or sign-out; google: Google sign-in."
           }
         },
         "required": [
           "id",
           "email",
-          "displayName"
+          "displayName",
+          "mode"
         ],
         "type": "object"
       }
@@ -76,6 +93,9 @@
         "responses": {
           "302": {
             "description": "Back to the app, signed in or with ?auth_error=."
+          },
+          "404": {
+            "description": "Local mode: there is no sign-in."
           }
         },
         "tags": [
@@ -90,6 +110,9 @@
         "responses": {
           "302": {
             "description": "Redirect to Google, or back to the app on failure."
+          },
+          "404": {
+            "description": "Local mode: there is no sign-in."
           }
         },
         "tags": [
@@ -107,6 +130,9 @@
           },
           "403": {
             "description": "Not sent by the app itself (Origin check)."
+          },
+          "404": {
+            "description": "Local mode: there is no sign-in."
           }
         },
         "tags": [

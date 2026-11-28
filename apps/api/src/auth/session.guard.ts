@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -34,13 +35,49 @@ export function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-/** Resolves the session cookie to its account (`request.account`); 401 otherwise. */
+const LOOPBACK_NAMES = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+function isLoopbackHost(host: string | undefined): boolean {
+  if (host === undefined) return false;
+  try {
+    return LOOPBACK_NAMES.has(new URL(`http://${host}`).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Loopback is not enough in local mode: the manager's browser runs every website's scripts. A
+ * rebound DNS name shows in Host, a cross-site request in Origin (or, for an image or a link that
+ * sends none, in Sec-Fetch-Site); only the app's own loopback origin, or a client that sends no
+ * Origin (curl, a local script), may act as the manager. Any loopback port counts: the Vite dev
+ * server serves the app from its own.
+ */
+function isOwnLoopbackRequest(request: Request): boolean {
+  const origin = request.headers.origin;
+  return (
+    isLoopbackHost(request.headers.host) &&
+    request.headers['sec-fetch-site'] !== 'cross-site' &&
+    (origin === undefined || (origin.startsWith('http://') && isLoopbackHost(origin.slice(7))))
+  );
+}
+
+/**
+ * Resolves the session cookie to its account (`request.account`); 401 otherwise. In local mode
+ * every request from the app's own loopback origin is the local manager's (403 otherwise): no
+ * cookie is read, and the API only listens on loopback.
+ */
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (this.auth.mode === 'local') {
+      if (!isOwnLoopbackRequest(request)) throw new ForbiddenException();
+      request.account = await this.auth.localAccount();
+      return true;
+    }
     const token = readCookie(request, SESSION_COOKIE);
     const account = token === null ? null : await this.auth.findAccount(token);
     if (account === null) throw new UnauthorizedException();

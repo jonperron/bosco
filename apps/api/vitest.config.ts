@@ -5,8 +5,9 @@ import swc from 'unplugin-swc';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** Placeholders for the required variables: unit tests never reach Google or the database. */
+/** Google mode, with placeholders: unit tests never reach Google or the database. */
 export const TEST_ENV = {
+  GOOGLE_AUTH_ENABLED: 'true',
   DATABASE_URL: 'postgres://bosco:bosco@db.invalid:5432/bosco',
   GOOGLE_CLIENT_ID: 'test-client-id',
   GOOGLE_CLIENT_SECRET: 'test-client-secret',

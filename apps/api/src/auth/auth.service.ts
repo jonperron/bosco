@@ -13,7 +13,7 @@ import {
   type Database,
 } from '@bosco/db';
 
-import type { Env } from '../config/env.js';
+import type { Env, GoogleKey } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
 
 /** Injection token of the OIDC issuer; Google in production, a local stub in tests. */
@@ -24,6 +24,20 @@ export const GOOGLE_ISSUER = 'https://accounts.google.com';
 export const SESSION_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
 /** Time allowed between the redirect to Google and the callback. */
 export const LOGIN_TRANSACTION_SECONDS = 10 * 60;
+
+/** `local`: one implicit manager, no sign-in (the default); `google`: Google Workspace sign-in. */
+export type AuthMode = 'local' | 'google';
+
+/**
+ * The only manager of local mode; fixed on purpose (no knob). The subject cannot be a Google one
+ * (those are numeric) and the email cannot pass the company-domain check, so Google sign-in never
+ * reaches this account.
+ */
+export const LOCAL_MANAGER = {
+  subject: 'local',
+  email: 'manager@localhost',
+  displayName: 'Local manager',
+} as const;
 
 /** One-time secrets of a login in progress, kept in a short-lived cookie until the callback. */
 export interface LoginTransaction {
@@ -50,6 +64,7 @@ function describe(error: unknown): string {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private configuration: Promise<oidc.Configuration> | null = null;
+  private local: Promise<Account> | null = null;
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
@@ -57,8 +72,28 @@ export class AuthService {
     @Inject(ConfigService) private readonly config: ConfigService<Env, true>,
   ) {}
 
+  get mode(): AuthMode {
+    return this.config.get('GOOGLE_AUTH_ENABLED', { infer: true }) ? 'google' : 'local';
+  }
+
+  /** A Google setting; validateEnv guarantees it is set whenever the mode is google. */
+  googleSetting(key: GoogleKey): string {
+    const value = this.config.get(key, { infer: true });
+    if (value === null) throw new Error(`${key} is not set: Google sign-in is off`);
+    return value;
+  }
+
   get redirectUri(): string {
-    return `${this.config.get('PUBLIC_URL', { infer: true })}/api/auth/callback`;
+    return `${this.googleSetting('PUBLIC_URL')}/api/auth/callback`;
+  }
+
+  /** Local mode's manager: created at startup if missing (idempotent), then cached. */
+  localAccount(): Promise<Account> {
+    this.local ??= upsertAccountFromOidc(this.db, LOCAL_MANAGER).catch((error: unknown) => {
+      this.local = null;
+      throw error;
+    });
+    return this.local;
   }
 
   /** The URL to send the browser to, and the secrets to keep until the callback. */
@@ -78,7 +113,7 @@ export class AuthService {
       state: transaction.state,
       nonce: transaction.nonce,
       // A hint for Google's account chooser only; the hd claim is what is enforced.
-      hd: this.config.get('GOOGLE_WORKSPACE_DOMAIN', { infer: true }),
+      hd: this.googleSetting('GOOGLE_WORKSPACE_DOMAIN'),
     });
     return { url: url.href, transaction };
   }
@@ -109,7 +144,7 @@ export class AuthService {
       this.logger.warn(`Sign-in failed: ${describe(error)}`);
       return { ok: false, reason: 'failed' };
     }
-    const domain = this.config.get('GOOGLE_WORKSPACE_DOMAIN', { infer: true });
+    const domain = this.googleSetting('GOOGLE_WORKSPACE_DOMAIN');
     // The email suffix proves nothing: only Google's hd claim says the account is the company's.
     if (
       claims === undefined ||
@@ -164,8 +199,8 @@ export class AuthService {
     const issuer = new URL(this.issuer);
     const configuration = await oidc.discovery(
       issuer,
-      this.config.get('GOOGLE_CLIENT_ID', { infer: true }),
-      this.config.get('GOOGLE_CLIENT_SECRET', { infer: true }),
+      this.googleSetting('GOOGLE_CLIENT_ID'),
+      this.googleSetting('GOOGLE_CLIENT_SECRET'),
       undefined,
       // Plain HTTP is only reachable through the test-only stub issuer; Google is https.
       issuer.protocol === 'http:' ? { execute: [oidc.allowInsecureRequests] } : undefined,
