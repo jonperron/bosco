@@ -6,10 +6,11 @@ métriques d'équipe.
 
 Bosco simplifie la vie des managers ; ce n'est pas un SIRH. Seuls les
 managers l'utilisent, chacun en autonomie : les personnes qu'ils encadrent
-sont des fiches tenues par le manager, sans compte. Une installation est
-partagée par toute l'entreprise : tout compte Google du domaine de
-l'entreprise (réglé dans le `.env` par qui déploie) devient manager à sa
-première connexion. La v0 n'a ni administrateur ni invitation ; un rôle
+sont des fiches tenues par le manager, sans compte. Par défaut, bosco tourne en
+mode local : un seul manager, sur sa propre machine, sans connexion. Avec
+la connexion Google activée, une installation est partagée par toute
+l'entreprise : tout compte Google du domaine de l'entreprise (réglé dans le
+`.env` par qui déploie) devient manager à sa première connexion. La v0 n'a ni administrateur ni invitation ; un rôle
 d'administration viendra avec l'hébergement cloud.
 
 ## État
@@ -31,9 +32,10 @@ pnpm typecheck
 
 Les variables d'environnement de l'API (port, dossier du front à servir,
 Swagger UI du contrat à `/api/docs` via `API_DOCS_ENABLED`, désactivé par
-défaut, et les variables obligatoires : base de données, URL publique,
-client OAuth Google) sont documentées dans `apps/api/.env.example` ; la
-connexion Google est décrite dans le
+défaut, la base de données, obligatoire, et la connexion Google,
+facultative : URL publique, client OAuth Google) sont documentées dans
+`apps/api/.env.example` ; le mode local et la connexion Google sont décrits
+dans le
 [guide d'authentification](docs/authentication.fr.md)
 ([english version](docs/authentication.en.md)).
 

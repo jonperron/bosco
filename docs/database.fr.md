@@ -68,9 +68,10 @@ ultérieurs, avec l'authentification.
 
 ## Comptes et sessions
 
-Tout compte Google vérifié du domaine de l'entreprise se connecte comme
-manager, et son compte est créé à la première connexion : ni
-administrateur, ni invitation, ni rôle. Un compte contient le sujet OIDC
+En mode local (par défaut), l'API crée un compte manager implicite au
+démarrage. En mode Google, tout compte Google vérifié du domaine de
+l'entreprise se connecte comme manager, et son compte est créé à la
+première connexion : ni administrateur, ni invitation, ni rôle. Un compte contient le sujet OIDC
 (l'identité stable, unique), un e-mail (unique sans tenir compte de la
 casse) et un nom affiché. Il n'est pas lié à une fiche `person` : savoir si
 le compte d'un manager correspond à une personne est une question ouverte.
