@@ -46,6 +46,18 @@ function isLoopbackHost(host: string | undefined): boolean {
   }
 }
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * CSRF: browsers send Origin on every write (POST, PUT, PATCH, DELETE); only the app's own origin
+ * may write. Shared by SessionGuard and logout. Reads stay open: they change nothing.
+ */
+export function assertOwnOriginOnWrite(request: Request, ownOrigin: string): void {
+  if (!SAFE_METHODS.has(request.method) && request.headers.origin !== ownOrigin) {
+    throw new ForbiddenException();
+  }
+}
+
 /**
  * Loopback is not enough in local mode: the manager's browser runs every website's scripts. A
  * rebound DNS name shows in Host, a cross-site request in Origin (or, for an image or a link that
@@ -63,9 +75,9 @@ function isOwnLoopbackRequest(request: Request): boolean {
 }
 
 /**
- * Resolves the session cookie to its account (`request.account`); 401 otherwise. In local mode
- * every request from the app's own loopback origin is the local manager's (403 otherwise): no
- * cookie is read, and the API only listens on loopback.
+ * Resolves the session cookie to its account (`request.account`); 401 otherwise, 403 for a write
+ * from another origin. In local mode every request from the app's own loopback origin is the
+ * local manager's (403 otherwise): no cookie is read, and the API only listens on loopback.
  */
 @Injectable()
 export class SessionGuard implements CanActivate {
@@ -78,6 +90,7 @@ export class SessionGuard implements CanActivate {
       request.account = await this.auth.localAccount();
       return true;
     }
+    assertOwnOriginOnWrite(request, this.auth.googleSetting('PUBLIC_URL'));
     const token = readCookie(request, SESSION_COOKIE);
     const account = token === null ? null : await this.auth.findAccount(token);
     if (account === null) throw new UnauthorizedException();

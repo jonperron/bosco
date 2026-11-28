@@ -1,7 +1,6 @@
 import {
   CanActivate,
   Controller,
-  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -34,6 +33,7 @@ import {
   type LoginTransaction,
 } from './auth.service.js';
 import {
+  assertOwnOriginOnWrite,
   readCookie,
   SESSION_COOKIE,
   SessionGuard,
@@ -170,8 +170,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    // CSRF: browsers always send Origin on a POST; only the app's own origin may sign out.
-    if (request.headers.origin !== this.publicUrl) throw new ForbiddenException();
+    assertOwnOriginOnWrite(request, this.publicUrl);
     const token = readCookie(request, SESSION_COOKIE);
     if (token !== null) await this.auth.logout(token);
     response.clearCookie(SESSION_COOKIE, COOKIE_BASE);
