@@ -26,8 +26,14 @@ export async function createMigratedDatabase(): Promise<{
     db,
     drop: async () => {
       await db.$client.end();
-      await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
-      await admin.end();
+      // No FORCE: pool.end() (here and in app.close()) resolves before the sockets close, and a
+      // forced drop kills those closing backends (unhandled 57P01). A plain drop waits for them
+      // (up to 5 s), and fails loudly if a connection really leaked.
+      try {
+        await admin.query(`DROP DATABASE IF EXISTS "${name}"`);
+      } finally {
+        await admin.end();
+      }
     },
   };
 }
