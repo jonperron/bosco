@@ -1,33 +1,12 @@
 import { readFileSync } from 'node:fs';
 
-import { expect, test as base } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 const apiVersion = (
   JSON.parse(readFileSync(new URL('../../api/package.json', import.meta.url), 'utf8')) as {
     version: string;
   }
 ).version;
-
-/**
- * Fails any test whose page logs a console error or throws: CSP violations
- * surface as console errors, so a policy that blocks the app is caught here.
- */
-const test = base.extend<{ pageProblems: void }>({
-  pageProblems: [
-    async ({ page }, use) => {
-      const problems: string[] = [];
-      page.on('console', (message) => {
-        if (message.type() === 'error') {
-          problems.push(`console: ${message.text()}`);
-        }
-      });
-      page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
-      await use();
-      expect(problems).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
 
 test('home page loads in French and shows the API health', async ({ page }) => {
   await page.goto('/');
@@ -49,6 +28,16 @@ test('switching to English updates the page and survives a reload', async ({ pag
   await expect(page.getByText('The foundation of your management tooling')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByText(`Service in good health (v${apiVersion},`)).toBeVisible();
+});
+
+test('local mode: the local manager is shown, with no sign-in link', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Vous travaillez en tant que Local manager (mode local)'),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Se connecter avec Google' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toHaveCount(0);
 });
 
 test('a deep link still serves the app', async ({ page }) => {

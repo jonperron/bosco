@@ -27,8 +27,8 @@ generated: { by: "claude-code", at: "2026-11-27T20:00:37.028Z" }
 # Web application (React + Vite) and i18n
 
 `apps/web` (`@bosco/web`) is the React 19 + Vite frontend. For now it is a
-single home page that shows the tagline, a language switch and the API
-health. In production it is built to `apps/web/dist` and served by the API
+single home page that shows the tagline, the Account panel (sign-in and
+sign-out), a language switch and the API health. In production it is built to `apps/web/dist` and served by the API
 (see [API application](api.md)).
 
 ## Entry and rendering
@@ -41,19 +41,36 @@ health. In production it is built to `apps/web/dist` and served by the API
 
 ## Talking to the API
 
-`src/home-page.tsx` creates one module-level client with
-`createApiClient(import.meta.env.VITE_API_BASE_URL ?? '')` from
-`@bosco/api-client`. Every HTTP call must go through it, so requests stay
-typed against the committed contract (see
+`src/api.ts` exports the single module-level client,
+`createApiClient('')` from `@bosco/api-client`. Every HTTP call must go
+through it, so requests stay typed against the committed contract (see
 [OpenAPI contract flow](openapi-contract.md)).
 
-- `loadHealth()` calls `GET /api/health`; a typed error, missing data or a
-  transport rejection all map to the `error` state.
+- URLs are relative only: in production the API serves the page, in dev
+  `vite.config.ts` proxies `/api` to `http://localhost:3000`. Every call is
+  same-origin, which the session cookie and the API's `Origin` checks rely
+  on.
+- `loadHealth()` (`src/home-page.tsx`) calls `GET /api/health`; a typed
+  error, missing data or a transport rejection all map to the `error`
+  state.
 - The effect that loads health ignores a superseded answer, so React
   StrictMode's double effect in dev cannot race.
-- With `VITE_API_BASE_URL` empty, calls are same-origin: in production the
-  API serves the page, in dev `vite.config.ts` proxies `/api` to
-  `http://localhost:3000`.
+
+## Account panel
+
+`src/auth-panel.tsx` asks `GET /api/auth/me` who is signed in (see the
+authentication guide, `docs/authentication.en.md`):
+
+- local mode (`"mode": "local"`): "Working as <name> (local mode)", no
+  sign-in link and no sign-out button;
+- Google mode, 401: a "Sign in with Google" link to `/api/auth/login`
+  (full-page navigation);
+- Google mode, signed in: name and email, and a "Sign out" button that calls
+  `POST /api/auth/logout` and returns to the signed-out state;
+- `?auth_error=denied|failed` shows a short message, then is removed from
+  the address bar with `history.replaceState`;
+- any other failure of the check (network, 5xx, 403) shows only "We could
+  not check your session", with no link or button.
 
 ## Internationalisation
 

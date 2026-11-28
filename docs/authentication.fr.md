@@ -53,6 +53,12 @@ Limites :
   réseau local, devant le mode local : quiconque le joindrait serait le
   manager.
 
+### Dans l'application web
+
+Le panneau Compte de la page d'accueil affiche « Vous travaillez en tant
+que Local manager (mode local) ». Pas de lien de connexion, ni de bouton de
+déconnexion.
+
 ## Mode Google
 
 Mettre `GOOGLE_AUTH_ENABLED=true` pour une installation partagée par les
@@ -125,6 +131,30 @@ le [guide de la base de données](database.fr.md)).
 Toute requête d'écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`)
 vers une route connectée suit la même règle : son en-tête `Origin` doit
 valoir `PUBLIC_URL`, sinon 403 (protection contre le CSRF).
+
+### Dans l'application web
+
+Le panneau Compte de la page d'accueil demande à `GET /api/auth/me` qui est
+connecté :
+
+- déconnecté (401) : un lien « Se connecter avec Google » vers
+  `/api/auth/login` ;
+- connecté : le nom et l'e-mail du manager, et un bouton « Se déconnecter »
+  (`POST /api/auth/logout`), qui ramène à l'état déconnecté ;
+- après une connexion refusée, `?auth_error=denied` affiche « Ce compte
+  n'est pas autorisé à se connecter à cette installation. » et
+  `?auth_error=failed` affiche « La connexion a échoué. Veuillez
+  réessayer. » ; le paramètre est ensuite retiré de la barre d'adresse,
+  pour qu'un rechargement ne l'affiche pas de nouveau.
+
+Si la vérification échoue (erreur réseau, 5xx, 403), le panneau affiche
+seulement « Impossible de vérifier votre session. Veuillez réessayer plus
+tard. », sans lien ni bouton.
+
+L'application web appelle l'API par des URL relatives uniquement : l'API la
+sert (le serveur de dev Vite relaie `/api`), donc chaque appel est de même
+origine, ce dont dépendent le cookie de session et la vérification de
+`Origin`.
 
 ### Sessions
 
