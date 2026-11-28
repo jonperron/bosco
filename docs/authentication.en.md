@@ -113,6 +113,10 @@ extend it. Sessions live in the database, so logging out revokes them.
 Expired sessions are purged at each login. A new sign-in ends the session
 the browser held before.
 
+Every write request (any method but `GET`, `HEAD` and `OPTIONS`) to a
+signed-in route follows the same rule: its `Origin` header must be
+`PUBLIC_URL`, else 403 (protection against CSRF).
+
 ## Upgrading
 
 Local mode is the default. An install that already set the Google

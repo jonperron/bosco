@@ -122,6 +122,10 @@ détenait avant.
 
 ## Mise à jour
 
+Toute requête d'écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`)
+vers une route connectée suit la même règle : son en-tête `Origin` doit
+valoir `PUBLIC_URL`, sinon 403 (protection contre le CSRF).
+
 Le mode local est celui par défaut. Une installation qui renseignait déjà
 les variables Google doit ajouter `GOOGLE_AUTH_ENABLED=true` avant la mise à
 jour : sans elle, la nouvelle version refuse de démarrer.
