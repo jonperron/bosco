@@ -47,6 +47,7 @@ function isLoopbackHost(host: string | undefined): boolean {
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const PROXY_HEADERS = ['x-forwarded-for', 'forwarded', 'via'];
 
 /**
  * CSRF: browsers send Origin on every write (POST, PUT, PATCH, DELETE); only the app's own origin
@@ -61,16 +62,18 @@ export function assertOwnOriginOnWrite(request: Request, ownOrigin: string): voi
 /**
  * Loopback is not enough in local mode: the manager's browser runs every website's scripts. A
  * rebound DNS name shows in Host, a cross-site request in Origin (or, for an image or a link that
- * sends none, in Sec-Fetch-Site); only the app's own loopback origin, or a client that sends no
- * Origin (curl, a local script), may act as the manager. Any loopback port counts: the Vite dev
- * server serves the app from its own.
+ * sends none, in Sec-Fetch-Site); only the app's own origin (the Host it was reached on), or a
+ * client that sends no Origin (curl, a local script), may act as the manager. Another loopback
+ * port is another origin: it is same-site, so it would pass a Sec-Fetch-Site check alone. A proxy
+ * header means the request did not come from this machine's browser directly: refused.
  */
 function isOwnLoopbackRequest(request: Request): boolean {
-  const origin = request.headers.origin;
+  const { host, origin } = request.headers;
   return (
-    isLoopbackHost(request.headers.host) &&
+    isLoopbackHost(host) &&
     request.headers['sec-fetch-site'] !== 'cross-site' &&
-    (origin === undefined || (origin.startsWith('http://') && isLoopbackHost(origin.slice(7))))
+    (origin === undefined || origin === `http://${host}`) &&
+    !PROXY_HEADERS.some((name) => name in request.headers)
   );
 }
 

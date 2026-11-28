@@ -72,6 +72,17 @@ describe('local mode', () => {
     ['another website (Origin)', { Origin: 'https://evil.example' }],
     ['a sandboxed frame (Origin null)', { Origin: 'null' }],
     ['a cross-site load without Origin', { 'Sec-Fetch-Site': 'cross-site' }],
+    [
+      'another loopback web app (other port)',
+      { Host: 'localhost:3000', Origin: 'http://localhost:5173' },
+    ],
+    [
+      'another loopback name (other origin)',
+      { Host: 'localhost:3000', Origin: 'http://127.0.0.1:3000' },
+    ],
+    ['a proxy (X-Forwarded-For)', { 'X-Forwarded-For': '192.0.2.10' }],
+    ['a proxy (Forwarded)', { Forwarded: 'for=192.0.2.10' }],
+    ['a proxy (Via)', { Via: '1.1 proxy.example' }],
   ])(
     'refuses %s with 403: no browser page but the app may act as the manager',
     async (_case, headers) => {

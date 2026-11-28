@@ -25,20 +25,28 @@ but `DATABASE_URL`.
 - The API listens on `127.0.0.1` only. `HOST` (optional) can change the
   address, but it must be a loopback IP literal (`127.0.0.1` or `::1`);
   anything else refuses startup.
-- Requests whose `Host` is not a loopback name, or whose `Origin` (when
-  sent) is not a loopback `http` origin, or that the browser marks
-  `Sec-Fetch-Site: cross-site`, get 403. This protects against
+- Only the app's own origin is accepted. A request gets 403 when its
+  `Host` is not a loopback name, when its `Origin` (if sent) is anything
+  but exactly `http://<Host>` (another loopback port or name is another
+  origin, so it is refused too), when the browser marks it
+  `Sec-Fetch-Site: cross-site`, or when it carries `X-Forwarded-For`,
+  `Forwarded` or `Via` (it went through a proxy). This protects against
   other websites open in the same browser (CSRF, DNS rebinding).
+- In development (`pnpm dev`), the Vite dev server rewrites `Origin` to the
+  API's for the pages it serves itself on loopback, so the web app keeps
+  working on its own port.
 
 Limits:
 
-- Anyone, or any process, on the same machine that can reach the port is
-  the manager. Local mode is for one person per machine; on a shared host,
-  use Google mode.
+- Any local OS user, and any program running on the machine, can act as
+  the manager: no request is authenticated. Local mode is for one person
+  per machine; on a shared host, use Google mode.
 - The mode is chosen once per install: switching leaves the other mode's
   accounts, and their data, unreachable.
 - Running local mode inside a container (the Docker image of lot 9) is not
   supported yet. Never publish the port beyond `127.0.0.1`.
+- Never put a reverse proxy, or a dev server exposed on the LAN, in front
+  of local mode: whoever reaches it would be the manager.
 
 ## Google mode
 
@@ -105,6 +113,10 @@ At startup the API applies pending migrations before it listens (see the
 - `POST /api/auth/logout`: deletes the session and clears the cookie;
   answers 204. Refused with 403 unless the `Origin` header is `PUBLIC_URL`.
 
+Every write request (any method but `GET`, `HEAD` and `OPTIONS`) to a
+signed-in route follows the same rule: its `Origin` header must be
+`PUBLIC_URL`, else 403 (protection against CSRF).
+
 ### Sessions
 
 The session cookie (`__Host-bosco_session`) is HttpOnly, Secure and
@@ -112,10 +124,6 @@ SameSite=Lax. A session lasts 7 days from sign-in, fixed: using it does not
 extend it. Sessions live in the database, so logging out revokes them.
 Expired sessions are purged at each login. A new sign-in ends the session
 the browser held before.
-
-Every write request (any method but `GET`, `HEAD` and `OPTIONS`) to a
-signed-in route follows the same rule: its `Origin` header must be
-`PUBLIC_URL`, else 403 (protection against CSRF).
 
 ## Upgrading
 
