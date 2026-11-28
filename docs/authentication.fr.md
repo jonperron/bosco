@@ -25,22 +25,33 @@ configurer hormis `DATABASE_URL`.
 - L'API n'écoute que sur `127.0.0.1`. `HOST` (facultatif) peut changer
   l'adresse, mais doit être une adresse IP de boucle locale (`127.0.0.1` ou
   `::1`) ; toute autre valeur empêche le démarrage.
-- Les requêtes dont l'en-tête `Host` n'est pas un nom de boucle locale, ou
-  dont l'en-tête `Origin` (s'il est envoyé) n'est pas une origine `http` de
-  boucle locale, ou que le navigateur marque `Sec-Fetch-Site: cross-site`,
-  reçoivent 403. Cela protège des autres sites ouverts dans
-  le même navigateur (CSRF, DNS rebinding).
+- Seule l'origine de l'application elle-même est acceptée. Une requête
+  reçoit 403 quand son en-tête `Host` n'est pas un nom de boucle locale,
+  quand son en-tête `Origin` (s'il est envoyé) vaut autre chose
+  qu'exactement `http://<Host>` (un autre port ou un autre nom de boucle
+  locale est une autre origine, donc refusé aussi), quand le navigateur la
+  marque `Sec-Fetch-Site: cross-site`, ou quand elle porte
+  `X-Forwarded-For`, `Forwarded` ou `Via` (elle est passée par un proxy).
+  Cela protège des autres sites ouverts dans le même navigateur (CSRF,
+  DNS rebinding).
+- En développement (`pnpm dev`), le serveur de dev Vite réécrit `Origin` en
+  celle de l'API pour les pages qu'il sert lui-même en boucle locale :
+  l'application web continue de fonctionner sur son propre port.
 
 Limites :
 
-- Toute personne, ou tout processus, de la même machine qui peut joindre le
-  port est le manager. Le mode local vaut pour une personne par machine ;
+- Tout utilisateur du système local, et tout programme qui tourne sur la
+  machine, peut agir en tant que manager : aucune requête n'est
+  authentifiée. Le mode local vaut pour une personne par machine ;
   sur une machine partagée, utiliser le mode Google.
 - Le mode se choisit une fois par installation : en changer rend
   inaccessibles les comptes de l'autre mode, et leurs données.
 - Faire tourner le mode local dans un conteneur (l'image Docker du lot 9)
   n'est pas encore pris en charge. Ne jamais publier le port au-delà de
   `127.0.0.1`.
+- Ne jamais placer un reverse proxy, ni un serveur de dev exposé sur le
+  réseau local, devant le mode local : quiconque le joindrait serait le
+  manager.
 
 ## Mode Google
 
@@ -111,6 +122,10 @@ le [guide de la base de données](database.fr.md)).
 - `POST /api/auth/logout` : supprime la session et efface le cookie ;
   répond 204. Refusé en 403 sauf si l'en-tête `Origin` vaut `PUBLIC_URL`.
 
+Toute requête d'écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`)
+vers une route connectée suit la même règle : son en-tête `Origin` doit
+valoir `PUBLIC_URL`, sinon 403 (protection contre le CSRF).
+
 ### Sessions
 
 Le cookie de session (`__Host-bosco_session`) est HttpOnly, Secure et
@@ -121,10 +136,6 @@ connexion. Une nouvelle connexion met fin à la session que le navigateur
 détenait avant.
 
 ## Mise à jour
-
-Toute requête d'écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`)
-vers une route connectée suit la même règle : son en-tête `Origin` doit
-valoir `PUBLIC_URL`, sinon 403 (protection contre le CSRF).
 
 Le mode local est celui par défaut. Une installation qui renseignait déjà
 les variables Google doit ajouter `GOOGLE_AUTH_ENABLED=true` avant la mise à
