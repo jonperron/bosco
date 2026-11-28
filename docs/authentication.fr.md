@@ -102,7 +102,9 @@ le [guide de la base de données](database.fr.md)).
   En cas d'échec, il revient sur l'application web avec
   `?auth_error=denied` (compte non autorisé : mauvais domaine, e-mail non
   vérifié, ou e-mail déjà détenu par un autre compte Google) ou
-  `?auth_error=failed` (l'échange avec Google a échoué). Aucun des deux ne
+  `?auth_error=failed` (l'échange avec Google a échoué, ou une erreur de
+  base de données pendant la connexion ; seuls le nom et le code de
+  l'erreur sont journalisés). Aucun des deux ne
   crée de compte ni de session.
 - `GET /api/auth/me` : le manager connecté (`id`, `email`, `displayName`,
   et `"mode": "google"`), ou 401.

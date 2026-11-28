@@ -1,8 +1,8 @@
 import { account, session, upsertAccountFromOidc, type Database } from '@bosco/db';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import type { JWTPayload } from 'jose';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '@/app.factory.js';
 
@@ -196,6 +196,25 @@ describe('GET /api/auth/callback', () => {
     expect(callback.headers['location']).toBe(FAILED);
     expect(sessionCookie(callback)).toBe('');
     expect(await db.select().from(account)).toEqual([]);
+  });
+
+  it('fails, logging no driver message, when the database refuses the account', async () => {
+    // A NUL byte is valid JSON but Postgres refuses it in text: a real database error.
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    const error = vi.spyOn(Logger.prototype, 'error');
+    try {
+      const { callback } = await signIn(identity({ name: 'Manager\u0000One' }));
+
+      expect(callback.headers['location']).toBe(FAILED);
+      expect(sessionCookie(callback)).toBe('');
+      expect(await db.select().from(account)).toEqual([]);
+      const logged = JSON.stringify([...warn.mock.calls, ...error.mock.calls]);
+      expect(logged).toContain('Sign-in failed');
+      expect(logged).not.toContain('manager.one@example.test');
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
   });
 
   it('fails without the transaction cookie (callback not started here)', async () => {

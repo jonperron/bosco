@@ -98,7 +98,8 @@ At startup the API applies pending migrations before it listens (see the
   returns to the web app with `?auth_error=denied` (account not allowed:
   wrong domain, unverified email, or an email already held by another
   Google account) or `?auth_error=failed` (the exchange with Google
-  failed). Neither creates an account or a session.
+  failed, or a database error while signing in; only the error's name and
+  code are logged). Neither creates an account or a session.
 - `GET /api/auth/me`: the signed-in manager (`id`, `email`, `displayName`,
   and `"mode": "google"`), or 401.
 - `POST /api/auth/logout`: deletes the session and clears the cookie;
