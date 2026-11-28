@@ -131,7 +131,8 @@ function parsePublicUrl(raw: string, issues: string[]): string | null {
 
 function parseDomain(raw: string, issues: string[]): string | null {
   const domain = raw.toLowerCase();
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) {
+  // DNS labels: letters, digits and inner hyphens only.
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain)) {
     issues.push('GOOGLE_WORKSPACE_DOMAIN must be a bare domain such as example.com');
     return null;
   }
