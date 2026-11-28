@@ -75,14 +75,14 @@ invalid. In local mode, `DATABASE_URL` alone is required, and a Google
 variable that is set refuses startup with a message naming it, rather than
 being ignored.
 
-| Variable                  | Value                                                                 |
-| ------------------------- | --------------------------------------------------------------------- |
-| `DATABASE_URL`            | the Postgres database                                                 |
-| `GOOGLE_AUTH_ENABLED`     | `true` for Google mode; unset or `false` for local mode               |
-| `PUBLIC_URL`              | public origin of the install, no path; `https`, except on `localhost` |
-| `GOOGLE_CLIENT_ID`        | the OAuth client ID                                                   |
-| `GOOGLE_CLIENT_SECRET`    | the OAuth client secret                                               |
-| `GOOGLE_WORKSPACE_DOMAIN` | the company's Workspace domain, e.g. `example.com`                    |
+| Variable                  | Value                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | the Postgres database                                                               |
+| `GOOGLE_AUTH_ENABLED`     | `true` for Google mode; unset or `false` for local mode                             |
+| `PUBLIC_URL`              | public origin of the install, no path; `https`, except on `localhost`               |
+| `GOOGLE_CLIENT_ID`        | the OAuth client ID                                                                 |
+| `GOOGLE_CLIENT_SECRET`    | the OAuth client secret                                                             |
+| `GOOGLE_WORKSPACE_DOMAIN` | the company's Workspace domain, e.g. `example.com`; labels of at most 63 characters |
 
 `HOST` is optional in this mode: unset, the API listens on every interface.
 
