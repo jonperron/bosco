@@ -5,6 +5,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '@/app.factory.js';
+import { AuthService } from '@/auth/auth.service.js';
 
 import { startStubIssuer, type StubGrant, type StubIssuer } from './stub-issuer.js';
 import { createMigratedDatabase } from './throwaway-database.js';
@@ -279,6 +280,26 @@ describe('GET /api/auth/callback', () => {
       .get('/api/auth/me')
       .set('Cookie', sessionCookie(first.callback));
     expect(me.status).toBe(401);
+  });
+
+  it('fails, opening no session, when ending the previous session fails', async () => {
+    const first = await signIn(identity());
+    const logout = vi
+      .spyOn(AuthService.prototype, 'logout')
+      .mockRejectedValueOnce(new Error('connection lost'));
+    try {
+      const second = await signIn(identity(), { cookie: sessionCookie(first.callback) });
+
+      expect(second.callback.headers['location']).toBe(FAILED);
+      expect(sessionCookie(second.callback)).toBe('');
+      expect(await db.select().from(session)).toHaveLength(1);
+      const me = await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Cookie', sessionCookie(first.callback));
+      expect(me.status).toBe(200);
+    } finally {
+      logout.mockRestore();
+    }
   });
 
   it('purges expired sessions at login', async () => {

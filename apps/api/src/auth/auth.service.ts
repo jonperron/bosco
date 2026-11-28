@@ -120,9 +120,15 @@ export class AuthService {
 
   /**
    * Exchanges the code, checks the ID token (signature, issuer, audience, expiry, nonce) and the
-   * company domain, then opens a session. A refusal creates neither account nor session.
+   * company domain, then ends the browser's previous session (if any) and opens a new one. A
+   * refusal opens no session; a failure opens none either, issues no token, and may leave the
+   * previous session ended (signed out, never a session nobody holds).
    */
-  async finishLogin(callbackUrl: URL, transaction: LoginTransaction): Promise<LoginOutcome> {
+  async finishLogin(
+    callbackUrl: URL,
+    transaction: LoginTransaction,
+    previousToken: string | null,
+  ): Promise<LoginOutcome> {
     const configuration = await this.discover();
     if (configuration === null) return { ok: false, reason: 'failed' };
     let claims: oidc.IDToken | undefined;
@@ -165,6 +171,9 @@ export class AuthService {
       });
       // Opportunistic purge: logins are rare enough, and no scheduler exists yet.
       await deleteExpiredSessions(this.db);
+      // Before the new session, so a failure here leaves no live session nobody holds a token for.
+      // A new sign-in in this browser ends the session it replaces, so a copied cookie dies too.
+      if (previousToken !== null) await this.logout(previousToken);
       const { token } = await createSession(this.db, account.id, SESSION_LIFETIME_SECONDS);
       return { ok: true, token };
     } catch (error) {
