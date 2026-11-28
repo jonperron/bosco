@@ -135,14 +135,12 @@ export class AuthController {
     const outcome = await this.auth.finishLogin(
       new URL(request.originalUrl, this.publicUrl),
       transaction,
+      readCookie(request, SESSION_COOKIE),
     );
     if (!outcome.ok) {
       this.toWebApp(response, outcome.reason);
       return;
     }
-    // A new sign-in in this browser ends the session it replaces, so a copied cookie dies too.
-    const previous = readCookie(request, SESSION_COOKIE);
-    if (previous !== null) await this.auth.logout(previous);
     response.cookie(SESSION_COOKIE, outcome.token, {
       ...COOKIE_BASE,
       maxAge: SESSION_LIFETIME_SECONDS * 1000,
