@@ -157,22 +157,25 @@ export class AuthService {
       return { ok: false, reason: 'denied' };
     }
     const name = typeof claims['name'] === 'string' ? claims['name'].trim() : '';
-    let account: Account;
     try {
-      account = await upsertAccountFromOidc(this.db, {
+      const account = await upsertAccountFromOidc(this.db, {
         subject: claims.sub,
         email: claims.email,
         displayName: name === '' ? claims.email : name,
       });
+      // Opportunistic purge: logins are rare enough, and no scheduler exists yet.
+      await deleteExpiredSessions(this.db);
+      const { token } = await createSession(this.db, account.id, SESSION_LIFETIME_SECONDS);
+      return { ok: true, token };
     } catch (error) {
-      if (!(error instanceof AccountEmailConflictError)) throw error;
-      this.logger.log('Sign-in denied: the email belongs to another account');
-      return { ok: false, reason: 'denied' };
+      if (error instanceof AccountEmailConflictError) {
+        this.logger.log('Sign-in denied: the email belongs to another account');
+        return { ok: false, reason: 'denied' };
+      }
+      // describe() only: a driver message can quote the email or other claims.
+      this.logger.warn(`Sign-in failed: ${describe(error)}`);
+      return { ok: false, reason: 'failed' };
     }
-    // Opportunistic purge: logins are rare enough, and no scheduler exists yet.
-    await deleteExpiredSessions(this.db);
-    const { token } = await createSession(this.db, account.id, SESSION_LIFETIME_SECONDS);
-    return { ok: true, token };
   }
 
   async findAccount(token: string): Promise<Account | null> {
