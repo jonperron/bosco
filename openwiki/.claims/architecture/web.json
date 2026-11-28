@@ -14,7 +14,7 @@
     },
     {
       "id": "claim_968cfa23e2014ae382987d1fdcdc77ba",
-      "statement": "The web app uses a single module-level typed API client built from VITE_API_BASE_URL (empty by default, so same-origin), and maps any health failure, typed or transport, to an error state.",
+      "statement": "The web app uses a single module-level typed API client built with an empty base URL (relative URLs only, so same-origin), and maps any health failure, typed or transport, to an error state.",
       "evidence": [
         {
           "resource": "repo://apps/web/src/home-page.tsx#L8-L36",

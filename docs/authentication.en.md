@@ -48,6 +48,11 @@ Limits:
 - Never put a reverse proxy, or a dev server exposed on the LAN, in front
   of local mode: whoever reaches it would be the manager.
 
+### In the web app
+
+The home page's Account panel shows "Working as Local manager (local
+mode)". There is no sign-in link and no sign-out button.
+
 ## Google mode
 
 Set `GOOGLE_AUTH_ENABLED=true` for an install shared by the company's
@@ -116,6 +121,26 @@ At startup the API applies pending migrations before it listens (see the
 Every write request (any method but `GET`, `HEAD` and `OPTIONS`) to a
 signed-in route follows the same rule: its `Origin` header must be
 `PUBLIC_URL`, else 403 (protection against CSRF).
+
+### In the web app
+
+The home page's Account panel asks `GET /api/auth/me` who is signed in:
+
+- signed out (401): a "Sign in with Google" link to `/api/auth/login`;
+- signed in: the manager's name and email, and a "Sign out" button
+  (`POST /api/auth/logout`), which brings back the signed-out state;
+- after a refused sign-in, `?auth_error=denied` shows "This account is not
+  allowed to sign in to this install." and `?auth_error=failed` shows
+  "Sign-in failed. Please try again."; the parameter is then removed from
+  the address bar, so a reload does not show it again.
+
+If the check fails (network error, 5xx, 403), the panel shows only "We
+could not check your session. Please try again later.", with no link and
+no button.
+
+The web app calls the API with relative URLs only: the API serves it (the
+Vite dev server proxies `/api`), so every call is same-origin, which the
+session cookie and the `Origin` check rely on.
 
 ### Sessions
 

@@ -71,14 +71,20 @@ that run includes its unit tests too, so it is the workspace's coverage gate.
 ## End-to-end smoke test
 
 `pnpm test:e2e` makes turbo build the web app and the API, then Playwright
-(`apps/web/playwright.config.ts`) starts `node ../api/dist/main.js` on port
-4310 (override with `E2E_PORT`), waits for `/api/health`, and drives
-Chromium against the app exactly as it ships: one process, real security
-headers. `apps/web/e2e/home.spec.ts` checks that:
+(`apps/web/playwright.config.ts`) starts two `node ../api/dist/main.js`
+servers on one database: local mode (the default) on `127.0.0.1:4310`
+(override with `E2E_PORT`) and Google mode, with placeholder credentials,
+on `localhost` at the next port. It waits for `/api/health` on both and
+drives Chromium against the app exactly as it ships: one process, real
+security headers. Every spec runs against the local-mode server except
+`e2e/google.spec.ts`. They check that:
 
 - the home page loads in French and shows the API version from health;
 - switching to English updates the page and survives a reload;
-- a deep link (`/people/42`) is served by the SPA at its own URL.
+- local mode shows the local manager, with no sign-in link;
+- a deep link (`/people/42`) is served by the SPA at its own URL;
+- Google mode, signed out, links to `/api/auth/login`, and a refused
+  sign-in shows a short message and cleans the address bar.
 
 An auto fixture fails any test whose page logs a console error or throws,
 which catches a CSP that blocks the app. Install Chromium once per machine
