@@ -40,13 +40,29 @@ export async function createSession(
   return { token, expiresAt: row.expiresAt };
 }
 
-/** The session's account and expiry, or null if the token is unknown or expired. */
-export async function findSession(db: Database, token: string): Promise<FoundSession | null> {
+/**
+ * The session's account and expiry, or null if the token is unknown or expired. With
+ * `maxAgeSeconds`, a session created longer ago than that is expired too, whatever its stored
+ * expiry: a shorter lifetime then also applies to the sessions opened before it.
+ */
+export async function findSession(
+  db: Database,
+  token: string,
+  maxAgeSeconds?: number,
+): Promise<FoundSession | null> {
   const [row] = await db
     .select({ account: getTableColumns(account), expiresAt: session.expiresAt })
     .from(session)
     .innerJoin(account, eq(account.id, session.accountId))
-    .where(and(eq(session.tokenHash, hashToken(token)), gt(session.expiresAt, sql`now()`)));
+    .where(
+      and(
+        eq(session.tokenHash, hashToken(token)),
+        gt(session.expiresAt, sql`now()`),
+        maxAgeSeconds === undefined
+          ? undefined
+          : gt(session.createdAt, sql`now() - make_interval(secs => ${maxAgeSeconds})`),
+      ),
+    );
   return row ?? null;
 }
 

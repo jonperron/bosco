@@ -69,9 +69,14 @@ function identity(overrides: JWTPayload = {}): JWTPayload {
 /** Runs the whole flow: login redirect, then the callback with what the stub issued. */
 async function signIn(
   claims: JWTPayload,
-  options: Omit<StubGrant, 'claims'> & { nonce?: string; state?: string; cookie?: string } = {},
+  options: Omit<StubGrant, 'claims'> & {
+    nonce?: string;
+    state?: string;
+    cookie?: string;
+    login?: string;
+  } = {},
 ) {
-  const login = await request(app.getHttpServer()).get('/api/auth/login');
+  const login = await request(app.getHttpServer()).get(options.login ?? '/api/auth/login');
   expect(login.status).toBe(302);
   const location = new URL(login.headers['location'] as string);
   const transaction = cookieNamed(login, '__Host-bosco_oidc=')?.split(';')[0] ?? '';
@@ -115,6 +120,31 @@ describe('GET /api/auth/login', () => {
     expect(transaction).toMatch(/Secure/);
     expect(transaction).toMatch(/SameSite=Lax/);
     expect(transaction).toMatch(/Path=\//);
+    expect(params['prompt']).toBeUndefined();
+  });
+
+  it('silent mode asks the issuer for no prompt, with the same PKCE, state, nonce and hint', async () => {
+    const login = await request(app.getHttpServer()).get('/api/auth/login?silent=1');
+
+    expect(login.status).toBe(302);
+    const params = Object.fromEntries(new URL(login.headers['location'] as string).searchParams);
+    expect(params).toMatchObject({
+      prompt: 'none',
+      code_challenge_method: 'S256',
+      hd: 'example.test',
+      redirect_uri: 'http://localhost:3000/api/auth/callback',
+    });
+    expect(params['code_challenge']).toMatch(/^[\w-]{43}$/);
+    expect(params['state']).toMatch(/^[\w-]{20,}$/);
+    expect(params['nonce']).toMatch(/^[\w-]{20,}$/);
+    expect(cookieNamed(login, '__Host-bosco_oidc=')).toMatch(/HttpOnly/);
+  });
+
+  it.each(['0', 'true', ''])('ignores silent=%s: a normal sign-in', async (value) => {
+    const login = await request(app.getHttpServer()).get(`/api/auth/login?silent=${value}`);
+
+    const location = new URL(login.headers['location'] as string);
+    expect(location.searchParams.get('prompt')).toBeNull();
   });
 });
 
@@ -144,7 +174,7 @@ describe('GET /api/auth/callback', () => {
     expect(cookie).toMatch(/Secure/);
     expect(cookie).toMatch(/SameSite=Lax/);
     expect(cookie).toMatch(/Path=\//);
-    expect(cookie).toMatch(/Max-Age=604800/);
+    expect(cookie).toMatch(/Max-Age=3600/);
     // The one-time transaction cookie is cleared.
     expect(cookieNamed(callback, '__Host-bosco_oidc=')).toMatch(/Expires=Thu, 01 Jan 1970/);
     const accounts = await db.select().from(account);
@@ -308,6 +338,80 @@ describe('GET /api/auth/callback', () => {
     expect(callback.headers['location']).toBe(FAILED);
   });
 
+  /** Starts a login and answers its callback with an issuer error, as Google does. */
+  async function callbackWithError(error: string, options: { login?: string; state?: string }) {
+    const login = await request(app.getHttpServer()).get(options.login ?? '/api/auth/login');
+    const state =
+      options.state ?? new URL(login.headers['location'] as string).searchParams.get('state');
+    const transaction = cookieNamed(login, '__Host-bosco_oidc=')?.split(';')[0] ?? '';
+    return request(app.getHttpServer())
+      .get(`/api/auth/callback?error=${error}&state=${state ?? ''}`)
+      .set('Cookie', transaction);
+  }
+
+  it.each([
+    'login_required',
+    'interaction_required',
+    'consent_required',
+    'account_selection_required',
+  ])('a silent sign-in answered %s lands signed out, with no error', async (error) => {
+    const callback = await callbackWithError(error, { login: '/api/auth/login?silent=1' });
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers['location']).toBe(WEB_APP);
+    expect(cookieNamed(callback, '__Host-bosco_session=')).toBeUndefined();
+    expect(cookieNamed(callback, '__Host-bosco_oidc=')).toMatch(/Expires=Thu, 01 Jan 1970/);
+    expect(await db.select().from(session)).toHaveLength(0);
+  });
+
+  it('refuses a silent-sign-in error whose state does not match (CSRF)', async () => {
+    const callback = await callbackWithError('login_required', {
+      login: '/api/auth/login?silent=1',
+      state: 'forged-state',
+    });
+
+    expect(callback.headers['location']).toBe(FAILED);
+  });
+
+  it('refuses a silent-sign-in error without the transaction cookie', async () => {
+    const callback = await request(app.getHttpServer()).get(
+      '/api/auth/callback?error=login_required&state=whatever',
+    );
+
+    expect(callback.headers['location']).toBe(FAILED);
+  });
+
+  it('keeps failed for login_required after a normal (not silent) sign-in', async () => {
+    const callback = await callbackWithError('login_required', {});
+
+    expect(callback.headers['location']).toBe(FAILED);
+  });
+
+  it('keeps failed for any other issuer error after a silent sign-in', async () => {
+    const callback = await callbackWithError('access_denied', {
+      login: '/api/auth/login?silent=1',
+    });
+
+    expect(callback.headers['location']).toBe(FAILED);
+  });
+
+  it('a silent sign-in of an account no longer in the domain lands signed out', async () => {
+    const { callback } = await signIn(identity({ hd: 'elsewhere.test' }), {
+      login: '/api/auth/login?silent=1',
+    });
+
+    expect(callback.headers['location']).toBe(WEB_APP);
+    expect(cookieNamed(callback, '__Host-bosco_session=')).toBeUndefined();
+    expect(await db.select().from(session)).toHaveLength(0);
+  });
+
+  it('a silent sign-in of a company manager signs them in', async () => {
+    const { callback } = await signIn(identity(), { login: '/api/auth/login?silent=1' });
+
+    expect(callback.headers['location']).toBe(WEB_APP);
+    expect(sessionCookie(callback)).not.toBe('');
+  });
+
   it('ends the session the browser already had when someone signs in again', async () => {
     const first = await signIn(identity());
 
@@ -381,6 +485,24 @@ describe('GET /api/auth/me', () => {
       displayName: 'Manager One',
       mode: 'google',
     });
+  });
+
+  it.each([
+    ['a session created 2 hours ago, from before the 1-hour lifetime (7-day expiry)', 2, 401],
+    ['a session created 30 minutes ago with a 7-day expiry', 0.5, 200],
+  ])('answers for %s', async (_case, ageHours, status) => {
+    const { callback } = await signIn(identity());
+    const hour = 3_600_000;
+    await db.update(session).set({
+      createdAt: new Date(Date.now() - ageHours * hour),
+      expiresAt: new Date(Date.now() + 5 * 24 * hour),
+    });
+
+    const me = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Cookie', sessionCookie(callback));
+
+    expect(me.status).toBe(status);
   });
 
   it.each([
