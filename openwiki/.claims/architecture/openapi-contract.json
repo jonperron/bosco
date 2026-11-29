@@ -21,7 +21,7 @@
       "statement": "The generator script creates the app with apiDocs enabled and writes apps/api/openapi.json with object keys sorted recursively while preserving array order.",
       "evidence": [
         {
-          "resource": "repo://apps/api/scripts/generate-openapi.ts#L12-L44",
+          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L12-L55",
           "version": "repo-lines-v1:sha256:f91766d8732e5c6222e5b33e86f954d44e1e7156ec30deb947e092825516d116:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMTIxZDQ3Yjk5Yzg4ZTdmMjkzYzhiNDAwMDRkZDUyODVhNmY4ZDYzZjk1YWExMTQ3NWJmYjc0ZjExYWYxZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhODRiNTY4MjE5OWVlODQxZWU4MmNmOWZkNzcyNDNiZmRkYThiMjM0Zjc5YmQwMzRmOWU2MzdiNDhhOWQ1ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]

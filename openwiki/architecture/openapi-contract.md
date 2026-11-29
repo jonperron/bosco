@@ -9,7 +9,7 @@ sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
   - id: openwiki-source-5d05d44cb0a8351599c0ff1c
-    resource: repo://apps/api/scripts/generate-openapi.ts
+    resource: repo://apps/api/scripts/generate-openapi.mjs
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
   - id: openwiki-source-038c41565c7f62c38c95c82e
@@ -58,7 +58,7 @@ cannot drift apart.
 ## Generating the committed contract
 
 `pnpm --filter @bosco/api generate:openapi` runs
-`apps/api/scripts/generate-openapi.ts`: it creates the app with
+`apps/api/scripts/generate-openapi.mjs` on the `tsc` output (`pnpm build` first: decorator metadata must exist, the script throws without it): it creates the app with
 `createApp({ apiDocs: true })`, builds the document, closes the app, and
 writes `apps/api/openapi.json` with object keys sorted recursively (array
 order preserved) so a diff only shows real contract changes. The file is
