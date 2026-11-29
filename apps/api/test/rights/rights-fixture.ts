@@ -4,6 +4,7 @@ import {
   createSession,
   handOverPerson,
   managerAttachment,
+  managerKey,
   person,
   session,
   team,
@@ -47,6 +48,7 @@ async function cookieFor(db: Database, accountId: string): Promise<string> {
 /** Empties the core tables the rights tests write to. */
 export async function clearCore(db: Database): Promise<void> {
   await db.delete(session);
+  await db.delete(managerKey);
   await db.delete(teamMembership);
   await db.delete(team);
   await db.delete(managerAttachment);

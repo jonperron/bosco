@@ -41,6 +41,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@bosco/crypto':
+        specifier: workspace:^
+        version: link:../../packages/crypto
       '@bosco/db':
         specifier: workspace:^
         version: link:../../packages/db

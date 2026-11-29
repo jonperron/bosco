@@ -58,6 +58,7 @@ const REQUIRED_PARSED = {
   GOOGLE_CLIENT_SECRET: REQUIRED.GOOGLE_CLIENT_SECRET,
   GOOGLE_WORKSPACE_DOMAIN: 'example.test',
   PUBLIC_URL: 'https://bosco.example.test',
+  BOSCO_MASTER_KEY_FILE: null,
 };
 
 const GOOGLE_KEYS = [
@@ -130,6 +131,7 @@ describe('validateEnv', () => {
       GOOGLE_CLIENT_SECRET: null,
       GOOGLE_WORKSPACE_DOMAIN: null,
       PUBLIC_URL: null,
+      BOSCO_MASTER_KEY_FILE: null,
     });
     expect(
       validateEnv({ DATABASE_URL: REQUIRED.DATABASE_URL, GOOGLE_AUTH_ENABLED: 'false' }),
@@ -231,6 +233,14 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...REQUIRED, ONE_ON_ONE_SHARING: 'yes' })).toThrowError(
       /ONE_ON_ONE_SHARING must be true or false/,
     );
+  });
+
+  it('reads the master key file path, trimmed; null when absent or blank', () => {
+    const read = (value: string | undefined) =>
+      validateEnv({ ...REQUIRED, BOSCO_MASTER_KEY_FILE: value }).BOSCO_MASTER_KEY_FILE;
+    expect(read(' /run/secrets/bosco-master-key ')).toBe('/run/secrets/bosco-master-key');
+    expect(read(undefined)).toBeNull();
+    expect(read('  ')).toBeNull();
   });
 
   it('normalises a WEB_DIST with surrounding whitespace', () => {

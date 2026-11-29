@@ -15,6 +15,7 @@ export const ENV_KEYS = [
   'GOOGLE_CLIENT_SECRET',
   'GOOGLE_WORKSPACE_DOMAIN',
   'PUBLIC_URL',
+  'BOSCO_MASTER_KEY_FILE',
 ] as const;
 
 /** The variables only Google sign-in uses: required when it is on, refused when it is off. */
@@ -51,6 +52,11 @@ export interface Env {
   GOOGLE_WORKSPACE_DOMAIN: string | null;
   /** Public origin of the install, no trailing slash; the OIDC redirect URI derives from it. */
   PUBLIC_URL: string | null;
+  /**
+   * File holding the installation master key (base64), mounted in the container. Null: the API
+   * runs without encryption, and creating a manager key or encrypting answers an error.
+   */
+  BOSCO_MASTER_KEY_FILE: string | null;
 }
 
 export class EnvValidationError extends Error {
@@ -76,7 +82,7 @@ function parsePort(raw: string | undefined, issues: string[]): number | null {
   return port;
 }
 
-function parseWebDist(raw: string | undefined): string | null {
+function parseOptionalPath(raw: string | undefined): string | null {
   const trimmed = raw?.trim() ?? '';
   return trimmed === '' ? null : trimmed;
 }
@@ -191,7 +197,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
   return {
     PORT: port,
     HOST: host,
-    WEB_DIST: parseWebDist(config['WEB_DIST'] as string | undefined),
+    WEB_DIST: parseOptionalPath(config['WEB_DIST'] as string | undefined),
     API_DOCS_ENABLED: apiDocs,
     ONE_ON_ONE_SHARING: sharing,
     DATABASE_URL: databaseUrl,
@@ -200,6 +206,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
     GOOGLE_CLIENT_SECRET: settings.GOOGLE_CLIENT_SECRET ?? null,
     GOOGLE_WORKSPACE_DOMAIN: domain,
     PUBLIC_URL: publicUrl,
+    BOSCO_MASTER_KEY_FILE: parseOptionalPath(config['BOSCO_MASTER_KEY_FILE'] as string | undefined),
   };
 }
 
