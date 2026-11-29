@@ -5,6 +5,7 @@ import { apiClient } from './api';
 import AuthPanel from './auth-panel';
 import { changeLanguage } from './i18n';
 import type { SupportedLanguage } from './i18n';
+import PeoplePanel from './people/people-panel';
 
 export interface HealthState {
   kind: 'loading' | 'ok' | 'error';
@@ -32,6 +33,7 @@ export async function loadHealth(): Promise<HealthState> {
 export default function HomePage() {
   const { t, i18n } = useTranslation();
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' });
+  const [signedIn, setSignedIn] = useState(false);
 
   // Loads once per mount; a superseded answer (React StrictMode fires the
   // effect twice in dev) never wins the race.
@@ -59,7 +61,9 @@ export default function HomePage() {
       <h1>Bosco</h1>
       <p>{t('home.tagline')}</p>
 
-      <AuthPanel />
+      <AuthPanel onSignedInChange={setSignedIn} />
+
+      {signedIn && <PeoplePanel />}
 
       <section>
         <h2>{t('home.language')}</h2>

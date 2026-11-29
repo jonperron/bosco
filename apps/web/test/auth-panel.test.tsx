@@ -267,4 +267,15 @@ describe('AuthPanel', () => {
     resolve({ data: undefined, response: { status: 401 } });
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''));
   });
+
+  it('tells its parent whether a manager is signed in', async () => {
+    signedIn();
+    const onSignedInChange = vi.fn();
+    const user = userEvent.setup();
+    render(<AuthPanel onSignedInChange={onSignedInChange} />);
+
+    await waitFor(() => expect(onSignedInChange).toHaveBeenLastCalledWith(true));
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(onSignedInChange).toHaveBeenLastCalledWith(false));
+  });
 });

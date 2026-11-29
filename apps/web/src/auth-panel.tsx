@@ -52,8 +52,13 @@ async function signOut(everywhere: boolean): Promise<boolean> {
   }
 }
 
+interface AuthPanelProps {
+  /** Told whenever the session changes, so the page shows manager screens only when signed in. */
+  onSignedInChange?: (signedIn: boolean) => void;
+}
+
 /** Sign-in and sign-out of the manager, from the session cookie the API sets. */
-export default function AuthPanel() {
+export default function AuthPanel({ onSignedInChange }: AuthPanelProps) {
   const { t } = useTranslation();
   const [session, setSession] = useState<Session>({ kind: 'checking' });
   const [problem, setProblem] = useState<Problem | null>(readAuthError);
@@ -74,6 +79,11 @@ export default function AuthPanel() {
       active = false;
     };
   }, []);
+
+  const signedIn = session.kind === 'signedIn';
+  useEffect(() => {
+    onSignedInChange?.(signedIn);
+  }, [onSignedInChange, signedIn]);
 
   // The sign-out button is gone once signed out: keep keyboard focus in the panel.
   useEffect(() => {

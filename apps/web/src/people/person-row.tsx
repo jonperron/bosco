@@ -1,0 +1,93 @@
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import HandoverForm from './handover-form';
+import { handOverPerson, updatePerson } from './people-api';
+import type { Person, PersonFields, Problem } from './people-api';
+import PersonForm from './person-form';
+
+interface PersonRowProps {
+  person: Person;
+  /** Reloads the list after a write succeeded. */
+  onChanged: () => Promise<void>;
+  /** The person is no longer mine: the panel announces it and reloads. */
+  onHandedOver: (name: string) => Promise<void>;
+}
+
+/** One person I manage, with the edit and hand-over actions. */
+export default function PersonRow({ person, onChanged, onHandedOver }: PersonRowProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState<'edit' | 'handover' | null>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const handoverButton = useRef<HTMLButtonElement>(null);
+  const name = person.displayName;
+
+  // The form is gone: give keyboard focus back to the button that opened it.
+  const close = () => {
+    const opener = open === 'edit' ? editButton : handoverButton;
+    setOpen(null);
+    opener.current?.focus();
+  };
+
+  const saveEdit = async (fields: PersonFields): Promise<Problem | null> => {
+    const changed: Partial<PersonFields> = {
+      ...(fields.displayName !== person.displayName && { displayName: fields.displayName }),
+      ...(fields.email !== person.email && { email: fields.email }),
+    };
+    const problem =
+      Object.keys(changed).length === 0 ? null : await updatePerson(person.id, changed);
+    if (problem === null) {
+      close();
+      await onChanged();
+    }
+    return problem;
+  };
+
+  const handOver = async (toManagerId: string): Promise<Problem | null> => {
+    const problem = await handOverPerson(person.id, toManagerId);
+    if (problem === null) await onHandedOver(name);
+    return problem;
+  };
+
+  return (
+    <li>
+      <span>
+        {name} ({person.email})
+      </span>{' '}
+      <button
+        ref={editButton}
+        type="button"
+        aria-expanded={open === 'edit'}
+        aria-label={t('people.edit.open', { name })}
+        onClick={() => setOpen(open === 'edit' ? null : 'edit')}
+      >
+        {t('people.edit.button')}
+      </button>{' '}
+      <button
+        ref={handoverButton}
+        type="button"
+        aria-expanded={open === 'handover'}
+        aria-label={t('people.handover.open', { name })}
+        onClick={() => setOpen(open === 'handover' ? null : 'handover')}
+      >
+        {t('people.handover.button')}
+      </button>
+      {open === 'edit' && (
+        <PersonForm
+          action="edit"
+          label={t('people.edit.open', { name })}
+          initial={{ displayName: person.displayName, email: person.email }}
+          onSubmit={saveEdit}
+          onCancel={close}
+        />
+      )}
+      {open === 'handover' && (
+        <HandoverForm
+          label={t('people.handover.open', { name })}
+          onSubmit={handOver}
+          onCancel={close}
+        />
+      )}
+    </li>
+  );
+}
