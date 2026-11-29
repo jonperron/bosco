@@ -47,13 +47,16 @@ limite d'attente.
 
 - `organisation` : exactement une ligne — une organisation par installation ;
 - `person` : un nom affiché et un e-mail, unique sans tenir compte de la
-  casse. Une personne est une fiche, sans lien avec un compte de connexion ;
-- `team` ;
+  casse. Une personne est une fiche ; seule la personne d'un manager est liée à un
+  compte de connexion (`account.person_id`, voir plus bas) ;
+- `team`, avec un propriétaire facultatif, `manager_person_id` (le jeu de
+  démo en définit un) ;
 - `team_membership` et `manager_attachment` : historique avec un début et
   une fin facultative (`[started_at, ended_at)`, ouverte tant que la fin est
   vide). Les périodes ne se chevauchent jamais : à tout instant, une
   personne est au plus une fois dans une équipe donnée et a au plus un
-  manager ; personne n'est son propre manager ;
+  manager ; personne n'est son propre manager, et un déclencheur refuse tout cycle de
+  managers, à toute profondeur (A manage B, B manage C, C manage A) ;
 - `account` : le compte de connexion d'un manager (voir plus bas) ;
 - `session` : une session ouverte d'un compte ;
 - les clés étrangères restreignent les suppressions : une personne ou une
@@ -73,8 +76,10 @@ démarrage. En mode Google, tout compte Google vérifié du domaine de
 l'entreprise se connecte comme manager, et son compte est créé à la
 première connexion : ni administrateur, ni invitation, ni rôle. Un compte contient le sujet OIDC
 (l'identité stable, unique), un e-mail (unique sans tenir compte de la
-casse) et un nom affiché. Il n'est pas lié à une fiche `person` : savoir si
-le compte d'un manager correspond à une personne est une question ouverte.
+casse) et un nom affiché. À la
+connexion (mode Google et local), le compte est lié à la personne de même
+e-mail, sans tenir compte de la casse, créée si elle manque
+(`account.person_id`).
 
 Les sessions vivent en base, donc se déconnecter les révoque. Une session
 ne stocke que l'empreinte SHA-256 d'un jeton aléatoire de 256 bits ; la base
@@ -135,14 +140,15 @@ Bo Beta,bo@example.com,ada@example.com
   base. S'il désigne un nouveau manager, le rattachement ouvert se termine
   et un nouveau commence au même instant ; l'historique est conservé. Un
   `manager_email` vide laisse le manager actuel tel quel.
+- Un fichier qui ferme un cycle de managers, seul ou avec des managers déjà
+  en base, est refusé (`ManagerCycleError`) ; rien n'est écrit.
 - Les imports passent un par un (un verrou consultatif Postgres). Les
   autres écritures dans `core.person` ne prennent pas ce verrou.
 
 Pas encore pris en charge : les équipes, le retrait d'un manager, les
 fichiers séparés par `;`, les e-mails hors ASCII, une taille maximale ou une
 attente maximale du verrou (toutes deux pour la route qui appellera
-l'import), et les cycles de managers (A manage B, B manage A), que le lot
-des droits empêchera. Un fichier compte au plus 20 000 lignes environ (la
+l'import). Un fichier compte au plus 20 000 lignes environ (la
 limite de paramètres d'une requête Postgres). La reconnaissance des e-mails
 suppose une locale de base où `lower()` transforme `I` en `i` : une locale
 turque ne le fait pas.
