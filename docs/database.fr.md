@@ -79,7 +79,11 @@ première connexion : ni administrateur, ni invitation, ni rôle. Un compte cont
 casse) et un nom affiché. À la
 connexion (mode Google et local), le compte est lié à la personne de même
 e-mail, sans tenir compte de la casse, créée si elle manque
-(`account.person_id`).
+(`account.person_id`). Une personne qui a déjà un manager actuel (un
+rattachement ouvert) n'est jamais réclamée par un compte : le compte reste
+alors non lié, sans personne ni accès, et le lien est retenté à la
+connexion suivante. Note de mise à jour : une personne suivie par un
+manager n'est jamais liée à la connexion, même si son e-mail correspond.
 
 Les sessions vivent en base, donc se déconnecter les révoque. Une session
 ne stocke que l'empreinte SHA-256 d'un jeton aléatoire de 256 bits ; la base

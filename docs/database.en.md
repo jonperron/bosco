@@ -73,7 +73,11 @@ administrator, no invitation, no role. An account holds the OIDC subject (the st
 identity, unique), an email (unique ignoring case) and a display name. At
 sign-in (Google and local mode), the account is linked to the person with
 the same email, ignoring case, which is created if missing
-(`account.person_id`).
+(`account.person_id`). A person who already has a current manager (an open
+manager attachment) is never claimed by an account: the account then stays
+unlinked, with no person and no access, and the link is tried again at the
+next sign-in. Upgrade note: a person kept by a manager is never linked
+at sign-in, even if their email matches.
 
 Sessions live in the database, so logging out revokes them. A session
 stores only the SHA-256 hash of a random 256-bit token; the database
