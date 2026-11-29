@@ -19,6 +19,6 @@ export class PeopleWritesBusyFilter implements ExceptionFilter {
       .getResponse<Response>()
       .status(503)
       .set('Retry-After', String(PEOPLE_WRITES_RETRY_AFTER_SECONDS))
-      .json({ statusCode: 503, message: error.message });
+      .json({ statusCode: 503, code: error.code, message: error.message });
   }
 }

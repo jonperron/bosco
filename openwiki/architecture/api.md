@@ -189,6 +189,7 @@ logout) are not counted.
 | `GET /api/people/:id` | one person | 400 malformed id, 404 |
 | `PATCH /api/people/:id` | `displayName` and/or `email` | 400, 404, 409 email held, or the person signs in (their email follows their account) |
 | `POST /api/people/:id/handover` | `{ toManagerId }`: the caller hands the person to another manager (204) | 404, 422 not a manager account, 409 cycle |
+| `POST /api/people/import` | `text/csv` body: creates the new people under the caller, renames the ones they manage (200 `{ created, updated }`) | 422 `people_csv_invalid`, 413 `payload_too_large`, 415 `unsupported_media_type` |
 
 Bodies are validated DTOs (`people.dto.ts`, name rule in `display-name.ts`: trimmed name, 1-200
 characters, no control or format character except ZWJ and ZWNJ, at least one
@@ -204,6 +205,33 @@ the people-writes lock of `@bosco/db`; past its 5 s bound it raises
 `DatabaseModule`) turns into **503** with `Retry-After: 5`. The OIDC callback
 keeps its own answer: a redirect with `auth_error=failed`, which the web app
 shows as "try again".
+
+### People CSV import
+
+`POST /api/people/import` (`people-csv.ts`, `people-csv-body.ts`,
+`importManagedPeople` in `packages/db/src/managed-people-import.ts`) is scoped
+to the importer. The header names exactly `display_name` and `email`, in any
+order: there is no manager column, so a file can neither move anyone to
+another manager nor close a cycle (manager changes go through the handover
+route). Each row goes through `CreatePersonBody` (`validateSync`), so the
+name and email rules are those of the manual routes. A new email creates a
+person attached to the caller; the email of a person the caller currently
+manages renames them; any other existing email (someone else's report, an
+unattached person, the caller, the caller's manager) refuses the whole file
+with `not_managed`, which never says who manages them. Only the first such
+line is reported, so a request probes one email, as the create route does.
+
+Bounds: `text/csv` bodies up to 1 MiB (body parser registered in
+`app.factory.ts`; above it 413 before any guard runs), 5000 rows, a
+`statement_timeout` of 5 s on every statement once the people lock is held
+(`PeopleImportTimeoutError`, a `PeopleWritesBusyError`: 503 with
+`Retry-After: 5`). Renames run as one statement. Errors carry stable codes,
+never values, and the web app translates them: 422
+`{ statusCode, code: 'people_csv_invalid', problems: [{ line, code }] }` (at
+most 100 problems; codes `csv_syntax`, `empty_file`, `invalid_header`,
+`too_many_rows`, `field_count`, `display_name_invalid`, `email_invalid`,
+`email_duplicate`, `not_managed`), and the 503 bodies carry `code`
+(`people_writes_busy` or `people_import_timeout`).
 
 The Google `name` claim goes through the same name rule (`toDisplayName`);
 a missing name, or one the rule refuses, falls back to the email, and sign-in
@@ -268,3 +296,5 @@ statements (`apps/api/vitest.config.ts`). Representative suites in
 - `teams/teams.integration.test.ts`: what the team routes do (validation,
   membership history, the handed-over member, no wait on the people lock,
   503 on a held attachment).
+- `people/people-import.integration.test.ts`: the CSV import route (scope,
+  line codes, size and row bounds, 415, Origin, busy lock).

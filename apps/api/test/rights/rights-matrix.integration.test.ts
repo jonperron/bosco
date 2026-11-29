@@ -5,6 +5,7 @@ import {
   findOwnedTeam,
   isManagedBy,
   listVisibleMembers,
+  person,
   type Database,
 } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
@@ -25,8 +26,8 @@ import { buildRightsFixture, type Actor, type RightsFixture } from './rights-fix
 
 const ORIGIN = 'http://localhost:3000';
 
-type Route = 'list' | 'read' | 'update' | 'hand over' | 'create';
-type Outcome = 'listed' | 'not listed' | 201 | 200 | 204 | 403 | 404;
+type Route = 'list' | 'read' | 'update' | 'hand over' | 'create' | 'import';
+type Outcome = 'listed' | 'not listed' | 201 | 200 | 204 | 403 | 404 | 422;
 
 const NOT_MANAGER: Record<Route, Outcome> = {
   list: 'not listed',
@@ -34,14 +35,23 @@ const NOT_MANAGER: Record<Route, Outcome> = {
   update: 404,
   'hand over': 404,
   create: 201,
+  // A CSV row naming someone else's report refuses the whole file, never re-attaches them.
+  import: 422,
 };
 
 const MATRIX: Record<Actor, Record<Route, Outcome>> = {
-  current: { list: 'listed', read: 200, update: 200, 'hand over': 204, create: 201 },
+  current: { list: 'listed', read: 200, update: 200, 'hand over': 204, create: 201, import: 200 },
   previous: NOT_MANAGER,
   other: NOT_MANAGER,
   nPlus2: NOT_MANAGER,
-  unlinked: { list: 403, read: 403, update: 403, 'hand over': 403, create: 403 },
+  unlinked: {
+    list: 403,
+    read: 403,
+    update: 403,
+    'hand over': 403,
+    create: 403,
+    import: 403,
+  },
 };
 
 const ROWS = Object.entries(MATRIX).flatMap(([actor, routes]) =>
@@ -85,6 +95,11 @@ function call(actor: Actor, route: Route): request.Test {
       server.post(`${target}/handover`).send({ toManagerId: fixture.personIds.nPlus2 }),
     create: () =>
       server.post('/api/people').send({ displayName: 'New', email: 'new@example.test' }),
+    import: () =>
+      server
+        .post('/api/people/import')
+        .set('Content-Type', 'text/csv')
+        .send('display_name,email\nImported,target@example.test\n'),
   }[route]();
   return sent.set('Cookie', fixture.cookies[actor]).set('Origin', ORIGIN);
 }
@@ -105,11 +120,26 @@ describe('rights matrix: person routes', () => {
       const created = (response.body as { id: string }).id;
       expect(await isManagedBy(db, created, fixture.personIds[actor] ?? '')).toBe(true);
     }
+    if (route === 'import') {
+      // Only the current manager's import renames the target; a refused one changes nothing.
+      const row = (await db.select().from(person)).find(({ id }) => id === fixture.targetId);
+      expect(row?.displayName).toBe(outcome === 200 ? 'Imported' : 'Target');
+      expect(await isManagedBy(db, fixture.targetId, fixture.personIds.current ?? '')).toBe(true);
+    }
     if (route === 'hand over') {
       // A refused handover leaves the target with its manager.
       const current = fixture.personIds.current ?? '';
       expect(await isManagedBy(db, fixture.targetId, current)).toBe(outcome !== 204);
     }
+  });
+
+  it('no session × import → 401', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/people/import')
+      .set('Origin', ORIGIN)
+      .set('Content-Type', 'text/csv')
+      .send('display_name,email\nImported,target@example.test\n');
+    expect(response.status).toBe(401);
   });
 });
 
