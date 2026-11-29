@@ -33,6 +33,9 @@ export default function PersonForm({
     if (action === 'edit') nameInput.current?.focus();
   }, [action]);
 
+  // An edit form closes on success, which would discard what is typed meanwhile.
+  const lockWhileSending = sending && action === 'edit';
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSending(true);
@@ -50,6 +53,7 @@ export default function PersonForm({
         <input
           ref={nameInput}
           required
+          readOnly={lockWhileSending}
           maxLength={200}
           value={fields.displayName}
           onChange={(event) => setFields({ ...fields, displayName: event.target.value })}
@@ -60,6 +64,7 @@ export default function PersonForm({
         <input
           type="email"
           required
+          readOnly={lockWhileSending}
           maxLength={320}
           value={fields.email}
           onChange={(event) => setFields({ ...fields, email: event.target.value })}
