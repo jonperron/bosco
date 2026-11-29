@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '@/app.factory.js';
 import { AuthService } from '@/auth/auth.service.js';
-import { WRITE_LIMIT } from '@/auth/write-limit.js';
+import { WRITE_LIMIT, WRITE_WINDOW_MS } from '@/auth/write-limit.js';
 
 import { createMigratedDatabase } from './throwaway-database.js';
 
@@ -125,7 +125,9 @@ describe('local mode', () => {
     const refused = await request(server).post('/api/people').send({});
 
     expect(refused.status).toBe(429);
+    expect(refused.headers['retry-after']).toMatch(/^\d+$/);
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+    expect(Number(refused.headers['retry-after'])).toBeLessThanOrEqual(WRITE_WINDOW_MS / 1000);
     expect((await request(server).get('/api/auth/me')).status).toBe(200);
   });
 });
