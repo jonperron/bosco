@@ -7,6 +7,7 @@ import {
   type Database,
 } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '@/app.factory.js';
@@ -52,13 +53,13 @@ async function freshDatabase(): Promise<Database> {
   return database.db;
 }
 
-/** Starts the API in local mode and returns the local manager's person id, as main.ts does. */
-async function startLocalMode(): Promise<string> {
+/** Starts the API in local mode as main.ts does; returns it with the local manager's person id. */
+async function startLocalMode(): Promise<{ app: INestApplication; managerId: string }> {
   const app = await createApp();
   apps.push(app);
   const account = await app.get(AuthService).localAccount();
   if (account.personId === null) throw new Error('the local account has no person');
-  return account.personId;
+  return { app, managerId: account.personId };
 }
 
 describe('demo data in local mode', () => {
@@ -68,9 +69,19 @@ describe('demo data in local mode', () => {
     const db = await freshDatabase();
     await seedDemoData(db);
 
-    const managerId = await startLocalMode();
+    const { app, managerId } = await startLocalMode();
 
     expect(managerId).toBe(data.manager.id);
+    // Through the routes, as the web app reads them.
+    const me = await request(app.getHttpServer()).get('/api/auth/me');
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ email: data.manager.email, mode: 'local' });
+    const listed = await request(app.getHttpServer()).get('/api/people');
+    expect(listed.status).toBe(200);
+    expect(Array.isArray(listed.body)).toBe(true);
+    expect((listed.body as { id: string }[]).map((member) => member.id).sort()).toEqual(
+      data.people.map((member) => member.id).sort(),
+    );
     const managed = await listManagedPersons(db, managerId);
     expect(managed.map((member) => member.id).sort()).toEqual(
       data.people.map((member) => member.id).sort(),
