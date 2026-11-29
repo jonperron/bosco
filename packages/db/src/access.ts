@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { violatedConstraint } from './pg-errors.js';
+import { lockPeopleWrites } from './people-lock.js';
 import { account, managerAttachment, person, team } from './schema.js';
 
 // The data behind the rights of lot 5. Every id is a core.person id: a manager is the person their
@@ -74,6 +75,7 @@ export async function createManagedPerson(
 ): Promise<Person> {
   try {
     return await db.transaction(async (tx) => {
+      await lockPeopleWrites(tx);
       const [created] = await tx
         .insert(person)
         .values({ displayName: input.displayName, email: input.email })
@@ -105,12 +107,15 @@ export async function handOverPerson(
     readonly toManagerId: string;
   },
 ): Promise<void> {
-  const { personId, fromManagerId, toManagerId } = handover;
-  if (toManagerId === fromManagerId || toManagerId === personId) {
+  const { personId, fromManagerId } = handover;
+  // Postgres reads a UUID in any letter case as the same value.
+  const toManagerId = handover.toManagerId.toLowerCase();
+  if (toManagerId === fromManagerId.toLowerCase() || toManagerId === personId.toLowerCase()) {
     throw new HandoverRefusedError('new_manager_not_eligible');
   }
   await db
     .transaction(async (tx) => {
+      await lockPeopleWrites(tx);
       // The clock once the row is locked, so the end is never before a concurrent writer's start.
       // Text keeps the microseconds a JS Date would drop.
       const [ended] = await tx

@@ -178,6 +178,26 @@ describe('handOverPerson', () => {
     ).rejects.toMatchObject({ reason: 'not_current_manager' });
   });
 
+  it('refuses a handover to the same manager written in another UUID case', async () => {
+    const from = await manager('from');
+    const moved = await createManagedPerson(db, from, {
+      displayName: 'Moved',
+      email: 'moved@example.com',
+    });
+    await expect(
+      handOverPerson(db, {
+        personId: moved.id,
+        fromManagerId: from,
+        toManagerId: from.toUpperCase(),
+      }),
+    ).rejects.toMatchObject({ reason: 'new_manager_not_eligible' });
+    const rows = await db
+      .select()
+      .from(managerAttachment)
+      .where(eq(managerAttachment.personId, moved.id));
+    expect(rows).toHaveLength(1);
+  });
+
   it('refuses a handover that closes a cycle at any depth', async () => {
     // top manages a, a manages b, b manages c; handing a over to c would close a -> c -> b -> a.
     const top = await manager('top');
@@ -252,6 +272,63 @@ async function waitForAdvisoryWaiters(client: pg.Client, expected: number): Prom
   }
   throw new Error(`fewer than ${expected} writers waited on the cycle lock`);
 }
+
+describe('people write lock', () => {
+  /** Holds the people-write lock in an open transaction until `release` is called. */
+  async function holdLock(): Promise<{ release: () => Promise<void> }> {
+    const client = new pg.Client({ connectionString: url });
+    await client.connect();
+    await client.query('BEGIN');
+    await client.query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))");
+    return {
+      release: async () => {
+        await client.query('COMMIT');
+        await client.end();
+      },
+    };
+  }
+
+  async function settlesWhileLocked(start: () => Promise<unknown>): Promise<boolean> {
+    const lock = await holdLock();
+    let settled = false;
+    let early = false;
+    let run: Promise<unknown> = Promise.resolve();
+    try {
+      run = start().finally(() => {
+        settled = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      early = settled;
+    } finally {
+      await lock.release();
+    }
+    await run;
+    return early;
+  }
+
+  it('makes createManagedPerson and handOverPerson queue behind a CSV import', async () => {
+    const from = await manager('from');
+    const to = await manager('to');
+    const moved = await createManagedPerson(db, from, {
+      displayName: 'Moved',
+      email: 'moved@example.com',
+    });
+    expect(
+      await settlesWhileLocked(() =>
+        createManagedPerson(db, from, { displayName: 'Other', email: 'other@example.com' }),
+      ),
+    ).toBe(false);
+    expect(
+      await settlesWhileLocked(() =>
+        handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: to }),
+      ),
+    ).toBe(false);
+  });
+
+  it('makes a first sign-in queue behind a CSV import', async () => {
+    expect(await settlesWhileLocked(() => manager('late'))).toBe(false);
+  });
+});
 
 describe('manager_attachment_no_cycle trigger', () => {
   it('refuses any write that closes a cycle, and allows ending or chaining', async () => {

@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { violatedConstraint } from './pg-errors.js';
+import { lockPeopleWrites } from './people-lock.js';
 import { account, person } from './schema.js';
 
 export type Account = typeof account.$inferSelect;
@@ -58,7 +59,8 @@ export async function upsertAccountFromOidc(
       if (!row) throw new Error('The account upsert returned no row.');
       if (row.personId !== null) return row;
 
-      // A concurrent creation of the same person waits here, then the select reads its row.
+      // A concurrent writer of people waits here, then the select reads its row.
+      await lockPeopleWrites(tx);
       await tx.insert(person).values({ displayName, email }).onConflictDoNothing();
       const [match] = await tx
         .select({ id: person.id })
