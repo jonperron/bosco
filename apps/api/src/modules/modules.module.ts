@@ -7,6 +7,7 @@ import {
   type OnApplicationShutdown,
   type Type,
 } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants.js';
 import { ConfigService } from '@nestjs/config';
 import { REQUEST, RouterModule } from '@nestjs/core';
 import { ApiTags } from '@nestjs/swagger';
@@ -35,8 +36,15 @@ const guarded = new WeakSet<Type<unknown>>();
 function guardControllers(manifest: ModuleManifest): void {
   for (const controller of manifest.controllers) {
     if (guarded.has(controller)) continue;
-    // Every module route: a signed-in manager linked to a person, checked by the core.
+    // Every module route: a signed-in manager linked to a person, checked by the core first, so
+    // a module's own guards never see a request before the session and Origin checks.
     ManagerRoute()(controller);
+    const guards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+    Reflect.defineMetadata(
+      GUARDS_METADATA,
+      [...guards.slice(-2), ...guards.slice(0, -2)],
+      controller,
+    );
     ApiTags(`module: ${manifest.name}`)(controller);
     guarded.add(controller);
   }
