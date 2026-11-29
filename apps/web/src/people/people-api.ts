@@ -27,7 +27,7 @@ const PROBLEM_BY_STATUS: Readonly<Record<number, Problem>> = {
   503: 'busy',
 };
 
-function problemFor(status: number): Problem {
+export function problemFor(status: number): Problem {
   return PROBLEM_BY_STATUS[status] ?? 'failed';
 }
 
@@ -46,7 +46,7 @@ export async function loadPeople(): Promise<PeopleList> {
 }
 
 /** Runs one write and maps its answer: null when it succeeded. */
-async function write(call: () => Promise<{ response: Response }>): Promise<Problem | null> {
+export async function write(call: () => Promise<{ response: Response }>): Promise<Problem | null> {
   try {
     const { response } = await call();
     return response.ok ? null : problemFor(response.status);

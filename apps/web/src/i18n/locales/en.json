@@ -81,5 +81,65 @@
   "nav": {
     "label": "Main navigation",
     "home": "Home"
+  },
+  "teams": {
+    "title": "Teams",
+    "scope": "Membership only scopes the data: Bosco never shows a number per person.",
+    "list": {
+      "loading": "Loading your teams…",
+      "empty": "You have no team yet.",
+      "retry": "Try again"
+    },
+    "form": {
+      "name": "Team name"
+    },
+    "create": {
+      "title": "New team",
+      "submit": "Create",
+      "done": "{{name}} created."
+    },
+    "detail": {
+      "loading": "Loading the team…"
+    },
+    "rename": {
+      "label": "Rename {{name}}",
+      "submit": "Rename",
+      "done": "Team renamed to {{name}}."
+    },
+    "members": {
+      "title": "Members",
+      "empty": "No one is in this team yet."
+    },
+    "add": {
+      "title": "Add a member",
+      "person": "Person",
+      "choose": "Choose a person",
+      "none": "Everyone you manage is already in this team.",
+      "submit": "Add",
+      "done": "{{name}} added to the team.",
+      "problem": {
+        "notFound": "This person is not among the people you manage any more.",
+        "conflict": "This person is already in the team.",
+        "invalid": "Choose a person to add."
+      }
+    },
+    "remove": {
+      "button": "Remove",
+      "label": "Remove {{name}} from the team",
+      "done": "{{name}} removed from the team.",
+      "problem": {
+        "notFound": "This person is no longer in the team."
+      }
+    },
+    "problem": {
+      "invalid": "Check the team name: it needs a letter or a number.",
+      "signedOut": "Sign in to see your teams.",
+      "notLinked": "Your account is not linked to a person yet. Please sign in again.",
+      "notFound": "This team is not among yours any more.",
+      "conflict": "This conflicts with another record.",
+      "notEligible": "This action is not allowed.",
+      "busy": "Bosco is busy. Please try again in a moment.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }

@@ -2,12 +2,21 @@ import { useTranslation } from 'react-i18next';
 
 import type { Problem } from './people-api';
 
-export type Action = 'list' | 'create' | 'edit' | 'handover';
+export type Action = 'list' | 'create' | 'edit' | 'handover' | 'rename' | 'add' | 'remove';
+
+interface ProblemMessageProps {
+  /** The screen whose wording applies: `people` or `teams`. */
+  scope?: 'people' | 'teams';
+  action: Action;
+  problem: Problem;
+}
 
 /** The alert for a failed action: the action's own wording first, else the shared one. */
-export default function ProblemMessage({ action, problem }: { action: Action; problem: Problem }) {
+export default function ProblemMessage({ scope = 'people', action, problem }: ProblemMessageProps) {
   const { t } = useTranslation();
   return (
-    <p role="alert">{t([`people.${action}.problem.${problem}`, `people.problem.${problem}`])}</p>
+    <p role="alert">
+      {t([`${scope}.${action}.problem.${problem}`, `${scope}.problem.${problem}`])}
+    </p>
   );
 }

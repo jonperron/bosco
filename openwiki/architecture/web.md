@@ -14,6 +14,9 @@ sources:
   - resource: repo://apps/web/src/app.css
   - resource: repo://apps/web/src/people/people-panel.tsx
   - resource: repo://apps/web/src/people/people-api.ts
+  - resource: repo://apps/web/src/teams/teams-panel.tsx
+  - resource: repo://apps/web/src/teams/team-detail.tsx
+  - resource: repo://apps/web/src/teams/teams-api.ts
   - id: openwiki-source-723e1217c42eee91c77b2b34
     resource: repo://apps/web/src/i18n/index.ts
   - id: openwiki-source-8e8b395281c4996e784ae3b5
@@ -31,7 +34,7 @@ generated: { by: "claude-code", at: "2026-11-27T20:00:37.028Z" }
 
 `apps/web` (`@bosco/web`) is the React 19 + Vite frontend. For now it is a
 single home page that shows the tagline, the Account panel (sign-in and
-sign-out), "My people" while a manager is signed in, a language switch and
+sign-out), "My people" and "Teams" while a manager is signed in, a language switch and
 the API health. There is no router: each screen is a section of the home
 page. In production it is built to `apps/web/dist` and served by the API
 (see [API application](api.md)).
@@ -49,8 +52,8 @@ page. In production it is built to `apps/web/dist` and served by the API
 - `HomePage` renders the app shell: a navy sidebar (`nav`, labelled by the
   translated `nav.label`: "Main navigation" in English, "Navigation
   principale" in French) with the product name and links only to screens
-  that exist (Home, and "My people" once signed in, an in-page `#people`
-  link),
+  that exist (Home, and "My people" and "Teams" once signed in, in-page
+  `#people` and `#teams` links),
   then the main column with the cards. At phone width the sidebar wraps
   above the content.
 - `src/app.css` (imported by `main.tsx`) holds the whole look: one sea-teal
@@ -128,6 +131,36 @@ authentication guide, `docs/authentication.en.md`):
 - The hand-over asks for the new manager's person id: the API offers no
   directory of managers, so the manager types or pastes it.
 
+## Teams
+
+`src/teams/` is the manager's teams screen, shown with "My people" once a
+manager is signed in. Only the owning manager ever sees a team (the API
+answers 404 to anyone else), so there is no owner field: it is always the
+signed-in manager. The section says that membership only scopes the data
+and that Bosco never shows a number per person.
+
+- `teams-api.ts` wraps `GET/POST /api/teams`, `GET/PATCH /api/teams/{id}`,
+  `POST /api/teams/{id}/members` (`personId`) and
+  `DELETE /api/teams/{id}/members/{personId}`, and reuses the people
+  screen's status-to-problem mapping (`problemFor`, `write`). Opening a team
+  loads its detail and `GET /api/people` together, so the add-member picker
+  offers only the people I manage now who are not in the team.
+- `ProblemMessage` takes `scope="teams"` and reads `teams.<action>.problem.*`
+  first, then `teams.problem.*`: on an add, 404 is "not among the people you
+  manage any more" and 409 "already in the team"; on a remove, 404 is "no
+  longer in the team"; elsewhere 404 is "this team is not among yours any
+  more".
+- `teams-panel.tsx` has loading, error (with "Try again") and empty states,
+  the team list (one toggle button per team, `aria-pressed` on the open one)
+  and a "New team" form. `team-detail.tsx` shows the open team: a rename
+  form (read-only while its save is pending), the members with a Remove
+  button each (all disabled while a remove is pending; focus moves to the
+  team heading once the row is gone) and the "Add a member" form.
+- A 404 on loading or renaming the open team closes it, announces it and
+  reloads the list; a 404 or 409 on an add, or a 404 on a remove, reloads
+  the team. Only the latest load sets the list or the team.
+- The list shows no member count: `GET /api/teams` returns only id and name.
+
 ## Internationalisation
 
 `src/i18n/index.ts` sets up `i18next` + `react-i18next`:
@@ -163,9 +196,12 @@ Adding a string means adding the key to both files.
   except `main.tsx`): `test/home.test.tsx` (default French, typed health
   path, language switch and persistence, error states, people shown only
   when signed in), `test/people-panel.test.tsx` (list states, create, edit,
-  hand-over, every status message) and `test/i18n.test.ts` (sync init,
+  hand-over, every status message), `test/teams-panel.test.tsx` (list and
+  detail states, create, rename, add and remove members, stale-view
+  reloads) and `test/i18n.test.ts` (sync init,
   fallbacks, persistence).
-- Browser smoke tests in `e2e/home.spec.ts`, run against the built API
-  serving the built app (in local mode, adding a person and seeing it
-  listed); see
+- Browser smoke tests in `e2e/home.spec.ts` and `e2e/teams.spec.ts`, run
+  against the built API serving the built app (in local mode, adding a
+  person and seeing it listed; creating a team, adding that person to it and
+  removing them); see
   [Development workflow](../workflows/development.md).

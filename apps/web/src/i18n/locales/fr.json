@@ -81,5 +81,65 @@
   "nav": {
     "label": "Navigation principale",
     "home": "Accueil"
+  },
+  "teams": {
+    "title": "Équipes",
+    "scope": "L’appartenance sert seulement à délimiter les données : Bosco n’affiche jamais de chiffre par personne.",
+    "list": {
+      "loading": "Chargement de vos équipes…",
+      "empty": "Vous n’avez encore aucune équipe.",
+      "retry": "Réessayer"
+    },
+    "form": {
+      "name": "Nom de l’équipe"
+    },
+    "create": {
+      "title": "Nouvelle équipe",
+      "submit": "Créer",
+      "done": "Équipe {{name}} créée."
+    },
+    "detail": {
+      "loading": "Chargement de l’équipe…"
+    },
+    "rename": {
+      "label": "Renommer {{name}}",
+      "submit": "Renommer",
+      "done": "Équipe renommée en {{name}}."
+    },
+    "members": {
+      "title": "Membres",
+      "empty": "Personne n’est encore dans cette équipe."
+    },
+    "add": {
+      "title": "Ajouter un membre",
+      "person": "Personne",
+      "choose": "Choisir une personne",
+      "none": "Toutes les personnes que vous gérez sont déjà dans cette équipe.",
+      "submit": "Ajouter",
+      "done": "{{name}} ajouté(e) à l’équipe.",
+      "problem": {
+        "notFound": "Cette personne ne fait plus partie des personnes que vous gérez.",
+        "conflict": "Cette personne est déjà dans l’équipe.",
+        "invalid": "Choisissez une personne à ajouter."
+      }
+    },
+    "remove": {
+      "button": "Retirer",
+      "label": "Retirer {{name}} de l’équipe",
+      "done": "{{name}} retiré(e) de l’équipe.",
+      "problem": {
+        "notFound": "Cette personne n’est plus dans l’équipe."
+      }
+    },
+    "problem": {
+      "invalid": "Vérifiez le nom de l’équipe : il lui faut une lettre ou un chiffre.",
+      "signedOut": "Connectez-vous pour voir vos équipes.",
+      "notLinked": "Votre compte n'est pas encore relié à une personne. Reconnectez-vous.",
+      "notFound": "Cette équipe ne fait plus partie des vôtres.",
+      "conflict": "Cela entre en conflit avec une autre fiche.",
+      "notEligible": "Cette action n'est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez."
+    }
   }
 }
