@@ -26,12 +26,12 @@ ones, objectives), never for individual control or a score.
 Private notes taken during one-on-ones are **encrypted**, with one key per
 manager, protected by an installation-specific master key. They are unreadable
 in the clear in the database and visible only to their owner, under the
-sharing conditions the organisation has chosen. Each manager will get their
-own recovery key to get their notes back if they lose their key, and that
-key will give no one else access to them. This is not the case yet: today,
-recovery goes through an installation-level recovery key, and whoever holds
-it can read every manager's private notes (see
-[envelope encryption](crypto-envelope.en.md)). When a person changes
+sharing conditions the organisation has chosen. Each manager has their
+own recovery key, used to get their notes back if the master key is lost
+or replaced; that key gives no one else access to them. Day to day, the
+server opens the manager's key with the master key, so losing the recovery
+key changes nothing. Notes are lost for good only if the master key is lost
+too and the manager has lost their recovery key (see [envelope encryption](crypto-envelope.en.md)). When a person changes
 manager, their one-on-one notes are archived: neither handed to the new
 manager nor left active.
 

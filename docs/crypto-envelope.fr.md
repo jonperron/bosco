@@ -21,16 +21,20 @@ le schéma et l'API qu'un module utilise.
   l'usage, par exemple `one-on-one-note:<id>` : un chiffré déplacé vers une
   autre ligne, ou vers un autre manager, ne se déchiffre plus.
 - Chaque valeur stockée commence par un **octet de version** (actuellement
-  `1`), pour que les formats futurs restent lisibles :
-  - clé enveloppée : `version || nonce || XChaCha20-Poly1305(clé de données)` ;
+  `2`), pour que les formats futurs restent lisibles :
+  - clé enveloppée : `version || nonce || XChaCha20-Poly1305(clé de données ||
+clé publique de recouvrement)`, liée à l'identifiant du propriétaire ;
   - clé de recouvrement : `version || crypto_box_seal(clé de données || ownerId)` ;
   - chiffré : `version || nonce || XChaCha20-Poly1305(texte clair)`.
 
 ## L'API
 
 - `generateMasterKey()` renvoie une nouvelle clé maître de 32 octets.
-- `generateManagerKey(masterKey, ownerId, recoveryPublicKey)` renvoie
-  `{ wrappedKey, recoveryKey }` : stockez les deux pour le manager.
+- `generateManagerKey(masterKey, ownerId)` crée une paire de clés de
+  recouvrement pour le manager et renvoie
+  `{ wrappedKey, recoveryKey, recoveryPrivateKey }`. Stockez `wrappedKey` et
+  `recoveryKey`. `recoveryPrivateKey` est remise au manager une seule fois,
+  puis effacée : ne la stockez ni ne la journalisez jamais.
 - `encrypt(plaintext, wrappedKey, masterKey, { ownerId, purpose })` et
   `decrypt(ciphertext, wrappedKey, masterKey, { ownerId, purpose })`. Le
   texte clair renvoyé par `decrypt` appartient à l'appelant : effacez-le avec
@@ -41,14 +45,14 @@ le schéma et l'API qu'un module utilise.
   renvoyée telle quelle : une rotation interrompue se reprend en la
   relançant sur tous les managers. Gardez l'ancien fichier de clé maître
   jusqu'à ce que cette passe ait réussi.
-- `rotateManagerKey(wrappedKey, masterKey, ownerId, recoveryPublicKey, items)`
-  fait tourner la clé d'un manager : chaque `{ ciphertext, purpose }` fourni
+- `rotateManagerKey(wrappedKey, masterKey, ownerId, items)` fait tourner la
+  clé d'un manager : chaque `{ ciphertext, purpose }` fourni
   est déchiffré puis rechiffré sous une nouvelle clé de données, tout ou
-  rien. Stockez la nouvelle clé enveloppée, la clé de recouvrement et tous
+  rien. La nouvelle clé de données est scellée pour la clé publique liée dans
+  `wrappedKey` : la clé de recouvrement du manager reste valable. Stockez la nouvelle clé enveloppée, la clé de recouvrement et tous
   les chiffrés renvoyés dans **une seule transaction**.
-- `generateRecoveryKeyPair()` et
-  `recoverManagerKey(recoveryKey, ownerId, keyPair, masterKey, verify)` :
-  voir plus bas.
+- `recoverManagerKey(recoveryKey, ownerId, recoveryPrivateKey, masterKey,
+verify)` : voir plus bas. L'appelant efface ensuite la clé privée.
 - `loadMasterKeyFromFile()` lit la clé maître dans le fichier désigné par
   `BOSCO_MASTER_KEY_FILE` ; un fichier de plus de 256 octets est refusé.
 - Toute erreur lève une `CryptoError`, dont le message ne contient jamais de
@@ -59,20 +63,23 @@ le schéma et l'API qu'un module utilise.
 - **La clé maître est un fichier monté dans le conteneur**, désigné par
   `BOSCO_MASTER_KEY_FILE`. Il contient les 32 octets en base64 standard, par
   exemple la sortie de `openssl rand -base64 32`.
-- **La perte d'une clé de manager se règle, pour l'instant, avec une paire
-  de clés de recouvrement propre à l'installation.** Chaque clé de données
-  est aussi scellée pour sa clé publique ; la clé privée reste hors ligne et
-  n'est sortie que pour un recouvrement : qui la détient peut donc lire les
-  notes de tous les managers. Cela va changer : chaque manager recevra sa
-  propre clé de secours, et personne d'autre ne pourra lire ses notes
-  (décision du 27 nov. 2026, pas encore implémentée). Une boîte scellée ne prouve pas qui l'a
-  scellée : `recoverManagerKey` exige donc un chiffré existant du
-  propriétaire en `verify`, afin qu'une clé de recouvrement implantée soit
-  refusée. Choisissez-en un écrit avant la falsification supposée (le plus
-  ancien, par exemple) : qui peut écrire en base pourrait implanter un
-  chiffré assorti à côté d'une clé de recouvrement implantée. Un
-  propriétaire sans chiffré n'a rien à recouvrer : générez-lui plutôt une
-  nouvelle clé de manager.
+- **Chaque manager a sa propre clé de secours.** `generateManagerKey` crée
+  une paire de clés par manager. La clé publique est stockée dans
+  `wrappedKey`, sous la clé maître : qui peut écrire en base ne peut pas la
+  remplacer avant une rotation. La clé privée n'est remise qu'au manager,
+  une seule fois. Personne d'autre que le manager ne peut recouvrer sa clé,
+  et sa clé de secours ne donne accès à ses notes à personne d'autre. Si le
+  fichier de clé maître est perdu, chaque manager recouvre avec sa propre
+  clé ; un manager qui a perdu la sienne perd ses notes définitivement. Qui
+  détient la clé maître peut toujours tout lire via `wrappedKey`. Une boîte
+  scellée ne prouve pas qui l'a scellée : `recoverManagerKey` exige donc un
+  chiffré existant du propriétaire en `verify`, afin qu'une clé de
+  recouvrement implantée soit refusée. Choisissez-en un écrit avant la
+  falsification supposée (le plus ancien, par exemple) : qui peut écrire en
+  base pourrait implanter un chiffré assorti à côté d'une clé de
+  recouvrement implantée. Un propriétaire sans chiffré n'a rien à recouvrer :
+  générez-lui plutôt une nouvelle clé de manager. L'encodage de la clé privée
+  pour une personne, son stockage et l'interface arrivent au lot 7.
 - **Quand une personne change de manager, les notes d'entretien sont
   archivées, pas transférées.** Aucune fonction de transfert n'existe.
 
