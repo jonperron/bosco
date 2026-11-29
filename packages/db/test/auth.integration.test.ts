@@ -332,6 +332,25 @@ describe('sessions', () => {
     await expect(findSession(db, live.token)).resolves.not.toBeNull();
   });
 
+  it('with a maximum age, also deletes the sessions older than it', async () => {
+    const { id } = await upsertAccountFromOidc(db, ada);
+    const live = await createSession(db, id, 3600);
+    const old = await createSession(db, id, 3600);
+    const hash = createHash('sha256').update(old.token).digest('hex');
+    await db
+      .update(session)
+      .set({
+        createdAt: sql`now() - interval '2 hours'`,
+        expiresAt: sql`now() + interval '5 days'`,
+      })
+      .where(eq(session.tokenHash, hash));
+
+    await expect(deleteExpiredSessions(db)).resolves.toBe(0);
+    await expect(deleteExpiredSessions(db, 3600)).resolves.toBe(1);
+    expect(await sessionCount()).toBe(1);
+    await expect(findSession(db, live.token)).resolves.not.toBeNull();
+  });
+
   it('dies with its account', async () => {
     const { id } = await upsertAccountFromOidc(db, ada);
     await createSession(db, id, 3600);
