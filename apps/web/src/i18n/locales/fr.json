@@ -15,12 +15,15 @@
       "signIn": "Se connecter avec Google",
       "signedInAs": "Connecté en tant que {{name}} ({{email}})",
       "signOut": "Se déconnecter",
+      "signOutEverywhere": "Se déconnecter partout",
       "signedOut": "Vous êtes déconnecté.",
+      "signedOutEverywhere": "Vous êtes déconnecté sur tous vos appareils.",
       "problem": {
         "denied": "Ce compte n'est pas autorisé à se connecter à cette installation.",
         "failed": "La connexion a échoué. Veuillez réessayer.",
         "checkFailed": "Impossible de vérifier votre session. Veuillez réessayer plus tard.",
-        "signOutFailed": "La déconnexion a échoué. Veuillez réessayer."
+        "signOutFailed": "La déconnexion a échoué. Veuillez réessayer.",
+        "signOutEverywhereFailed": "La déconnexion sur tous vos appareils a échoué. Veuillez réessayer."
       }
     }
   }

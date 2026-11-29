@@ -12,7 +12,7 @@ type Session =
   | { kind: 'signedOut' }
   | { kind: 'signedIn'; account: Account };
 
-type Problem = 'denied' | 'failed' | 'checkFailed' | 'signOutFailed';
+type Problem = 'denied' | 'failed' | 'checkFailed' | 'signOutFailed' | 'signOutEverywhereFailed';
 
 const AUTH_ERROR_PARAM = 'auth_error';
 
@@ -41,9 +41,11 @@ async function loadSession(): Promise<Session | null> {
   }
 }
 
-async function signOut(): Promise<boolean> {
+/** Ends this browser's session, or every session of the manager (every device). */
+async function signOut(everywhere: boolean): Promise<boolean> {
   try {
-    const { response } = await apiClient.POST('/api/auth/logout');
+    const path = everywhere ? '/api/auth/logout-everywhere' : '/api/auth/logout';
+    const { response } = await apiClient.POST(path);
     return response.ok;
   } catch {
     return false;
@@ -55,7 +57,7 @@ export default function AuthPanel() {
   const { t } = useTranslation();
   const [session, setSession] = useState<Session>({ kind: 'checking' });
   const [problem, setProblem] = useState<Problem | null>(readAuthError);
-  const [justSignedOut, setJustSignedOut] = useState(false);
+  const [justSignedOut, setJustSignedOut] = useState<'here' | 'everywhere' | null>(null);
   const signInLink = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -78,19 +80,23 @@ export default function AuthPanel() {
     if (justSignedOut) signInLink.current?.focus();
   }, [justSignedOut]);
 
-  const handleSignOut = async () => {
-    if (await signOut()) {
+  const handleSignOut = async (everywhere: boolean) => {
+    if (await signOut(everywhere)) {
       setProblem(null);
       setSession({ kind: 'signedOut' });
-      setJustSignedOut(true);
+      setJustSignedOut(everywhere ? 'everywhere' : 'here');
     } else {
-      setProblem('signOutFailed');
+      setProblem(everywhere ? 'signOutEverywhereFailed' : 'signOutFailed');
     }
   };
 
   let status = '';
   if (session.kind === 'checking') status = t('home.auth.checking');
-  else if (session.kind === 'signedOut' && justSignedOut) status = t('home.auth.signedOut');
+  else if (session.kind === 'signedOut' && justSignedOut === 'here') {
+    status = t('home.auth.signedOut');
+  } else if (session.kind === 'signedOut' && justSignedOut === 'everywhere') {
+    status = t('home.auth.signedOutEverywhere');
+  }
 
   return (
     <section>
@@ -115,8 +121,11 @@ export default function AuthPanel() {
               email: session.account.email,
             })}
           </p>
-          <button type="button" onClick={() => void handleSignOut()}>
+          <button type="button" onClick={() => void handleSignOut(false)}>
             {t('home.auth.signOut')}
+          </button>
+          <button type="button" onClick={() => void handleSignOut(true)}>
+            {t('home.auth.signOutEverywhere')}
           </button>
         </>
       )}

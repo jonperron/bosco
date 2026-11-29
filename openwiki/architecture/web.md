@@ -66,7 +66,10 @@ authentication guide, `docs/authentication.en.md`):
 - Google mode, 401: a "Sign in with Google" link to `/api/auth/login`
   (full-page navigation);
 - Google mode, signed in: name and email, and a "Sign out" button that calls
-  `POST /api/auth/logout` and returns to the signed-out state;
+  `POST /api/auth/logout` and returns to the signed-out state, and a "Sign
+  out everywhere" button that calls `POST /api/auth/logout-everywhere`
+  (every session of the manager, on every device) the same way; a failure
+  of either keeps the manager signed in and shows a message;
 - `?auth_error=denied|failed` shows a short message, then is removed from
   the address bar with `history.replaceState`;
 - any other failure of the check (network, 5xx, 403) shows only "We could

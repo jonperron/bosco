@@ -15,12 +15,15 @@
       "signIn": "Sign in with Google",
       "signedInAs": "Signed in as {{name}} ({{email}})",
       "signOut": "Sign out",
+      "signOutEverywhere": "Sign out everywhere",
       "signedOut": "You are signed out.",
+      "signedOutEverywhere": "You are signed out on every device.",
       "problem": {
         "denied": "This account is not allowed to sign in to this install.",
         "failed": "Sign-in failed. Please try again.",
         "checkFailed": "We could not check your session. Please try again later.",
-        "signOutFailed": "We could not sign you out. Please try again."
+        "signOutFailed": "We could not sign you out. Please try again.",
+        "signOutEverywhereFailed": "We could not sign you out on every device. Please try again."
       }
     }
   }
