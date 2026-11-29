@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '@/app.factory.js';
 import { AuthService } from '@/auth/auth.service.js';
+import { WRITE_LIMIT } from '@/auth/write-limit.js';
 
 import { createMigratedDatabase } from './throwaway-database.js';
 
@@ -112,5 +113,19 @@ describe('local mode', () => {
 
     expect(response.status).toBe(404);
     expect(response.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('answers 429 with Retry-After past the write limit, and still serves reads', async () => {
+    const server = app.getHttpServer();
+    // The guard counts the write before validation: an invalid body writes nothing to the database.
+    for (let write = 0; write < WRITE_LIMIT; write++) {
+      expect((await request(server).post('/api/people').send({})).status).not.toBe(429);
+    }
+
+    const refused = await request(server).post('/api/people').send({});
+
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await request(server).get('/api/auth/me')).status).toBe(200);
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AuthService } from '@/auth/auth.service.js';
 import { SessionGuard } from '@/auth/session.guard.js';
+import { WriteLimiter } from '@/auth/write-limit.js';
 
 const PUBLIC_URL = 'https://bosco.example.test';
 const ACCOUNT = { id: 'account-1' };
@@ -14,7 +15,7 @@ function guard(): SessionGuard {
     googleSetting: () => PUBLIC_URL,
     findAccount: () => Promise.resolve(ACCOUNT),
   };
-  return new SessionGuard(auth as unknown as AuthService);
+  return new SessionGuard(auth as unknown as AuthService, new WriteLimiter());
 }
 
 function context(method: string, origin?: string): ExecutionContext {
