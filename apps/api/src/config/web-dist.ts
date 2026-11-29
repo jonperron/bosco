@@ -6,9 +6,9 @@ import path from 'node:path';
  * first, then the sibling apps/web/dist. Returns null when nothing exists,
  * so the API boots without a built frontend (unit tests, API-only deploys).
  *
- * The sibling default walks up from this file: apps/api/src/config (tsx,
- * vitest) and apps/api/dist/config (compiled) both sit three levels below
- * apps/, so one candidate fits dev and prod.
+ * The sibling default walks up from this file: apps/api/src/config
+ * (vitest) and apps/api/dist/config (compiled: dev and prod) both sit three
+ * levels below apps/, so one candidate fits both.
  */
 export function resolveWebDist(
   webDist: string | null,

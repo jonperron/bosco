@@ -6,8 +6,8 @@
   "license": "Apache-2.0",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "tsx watch src/main.ts",
-    "generate:openapi": "tsx scripts/generate-openapi.ts",
+    "dev": "pnpm build && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch dist/main.js)",
+    "generate:openapi": "pnpm build && node scripts/generate-openapi.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

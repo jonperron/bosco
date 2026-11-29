@@ -3,8 +3,11 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createApp } from '../src/app.factory.js';
-import { buildOpenapiDocument } from '../src/openapi.js';
+// Runs on the tsc output (see the generate:openapi script): tsx and other esbuild runners drop
+// emitDecoratorMetadata, and Nest then loses DTO body and parameter types.
+import { createApp } from '../dist/app.factory.js';
+import { HealthController } from '../dist/health/health.controller.js';
+import { buildOpenapiDocument } from '../dist/openapi.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const target = path.resolve(here, '../openapi.json');
@@ -14,15 +17,14 @@ const target = path.resolve(here, '../openapi.json');
  * The output is key-sorted (objects only, arrays keep their order) so a
  * diff only shows real contract changes.
  */
-function sortDeep(value: unknown): unknown {
+function sortDeep(value) {
   if (Array.isArray(value)) {
     return value.map(sortDeep);
   }
   if (value !== null && typeof value === 'object') {
-    const source = value as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(source).sort()) {
-      sorted[key] = sortDeep(source[key]);
+    const sorted = {};
+    for (const key of Object.keys(value).sort()) {
+      sorted[key] = sortDeep(value[key]);
     }
     return sorted;
   }
@@ -35,7 +37,11 @@ const PLACEHOLDER_ENV = {
   DATABASE_URL: 'postgres://openapi@db.invalid/openapi',
 };
 
-async function main(): Promise<void> {
+async function main() {
+  // Guard: without decorator metadata the contract silently loses request bodies and params.
+  if (Reflect.getMetadata('design:paramtypes', HealthController) === undefined) {
+    throw new Error('The API build has no decorator metadata: compile it with tsc.');
+  }
   Object.assign(process.env, PLACEHOLDER_ENV);
   const app = await createApp({ apiDocs: true });
   const document = buildOpenapiDocument(app);
@@ -48,4 +54,4 @@ async function main(): Promise<void> {
   console.log(`openapi.json written (${digest})`);
 }
 
-void main();
+await main();
