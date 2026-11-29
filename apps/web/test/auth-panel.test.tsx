@@ -111,7 +111,7 @@ describe('AuthPanel', () => {
   });
 
   it.each([false, true])(
-    'remembers a Google sign-in for the silent re-sign-in, and forgets it before sign-out (everywhere: %s)',
+    'arms the silent re-sign-in for Google, and disarms it before sign-out (everywhere: %s)',
     async (everywhere) => {
       signedIn();
       let markerDuringSignOut: string | null = 'unset';
