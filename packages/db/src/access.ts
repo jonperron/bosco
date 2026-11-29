@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, getTableColumns, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { violatedConstraint } from './pg-errors.js';
 import { lockPeopleWrites } from './people-lock.js';
@@ -65,6 +65,80 @@ export async function isManagedBy(
     .where(and(eq(managerAttachment.personId, personId), currentlyManagedBy(managerId)))
     .limit(1);
   return rows.length > 0;
+}
+
+/** Whether this manager managed the person once, in an attachment that has ended. */
+export async function wasManagerOf(
+  db: Database,
+  personId: string,
+  managerId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: managerAttachment.id })
+    .from(managerAttachment)
+    .where(
+      and(
+        eq(managerAttachment.personId, personId),
+        eq(managerAttachment.managerId, managerId),
+        isNotNull(managerAttachment.endedAt),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+const managedBy = (db: Database, managerId: string, personId: string) =>
+  and(
+    eq(person.id, personId),
+    exists(
+      db
+        .select({ id: managerAttachment.id })
+        .from(managerAttachment)
+        .where(and(eq(managerAttachment.personId, person.id), currentlyManagedBy(managerId))),
+    ),
+  );
+
+/** The person, if the manager currently manages them; null otherwise, whether or not it exists. */
+export async function findManagedPerson(
+  db: Database,
+  managerId: string,
+  personId: string,
+): Promise<Person | null> {
+  const [row] = await db
+    .select()
+    .from(person)
+    .where(managedBy(db, managerId, personId));
+  return row ?? null;
+}
+
+/**
+ * Updates the person's name or email if the manager currently manages them, in one statement so a
+ * concurrent handover cannot slip between the check and the write; null if not managed.
+ */
+export async function updateManagedPerson(
+  db: Database,
+  managerId: string,
+  personId: string,
+  changes: { readonly displayName?: string; readonly email?: string },
+): Promise<Person | null> {
+  const { displayName, email } = changes;
+  if (displayName === undefined && email === undefined) {
+    return findManagedPerson(db, managerId, personId);
+  }
+  try {
+    const [row] = await db
+      .update(person)
+      .set({ displayName, email })
+      .where(managedBy(db, managerId, personId))
+      .returning();
+    return row ?? null;
+  } catch (error) {
+    // No cause: the driver error's detail quotes the email.
+    if (violatedConstraint(error) === 'person_email_lower_unique') {
+      throw new PersonEmailConflictError();
+    }
+    throw error;
+  }
 }
 
 /** Creates a person attached to the manager, in one transaction. */

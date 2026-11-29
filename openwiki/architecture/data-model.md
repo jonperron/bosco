@@ -98,6 +98,12 @@ uuids.
 - `createManagedPerson(db, managerId, {displayName, email})`: person and
   attachment in one transaction; a taken email raises
   `PersonEmailConflictError`.
+- `findManagedPerson(db, managerId, personId)` and
+  `updateManagedPerson(db, managerId, personId, {displayName?, email?})`:
+  null when the person is not currently managed by the caller (or does not
+  exist); the update checks the attachment in the same statement, so a
+  concurrent handover cannot slip in. A taken email raises
+  `PersonEmailConflictError`.
 - `handOverPerson(db, {personId, fromManagerId, toManagerId})`: only the
   current manager hands over, to another person with an account
   (`HandoverRefusedError`, reason `not_current_manager` or
@@ -116,8 +122,11 @@ uuids.
   transaction advisory lock `bosco.manager_attachment_cycle`, so two
   writes that together close a cycle queue and the second sees the first
   (read committed: each trigger query takes a fresh snapshot).
-- 1:1 sharing needs no more data: "current manager" is `isManagedBy`, and
-  the note's author will sit on the note (no notes table yet).
+- 1:1 sharing: "current manager" is `isManagedBy`; `wasManagerOf(db,
+  personId, managerId)` tells whether a note's author managed the person in
+  an attachment that has ended. The note's author will sit on the note (no
+  notes table yet); the rule itself is `canReadArchivedOneOnOne` in the API
+  (see [API application](api.md), Rights).
 
 The overlap rules are `EXCLUDE USING gist` constraints on
 `tstzrange(started_at, ended_at)` with the trusted `btree_gist` extension.
