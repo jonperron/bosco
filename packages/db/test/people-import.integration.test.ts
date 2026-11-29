@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { asc, count, eq, isNull, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ManagerCycleError } from '../src/access.js';
 import { createDatabase, type Database } from '../src/client.js';
 import { runMigrations } from '../src/migrate.js';
 import { importPeopleCsv, PeopleCsvError } from '../src/people-import.js';
@@ -134,6 +135,17 @@ describe('importPeopleCsv', () => {
     expect((error as PeopleCsvError).problems).toEqual([
       { line: 3, message: 'manager_email matches no one in the file or the database' },
     ]);
+    expect(await totals()).toEqual(before);
+  });
+
+  it('rejects a file whose attachments close a manager cycle, writing nothing', async () => {
+    const before = await totals();
+    await expect(
+      importPeopleCsv(
+        db,
+        csv('Hal Eta,hal@example.com,ivy@example.com', 'Ivy Kappa,ivy@example.com,hal@example.com'),
+      ),
+    ).rejects.toBeInstanceOf(ManagerCycleError);
     expect(await totals()).toEqual(before);
   });
 

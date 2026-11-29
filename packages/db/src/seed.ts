@@ -49,9 +49,10 @@ export function demoData() {
     email: `${firstName}.${lastName}@example.com`.toLowerCase(),
   }));
   const personId = (index: number) => demoId('person', index);
+  // Each team belongs to the manager of most of its members, who is a member too.
   const teams = [
-    { id: demoId('team', 1), name: 'Platform' },
-    { id: demoId('team', 2), name: 'Product' },
+    { id: demoId('team', 1), name: 'Platform', managerPersonId: personId(2) },
+    { id: demoId('team', 2), name: 'Product', managerPersonId: personId(3) },
   ];
 
   // [person, team or manager, start, end]

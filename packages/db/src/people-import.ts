@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { rethrowManagerCycle } from './access.js';
 import type { Database } from './client.js';
 import { CsvSyntaxError, parseCsv } from './csv.js';
 import { managerAttachment, person } from './schema.js';
@@ -127,7 +128,7 @@ export function parsePeopleCsv(csvText: string): PeopleCsvRow[] {
  * email (case-insensitive), updating the display name. A non-empty `manager_email` must name
  * someone in the file or the database; a change of manager ends the open attachment and opens a
  * new one, both at the time the import's lock was granted. An empty `manager_email` leaves attachments as they
- * are.
+ * are. A file whose attachments would close a manager cycle throws ManagerCycleError.
  */
 export async function importPeopleCsv(db: Database, csvText: string): Promise<PeopleImportResult> {
   const rows = parsePeopleCsv(csvText);
@@ -140,7 +141,7 @@ export async function importPeopleCsv(db: Database, csvText: string): Promise<Pe
   const emails = [...new Set([...rows.map((row) => key(row.email)), ...managerKeys])];
   if (emails.length === 0) return { created: 0, updated: 0, managersChanged: 0 };
 
-  return db.transaction(async (tx) => {
+  const imported = db.transaction(async (tx) => {
     // Imports queue behind each other, so each one reads what the previous one committed.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('bosco.people_import'))`);
     // The clock once the lock is held, not now(): an import that began earlier but waited would
@@ -245,4 +246,5 @@ export async function importPeopleCsv(db: Database, csvText: string): Promise<Pe
 
     return { created: newRows.length, updated: renamed.length, managersChanged: changes.length };
   });
+  return imported.catch(rethrowManagerCycle);
 }

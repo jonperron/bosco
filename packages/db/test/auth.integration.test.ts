@@ -8,7 +8,7 @@ import {
 } from '../src/accounts.js';
 import { createDatabase, type Database } from '../src/client.js';
 import { runMigrations } from '../src/migrate.js';
-import { account, session } from '../src/schema.js';
+import { account, person, session } from '../src/schema.js';
 import {
   createSession,
   deleteExpiredSessions,
@@ -34,6 +34,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await db.delete(account);
+  await db.delete(person);
 });
 
 // Fictitious identities on the reserved example.com domain (RFC 2606).
@@ -122,6 +123,57 @@ describe('upsertAccountFromOidc', () => {
       upsertAccountFromOidc(db, ada),
     ]);
     expect(one.id).toBe(two.id);
+  });
+});
+
+describe('account to person link', () => {
+  async function personsWithEmail(email: string) {
+    return db
+      .select()
+      .from(person)
+      .where(sql`lower(${person.email}) = lower(${email})`);
+  }
+
+  it('creates the person at first sign-in and links the account to it', async () => {
+    const created = await upsertAccountFromOidc(db, ada);
+    const persons = await personsWithEmail(ada.email);
+    expect(persons).toHaveLength(1);
+    expect(persons[0]?.displayName).toBe('Ada Alpha');
+    expect(created.personId).toBe(persons[0]?.id);
+  });
+
+  it('links to the person whose email matches regardless of case, creating none', async () => {
+    const [kept] = await db
+      .insert(person)
+      .values({ displayName: 'Ada (kept by a manager)', email: 'ADA@Example.com' })
+      .returning();
+    const created = await upsertAccountFromOidc(db, ada);
+    expect(created.personId).toBe(kept?.id);
+    expect(await personsWithEmail(ada.email)).toHaveLength(1);
+  });
+
+  it('links an account created before the link existed at its next sign-in', async () => {
+    await db
+      .insert(account)
+      .values({ oidcSubject: ada.subject, email: ada.email, displayName: 'A' });
+    const signedIn = await upsertAccountFromOidc(db, ada);
+    expect(signedIn.personId).not.toBeNull();
+  });
+
+  it('keeps the link when the account email changes', async () => {
+    const first = await upsertAccountFromOidc(db, ada);
+    const renamed = await upsertAccountFromOidc(db, { ...ada, email: 'ada.new@example.com' });
+    expect(renamed.personId).toBe(first.personId);
+  });
+
+  it('refuses a sign-in whose person is already linked to another account', async () => {
+    await upsertAccountFromOidc(db, ada);
+    await upsertAccountFromOidc(db, { ...ada, email: 'ada.new@example.com' });
+    await expect(
+      upsertAccountFromOidc(db, { ...bo, email: 'ada@example.com' }),
+    ).rejects.toBeInstanceOf(AccountEmailConflictError);
+    const [row] = await db.select({ total: count() }).from(account);
+    expect(row?.total).toBe(1);
   });
 });
 
