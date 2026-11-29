@@ -20,7 +20,16 @@ The host port is `${POSTGRES_PORT:-5432}`; if 5432 is taken, change
 
 The seed is idempotent and refuses to run when the database already holds
 an organisation, people or teams that are not demo data, or any account
-(a manager has signed in).
+(a manager has signed in), except the local-mode account (subject `local`)
+linked to the demo person below.
+
+The seed also inserts a `Local manager` person, email `manager@localhost`
+(the local-mode account's email), who reports to no one, manages the 12 demo
+people directly and owns both demo teams. In local auth mode the implicit
+account links to that person at first start, so the manager sees the demo
+people and teams. Seed an empty database before the API's first start: if the
+API started first, the local account is linked to a fresh person and the seed
+refuses. Seed once, before use: rerunning puts back demo rows deleted since.
 
 ## Tests
 
@@ -48,7 +57,7 @@ their turn. There is no wait limit yet.
 - `person`: a display name and an email, unique case-insensitively. A person
   is a record; only a manager's own person is linked to a login account
   (`account.person_id`, see below);
-- `team`, with an optional owner, `manager_person_id` (the demo seed sets one);
+- `team`, with an optional owner, `manager_person_id` (the demo seed sets the local manager);
 - `team_membership` and `manager_attachment`: history with a start and an
   optional end (`[started_at, ended_at)`, open while the end is empty).
   Periods never overlap: a person is in a given team at most once, and has

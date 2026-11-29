@@ -147,9 +147,15 @@ drizzle-kit cannot express them, so they live in the hand-written migration
   foreign keys, a unique constraint and an index; `0004_manager_cycle.sql`
   adds the trigger. Existing rows are untouched.
 - `pnpm db:seed` inserts fictitious demo data (names on `example.com`) with
-  fixed ids, so a rerun inserts nothing. Each demo team has an owner
-  (the manager of most of its members). It refuses when the database holds a
-  non-demo organisation, people or teams, or any account.
+  fixed ids, so a rerun inserts nothing. A `Local manager` person with the
+  local-mode account's email (`manager@localhost`, reporting to no one)
+  currently manages all 12 demo people and owns both demo teams, so the
+  local account links to it at first start and sees the demo. It refuses
+  when the database holds a non-demo organisation, people or teams, or any
+  account other than the local one linked to that person: seed an empty
+  database before the API's first start (an API started first links the
+  local account to a fresh person, and the seed then refuses). Rerunning it
+  after use puts back demo rows deleted since; seed once, before use.
 - New migrations: change `src/schema.ts`, then
   `pnpm --filter @bosco/db db:generate`.
 - Local database: root `docker-compose.yml`, service `postgres`

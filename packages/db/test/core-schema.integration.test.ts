@@ -95,7 +95,7 @@ describe('core schema', () => {
     const data = demoData();
     expect(first).toEqual({
       organisation: 1,
-      person: data.people.length,
+      person: data.people.length + 1,
       team: data.teams.length,
       teamMembership: data.memberships.length,
       managerAttachment: data.attachments.length,
@@ -130,9 +130,9 @@ describe('core schema', () => {
     });
 
     it('cannot be deleted while history references them', async () => {
-      const [manager] = demoData().people;
+      const { manager } = demoData();
       await expectViolation(
-        db.delete(person).where(eq(person.id, manager?.id ?? '')),
+        db.delete(person).where(eq(person.id, manager.id)),
         'manager_attachment_manager_id_person_id_fk',
       );
     });
