@@ -107,6 +107,7 @@ export function demoData() {
 
 /**
  * Inserts the demo data; rows that already exist are left untouched, so reruns are no-ops.
+ * Does not take the people-write lock: it runs only on an install with no accounts.
  * Refuses to run when the database already holds a real organisation, people, teams or accounts.
  */
 export async function seedDemoData(db: Database): Promise<void> {

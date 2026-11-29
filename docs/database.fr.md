@@ -145,12 +145,14 @@ Bo Beta,bo@example.com,ada@example.com
 - Les imports passent un par un (un verrou consultatif Postgres). Les
   autres écritures qui créent ou rattachent une personne (ajout d'une
   personne gérée, passation, rattachement à la première connexion)
-  prennent le même verrou et attendent donc la fin d'un import.
+  prennent le même verrou et attendent donc la fin d'un import. L'attente est bornée : au bout de 5
+  secondes, l'écriture abandonne avec `PeopleWritesBusyError` (la route qui
+  l'appellera en fera un HTTP 503) au lieu de rester bloquée derrière un
+  long import.
 
 Pas encore pris en charge : les équipes, le retrait d'un manager, les
-fichiers séparés par `;`, les e-mails hors ASCII, une taille maximale ou une
-attente maximale du verrou (toutes deux pour la route qui appellera
-l'import). Un fichier compte au plus 20 000 lignes environ (la
+fichiers séparés par `;`, les e-mails hors ASCII, une taille maximale (pour la
+route qui appellera l'import). Un fichier compte au plus 20 000 lignes environ (la
 limite de paramètres d'une requête Postgres). La reconnaissance des e-mails
 suppose une locale de base où `lower()` transforme `I` en `i` : une locale
 turque ne le fait pas.

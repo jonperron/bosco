@@ -11,6 +11,7 @@ import {
   ManagerCycleError,
   PersonEmailConflictError,
 } from '../src/access.js';
+import { PeopleWritesBusyError } from '../src/people-lock.js';
 import { upsertAccountFromOidc } from '../src/accounts.js';
 import { createDatabase, type Database } from '../src/client.js';
 import { runMigrations } from '../src/migrate.js';
@@ -323,6 +324,23 @@ describe('people write lock', () => {
         handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: to }),
       ),
     ).toBe(false);
+  });
+
+  it('fails with PeopleWritesBusyError when the lock is not granted within the bound', async () => {
+    const boss = await manager('boss');
+    const lock = await holdLock();
+    try {
+      const started = Date.now();
+      await expect(
+        createManagedPerson(db, boss, {
+          displayName: 'Late',
+          email: 'late@example.com',
+        }),
+      ).rejects.toBeInstanceOf(PeopleWritesBusyError);
+      expect(Date.now() - started).toBeLessThan(15_000);
+    } finally {
+      await lock.release();
+    }
   });
 
   it('makes a first sign-in queue behind a CSV import', async () => {
