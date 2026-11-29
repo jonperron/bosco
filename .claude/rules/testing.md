@@ -26,9 +26,11 @@ paths: "**/*.ts, **/*.tsx"
   cause and prove the fix with repeated runs (for example 10 green runs
   in a row). A passing rerun is not a fix.
 - Integration teardown: end every pool and close the app before dropping
-  a throwaway database. `pool.end()` returns before its sockets close, so
-  either drop without `WITH (FORCE)` (a leaked connection then fails
-  loudly), or wait until every socket has closed before a forced drop, as
-  `packages/db/test/throwaway-database.ts` does. A forced drop racing a
+  a throwaway database. `pool.end()` returns before its sockets close, and
+  a released client can still be closing too, so drop without
+  `WITH (FORCE)`: Postgres waits for the closing backends, and a leaked
+  connection then fails the drop loudly. Both helpers do this
+  (`packages/db/test/throwaway-database.ts`,
+  `apps/api/test/auth/throwaway-database.ts`). A forced drop racing a
   closing connection raises an unhandled Postgres 57P01.
 - Close clients on the failure path too (`try`/`finally`).
