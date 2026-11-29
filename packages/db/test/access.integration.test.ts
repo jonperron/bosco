@@ -365,7 +365,9 @@ describe('handOverPerson', () => {
 async function waitForAdvisoryWaiters(client: pg.Client, expected: number): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const { rows } = await client.query<{ waiting: number }>(
-      "select count(*)::int as waiting from pg_locks where locktype = 'advisory' and not granted",
+      // pg_locks is cluster-wide: count only this database's waiters, not another test file's.
+      "select count(*)::int as waiting from pg_locks where locktype = 'advisory' and not granted" +
+        ' and database = (select oid from pg_database where datname = current_database())',
     );
     if ((rows[0]?.waiting ?? 0) >= expected) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
