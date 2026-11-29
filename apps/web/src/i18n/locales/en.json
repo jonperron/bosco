@@ -26,5 +26,55 @@
         "signOutEverywhereFailed": "We could not sign you out on every device. Please try again."
       }
     }
+  },
+  "people": {
+    "title": "My people",
+    "list": {
+      "loading": "Loading your people…",
+      "empty": "You do not manage anyone yet."
+    },
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "cancel": "Cancel"
+    },
+    "create": {
+      "title": "Add a person",
+      "submit": "Add",
+      "problem": {
+        "conflict": "Another person already has this email."
+      },
+      "done": "{{name}} added."
+    },
+    "edit": {
+      "button": "Edit",
+      "open": "Edit {{name}}",
+      "submit": "Save",
+      "problem": {
+        "conflict": "This email is taken, or this person signs in with it and it cannot change."
+      }
+    },
+    "handover": {
+      "button": "Hand over",
+      "open": "Hand over {{name}}",
+      "managerId": "New manager's person id",
+      "submit": "Hand over",
+      "problem": {
+        "invalid": "Enter the person id of the new manager.",
+        "conflict": "The new manager reports to this person: the hand-over would make a cycle.",
+        "notEligible": "The new manager does not have a manager account."
+      },
+      "done": "{{name}} handed over."
+    },
+    "problem": {
+      "invalid": "Check the name and the email.",
+      "signedOut": "Sign in to see the people you manage.",
+      "notLinked": "Your account is not linked to a person yet. Please sign in again.",
+      "notFound": "This person is not among the people you manage any more.",
+      "conflict": "This conflicts with another record.",
+      "notEligible": "This action is not allowed.",
+      "busy": "Bosco is busy. Please try again in a moment.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }

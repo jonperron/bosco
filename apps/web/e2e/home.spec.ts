@@ -48,3 +48,16 @@ test('a deep link still serves the app', async ({ page }) => {
   await expect(page).toHaveURL(/\/people\/42$/);
   await expect(page.getByText('Le socle de votre outillage managérial')).toBeVisible();
 });
+
+test('local mode: the manager adds a person and sees them listed', async ({ page }) => {
+  // Unique per run: the e2e database may outlive one run.
+  const email = `e2e.${Date.now()}@example.com`;
+  await page.goto('/');
+
+  const form = page.getByRole('form', { name: 'Ajouter une personne' });
+  await form.getByLabel('Nom').fill('Personne E2E');
+  await form.getByLabel('E-mail').fill(email);
+  await form.getByRole('button', { name: 'Ajouter' }).click();
+
+  await expect(page.getByRole('listitem').filter({ hasText: email })).toBeVisible();
+});
