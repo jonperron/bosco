@@ -73,6 +73,7 @@ describe('validateEnv', () => {
       PORT: 3000,
       WEB_DIST: null,
       API_DOCS_ENABLED: false,
+      ONE_ON_ONE_SHARING: false,
       ...REQUIRED_PARSED,
     });
   });
@@ -89,6 +90,7 @@ describe('validateEnv', () => {
       PORT: 4000,
       WEB_DIST: '/srv/bosco/web',
       API_DOCS_ENABLED: true,
+      ONE_ON_ONE_SHARING: false,
       ...REQUIRED_PARSED,
     });
   });
@@ -120,6 +122,7 @@ describe('validateEnv', () => {
       PORT: 3000,
       WEB_DIST: null,
       API_DOCS_ENABLED: false,
+      ONE_ON_ONE_SHARING: false,
       GOOGLE_AUTH_ENABLED: false,
       HOST: '127.0.0.1',
       DATABASE_URL: REQUIRED.DATABASE_URL,
@@ -222,6 +225,14 @@ describe('validateEnv', () => {
     );
   });
 
+  it('turns 1:1 sharing on only when ONE_ON_ONE_SHARING is true, and rejects other values', () => {
+    expect(validateEnv({ ...REQUIRED, ONE_ON_ONE_SHARING: 'true' }).ONE_ON_ONE_SHARING).toBe(true);
+    expect(validateEnv({ ...REQUIRED, ONE_ON_ONE_SHARING: '' }).ONE_ON_ONE_SHARING).toBe(false);
+    expect(() => validateEnv({ ...REQUIRED, ONE_ON_ONE_SHARING: 'yes' })).toThrowError(
+      /ONE_ON_ONE_SHARING must be true or false/,
+    );
+  });
+
   it('normalises a WEB_DIST with surrounding whitespace', () => {
     expect(validateEnv({ ...REQUIRED, WEB_DIST: '  /srv/bosco/web  ' }).WEB_DIST).toBe(
       '/srv/bosco/web',
@@ -245,6 +256,7 @@ describe('loadEnv', () => {
       PORT: 4567,
       WEB_DIST: null,
       API_DOCS_ENABLED: true,
+      ONE_ON_ONE_SHARING: false,
     });
   });
 

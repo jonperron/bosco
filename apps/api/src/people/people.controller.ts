@@ -1,0 +1,88 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+
+import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
+import { CreatePersonBody, HandoverBody, PersonResponse, UpdatePersonBody } from './people.dto.js';
+import { NOT_MANAGED, PeopleService } from './people.service.js';
+
+const EMAIL_TAKEN = { description: 'Another person already has this email.' };
+
+@Controller('people')
+@ManagerRoute()
+export class PeopleController {
+  constructor(@Inject(PeopleService) private readonly people: PeopleService) {}
+
+  @Get()
+  @ApiOkResponse({ type: [PersonResponse], description: 'The people you manage, by name.' })
+  list(@ManagerId() managerId: string): Promise<PersonResponse[]> {
+    return this.people.list(managerId);
+  }
+
+  @Post()
+  @ApiCreatedResponse({ type: PersonResponse, description: 'Created, managed by you.' })
+  @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiConflictResponse(EMAIL_TAKEN)
+  create(@ManagerId() managerId: string, @Body() body: CreatePersonBody): Promise<PersonResponse> {
+    return this.people.create(managerId, { displayName: body.displayName, email: body.email });
+  }
+
+  @Get(':id')
+  @ApiOkResponse({ type: PersonResponse })
+  @ApiNotFoundResponse({ description: NOT_MANAGED })
+  read(
+    @ManagerId() managerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PersonResponse> {
+    return this.people.read(managerId, id);
+  }
+
+  @Patch(':id')
+  @ApiOkResponse({ type: PersonResponse })
+  @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiNotFoundResponse({ description: NOT_MANAGED })
+  @ApiConflictResponse(EMAIL_TAKEN)
+  update(
+    @ManagerId() managerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdatePersonBody,
+  ): Promise<PersonResponse> {
+    return this.people.update(managerId, id, {
+      displayName: body.displayName,
+      email: body.email,
+    });
+  }
+
+  @Post(':id/handover')
+  @HttpCode(204)
+  @ApiNoContentResponse({
+    description: 'The new manager now manages this person; you no longer do.',
+  })
+  @ApiNotFoundResponse({ description: NOT_MANAGED })
+  @ApiUnprocessableEntityResponse({ description: 'The new manager is not a manager account.' })
+  @ApiConflictResponse({ description: 'The new manager reports to this person.' })
+  handOver(
+    @ManagerId() managerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: HandoverBody,
+  ): Promise<void> {
+    return this.people.handOver(managerId, id, body.toManagerId);
+  }
+}

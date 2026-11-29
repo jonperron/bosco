@@ -64,6 +64,28 @@
           "mode"
         ],
         "type": "object"
+      },
+      "PersonResponse": {
+        "properties": {
+          "displayName": {
+            "example": "Sam Doe",
+            "type": "string"
+          },
+          "email": {
+            "example": "sam.doe@example.com",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "email"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -215,6 +237,185 @@
         },
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/api/people": {
+      "get": {
+        "operationId": "PeopleController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The people you manage, by name."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "People"
+        ]
+      },
+      "post": {
+        "operationId": "PeopleController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonResponse"
+                }
+              }
+            },
+            "description": "Created, managed by you."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "409": {
+            "description": "Another person already has this email."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/people/{id}": {
+      "get": {
+        "operationId": "PeopleController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such person among the people you manage."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "People"
+        ]
+      },
+      "patch": {
+        "operationId": "PeopleController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such person among the people you manage."
+          },
+          "409": {
+            "description": "Another person already has this email."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/people/{id}/handover": {
+      "post": {
+        "operationId": "PeopleController_handOver",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The new manager now manages this person; you no longer do."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such person among the people you manage."
+          },
+          "409": {
+            "description": "The new manager reports to this person."
+          },
+          "422": {
+            "description": "The new manager is not a manager account."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "People"
         ]
       }
     }
