@@ -1,7 +1,8 @@
-# Bosco — guidelines (Vibe)
+# Bosco — Claude guidelines
 
-Adapted from fhir-linter's `CLAUDE.md` for Vibe. Vibe loads this file as
-project instructions; the factory conventions live under `.vibe/`.
+Adapted from fhir-linter's `CLAUDE.md`. Claude Code loads this file as
+project instructions; the factory (agents, loop, profile, rules) lives
+under `.claude/`.
 
 ## Project overview
 
@@ -22,7 +23,7 @@ every module plugs into it. See `local/Résumé Bosco.md` and
 primary checkout; worktrees do not have them), in French — for the goal,
 the nine lots and the decisions taken ("Décisions prises").
 Always read the section of `local/Plan socle v0.md` for your lot before
-working on it, and the `.vibe/rules/*.md` files before any commit.
+working on it, and the `.claude/rules/*.md` files before any commit.
 
 ## Tech stack
 
@@ -66,20 +67,20 @@ All of this is [target] structure: it exists as soon as its lot creates it.
 |------|---------|
 | `local/Résumé Bosco.md` | What bosco is, the modules, the technical choices (local only) |
 | `local/Plan socle v0.md` | The nine lots, done-criteria, dependencies, decisions taken (local only) |
-| `.vibe/factory/loop.md` | The factory quality loop every agent follows |
-| `.vibe/factory/project.md` | The repo profile: gate, worktree setup, routing, baseline |
-| `.vibe/rules/*.md` | Coding style, testing, commit messages |
+| `.claude/factory/loop.md` | The factory quality loop every agent follows |
+| `.claude/factory/project.md` | The repo profile: gate, worktree setup, routing, baseline |
+| `.claude/rules/*.md` | Coding style, testing, commit messages |
 
 ## Coding rules
 
-Coding rules live in `.vibe/rules/` and are loaded because AGENTS.md names
-them:
+Coding rules live in `.claude/rules/`; Claude Code loads them for the files
+their `paths` match:
 
-- [Coding style](.vibe/rules/coding-style.md): TypeScript conventions for
+- [Coding style](.claude/rules/coding-style.md): TypeScript conventions for
   backend and frontend.
-- [Testing](.vibe/rules/testing.md): TDD workflow, coverage targets, test
+- [Testing](.claude/rules/testing.md): TDD workflow, coverage targets, test
   types.
-- [Commit messages](.vibe/rules/commit-messages.md): Conventional Commits,
+- [Commit messages](.claude/rules/commit-messages.md): Conventional Commits,
   attribution trailer.
 
 ## Subagents
@@ -89,17 +90,18 @@ subagent before finishing. On a frontend file, run the `frontend-reviewer`.
 Then run the `build`, `linter` and `test` subagents. Run the reviewer first;
 run the others when it found no CRITICAL or MAJOR issue. Any task touching
 crypto, OIDC, rights, or dependency changes also runs the `security`
-subagent; authentication changes run it twice, independently (see
-`.vibe/factory/project.md`, Reviewer routing). Behaviour or API changes run the `docs-sync` subagent last:
+subagent; authentication changes get two independent security reviews,
+one by the `security` agent and one by a generic OWASP / OAuth checklist
+reviewer (see `.claude/factory/project.md`, Reviewer routing). Behaviour or API changes run the `docs-sync` subagent last:
 specifications (here, docs and the Conventional Commit type that drives the release) must always be up to date at the
 end of a task that adds, changes, or removes functionality.
 
 ## Factory subagents (multi-issue and PR work)
 
 For work spanning several lots or PRs, delegate to these subagents instead
-of general-purpose ones. They share `.vibe/factory/loop.md` (the quality
+of general-purpose ones. They share `.claude/factory/loop.md` (the quality
 loop) and read every repo-specific detail from
-`.vibe/factory/project.md`.
+`.claude/factory/project.md`.
 
 | Agent | Use it to |
 | --- | --- |

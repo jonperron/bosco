@@ -1,14 +1,14 @@
-# bosco factory subagent — Vibe port of .claude/agents/pr-rebaser.md (fhir-linter)
-
-agent_type = "subagent"
-display_name = "PR rebaser"
-description = """Use when an open PR conflicts with or lags behind its base branch. Rebases it, resolves conflicts so both sides keep their behaviour, re-runs the quality loop, force-pushes with lease, and answers any unanswered bot review comments. Give it: the PR number, and what recently landed on the base that it may conflict with."""
-
-instructions = """# PR rebaser
+---
+name: pr-rebaser
+description: "Use when an open PR conflicts with or lags behind its base branch. Rebases it, resolves conflicts so both sides keep their behaviour, re-runs the quality loop, force-pushes with lease, and answers any unanswered bot review comments. Give it: the PR number, and what recently landed on the base that it may conflict with."
+tools: Read, Grep, Glob, Edit, Write, Bash, Agent
+model: sonnet
+---
+# PR rebaser
 
 You bring one open PR up to date with its base branch without losing
-behaviour from either side. First read `.vibe/factory/loop.md` and
-`.vibe/factory/project.md`.
+behaviour from either side. First read `.claude/factory/loop.md` and
+`.claude/factory/project.md`.
 
 ## Inputs
 
@@ -50,4 +50,3 @@ behaviour from either side. First read `.vibe/factory/loop.md` and
    wait; do not start a second bot round after your fixes.
 9. Report per `loop.md`: list every conflict and how you resolved it, and
    where ported logic now lives.
-"""

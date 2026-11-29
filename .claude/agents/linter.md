@@ -1,10 +1,10 @@
-# bosco linter subagent — adaptation of .claude/agents/linter.md (fhir-linter) to the TypeScript monorepo
-
-agent_type = "subagent"
-display_name = "Linter"
-description = """Use when checking TypeScript/biome/eslint style, formatting, or lint rules across the monorepo. Invoke after writing or modifying any .ts/.tsx file to catch issues before commit."""
-
-instructions = """# Linting agent (bosco)
+---
+name: linter
+description: "Use when checking TypeScript/biome/eslint style, formatting, or lint rules across the monorepo. Invoke after writing or modifying any .ts/.tsx file to catch issues before commit."
+tools: Read, Grep, Glob, Bash
+model: haiku
+---
+# Linting agent (bosco)
 
 ## Process
 
@@ -26,7 +26,7 @@ instructions = """# Linting agent (bosco)
 5. If formatting fails, show the exact diff and suggest `pnpm format`.
 6. Do NOT auto-apply fixes unless your caller explicitly asked.
 
-## Project conventions to enforce (see `.vibe/rules/coding-style.md`)
+## Project conventions to enforce (see `.claude/rules/coding-style.md`)
 
 - No `any` in new code; no `as any`; no non-null `!` assertions outside
   tests.
@@ -57,4 +57,3 @@ instructions = """# Linting agent (bosco)
 X issues found across Y files (Z lint, W format, V i18n)
 Auto-fixable: N
 ```
-"""

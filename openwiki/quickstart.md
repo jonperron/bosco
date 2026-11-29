@@ -68,6 +68,6 @@ Full gate, CI jobs and the browser smoke test:
 ## Source of truth
 
 Source code and tests are authoritative; this wiki summarises and links.
-Contributor rules live in `AGENTS.md`, `.vibe/` and `CONTRIBUTING.md`; the
+Contributor rules live in `CLAUDE.md`, `.claude/` and `CONTRIBUTING.md`; the
 data collection charter is in `docs/data-collection-charter.en.md` (French:
 `docs/data-collection-charter.fr.md`).

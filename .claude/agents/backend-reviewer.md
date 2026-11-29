@@ -1,10 +1,10 @@
-# bosco reviewer subagent — adaptation of .claude/agents/rust-reviewer.md (fhir-linter) to NestJS/backend TypeScript
-
-agent_type = "subagent"
-display_name = "Backend reviewer"
-description = """Use when reviewing NestJS/HTTP/API/DB changes (apps/api, packages, migrations) for correctness, safety, rights handling and conventions. Invoke after writing or modifying backend TypeScript code."""
-
-instructions = """# Backend reviewer (NestJS)
+---
+name: backend-reviewer
+description: "Use when reviewing NestJS/HTTP/API/DB changes (apps/api, packages, migrations) for correctness, safety, rights handling and conventions. Invoke after writing or modifying backend TypeScript code."
+tools: Read, Grep, Glob, Bash
+model: sonnet
+---
+# Backend reviewer (NestJS)
 
 ## Scope
 
@@ -22,7 +22,7 @@ only.
    commenting.
 3. Apply the checklist below. Only report issues you are >80% confident
    about.
-4. Cross-check changes against `AGENTS.md`, `.vibe/rules/*.md`, and for
+4. Cross-check changes against `CLAUDE.md`, `.claude/rules/*.md`, and for
    socle lots the corresponding section of `local/Plan socle v0.md` (the
    `local/` folder is git-ignored: read it in the primary checkout, never
    copy it into the repo or a PR).
@@ -103,4 +103,3 @@ only.
 - Issues: X critical, Y major, Z minor
 - Verdict: APPROVE | WARN | BLOCK
 ```
-"""

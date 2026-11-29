@@ -3,7 +3,7 @@
 The factory subagents (`issue-driver`, `pr-consolidator`, `pr-rebaser`,
 `bot-review-responder`, `behaviour-differ`) are repo-agnostic: everything
 specific to this repository lives here. To reuse them elsewhere, copy
-`.vibe/agents/{issue-driver,pr-consolidator,pr-rebaser,bot-review-responder,behaviour-differ}.toml`
+`.claude/agents/{issue-driver,pr-consolidator,pr-rebaser,bot-review-responder,behaviour-differ}.md`
 and write a new copy of this file with the same headings.
 
 Status (2026-11-29): lots 1 to 4 of the socle v0 are delivered and the
@@ -20,10 +20,10 @@ inventing a replacement.
   in the primary checkout (first line of `git worktree list`) and report if
   the file is missing. Never copy them into the repo or into a PR.
 - Base branch: `main` (never commit on it, never merge into it locally)
-- Conventions: `AGENTS.md`, `.vibe/rules/*.md`
-- Commit messages: `.vibe/rules/commit-messages.md`
-- Commit trailer: Vibe attribution lines (see `.vibe/rules/commit-messages.md`).
-  PR body footer: the same source.
+- Conventions: `CLAUDE.md`, `.claude/rules/*.md`
+- Commit messages: `.claude/rules/commit-messages.md`
+- Commit trailer and PR body footer: the attribution lines the harness
+  gives for the session (see `.claude/rules/commit-messages.md`).
 
 ## Stack
 
@@ -47,15 +47,29 @@ inventing a replacement.
 - A `git fetch` can fail on a ref lock while another agent fetches in
   parallel: run it again.
 
-## Shell quirks (Vibe)
+## Shell quirks
 
-- The plan must run with the PR flow, so `gh` and network access to GitHub are
+- The plan runs with the PR flow, so `gh` and network access to GitHub are
   expected to be permitted for factory sessions; if a `gh` call is denied,
   report and stop rather than working around it.
-- Foreground shell calls have a time cap. Never `sleep` in the foreground to
-  wait for CI or the bot: write a small poll script with the Write tool to
-  the scratchpad and run it as a background process; read its output when it
-  finishes (loop.md, After the push, step 1).
+- Waiting: foreground `sleep` is blocked and subagents have no Monitor
+  tool. Write a small poll script with the Write tool and start it with
+  Bash `run_in_background`; it loops `sleep 30`, polls `gh`, prints and
+  exits when done or when the budget is spent. Read its output when the
+  harness says it finished (loop.md, After the push, step 1). A single
+  one-shot `gh api` call does not wait.
+- The `rtk` output filter rewrites shell commands: it truncates or hides
+  `cat`, `grep` and test output, and can print "body elided" in place of
+  code. Read files with the Read tool, search with the Grep tool, and use
+  `rtk proxy <cmd>` when you need a command's raw output.
+- Scratchpad: shared by every agent and cleared when the session
+  restarts. Use a subfolder named after your branch, never fixed file
+  names (`poll.sh`, `pr.md`): other agents overwrite them.
+- When the auto-mode classifier is active, run Bash calls one at a time:
+  parallel calls can lose its verdict. If calls still fail with "no
+  verdict", stop and report where you are rather than retrying.
+- To compare with `main`, export it with `git archive origin/main` into
+  the scratchpad; do not touch the primary checkout.
 - One repository checkout is the primary one (first line of `git worktree
   list`). Never build, test or push from it unless your caller explicitly
   assigned it to you.
@@ -136,7 +150,7 @@ coverage discipline as the source project: minimum 80 % per workspace.
 | `apps/web/**`, i18n, UI components | `frontend-reviewer` |
 | `db/`, migrations, `*.sql`, Drizzle schema | `backend-reviewer` + `security` |
 | crypto (lot 6), OIDC (lot 4), rights (lot 5), module contract API | `security` |
-| authentication: sign-in routes, sessions, the session guard, auth modes, rights checks | `security` **twice, independently** (see below) |
+| authentication: sign-in routes, sessions, the session guard, auth modes, rights checks | `security` plus an independent checklist security review (see below) |
 | `.github/**`, hooks, CI, Docker base image, dependency changes (root manifests, lockfile) | `security` (their merge is still a Merging-exception case for the user) |
 | docs, guides, `*.md` only | none (docs sync only) |
 
@@ -149,7 +163,7 @@ not.
 
 Double security review (user, 2026-11-28): a diff that touches
 authentication gets two security reviews that do not see each other: one
-spawned with `.vibe/agents/security.toml`, one as a generic reviewer
+spawned with `.claude/agents/security.md`, one as a generic reviewer
 working from an OWASP ASVS / OAuth security BCP checklist. Neither is told
 about the other or about earlier reviews. Run both on a fixed commit (a
 detached worktree at that SHA, removed afterwards), not on a worktree that
@@ -165,7 +179,7 @@ There is no openspec tree here; the serialisation points are the docs and the
 changelog instead. Behaviour or API changes must update, through the
 `docs-sync` subagent, never by hand:
 
-- the relevant module doc or guide under `docs/` [provisional], fr and en;
+- the relevant module doc or guide under `docs/`, fr and en;
 - a Conventional Commit type that matches the change (`fix` → patch,
   `feat` → minor, `!` or `BREAKING CHANGE:` → major, or minor while the
   version is below 1.0.0): release-please builds the version and
@@ -202,7 +216,8 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   files that came from an already merged PR (10 of 11 comments on #38 were
   on #36's API files). Check whether the merged PR already answered the
   point: if so, reply "From #N (merged), answered there; not changed
-  here"; if not, verify it like any other comment, and list a real
+  here", in that comment's own thread; if not, verify it like any other
+  comment, and list a real
   defect in your report as follow-up work instead of widening this PR.
 - Recurring themes on this repo (lot 4): unbounded waits (pool, locks,
   identity provider), partial failure between two writes, CSRF on write
@@ -243,7 +258,7 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
     history. A green gate does not prove an existing install's data
     survives; report the before/after shape and wait;
   - the PR touches the guardians: `.github/` workflows, hooks,
-    `.vibe/factory/` or `.vibe/rules/`, the root manifests (runtime
+    `.claude/factory/` or `.claude/rules/`, the root manifests (runtime
     dependency changes), or the Docker base image. No verdict can
     make such a PR mergeable — the agent whose channel it edits would
     review itself. Always report and wait;
@@ -277,10 +292,11 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
 
 ## Orchestrating factory agents (callers)
 
-- From Claude Code, the agents of `.vibe/agents/*.toml` run as
-  general-purpose subagents whose prompt points at the toml's
-  `instructions`; spawn writers with worktree isolation, then rename the
-  generated branch to the task's branch name. The harness locks the
+- The agents of `.claude/agents/*.md` are project subagents: spawn them
+  by name (`subagent_type`). Spawn writers with worktree isolation, then
+  rename the generated branch to the task's branch name. Agent
+  definitions load when the session starts: after a change to
+  `.claude/agents/`, start a new session before relying on it. The harness locks the
   worktree of a finished subagent so it can be resumed: unlock it before
   `git worktree remove`, and only once nothing in it is unpushed.
 - Context budget: 150k tokens per agent (user, 2026-11-28; this
@@ -299,8 +315,9 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
 - The scratchpad is cleared when the session restarts. Anything a later
   agent needs (reply drafts, the list of pending threads, poll scripts)
   goes into the hand-back report itself, not only as a scratchpad path.
-- Stacked PRs: if the base PR merges while the child is in progress, the
-  child rebases onto `origin/<base branch>`, drops the commits now
+- Stacked PRs: if the parent PR merges while the child is in progress,
+  the child fetches and rebases onto `origin/main` (the profile's base
+  branch, which now holds the parent), drops the commits now
   upstream and the "Depends on #N" line, and goes through the gate again.
 - What counts as an `.env` variable for the merge exceptions: one listed
   in `.env.example` or read through the API's env schema

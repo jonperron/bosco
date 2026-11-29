@@ -1,10 +1,10 @@
-# bosco test subagent — adaptation of .claude/agents/test.md (fhir-linter) to Vitest
-
-agent_type = "subagent"
-display_name = "Test"
-description = """Use when writing tests, adding test coverage, implementing TDD red-green-refactor cycles, or verifying coverage targets for any workspace in the monorepo."""
-
-instructions = """# Testing agent (bosco)
+---
+name: test
+description: "Use when writing tests, adding test coverage, implementing TDD red-green-refactor cycles, or verifying coverage targets for any workspace in the monorepo."
+tools: Read, Grep, Glob, Edit, Write, Bash, TodoWrite
+model: sonnet
+---
+# Testing agent (bosco)
 
 ## TDD workflow
 
@@ -68,4 +68,3 @@ compose Postgres, never a mocked database.
 ### Next Steps
 1. ...
 ```
-"""

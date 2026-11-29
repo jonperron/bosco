@@ -8,13 +8,13 @@ verified:
     at: 2026-11-26T19:08:05.094Z
 sources:
   - id: openwiki-source-dec1f45c1688b7bbf05c2ef6
-    resource: repo://.vibe/factory/loop.md
+    resource: repo://.claude/factory/loop.md
   - id: openwiki-source-2a434185cb848d848729822b
-    resource: repo://.vibe/factory/project.md
+    resource: repo://.claude/factory/project.md
   - id: openwiki-source-9f5904d84f31f0d95d244347
-    resource: repo://.vibe/rules/commit-messages.md
+    resource: repo://.claude/rules/commit-messages.md
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
-    resource: repo://AGENTS.md
+    resource: repo://CLAUDE.md
 generated: { by: "claude-code", at: "2026-11-26T18:56:03.534Z" }
 ---
 
@@ -24,18 +24,18 @@ This page is a map, not the rulebook. The authoritative texts are:
 
 | File | Covers |
 | --- | --- |
-| `AGENTS.md` | Project overview, principles, subagents to run per task |
-| `.vibe/factory/loop.md` | The shared quality loop, the after-push phase, reports |
-| `.vibe/factory/project.md` | Repo profile: gate, worktree setup, routing, bot reviewer, merging, baseline |
-| `.vibe/rules/coding-style.md`, `testing.md`, `commit-messages.md` | Code, test and commit rules |
-| `.vibe/agents/*.toml` | Definitions of the reviewer and factory subagents |
+| `CLAUDE.md` | Project overview, principles, subagents to run per task |
+| `.claude/factory/loop.md` | The shared quality loop, the after-push phase, reports |
+| `.claude/factory/project.md` | Repo profile: gate, worktree setup, routing, bot reviewer, merging, baseline |
+| `.claude/rules/coding-style.md`, `testing.md`, `commit-messages.md` | Code, test and commit rules |
+| `.claude/agents/*.md` | Definitions of the reviewer and factory subagents |
 | `CONTRIBUTING.md` / `CONTRIBUTING.fr.md` | The same essentials for human contributors |
 
 When a rule here and one of those files disagree, the file wins.
 
 ## Subagents per task
 
-`AGENTS.md` asks every task to run, in order: the routed reviewer
+`CLAUDE.md` asks every task to run, in order: the routed reviewer
 (`backend-reviewer` for backend files, `frontend-reviewer` for frontend
 files), then `build`, `linter` and `test` once the reviewer has no CRITICAL
 or MAJOR finding. Crypto, OIDC, rights or dependency changes add
@@ -95,7 +95,7 @@ and each comment gets a reply (`project.md`, Automated PR reviewer).
 - Method: always `gh pr merge --rebase` (the `main` ruleset requires a
   linear history).
 - Never auto-merged, always left to the user: PRs touching the "guardians"
-  (`.github/` workflows, hooks, `.vibe/factory/`, `.vibe/rules/`, root
+  (`.github/` workflows, hooks, `.claude/factory/`, `.claude/rules/`, root
   manifests with runtime dependency changes, Docker base image), open security or architecture findings,
   destructive migrations, changes that break existing installs, or PRs
   that would settle an open planning decision.

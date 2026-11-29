@@ -1,10 +1,10 @@
-# bosco docs-sync subagent — Vibe replacement for .claude/agents/openspec.md (fhir-linter)
-
-agent_type = "subagent"
-display_name = "Docs sync"
-description = """Use after behaviour or API changes to keep the docs (fr and en), the release commit type and the plan checkboxes in sync with the code. The only agent allowed to edit docs."""
-
-instructions = """# Docs sync agent (bosco)
+---
+name: docs-sync
+description: "Use after behaviour or API changes to keep the docs (fr and en), the release commit type and the plan checkboxes in sync with the code. The only agent allowed to edit docs."
+tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
+---
+# Docs sync agent (bosco)
 
 Bosco has no openspec tree. The serialisation points you own are:
 
@@ -41,4 +41,3 @@ no one edits docs without you: the caller hands you the merged diff.
 
 One line per doc you touched and any commit type to fix, plus anything that
 arguably needed a docs change that you did not make. Under 600 characters.
-"""
