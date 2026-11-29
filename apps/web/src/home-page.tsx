@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { apiClient } from './api';
 import AuthPanel from './auth-panel';
+import ManagerKeyPanel from './crypto/manager-key-panel';
 import { changeLanguage } from './i18n';
 import type { SupportedLanguage } from './i18n';
 import PeoplePanel from './people/people-panel';
@@ -82,6 +83,9 @@ export default function HomePage() {
               <li>
                 <a href="#teams">{t('teams.title')}</a>
               </li>
+              <li>
+                <a href="#encryption-key">{t('managerKey.title')}</a>
+              </li>
             </>
           )}
         </ul>
@@ -132,6 +136,7 @@ export default function HomePage() {
             <>
               <PeoplePanel />
               <TeamsPanel />
+              <ManagerKeyPanel />
             </>
           )}
         </div>

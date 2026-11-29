@@ -92,7 +92,7 @@ describe('HomePage', () => {
     },
   );
 
-  it('links only to existing screens, people and teams once signed in', async () => {
+  it('links only to existing screens, people, teams and the key once signed in', async () => {
     const user = userEvent.setup();
     render(<HomePage />);
 
@@ -106,7 +106,9 @@ describe('HomePage', () => {
     expect(people.getAttribute('href')).toBe('#people');
     const teams = within(nav).getByRole('link', { name: 'Équipes' });
     expect(teams.getAttribute('href')).toBe('#teams');
-    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    const key = within(nav).getByRole('link', { name: 'Clé de chiffrement' });
+    expect(key.getAttribute('href')).toBe('#encryption-key');
+    expect(within(nav).getAllByRole('link')).toHaveLength(4);
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
   });
 

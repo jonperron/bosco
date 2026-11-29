@@ -141,5 +141,28 @@
       "busy": "Bosco is busy. Please try again in a moment.",
       "failed": "Something went wrong. Please try again."
     }
+  },
+  "managerKey": {
+    "title": "Encryption key",
+    "loading": "Loading your encryption key…",
+    "retry": "Try again",
+    "explain": "Your private notes are encrypted with a key of your own. Create it once; you then get a recovery key that only you hold.",
+    "create": "Create my encryption key",
+    "ready": "Your encryption key is set up.",
+    "unavailable": "Encryption is not configured on this install: ask whoever deployed Bosco to set the master key.",
+    "recovery": {
+      "saveNow": "Save it now: this recovery key is shown only once and Bosco does not keep it. It is the only way to recover your encrypted notes if the installation's key is lost.",
+      "saved": "I have saved it"
+    },
+    "problem": {
+      "invalid": "This request was refused.",
+      "signedOut": "Sign in to set up your encryption key.",
+      "notLinked": "Your account is not linked to a person yet. Please sign in again.",
+      "notFound": "Not found.",
+      "conflict": "You already have an encryption key; its recovery key was shown when it was created.",
+      "notEligible": "This action is not allowed.",
+      "busy": "Bosco is busy. Please try again in a moment.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }
