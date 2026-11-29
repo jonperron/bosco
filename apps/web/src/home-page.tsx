@@ -6,6 +6,7 @@ import AuthPanel from './auth-panel';
 import { changeLanguage } from './i18n';
 import type { SupportedLanguage } from './i18n';
 import PeoplePanel from './people/people-panel';
+import TeamsPanel from './teams/teams-panel';
 
 export interface HealthState {
   kind: 'loading' | 'ok' | 'error';
@@ -68,9 +69,14 @@ export default function HomePage() {
             </a>
           </li>
           {signedIn && (
-            <li>
-              <a href="#people">{t('people.title')}</a>
-            </li>
+            <>
+              <li>
+                <a href="#people">{t('people.title')}</a>
+              </li>
+              <li>
+                <a href="#teams">{t('teams.title')}</a>
+              </li>
+            </>
           )}
         </ul>
       </nav>
@@ -116,7 +122,12 @@ export default function HomePage() {
             </p>
           </section>
 
-          {signedIn && <PeoplePanel />}
+          {signedIn && (
+            <>
+              <PeoplePanel />
+              <TeamsPanel />
+            </>
+          )}
         </div>
       </main>
     </div>

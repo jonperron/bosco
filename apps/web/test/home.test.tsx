@@ -41,6 +41,10 @@ vi.mock('../src/auth-panel', () => ({
 vi.mock('../src/people/people-panel', () => ({
   default: () => <section aria-label="people-panel" />,
 }));
+// And for the teams panel (teams-panel.test.tsx).
+vi.mock('../src/teams/teams-panel', () => ({
+  default: () => <section aria-label="teams-panel" />,
+}));
 
 describe('HomePage', () => {
   beforeEach(async () => {
@@ -73,18 +77,21 @@ describe('HomePage', () => {
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
   });
 
-  it('shows my people only while a manager is signed in', async () => {
-    const user = userEvent.setup();
-    render(<HomePage />);
+  it.each(['people-panel', 'teams-panel'])(
+    'shows %s only while a manager is signed in',
+    async (panel) => {
+      const user = userEvent.setup();
+      render(<HomePage />);
 
-    expect(screen.queryByRole('region', { name: 'people-panel' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
-    expect(screen.getByRole('region', { name: 'people-panel' })).toBeDefined();
-    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
-    expect(screen.queryByRole('region', { name: 'people-panel' })).toBeNull();
-  });
+      expect(screen.queryByRole('region', { name: panel })).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+      expect(screen.getByRole('region', { name: panel })).toBeDefined();
+      await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+      expect(screen.queryByRole('region', { name: panel })).toBeNull();
+    },
+  );
 
-  it('links in the navigation only to the screens that exist, people once signed in', async () => {
+  it('links only to existing screens, people and teams once signed in', async () => {
     const user = userEvent.setup();
     render(<HomePage />);
 
@@ -96,7 +103,9 @@ describe('HomePage', () => {
     await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
     const people = within(nav).getByRole('link', { name: 'Mes personnes' });
     expect(people.getAttribute('href')).toBe('#people');
-    expect(within(nav).getAllByRole('link')).toHaveLength(2);
+    const teams = within(nav).getByRole('link', { name: 'Équipes' });
+    expect(teams.getAttribute('href')).toBe('#teams');
+    expect(within(nav).getAllByRole('link')).toHaveLength(3);
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
   });
 
