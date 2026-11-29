@@ -1,4 +1,11 @@
-import { isManagedBy, type Database } from '@bosco/db';
+import {
+  addTeamMember,
+  createManagedPerson,
+  createOwnedTeam,
+  isManagedBy,
+  listVisibleMembers,
+  type Database,
+} from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -102,6 +109,122 @@ describe('rights matrix: person routes', () => {
       const current = fixture.personIds.current ?? '';
       expect(await isManagedBy(db, fixture.targetId, current)).toBe(outcome !== 204);
     }
+  });
+});
+
+// The team rows: `current` owns a team whose member is the target, and manages `newcomer`, who is
+// in no team. Only the owner reaches the team; the others get 404 whatever they manage, so N+2
+// and the target's previous manager see nothing of it.
+
+type TeamRoute = 'list' | 'read' | 'rename' | 'add member' | 'end membership' | 'create';
+
+const NOT_OWNER: Record<TeamRoute, Outcome> = {
+  list: 'not listed',
+  read: 404,
+  rename: 404,
+  'add member': 404,
+  'end membership': 404,
+  create: 201,
+};
+
+const TEAM_MATRIX: Record<Actor, Record<TeamRoute, Outcome>> = {
+  current: {
+    list: 'listed',
+    read: 200,
+    rename: 200,
+    'add member': 201,
+    'end membership': 204,
+    create: 201,
+  },
+  previous: NOT_OWNER,
+  other: NOT_OWNER,
+  nPlus2: NOT_OWNER,
+  unlinked: {
+    list: 403,
+    read: 403,
+    rename: 403,
+    'add member': 403,
+    'end membership': 403,
+    create: 403,
+  },
+};
+
+const TEAM_ROWS = Object.entries(TEAM_MATRIX).flatMap(([actor, routes]) =>
+  Object.entries(routes).map(([route, outcome]) => ({
+    actor: actor as Actor,
+    route: route as TeamRoute,
+    outcome,
+  })),
+);
+
+describe('rights matrix: team routes', () => {
+  let teamId: string;
+  let newcomerId: string;
+
+  beforeEach(async () => {
+    const owner = fixture.personIds.current ?? '';
+    teamId = (await createOwnedTeam(db, owner, 'Team')).id;
+    await addTeamMember(db, { managerId: owner, teamId, personId: fixture.targetId });
+    newcomerId = (
+      await createManagedPerson(db, owner, {
+        displayName: 'Newcomer',
+        email: 'newcomer@example.test',
+      })
+    ).id;
+  });
+
+  function callTeam(actor: Actor, route: TeamRoute): request.Test {
+    const server = request(app.getHttpServer());
+    const target = `/api/teams/${teamId}`;
+    const sent = {
+      list: () => server.get('/api/teams'),
+      read: () => server.get(target),
+      rename: () => server.patch(target).send({ name: 'Renamed' }),
+      'add member': () => server.post(`${target}/members`).send({ personId: newcomerId }),
+      'end membership': () => server.delete(`${target}/members/${fixture.targetId}`),
+      create: () => server.post('/api/teams').send({ name: 'New' }),
+    }[route]();
+    return sent.set('Cookie', fixture.cookies[actor]).set('Origin', ORIGIN);
+  }
+
+  it.each(TEAM_ROWS)('$actor × $route → $outcome', async ({ actor, route, outcome }) => {
+    const response = await callTeam(actor, route);
+
+    if (outcome === 'listed' || outcome === 'not listed') {
+      expect(response.status).toBe(200);
+      const ids = (response.body as { id: string }[]).map((row) => row.id);
+      expect(ids.includes(teamId)).toBe(outcome === 'listed');
+      return;
+    }
+    expect(response.status).toBe(outcome);
+    if (route === 'read' && outcome === 200) {
+      const members = (response.body as { members: { personId: string }[] }).members;
+      expect(members.map((member) => member.personId)).toEqual([fixture.targetId]);
+    }
+    if (route === 'add member' || route === 'end membership') {
+      // A refused write leaves the members as they were.
+      const owner = fixture.personIds.current ?? '';
+      const members = (await listVisibleMembers(db, owner, teamId)).map((row) => row.personId);
+      const expected = {
+        'add member': outcome === 201 ? [newcomerId, fixture.targetId] : [fixture.targetId],
+        'end membership': outcome === 204 ? [] : [fixture.targetId],
+      }[route];
+      expect(members.sort()).toEqual(expected.sort());
+    }
+  });
+
+  it('previous × add the target to their own team → 404 (no longer their report)', async () => {
+    const own = await request(app.getHttpServer())
+      .post('/api/teams')
+      .send({ name: 'Own' })
+      .set('Cookie', fixture.cookies.previous)
+      .set('Origin', ORIGIN);
+    const response = await request(app.getHttpServer())
+      .post(`/api/teams/${(own.body as { id: string }).id}/members`)
+      .send({ personId: fixture.targetId })
+      .set('Cookie', fixture.cookies.previous)
+      .set('Origin', ORIGIN);
+    expect(response.status).toBe(404);
   });
 });
 

@@ -7,6 +7,7 @@ import {
   person,
   session,
   team,
+  teamMembership,
   upsertAccountFromOidc,
   type Database,
 } from '@bosco/db';
@@ -46,6 +47,7 @@ async function cookieFor(db: Database, accountId: string): Promise<string> {
 /** Empties the core tables the rights tests write to. */
 export async function clearCore(db: Database): Promise<void> {
   await db.delete(session);
+  await db.delete(teamMembership);
   await db.delete(team);
   await db.delete(managerAttachment);
   await db.delete(account);

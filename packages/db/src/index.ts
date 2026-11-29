@@ -32,6 +32,19 @@ export {
   type Person,
 } from './access.js';
 export { PeopleWritesBusyError } from './people-lock.js';
+export {
+  addTeamMember,
+  createOwnedTeam,
+  endTeamMembership,
+  findOwnedTeam,
+  listOwnedTeams,
+  listVisibleMembers,
+  renameOwnedTeam,
+  TeamMemberRefusedError,
+  type Team,
+  type TeamMember,
+  type TeamMemberRefusal,
+} from './teams.js';
 export { migrationsFolder, runMigrations } from './migrate.js';
 export { demoData, seedDemoData } from './seed.js';
 export {

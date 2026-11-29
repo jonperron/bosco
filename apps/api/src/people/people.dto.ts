@@ -16,7 +16,7 @@ import {
   NO_CONTROL_CHARACTER,
 } from './display-name.js';
 
-const trim = ({ value }: { value: unknown }): unknown =>
+export const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 // null is validated, not skipped as IsOptional would: the columns are not null.
