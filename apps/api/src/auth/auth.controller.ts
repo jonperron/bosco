@@ -19,6 +19,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiProperty,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
@@ -37,6 +38,7 @@ import {
   readCookie,
   SESSION_COOKIE,
   SessionGuard,
+  TOO_MANY_WRITES,
   TRANSACTION_COOKIE,
   type AuthenticatedRequest,
 } from './session.guard.js';
@@ -181,6 +183,7 @@ export class AuthController {
   })
   @ApiForbiddenResponse({ description: 'Not sent by the app itself (Origin check).' })
   @ApiUnauthorizedResponse({ description: 'No valid session.' })
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   @UseGuards(GoogleModeOnly, SessionGuard)
   @ApiCookieAuth()
   @ApiNotFoundResponse({ description: NO_SIGN_IN })

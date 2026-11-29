@@ -335,6 +335,17 @@
           },
           "404": {
             "description": "Local mode: there is no sign-in."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -468,10 +479,26 @@
             "description": "Another person already has this email."
           },
           "429": {
-            "description": "Too many writes from your account; retry after Retry-After seconds."
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Another people write is in progress; retry after Retry-After seconds."
+            "description": "Another people write is in progress; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -526,10 +553,26 @@
             "description": "Nothing imported: code people_csv_invalid, with problems as { line, code }. A row naming a person you do not manage is not_managed."
           },
           "429": {
-            "description": "Too many writes from your account; retry after Retry-After seconds."
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Another people write holds the lock, or an import statement timed out; nothing imported."
+            "description": "Another people write holds the lock, or an import statement timed out; nothing imported.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -639,10 +682,26 @@
             "description": "Another person already has this email, or this person signs in with theirs."
           },
           "429": {
-            "description": "Too many writes from your account; retry after Retry-After seconds."
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Another people write is in progress; retry after Retry-After seconds."
+            "description": "Another people write is in progress; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -702,10 +761,26 @@
             "description": "No manager who can take over has this email. Code new_manager_not_eligible: no signed-in manager has this email, or it is yours or the person's."
           },
           "429": {
-            "description": "Too many writes from your account; retry after Retry-After seconds."
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Another people write is in progress; retry after Retry-After seconds."
+            "description": "Another people write is in progress; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -951,7 +1026,15 @@
             "description": "The person is already a member of this team."
           },
           "503": {
-            "description": "A handover, import or add of this person is in progress; retry after Retry-After."
+            "description": "A handover, import or add of this person is in progress; retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [

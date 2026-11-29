@@ -29,6 +29,7 @@ import {
 } from '@nestjs/swagger';
 
 import { PeopleWritesBusyFilter } from '../database/people-writes-busy.filter.js';
+import { RETRY_AFTER_HEADER, TOO_MANY_WRITES } from '../auth/session.guard.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
 import { MAX_IMPORT_ROWS } from './people-csv.js';
 import { PEOPLE_CSV_MAX_BYTES } from './people-csv-body.js';
@@ -46,9 +47,7 @@ const EMAIL_TAKEN = { description: 'Another person already has this email.' };
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' };
 const BUSY = {
   description: 'Another people write is in progress; retry after Retry-After seconds.',
-};
-const TOO_MANY_WRITES = {
-  description: 'Too many writes from your account; retry after Retry-After seconds.',
+  headers: RETRY_AFTER_HEADER,
 };
 
 @Controller('people')
@@ -96,6 +95,7 @@ export class PeopleController {
   @ApiServiceUnavailableResponse({
     description:
       'Another people write holds the lock, or an import statement timed out; nothing imported.',
+    headers: RETRY_AFTER_HEADER,
   })
   @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   importCsv(@ManagerId() managerId: string, @Body() body: unknown): Promise<PeopleImportResponse> {
