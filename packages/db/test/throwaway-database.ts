@@ -21,13 +21,19 @@ export async function createThrowawayDatabase(): Promise<{
   return {
     url: url.toString(),
     drop: async () => {
-      await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
-      await admin.end();
+      try {
+        // No FORCE: Postgres waits up to 5 s for connections still closing (runMigrations does
+        // not wait for its destroyed one) instead of killing them with an unhandled 57P01, and a
+        // leaked connection fails the drop loudly.
+        await admin.query(`DROP DATABASE IF EXISTS "${name}"`);
+      } finally {
+        await admin.end();
+      }
     },
   };
 }
 
-/** Ends the pool and waits until every socket is closed, so a forced DROP cannot kill one. */
+/** Ends the pool and waits until every socket it still holds is closed. */
 export async function closeDatabase(db: Database): Promise<void> {
   const pool = db.$client;
   let open = pool.totalCount;
