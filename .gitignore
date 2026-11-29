@@ -31,3 +31,7 @@ packages/api-client/src/gen/
 # Playwright outputs
 test-results/
 playwright-report/
+
+# Claude Code: agent worktrees and personal settings
+.claude/worktrees/
+.claude/settings.local.json

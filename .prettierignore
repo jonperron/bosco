@@ -3,8 +3,8 @@ dist/
 coverage/
 .turbo/
 pnpm-lock.yaml
-.vibe/
-AGENTS.md
+.claude/
+CLAUDE.md
 
 # Documentation generated files
 docs/specs/

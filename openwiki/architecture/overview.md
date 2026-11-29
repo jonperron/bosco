@@ -5,7 +5,7 @@ description: Layout of the Bosco pnpm + Turborepo monorepo, its four current wor
 tags: [architecture, monorepo, pnpm, turborepo, typescript]
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
-    resource: repo://AGENTS.md
+    resource: repo://CLAUDE.md
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
   - id: openwiki-source-99de51df25f29bfc72caf823
@@ -39,7 +39,7 @@ management feature). Those socle capabilities land lot by lot; today the
 repository holds an API, a web
 app and the typed client that joins them. Project principles (team-level
 metrics only, encrypted private notes, modules talking only through the
-core contract API) are listed in `AGENTS.md`.
+core contract API) are listed in `CLAUDE.md`.
 
 ## Workspaces
 
@@ -52,7 +52,7 @@ core contract API) are listed in `AGENTS.md`.
 | `packages/api-client` | `@bosco/api-client` | Typed `openapi-fetch` client generated from the contract | [OpenAPI contract flow](openapi-contract.md) |
 | `packages/db` | `@bosco/db` | Drizzle schema of the `core` Postgres schema, migrations, demo seed | [Core data model](data-model.md) |
 
-The target layout in `AGENTS.md` (database schema, modules, guides) is
+The target layout in `CLAUDE.md` (database schema, modules, guides) is
 created lot by lot; only what exists on `main` is described here.
 
 ## How the pieces connect

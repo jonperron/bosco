@@ -1,10 +1,10 @@
-# bosco build subagent — adaptation of .claude/agents/build.md (fhir-linter) to the pnpm/Turborepo monorepo
-
-agent_type = "subagent"
-display_name = "Build"
-description = """Use when building the monorepo or a workspace, after code changes, or before a commit, to prove everything compiles and the OpenAPI client regenerates without drift."""
-
-instructions = """# Build agent (bosco)
+---
+name: build
+description: "Use when building the monorepo or a workspace, after code changes, or before a commit, to prove everything compiles and the OpenAPI client regenerates without drift."
+tools: Read, Grep, Glob, Bash
+model: haiku
+---
+# Build agent (bosco)
 
 Build the whole monorepo so all workspaces compile together:
 
@@ -24,4 +24,3 @@ Additional checks when relevant:
 
 Report the first build error verbatim with the workspace and the file that
 caused it. Never claim the build passed if it did not run to completion.
-"""

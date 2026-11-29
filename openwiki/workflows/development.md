@@ -9,7 +9,7 @@ sources:
   - id: openwiki-source-46fa34397e41ebf7491c7359
     resource: repo://.github/workflows/release-please.yml
   - id: openwiki-source-2a434185cb848d848729822b
-    resource: repo://.vibe/factory/project.md
+    resource: repo://.claude/factory/project.md
   - id: openwiki-source-c686fe0cfe191d5316bf9e65
     resource: repo://apps/api/vitest.config.ts
   - id: openwiki-source-026e6bf45864745641babf67
@@ -48,7 +48,7 @@ two apps with the Vite proxy in between.
 ## The quality gate
 
 Run from the repository root; CI runs the same commands
-(`.vibe/factory/project.md`, Quality gate, is the reference list):
+(`.claude/factory/project.md`, Quality gate, is the reference list):
 
 | Command | Checks |
 | --- | --- |

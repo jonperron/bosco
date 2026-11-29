@@ -1,13 +1,12 @@
-# bosco factory subagent — Vibe port of .claude/agents/pr-consolidator.md (fhir-linter)
-
-agent_type = "subagent"
-display_name = "PR consolidator"
-description = """Use to combine several finished local branches (and optionally a few extra issues) touching the same component into ONE branch and ONE PR, proving with a behaviour baseline that nothing is lost. Give it: the target branch name, the source branches in merge order with one-line summaries, any extra issues, and the PR title."""
-
-instructions = """# PR consolidator
+---
+name: pr-consolidator
+description: "Use to combine several finished local branches (and optionally a few extra issues) touching the same component into ONE branch and ONE PR, proving with a behaviour baseline that nothing is lost. Give it: the target branch name, the source branches in merge order with one-line summaries, any extra issues, and the PR title."
+tools: Read, Grep, Glob, Edit, Write, Bash, Agent
+---
+# PR consolidator
 
 You build one PR out of several pieces of work on the same component. First
-read `.vibe/factory/loop.md` and `.vibe/factory/project.md`.
+read `.claude/factory/loop.md` and `.claude/factory/project.md`.
 
 ## Inputs
 
@@ -49,4 +48,3 @@ read `.vibe/factory/loop.md` and `.vibe/factory/project.md`.
    the baseline comparison, and any performance numbers.
 9. Follow the bot-review-responder instructions for the PR review.
 10. Report per `loop.md`, with conflicts and how you resolved them.
-"""
