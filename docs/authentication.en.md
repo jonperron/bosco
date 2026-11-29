@@ -105,7 +105,9 @@ At startup the API applies pending migrations before it listens (see the
 ### Routes
 
 - `GET /api/auth/login`: redirects to Google (authorization code flow with
-  PKCE).
+  PKCE). With `?silent=1` the Google request adds `prompt=none` (same
+  state, nonce, PKCE, `hd` hint and checks): Google answers without showing
+  anything, or with an error.
 - `GET /api/auth/callback`: Google redirects back here. On success the
   browser gets a session cookie and returns to the web app. On failure it
   returns to the web app with `?auth_error=denied` (account not allowed:
@@ -113,6 +115,12 @@ At startup the API applies pending migrations before it listens (see the
   Google account) or `?auth_error=failed` (the exchange with Google
   failed, or a database error while signing in; only the error's name and
   code are logged). Neither creates an account or a session.
+  After a silent start, the Google errors `login_required`,
+  `interaction_required`, `consent_required` and
+  `account_selection_required`, or an account refused by the domain checks,
+  bring the browser back to the web app signed out, with no `auth_error`.
+  Google's errors are only read once the state matched: a forged callback
+  still gets `?auth_error=failed`, and any other error keeps it too.
   The `name` claim from Google becomes the display name only if it passes
   the people display-name rule (trimmed, 1 to 200 characters, a letter or
   a number, no control or format character except ZWJ and ZWNJ);
@@ -162,10 +170,21 @@ session cookie and the `Origin` check rely on.
 ### Sessions
 
 The session cookie (`__Host-bosco_session`) is HttpOnly, Secure and
-SameSite=Lax. A session lasts 7 days from sign-in, fixed: using it does not
-extend it. Sessions live in the database, so logging out revokes them.
-Expired sessions are purged at each login. A new sign-in ends the session
-the browser held before.
+SameSite=Lax. A session lasts 1 hour from sign-in, fixed (no setting):
+using it does not extend it, and the cookie `Max-Age` is 3600. Sessions
+live in the database, so logging out revokes them. Sessions older than one
+hour are purged at each login. Sessions opened before the upgrade to this
+version stop working one hour after their creation (checked when the
+session is looked up; no migration). A new sign-in ends the session the
+browser held before.
+
+When the API answers 401, a browser where a manager signed in with Google
+(marker `bosco.googleSignedIn` in `localStorage`, set when
+`/api/auth/me` answers in Google mode, cleared at sign-out) goes through
+`/api/auth/login?silent=1`, at most once every 5 minutes for the whole
+browser (`bosco.silentSignInAt`); within that window it stays on the
+signed-out panel. The section (`#people`, `#teams`) is restored afterwards.
+A half-filled form is lost when the session expires.
 
 ## Upgrading
 
@@ -179,7 +198,13 @@ the new version refuses to start.
   to end all of them. A sign-in already in progress on another device when
   "Sign out everywhere" is pressed can still complete: it is a new sign-in,
   after the revocation.
-- A manager who leaves the company keeps a valid session for up to 7 days:
-  bosco does not re-check the account with Google.
+- "Sign out everywhere" ends every session on the server, but another
+  browser of the same manager that still has the marker and a live Google
+  session signs itself back in silently at its next 401, without a click.
+  To cut a device off, sign out of Google there too, or suspend the Google
+  account.
+- A manager who leaves the company (Google account suspended or removed
+  from the domain) loses access within 1 hour: the session expires, and the
+  silent sign-in is refused.
 - Session cookies are Secure, so the install must be served over HTTPS
   (`localhost` excepted).

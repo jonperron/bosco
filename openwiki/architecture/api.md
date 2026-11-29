@@ -43,7 +43,8 @@ carries no management feature: one typed health route, sign-in (`src/auth`,
 see `docs/authentication.en.md`: local mode by default, Google Workspace
 opt-in; in Google mode `POST /api/auth/logout` ends the current session and
 `POST /api/auth/logout-everywhere` every session of the signed-in account,
-both behind the `Origin` check and 404 in local mode), the rights layer, the
+both behind the `Origin` check and 404 in local mode; Google sessions last
+1 hour, and `GET /api/auth/login?silent=1` adds `prompt=none`), the rights layer, the
 person routes and the team routes (lot 5), the OpenAPI
 contract, and the serving of the built frontend. See
 [OpenAPI contract flow](openapi-contract.md) for how the routes become the

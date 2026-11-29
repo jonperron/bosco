@@ -113,7 +113,9 @@ le [guide de la base de données](database.fr.md)).
 ### Routes
 
 - `GET /api/auth/login` : redirige vers Google (flux authorization code
-  avec PKCE).
+  avec PKCE). Avec `?silent=1`, la requête à Google ajoute `prompt=none`
+  (mêmes state, nonce, PKCE, indice `hd` et contrôles) : Google répond sans
+  rien afficher, ou par une erreur.
 - `GET /api/auth/callback` : Google redirige ici. En cas de succès, le
   navigateur reçoit un cookie de session et revient sur l'application web.
   En cas d'échec, il revient sur l'application web avec
@@ -123,6 +125,13 @@ le [guide de la base de données](database.fr.md)).
   base de données pendant la connexion ; seuls le nom et le code de
   l'erreur sont journalisés). Aucun des deux ne
   crée de compte ni de session.
+  Après un démarrage silencieux, les erreurs Google `login_required`,
+  `interaction_required`, `consent_required` et
+  `account_selection_required`, ou un compte refusé par les contrôles de
+  domaine, ramènent le navigateur sur l'application web déconnecté, sans
+  `auth_error`. Les erreurs de Google ne sont lues qu'une fois le state
+  vérifié : un rappel falsifié reçoit toujours `?auth_error=failed`, et
+  toute autre erreur le conserve aussi.
   La revendication `name` de Google ne devient le nom affiché que si elle
   respecte la règle de nom des personnes (sans espaces en bordure, 1 à 200
   caractères, une lettre ou un chiffre, aucun caractère de contrôle ou de
@@ -177,11 +186,22 @@ origine, ce dont dépendent le cookie de session et la vérification de
 ### Sessions
 
 Le cookie de session (`__Host-bosco_session`) est HttpOnly, Secure et
-SameSite=Lax. Une session dure 7 jours à partir de la connexion, durée
-fixe : l'utiliser ne la prolonge pas. Les sessions vivent en base, donc se
-déconnecter les révoque. Les sessions expirées sont purgées à chaque
-connexion. Une nouvelle connexion met fin à la session que le navigateur
-détenait avant.
+SameSite=Lax. Une session dure 1 heure à partir de la connexion, durée
+fixe (aucun réglage) : l'utiliser ne la prolonge pas, et le `Max-Age` du
+cookie vaut 3600. Les sessions vivent en base, donc se déconnecter les
+révoque. Les sessions de plus d'une heure sont purgées à chaque connexion.
+Les sessions ouvertes avant la mise à jour vers cette version cessent de
+fonctionner une heure après leur création (vérifié à la recherche de la
+session ; aucune migration). Une nouvelle connexion met fin à la session
+que le navigateur détenait avant.
+
+Quand l'API répond 401, un navigateur où un manager s'est connecté avec
+Google (marqueur `bosco.googleSignedIn` dans `localStorage`, posé quand
+`/api/auth/me` répond en mode Google, effacé à la déconnexion) passe par
+`/api/auth/login?silent=1`, au plus une fois toutes les 5 minutes pour
+tout le navigateur (`bosco.silentSignInAt`) ; pendant ce délai il reste sur
+le panneau déconnecté. La section (`#people`, `#teams`) est restaurée
+ensuite. Un formulaire à moitié rempli est perdu quand la session expire.
 
 ## Mise à jour
 
@@ -195,7 +215,13 @@ jour : sans elle, la nouvelle version refuse de démarrer.
   partout » les termine toutes. Une connexion déjà en cours sur un autre
   appareil au moment où « Se déconnecter partout » est pressé peut encore
   aboutir : c'est une nouvelle connexion, après la révocation.
-- Un manager qui quitte l'entreprise garde une session valide jusqu'à
-  7 jours : bosco ne revérifie pas le compte auprès de Google.
+- « Se déconnecter partout » termine toutes les sessions côté serveur,
+  mais un autre navigateur du même manager qui garde le marqueur et une
+  session Google active se reconnecte silencieusement à son prochain 401,
+  sans clic. Pour couper un appareil, s'y déconnecter aussi de Google, ou
+  suspendre le compte Google.
+- Un manager qui quitte l'entreprise (compte Google suspendu ou retiré du
+  domaine) perd l'accès en moins d'1 heure : la session expire, et la
+  reconnexion silencieuse est refusée.
 - Les cookies de session sont Secure : l'installation doit donc être servie
   en HTTPS (`localhost` excepté).

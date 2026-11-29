@@ -94,6 +94,11 @@ authentication guide, `docs/authentication.en.md`):
   out everywhere" button that calls `POST /api/auth/logout-everywhere`
   (every session of the manager, on every device) the same way; a failure
   of either keeps the manager signed in and shows a message;
+- Google mode, any 401 after a sign-in (`localStorage` marker
+  `bosco.googleSignedIn`): one silent attempt through
+  `/api/auth/login?silent=1`, at most once per 5 minutes per browser
+  (`bosco.silentSignInAt`), then the section is restored; sessions last
+  1 hour;
 - `?auth_error=denied|failed` shows a short message, then is removed from
   the address bar with `history.replaceState`;
 - any other failure of the check (network, 5xx, 403) shows only "We could
