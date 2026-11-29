@@ -200,7 +200,7 @@ export class AuthService {
         displayName,
       });
       // Opportunistic purge: logins are rare enough, and no scheduler exists yet.
-      await deleteExpiredSessions(this.db);
+      await deleteExpiredSessions(this.db, SESSION_LIFETIME_SECONDS);
       // Before the new session, so a failure here leaves no live session nobody holds a token for.
       // A new sign-in in this browser ends the session it replaces, so a copied cookie dies too.
       if (previousToken !== null) await this.logout(previousToken);

@@ -461,11 +461,20 @@ describe('GET /api/auth/callback', () => {
       expiresAt: new Date(Date.now() - hour),
     });
 
+    // A session from before the 1-hour lifetime: still within its stored 7-day expiry.
+    await db.insert(session).values({
+      tokenHash: 'b'.repeat(64),
+      accountId: holder.id,
+      createdAt: new Date(Date.now() - 2 * hour),
+      expiresAt: new Date(Date.now() + 5 * 24 * hour),
+    });
+
     await signIn(identity());
 
     const rows = await db.select().from(session);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.tokenHash).not.toBe('a'.repeat(64));
+    expect(rows[0]?.tokenHash).not.toBe('b'.repeat(64));
   });
 });
 

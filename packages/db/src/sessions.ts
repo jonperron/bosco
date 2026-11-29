@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, getTableColumns, gt, lte, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, gt, lte, or, sql } from 'drizzle-orm';
 import type { Account } from './accounts.js';
 import type { Database } from './client.js';
 import { account, session } from './schema.js';
@@ -78,9 +78,21 @@ export async function deleteAccountSessions(db: Database, accountId: string): Pr
   return result.rowCount ?? 0;
 }
 
-/** Deletes every expired session and returns how many. */
-export async function deleteExpiredSessions(db: Database): Promise<number> {
+/**
+ * Deletes every expired session and returns how many; with `maxAgeSeconds`, also those created
+ * longer ago than that (the ones findSession no longer accepts).
+ */
+export async function deleteExpiredSessions(db: Database, maxAgeSeconds?: number): Promise<number> {
   // The driver's row count: a large backlog is never loaded into memory.
-  const result = await db.delete(session).where(lte(session.expiresAt, sql`now()`));
+  const result = await db
+    .delete(session)
+    .where(
+      or(
+        lte(session.expiresAt, sql`now()`),
+        maxAgeSeconds === undefined
+          ? undefined
+          : lte(session.createdAt, sql`now() - make_interval(secs => ${maxAgeSeconds})`),
+      ),
+    );
   return result.rowCount ?? 0;
 }
