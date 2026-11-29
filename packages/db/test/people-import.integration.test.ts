@@ -7,6 +7,7 @@ import { createDatabase, type Database } from '../src/client.js';
 import { runMigrations } from '../src/migrate.js';
 import { importPeopleCsv, PeopleCsvError } from '../src/people-import.js';
 import { managerAttachment, person } from '../src/schema.js';
+import { closeDatabase } from './throwaway-database.js';
 
 const baseUrl = process.env.DATABASE_URL;
 if (!baseUrl) {
@@ -28,20 +29,13 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (db) {
-    // pool.end() resolves before its clients' sockets close; wait for every 'remove' so that
-    // DROP ... WITH (FORCE) cannot kill a closing backend (unhandled 57P01 error).
-    const pool = db.$client;
-    let open = pool.totalCount;
-    const closed = new Promise<void>((resolve) => {
-      if (open === 0) resolve();
-      pool.on('remove', () => --open === 0 && resolve());
-    });
-    await pool.end();
-    await closed;
+  try {
+    if (db) await closeDatabase(db);
+    // No FORCE: Postgres waits for a connection still closing instead of killing it (57P01).
+    await admin.query(`DROP DATABASE IF EXISTS "${databaseName}"`);
+  } finally {
+    await admin.end();
   }
-  await admin.query(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`);
-  await admin.end();
 });
 
 // Fictitious records on the reserved example.com domain (RFC 2606).
