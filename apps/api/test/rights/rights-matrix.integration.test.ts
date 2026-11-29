@@ -92,6 +92,11 @@ describe('rights matrix: person routes', () => {
       return;
     }
     expect(response.status).toBe(outcome);
+    if (route === 'create' && outcome === 201) {
+      // The new person is attached to whoever created it.
+      const created = (response.body as { id: string }).id;
+      expect(await isManagedBy(db, created, fixture.personIds[actor] ?? '')).toBe(true);
+    }
     if (route === 'hand over') {
       // A refused handover leaves the target with its manager.
       const current = fixture.personIds.current ?? '';
