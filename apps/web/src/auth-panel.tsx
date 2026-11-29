@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { apiClient } from './api';
+import { forgetSignedIn, rememberSignedIn } from './silent-sign-in';
 
 type Account = ApiPaths['/api/auth/me']['get']['responses'][200]['content']['application/json'];
 
@@ -34,7 +35,10 @@ function clearAuthError(): void {
 async function loadSession(): Promise<Session | null> {
   try {
     const { data, response } = await apiClient.GET('/api/auth/me');
-    if (data !== undefined) return { kind: 'signedIn', account: data };
+    if (data !== undefined) {
+      if (data.mode === 'google') rememberSignedIn();
+      return { kind: 'signedIn', account: data };
+    }
     return response.status === 401 ? { kind: 'signedOut' } : null;
   } catch {
     return null;
@@ -91,6 +95,9 @@ export default function AuthPanel({ onSignedInChange }: AuthPanelProps) {
   }, [justSignedOut]);
 
   const handleSignOut = async (everywhere: boolean) => {
+    // First, so the 401 of a session already gone cannot send the manager back through Google.
+    // A failed sign-out re-arms it: loadSession() below finds the session still there.
+    forgetSignedIn();
     // A failed call can still mean the session is gone (a lost response, a concurrent sign-out
     // that made this request a 401): ask the API before showing a failure.
     if ((await signOut(everywhere)) || (await loadSession())?.kind === 'signedOut') {

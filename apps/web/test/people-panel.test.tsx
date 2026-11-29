@@ -42,7 +42,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@bosco/api-client', () => ({
-  createApiClient: () => ({ GET: mocks.get, POST: mocks.post, PATCH: mocks.patch }),
+  createApiClient: () => ({ GET: mocks.get, POST: mocks.post, PATCH: mocks.patch, use: vi.fn() }),
 }));
 
 async function renderLoaded(people: Person[]) {

@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('@bosco/api-client', () => ({
   createApiClient: () => ({
+    use: vi.fn(),
     GET: mocks.get,
   }),
 }));
@@ -107,6 +108,21 @@ describe('HomePage', () => {
     expect(teams.getAttribute('href')).toBe('#teams');
     expect(within(nav).getAllByRole('link')).toHaveLength(3);
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
+  it('returns to the section the manager was on once signed in again', async () => {
+    const user = userEvent.setup();
+    window.sessionStorage.setItem('bosco.returnHash', '#teams');
+    window.history.replaceState(null, '', '/');
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#teams');
+    });
+    expect(window.sessionStorage.getItem('bosco.returnHash')).toBeNull();
+    window.history.replaceState(null, '', '/');
   });
 
   it('calls the health route through the typed client contract path', async () => {

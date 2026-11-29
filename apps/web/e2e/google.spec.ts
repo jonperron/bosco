@@ -17,3 +17,22 @@ test('a refused sign-in shows a short message and cleans the address bar', async
   );
   await expect(page).toHaveURL(/\/$/);
 });
+
+test('an expired session goes through the silent login once, then shows signed out', async ({
+  page,
+}) => {
+  // Stands in for the API's redirect to Google, which then answered login_required.
+  let silentLogins = 0;
+  await page.route('**/api/auth/login?silent=1', (route) => {
+    silentLogins += 1;
+    return route.fulfill({ status: 302, headers: { location: '/' } });
+  });
+  // A manager who was signed in: re-armed at every load, so only the loop guard stops a loop.
+  await page.addInitScript(() => localStorage.setItem('bosco.googleSignedIn', '1'));
+
+  await page.goto('/#teams');
+
+  await expect(page.getByRole('link', { name: 'Se connecter avec Google' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  expect(silentLogins).toBe(1);
+});

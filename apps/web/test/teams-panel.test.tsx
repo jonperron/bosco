@@ -47,6 +47,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@bosco/api-client', () => ({
   createApiClient: () => ({
+    use: vi.fn(),
     GET: mocks.get,
     POST: mocks.post,
     PATCH: mocks.patch,
