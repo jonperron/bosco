@@ -2,8 +2,8 @@ import sodium from 'libsodium-wrappers';
 import {
   CryptoError,
   KEY_BYTES,
-  contentData,
   managerKeyData,
+  contentData,
   openAead,
   requireLength,
   requireText,
@@ -11,15 +11,28 @@ import {
   sodiumReady,
   type EncryptionContext,
   type StoredCiphertext,
+  WRAPPED_PAYLOAD_BYTES,
+  wrapManagerKey,
 } from './format.js';
 import { sealForRecovery } from './recovery.js';
 
 /** What to store for a manager: both are opaque, versioned byte strings. */
 export interface ManagerKey {
-  /** The manager data key, wrapped by the installation master key. */
+  /**
+   * The manager data key and their recovery public key, wrapped by the installation master key.
+   * Binding the public key here stops a database writer from swapping it before a rotation.
+   */
   readonly wrappedKey: Uint8Array;
-  /** The same data key, sealed to the admin recovery public key. */
+  /** The same data key, sealed to the manager's own recovery public key. */
   readonly recoveryKey: Uint8Array;
+}
+
+export interface NewManagerKey extends ManagerKey {
+  /**
+   * Hand it to the manager once, then zero it with `fill(0)`; never store or log it (nor this
+   * whole object). It is the only way to recover their data key, and nobody else gets one.
+   */
+  readonly recoveryPrivateKey: Uint8Array;
 }
 
 export interface RotatedManagerKey extends ManagerKey {
@@ -36,11 +49,11 @@ function seal(
   managerKey: Uint8Array,
   ownerId: string,
   masterKey: Uint8Array,
-  recovery: Uint8Array,
-) {
+  recoveryPublicKey: Uint8Array,
+): ManagerKey {
   return {
-    wrappedKey: sealAead(managerKey, managerKeyData(ownerId), masterKey),
-    recoveryKey: sealForRecovery(managerKey, ownerId, recovery),
+    wrappedKey: wrapManagerKey(managerKey, recoveryPublicKey, ownerId, masterKey),
+    recoveryKey: sealForRecovery(managerKey, ownerId, recoveryPublicKey),
   };
 }
 
@@ -48,15 +61,16 @@ function withManagerKey<T>(
   wrappedKey: Uint8Array,
   ownerId: string,
   masterKey: Uint8Array,
-  use: (managerKey: Uint8Array) => T,
+  use: (managerKey: Uint8Array, recoveryPublicKey: Uint8Array) => T,
 ): T {
   requireText(ownerId, 'ownerId');
   requireLength(masterKey, KEY_BYTES, 'master key');
-  const managerKey = openAead(wrappedKey, managerKeyData(ownerId), masterKey);
+  const payload = openAead(wrappedKey, managerKeyData(ownerId), masterKey);
   try {
-    return use(managerKey);
+    requireLength(payload, WRAPPED_PAYLOAD_BYTES, 'wrapped key payload');
+    return use(payload.subarray(0, KEY_BYTES), payload.subarray(KEY_BYTES));
   } finally {
-    sodium.memzero(managerKey);
+    sodium.memzero(payload);
   }
 }
 
@@ -79,15 +93,24 @@ function withNewManagerKey<T>(use: (managerKey: Uint8Array) => T): T {
   }
 }
 
+/** A new manager's data key, with their own recovery key pair. */
 export async function generateManagerKey(
   masterKey: Uint8Array,
   ownerId: string,
-  recoveryPublicKey: Uint8Array,
-): Promise<ManagerKey> {
+): Promise<NewManagerKey> {
   await sodiumReady();
   requireText(ownerId, 'ownerId');
   requireLength(masterKey, KEY_BYTES, 'master key');
-  return withNewManagerKey((managerKey) => seal(managerKey, ownerId, masterKey, recoveryPublicKey));
+  const { publicKey, privateKey } = sodium.crypto_box_keypair();
+  try {
+    return withNewManagerKey((managerKey) => ({
+      ...seal(managerKey, ownerId, masterKey, publicKey),
+      recoveryPrivateKey: privateKey,
+    }));
+  } catch (error) {
+    sodium.memzero(privateKey);
+    throw error;
+  }
 }
 
 export async function encrypt(
@@ -131,36 +154,43 @@ export async function rewrapManagerKey(
   await sodiumReady();
   requireLength(newMasterKey, KEY_BYTES, 'master key');
   if (opensUnder(wrappedKey, ownerId, newMasterKey)) return wrappedKey;
-  return withManagerKey(wrappedKey, ownerId, oldMasterKey, (managerKey) =>
-    sealAead(managerKey, managerKeyData(ownerId), newMasterKey),
+  return withManagerKey(wrappedKey, ownerId, oldMasterKey, (managerKey, recoveryPublicKey) =>
+    wrapManagerKey(managerKey, recoveryPublicKey, ownerId, newMasterKey),
   );
 }
 
 /**
  * Manager key rotation: decrypts every given ciphertext, then encrypts them under a fresh
  * manager key. All or nothing: one unreadable ciphertext fails the whole call. Store the new
- * wrapped key, recovery key and every returned ciphertext in one transaction.
+ * wrapped key, recovery key and every returned ciphertext in one transaction. The new recovery
+ * key is sealed to the recovery public key bound in `wrappedKey`, so the manager's recovery
+ * private key keeps working.
  */
 export async function rotateManagerKey(
   wrappedKey: Uint8Array,
   masterKey: Uint8Array,
   ownerId: string,
-  recoveryPublicKey: Uint8Array,
   items: readonly StoredCiphertext[],
 ): Promise<RotatedManagerKey> {
   await sodiumReady();
   const opened: { plaintext: Uint8Array; context: EncryptionContext }[] = [];
   try {
-    withManagerKey(wrappedKey, ownerId, masterKey, (managerKey) => {
-      for (const item of items) {
-        requireText(item.purpose, 'purpose');
-        const context = { ownerId, purpose: item.purpose };
-        opened.push({
-          plaintext: openAead(item.ciphertext, contentData(context), managerKey),
-          context,
-        });
-      }
-    });
+    const recoveryPublicKey = withManagerKey(
+      wrappedKey,
+      ownerId,
+      masterKey,
+      (managerKey, boundPublicKey) => {
+        for (const item of items) {
+          requireText(item.purpose, 'purpose');
+          const context = { ownerId, purpose: item.purpose };
+          opened.push({
+            plaintext: openAead(item.ciphertext, contentData(context), managerKey),
+            context,
+          });
+        }
+        return Uint8Array.from(boundPublicKey);
+      },
+    );
     return withNewManagerKey((managerKey) => ({
       ...seal(managerKey, ownerId, masterKey, recoveryPublicKey),
       ciphertexts: opened.map(({ plaintext, context }) =>

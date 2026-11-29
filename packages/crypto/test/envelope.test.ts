@@ -7,7 +7,6 @@ import {
   encrypt,
   generateManagerKey,
   generateMasterKey,
-  generateRecoveryKeyPair,
   recoverManagerKey,
   rewrapManagerKey,
   rotateManagerKey,
@@ -25,13 +24,8 @@ const flipByte = (bytes: Uint8Array, index: number) => {
 
 async function setup() {
   const masterKey = await generateMasterKey();
-  const recovery = await generateRecoveryKeyPair();
-  const { wrappedKey, recoveryKey } = await generateManagerKey(
-    masterKey,
-    OWNER,
-    recovery.publicKey,
-  );
-  return { masterKey, wrappedKey, recovery, recoveryKey };
+  const managerKey = await generateManagerKey(masterKey, OWNER);
+  return { masterKey, ...managerKey };
 }
 
 afterEach(() => {
@@ -64,9 +58,9 @@ describe('encrypt / decrypt', () => {
   });
 
   it("fails with another manager's key", async () => {
-    const { masterKey, wrappedKey, recovery } = await setup();
+    const { masterKey, wrappedKey } = await setup();
     const ciphertext = await encrypt('x', wrappedKey, masterKey, NOTE);
-    const other = await generateManagerKey(masterKey, OWNER, recovery.publicKey);
+    const other = await generateManagerKey(masterKey, OWNER);
     await expect(decrypt(ciphertext, other.wrappedKey, masterKey, NOTE)).rejects.toThrow(
       CryptoError,
     );
@@ -102,8 +96,8 @@ describe('encrypt / decrypt', () => {
   });
 
   it('keeps ownerId and purpose apart in the associated data', async () => {
-    const { masterKey, recovery } = await setup();
-    const { wrappedKey } = await generateManagerKey(masterKey, 'a', recovery.publicKey);
+    const { masterKey } = await setup();
+    const { wrappedKey } = await generateManagerKey(masterKey, 'a');
     const ciphertext = await encrypt('x', wrappedKey, masterKey, { ownerId: 'a', purpose: 'b,c' });
     await expect(
       decrypt(ciphertext, wrappedKey, masterKey, { ownerId: 'a', purpose: 'b' }),
@@ -155,28 +149,31 @@ describe('encrypt / decrypt', () => {
     const memzero = vi.spyOn(sodium, 'memzero');
     await decrypt(ciphertext, wrappedKey, masterKey, NOTE);
     expect(memzero).toHaveBeenCalledTimes(1);
-    expect(memzero.mock.calls[0]?.[0]).toEqual(new Uint8Array(32));
+    expect(memzero.mock.calls[0]?.[0]).toEqual(new Uint8Array(64));
   });
 });
 
 describe('key validation', () => {
-  it('rejects a master key of the wrong length', async () => {
-    const { recovery } = await setup();
-    await expect(generateManagerKey(new Uint8Array(16), OWNER, recovery.publicKey)).rejects.toThrow(
-      /master key/,
+  it('zeroes the new recovery private key when generation fails', async () => {
+    const masterKey = await generateMasterKey();
+    const pair = sodium.crypto_box_keypair();
+    vi.spyOn(sodium, 'crypto_box_keypair').mockImplementation(
+      () => pair as unknown as ReturnType<typeof sodium.crypto_box_keypair>,
     );
+    vi.spyOn(sodium, 'crypto_box_seal').mockImplementation(() => {
+      throw new Error('seal failed');
+    });
+    await expect(generateManagerKey(masterKey, OWNER)).rejects.toThrow('seal failed');
+    expect(pair.privateKey).toEqual(new Uint8Array(32));
   });
 
-  it('rejects a recovery public key of the wrong length', async () => {
-    const masterKey = await generateMasterKey();
-    await expect(generateManagerKey(masterKey, OWNER, new Uint8Array(8))).rejects.toThrow(
-      /recovery public key/,
-    );
+  it('rejects a master key of the wrong length', async () => {
+    await expect(generateManagerKey(new Uint8Array(16), OWNER)).rejects.toThrow(/master key/);
   });
 
   it('rejects an empty owner id or purpose', async () => {
-    const { masterKey, wrappedKey, recovery } = await setup();
-    await expect(generateManagerKey(masterKey, '', recovery.publicKey)).rejects.toThrow(/ownerId/);
+    const { masterKey, wrappedKey } = await setup();
+    await expect(generateManagerKey(masterKey, '')).rejects.toThrow(/ownerId/);
     await expect(encrypt('x', wrappedKey, masterKey, { ...NOTE, purpose: '' })).rejects.toThrow(
       /purpose/,
     );
@@ -219,12 +216,12 @@ describe('master key rotation', () => {
 
 describe('manager key rotation', () => {
   it('re-encrypts the given ciphertexts under a new manager key', async () => {
-    const { masterKey, wrappedKey, recovery, recoveryKey } = await setup();
+    const { masterKey, wrappedKey, recoveryKey, recoveryPrivateKey } = await setup();
     const goal = { ...NOTE, purpose: 'goal' };
     const first = await encrypt('first', wrappedKey, masterKey, NOTE);
     const second = await encrypt('second', wrappedKey, masterKey, goal);
 
-    const rotated = await rotateManagerKey(wrappedKey, masterKey, OWNER, recovery.publicKey, [
+    const rotated = await rotateManagerKey(wrappedKey, masterKey, OWNER, [
       { ciphertext: first, purpose: NOTE.purpose },
       { ciphertext: second, purpose: goal.purpose },
     ]);
@@ -235,20 +232,26 @@ describe('manager key rotation', () => {
     if (!newFirst || !newSecond) throw new Error('missing rotated ciphertexts');
     expect(text(await decrypt(newFirst, rotated.wrappedKey, masterKey, NOTE))).toBe('first');
     expect(text(await decrypt(newSecond, rotated.wrappedKey, masterKey, goal))).toBe('second');
-    const recovered = await recoverManagerKey(rotated.recoveryKey, OWNER, recovery, masterKey, {
-      ciphertext: newFirst,
-      purpose: NOTE.purpose,
-    });
+    const recovered = await recoverManagerKey(
+      rotated.recoveryKey,
+      OWNER,
+      recoveryPrivateKey,
+      masterKey,
+      {
+        ciphertext: newFirst,
+        purpose: NOTE.purpose,
+      },
+    );
     expect(text(await decrypt(newFirst, recovered, masterKey, NOTE))).toBe('first');
     await expect(decrypt(newFirst, wrappedKey, masterKey, NOTE)).rejects.toThrow(CryptoError);
     await expect(decrypt(first, rotated.wrappedKey, masterKey, NOTE)).rejects.toThrow(CryptoError);
   });
 
   it('fails as a whole when one ciphertext cannot be read', async () => {
-    const { masterKey, wrappedKey, recovery } = await setup();
+    const { masterKey, wrappedKey } = await setup();
     const good = await encrypt('good', wrappedKey, masterKey, NOTE);
     await expect(
-      rotateManagerKey(wrappedKey, masterKey, OWNER, recovery.publicKey, [
+      rotateManagerKey(wrappedKey, masterKey, OWNER, [
         { ciphertext: good, purpose: NOTE.purpose },
         { ciphertext: flipByte(good, 30), purpose: NOTE.purpose },
       ]),

@@ -1,7 +1,8 @@
 import sodium from 'libsodium-wrappers';
 
 /** First byte of every wrapped key, recovery key and ciphertext. */
-export const FORMAT_VERSION = 1;
+// 2: the wrapped key also carries the manager's recovery public key.
+export const FORMAT_VERSION = 2;
 export const KEY_BYTES = 32;
 const NONCE_BYTES = 24;
 const TAG_BYTES = 16;
@@ -105,5 +106,27 @@ export function openAead(sealed: Uint8Array, associatedData: string, key: Uint8A
     throw new CryptoError('decryption failed: wrong key, context or tampered data', {
       cause: error,
     });
+  }
+}
+
+// managerKey || recoveryPublicKey; a literal, as sodium constants are unset before sodium.ready.
+export const WRAPPED_PAYLOAD_BYTES = KEY_BYTES + 32;
+
+/** version || nonce || XChaCha20-Poly1305(managerKey || recoveryPublicKey, managerKeyData) */
+export function wrapManagerKey(
+  managerKey: Uint8Array,
+  recoveryPublicKey: Uint8Array,
+  ownerId: string,
+  masterKey: Uint8Array,
+): Uint8Array {
+  requireLength(managerKey, KEY_BYTES, 'manager key');
+  requireLength(recoveryPublicKey, WRAPPED_PAYLOAD_BYTES - KEY_BYTES, 'recovery public key');
+  const payload = new Uint8Array(WRAPPED_PAYLOAD_BYTES);
+  payload.set(managerKey);
+  payload.set(recoveryPublicKey, KEY_BYTES);
+  try {
+    return sealAead(payload, managerKeyData(ownerId), masterKey);
+  } finally {
+    sodium.memzero(payload);
   }
 }
