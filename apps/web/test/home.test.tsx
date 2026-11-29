@@ -25,7 +25,22 @@ vi.mock('@bosco/api-client', () => ({
 }));
 
 // The panel has its own tests (auth-panel.test.tsx); here only its placement matters.
-vi.mock('../src/auth-panel', () => ({ default: () => <section aria-label="auth-panel" /> }));
+vi.mock('../src/auth-panel', () => ({
+  default: ({ onSignedInChange }: { onSignedInChange: (signedIn: boolean) => void }) => (
+    <section aria-label="auth-panel">
+      <button type="button" onClick={() => onSignedInChange(true)}>
+        mock sign-in
+      </button>
+      <button type="button" onClick={() => onSignedInChange(false)}>
+        mock sign-out
+      </button>
+    </section>
+  ),
+}));
+// Same for the people panel (people-panel.test.tsx).
+vi.mock('../src/people/people-panel', () => ({
+  default: () => <section aria-label="people-panel" />,
+}));
 
 describe('HomePage', () => {
   beforeEach(async () => {
@@ -56,6 +71,17 @@ describe('HomePage', () => {
 
     expect(screen.getByRole('region', { name: 'auth-panel' })).toBeDefined();
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
+  it('shows my people only while a manager is signed in', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    expect(screen.queryByRole('region', { name: 'people-panel' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    expect(screen.getByRole('region', { name: 'people-panel' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+    expect(screen.queryByRole('region', { name: 'people-panel' })).toBeNull();
   });
 
   it('calls the health route through the typed client contract path', async () => {

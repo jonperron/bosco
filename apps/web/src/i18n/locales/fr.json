@@ -26,5 +26,55 @@
         "signOutEverywhereFailed": "La déconnexion sur tous vos appareils a échoué. Veuillez réessayer."
       }
     }
+  },
+  "people": {
+    "title": "Mes personnes",
+    "list": {
+      "loading": "Chargement de vos personnes…",
+      "empty": "Vous ne gérez encore personne."
+    },
+    "form": {
+      "name": "Nom",
+      "email": "E-mail",
+      "cancel": "Annuler"
+    },
+    "create": {
+      "title": "Ajouter une personne",
+      "submit": "Ajouter",
+      "problem": {
+        "conflict": "Une autre personne a déjà cet e-mail."
+      },
+      "done": "{{name}} ajouté(e)."
+    },
+    "edit": {
+      "button": "Modifier",
+      "open": "Modifier {{name}}",
+      "submit": "Enregistrer",
+      "problem": {
+        "conflict": "Cet e-mail est déjà pris, ou cette personne se connecte avec et il ne peut pas changer."
+      }
+    },
+    "handover": {
+      "button": "Transférer",
+      "open": "Transférer {{name}}",
+      "managerId": "Identifiant de personne du nouveau manager",
+      "submit": "Transférer",
+      "problem": {
+        "invalid": "Saisissez l'identifiant de personne du nouveau manager.",
+        "conflict": "Le nouveau manager est rattaché à cette personne : le transfert créerait une boucle.",
+        "notEligible": "Le nouveau manager n'a pas de compte manager."
+      },
+      "done": "{{name}} transféré(e)."
+    },
+    "problem": {
+      "invalid": "Vérifiez le nom et l'e-mail.",
+      "signedOut": "Connectez-vous pour voir les personnes que vous gérez.",
+      "notLinked": "Votre compte n'est pas encore relié à une personne. Reconnectez-vous.",
+      "notFound": "Cette personne ne fait plus partie des personnes que vous gérez.",
+      "conflict": "Cela entre en conflit avec une autre fiche.",
+      "notEligible": "Cette action n'est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez."
+    }
   }
 }

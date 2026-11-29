@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/web/scripts/i18n-check.mjs
   - id: openwiki-source-36c627bb09b26171706b3959
     resource: repo://apps/web/src/home-page.tsx
+  - resource: repo://apps/web/src/people/people-panel.tsx
+  - resource: repo://apps/web/src/people/people-api.ts
   - id: openwiki-source-723e1217c42eee91c77b2b34
     resource: repo://apps/web/src/i18n/index.ts
   - id: openwiki-source-8e8b395281c4996e784ae3b5
@@ -28,7 +30,9 @@ generated: { by: "claude-code", at: "2026-11-27T20:00:37.028Z" }
 
 `apps/web` (`@bosco/web`) is the React 19 + Vite frontend. For now it is a
 single home page that shows the tagline, the Account panel (sign-in and
-sign-out), a language switch and the API health. In production it is built to `apps/web/dist` and served by the API
+sign-out), "My people" while a manager is signed in, a language switch and
+the API health. There is no router: each screen is a section of the home
+page. In production it is built to `apps/web/dist` and served by the API
 (see [API application](api.md)).
 
 ## Entry and rendering
@@ -75,6 +79,32 @@ authentication guide, `docs/authentication.en.md`):
 - any other failure of the check (network, 5xx, 403) shows only "We could
   not check your session", with no link or button.
 
+## My people
+
+`src/people/` is the manager's people screen, shown by `HomePage` only once
+`AuthPanel` reports a signed-in manager (`onSignedInChange`):
+
+- `people-api.ts` wraps the typed client calls: `GET /api/people`,
+  `POST /api/people`, `PATCH /api/people/{id}` (only the fields that
+  changed) and `POST /api/people/{id}/handover` (`toManagerId`). It maps
+  the answer status to one problem: 400 invalid, 401 signed out,
+  403 account not linked yet (sign in again), 404 not managed any more,
+  409 conflict, 422 not eligible, 503 busy (try again); anything else or a
+  transport rejection is a generic failure.
+- `ProblemMessage` shows the alert, worded per action first
+  (`people.<action>.problem.<problem>`), else the shared wording
+  (`people.problem.<problem>`): a 409 is "email in use" on create, "email
+  taken, or this person signs in with it" on edit, and "the new manager
+  reports to this person" on a hand-over.
+- `people-panel.tsx` has loading, error and empty states, the list, and an
+  "Add a person" form; it reloads the list after every successful write
+  and announces an add or a hand-over in its status line (focus then moves
+  to the panel heading, as the handed-over row is gone).
+  Each `person-row.tsx` opens an inline edit or hand-over form; focus moves
+  into the form and back to its button when it closes.
+- The hand-over asks for the new manager's person id: the API offers no
+  directory of managers, so the manager types or pastes it.
+
 ## Internationalisation
 
 `src/i18n/index.ts` sets up `i18next` + `react-i18next`:
@@ -108,8 +138,11 @@ Adding a string means adding the key to both files.
 
 - Unit and component tests (Vitest, jsdom, 80 % coverage floor on `src/**`
   except `main.tsx`): `test/home.test.tsx` (default French, typed health
-  path, language switch and persistence, error states) and
-  `test/i18n.test.ts` (sync init, fallbacks, persistence).
+  path, language switch and persistence, error states, people shown only
+  when signed in), `test/people-panel.test.tsx` (list states, create, edit,
+  hand-over, every status message) and `test/i18n.test.ts` (sync init,
+  fallbacks, persistence).
 - Browser smoke tests in `e2e/home.spec.ts`, run against the built API
-  serving the built app; see
+  serving the built app (in local mode, adding a person and seeing it
+  listed); see
   [Development workflow](../workflows/development.md).
