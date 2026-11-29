@@ -193,6 +193,9 @@ database.
 bosco is for managers only: a manager keeps records for people who never log
 in. A manager's account links to their own `person` (decision of
 2026-11-29), so they can be attached and handed over like anyone else.
-Entering people by hand arrives with the lot 5 routes. CSV import exists
-as a library function only (see above). The GDPR deletion cascade is
+Entering people by hand arrives with the lot 5 routes. The HTTP import
+(`POST /api/people/import`) does not use `importPeopleCsv`: it calls
+`importManagedPeople` (`managed-people-import.ts`), which only creates
+people under the importing manager and renames the people they manage,
+never changing an attachment; see `architecture/api.md`. The GDPR deletion cascade is
 decided with the GDPR lot.

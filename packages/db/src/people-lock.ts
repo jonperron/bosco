@@ -9,6 +9,9 @@ const PEOPLE_LOCK_TIMEOUT = '5s';
 
 /** The people lock was not granted in time: another writer holds it. Retry later (HTTP 503). */
 export class PeopleWritesBusyError extends Error {
+  /** Stable code for HTTP error bodies. */
+  readonly code: string = 'people_writes_busy';
+
   constructor() {
     super('Another people write is in progress; try again shortly.');
     this.name = 'PeopleWritesBusyError';

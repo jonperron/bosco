@@ -45,8 +45,16 @@ export {
   type TeamMember,
   type TeamMemberRefusal,
 } from './teams.js';
+export {
+  importManagedPeople,
+  NotManagedPeopleError,
+  PeopleImportTimeoutError,
+  type ManagedImportResult,
+  type ManagedPersonInput,
+} from './managed-people-import.js';
 export { migrationsFolder, runMigrations } from './migrate.js';
 export { demoData, seedDemoData } from './seed.js';
+export { CsvSyntaxError, parseCsv, type CsvRecord } from './csv.js';
 export {
   importPeopleCsv,
   parsePeopleCsv,
