@@ -95,6 +95,7 @@ interface. Optional:
 | `API_DOCS_ENABLED` | `false` | `true` / `false` (case-insensitive), else error |
 | `ONE_ON_ONE_SHARING` | `false` | same; see Rights below |
 | `WEB_DIST` | sibling `apps/web/dist` if it exists | blank means unset |
+| `BOSCO_MASTER_KEY_FILE` | unset: no encryption | path of a file holding the base64 32-byte master key; a missing or malformed file stops startup |
 
 Malformed values stop the app with an `EnvValidationError` naming the
 variable; unknown host variables are ignored. `ConfigModule` is registered
@@ -237,6 +238,22 @@ most 100 problems; codes `csv_syntax`, `empty_file`, `invalid_header`,
 The Google `name` claim goes through the same name rule (`toDisplayName`);
 a missing name, or one the rule refuses, falls back to the email, and sign-in
 goes on.
+
+## Manager keys (`src/crypto/`)
+
+`CryptoModule` loads the master key from `BOSCO_MASTER_KEY_FILE` at startup.
+Unset, the API runs without encryption. Routes, under `ManagerRoute()`:
+
+| Route | Does | Errors |
+| --- | --- | --- |
+| `GET /api/manager-key` | `{ hasKey, encryptionAvailable }` for the caller | |
+| `POST /api/manager-key` | creates the caller's key and returns the recovery private key (base64) once, `Cache-Control: no-store` | 409 a key exists (also the losers of concurrent first requests), 501 no master key |
+
+Keys are created only on this explicit request, not at sign-in and not
+lazily inside encrypt. `ManagerKeysService` has `encryptFor` and
+`decryptFor(managerPersonId, data, purpose)` for in-process use (the future
+module contract); a manager without a key gets 409 "no encryption key yet".
+No HTTP route encrypts. See `docs/crypto-envelope.en.md`.
 
 ## Teams feature
 
