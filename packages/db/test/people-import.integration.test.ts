@@ -176,8 +176,10 @@ describe('importPeopleCsv', () => {
     await holder.query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))");
     const waiting = importPeopleCsv(db, csv('Bo Beta,bo@example.com,ada@example.com'));
     // Release only once the import is queued on the lock, then a little later.
+    // pg_locks is cluster-wide: count only this database's waiters, not another test file's.
     const waiters =
-      "select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted";
+      "select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted" +
+      ' and database = (select oid from pg_database where datname = current_database())';
     while ((await holder.query<{ n: number }>(waiters)).rows[0]?.n !== 1) {
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
