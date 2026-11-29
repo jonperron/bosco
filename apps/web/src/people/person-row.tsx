@@ -49,10 +49,10 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
     return problem;
   };
 
-  const handOver = async (toManagerId: string): Promise<Problem | null> => {
+  const handOver = async (toManagerEmail: string): Promise<Problem | null> => {
     onAttempt();
     setPending(true);
-    const problem = await handOverPerson(person.id, toManagerId);
+    const problem = await handOverPerson(person.id, toManagerEmail);
     setPending(false);
     if (problem === null) await onHandedOver(name);
     else if (problem === 'notFound') await onChanged();

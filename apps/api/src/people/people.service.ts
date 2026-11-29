@@ -30,6 +30,8 @@ import type { PeopleImportResponse, PersonResponse } from './people.dto.js';
 /** Same answer for a person who does not exist and one the manager does not manage. */
 export const NOT_MANAGED = 'No such person among the people you manage.';
 
+export const NOT_ELIGIBLE = 'No manager who can take over has this email.';
+
 const toResponse = ({ id, displayName, email }: Person): PersonResponse => ({
   id,
   displayName,
@@ -37,8 +39,9 @@ const toResponse = ({ id, displayName, email }: Person): PersonResponse => ({
 });
 
 // Known leaks, accepted at lot 5: a 409 tells the manager that some person holds this email; on a
-// handover, 422 and 409 tell the person's manager whether an id is a manager account and whether
-// that manager reports to the person; a 409 on an email change, whether the person signs in.
+// handover, 422 and 409 tell the person's manager whether an email is a manager account and
+// whether that manager reports to the person; a 409 on an email change, whether the person signs
+// in.
 const EMAIL_TAKEN = 'This email already belongs to another person.';
 
 function rethrowEmailConflict(error: unknown): never {
@@ -103,20 +106,24 @@ export class PeopleService {
     }
   }
 
-  async handOver(managerId: string, personId: string, toManagerId: string): Promise<void> {
+  async handOver(managerId: string, personId: string, toManagerEmail: string): Promise<void> {
     // First, so a caller who is not the manager gets 404 whatever the new manager named.
     if (!(await isManagedBy(this.db, personId, managerId))) {
       throw new NotFoundException(NOT_MANAGED);
     }
     try {
-      await handOverPerson(this.db, { personId, fromManagerId: managerId, toManagerId });
+      await handOverPerson(this.db, { personId, fromManagerId: managerId, toManagerEmail });
     } catch (error) {
       if (error instanceof HandoverRefusedError) {
         // A concurrent handover ended the attachment since the check above.
         if (error.reason === 'not_current_manager') throw new NotFoundException(NOT_MANAGED);
-        throw new UnprocessableEntityException(
-          'The new manager is not a manager who can take over.',
-        );
+        // One body for no account, an unlinked one, the caller and the person: the web app
+        // translates the code.
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: error.reason,
+          message: NOT_ELIGIBLE,
+        });
       }
       if (error instanceof ManagerCycleError) {
         throw new ConflictException('The new manager reports to this person, directly or not.');

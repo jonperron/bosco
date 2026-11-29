@@ -63,11 +63,11 @@ export function updatePerson(id: string, body: Partial<PersonFields>): Promise<P
   return write(() => apiClient.PATCH('/api/people/{id}', { params: { path: { id } }, body }));
 }
 
-export function handOverPerson(id: string, toManagerId: string): Promise<Problem | null> {
+export function handOverPerson(id: string, toManagerEmail: string): Promise<Problem | null> {
   return write(() =>
     apiClient.POST('/api/people/{id}/handover', {
       params: { path: { id } },
-      body: { toManagerId },
+      body: { toManagerEmail },
     }),
   );
 }

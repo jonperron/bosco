@@ -44,14 +44,16 @@
       },
       "HandoverBody": {
         "properties": {
-          "toManagerId": {
-            "description": "Person id of the new manager: a person linked to a manager account.",
-            "format": "uuid",
+          "toManagerEmail": {
+            "description": "Email of the new manager: an account that signed in (case-insensitive).",
+            "example": "alex.doe@example.com",
+            "format": "email",
+            "maxLength": 320,
             "type": "string"
           }
         },
         "required": [
-          "toManagerId"
+          "toManagerEmail"
         ],
         "type": "object"
       },
@@ -697,7 +699,7 @@
             "description": "The new manager reports to this person."
           },
           "422": {
-            "description": "The new manager is not a manager account."
+            "description": "No manager who can take over has this email. Code new_manager_not_eligible: no signed-in manager has this email, or it is yours or the person's."
           },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds."

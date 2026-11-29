@@ -84,7 +84,11 @@ describe('listManagedPersons and isManagedBy', () => {
       email: 'former@example.com',
     });
     await attach(lead, boss);
-    await handOverPerson(db, { personId: former.id, fromManagerId: boss, toManagerId: lead });
+    await handOverPerson(db, {
+      personId: former.id,
+      fromManagerId: boss,
+      toManagerEmail: 'lead@example.com',
+    });
 
     const bossSees = await listManagedPersons(db, boss);
     expect(bossSees.map((row) => row.id)).toEqual([lead]);
@@ -126,7 +130,11 @@ describe('wasManagerOf', () => {
       displayName: 'Moved',
       email: 'moved@example.com',
     });
-    await handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: to });
+    await handOverPerson(db, {
+      personId: moved.id,
+      fromManagerId: from,
+      toManagerEmail: 'to@example.com',
+    });
 
     expect(await wasManagerOf(db, moved.id, from)).toBe(true);
     expect(await wasManagerOf(db, moved.id, to)).toBe(false);
@@ -185,7 +193,11 @@ describe('handOverPerson', () => {
       displayName: 'Moved',
       email: 'moved@example.com',
     });
-    await handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: to });
+    await handOverPerson(db, {
+      personId: moved.id,
+      fromManagerId: from,
+      toManagerEmail: 'to@example.com',
+    });
 
     const history = await db
       .select()
@@ -208,59 +220,74 @@ describe('handOverPerson', () => {
     const error: unknown = await handOverPerson(db, {
       personId: kept.id,
       fromManagerId: to,
-      toManagerId: to,
+      toManagerEmail: 'to@example.com',
     }).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(HandoverRefusedError);
-    const other = await manager('other');
+    await manager('other');
     await expect(
-      handOverPerson(db, { personId: kept.id, fromManagerId: to, toManagerId: other }),
+      handOverPerson(db, {
+        personId: kept.id,
+        fromManagerId: to,
+        toManagerEmail: 'other@example.com',
+      }),
     ).rejects.toMatchObject({ reason: 'not_current_manager' });
     expect(await currentManagerOf(kept.id)).toEqual([from]);
   });
 
-  it('refuses a new manager who has no account', async () => {
+  it('names the new manager by account email, in any letter case', async () => {
+    const from = await manager('from');
+    const to = await manager('to');
+    const moved = await createManagedPerson(db, from, {
+      displayName: 'Moved',
+      email: 'moved@example.com',
+    });
+    await handOverPerson(db, {
+      personId: moved.id,
+      fromManagerId: from,
+      toManagerEmail: 'To@Example.COM',
+    });
+    expect(await currentManagerOf(moved.id)).toEqual([to]);
+  });
+
+  it('refuses an email with no manager account: a plain person or no one', async () => {
     const from = await manager('from');
     const moved = await createManagedPerson(db, from, {
       displayName: 'Moved',
       email: 'moved@example.com',
     });
-    const [plain] = await db
-      .insert(person)
-      .values({ displayName: 'Plain', email: 'plain@example.com' })
-      .returning();
-    await expect(
-      handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: plain?.id ?? '' }),
-    ).rejects.toMatchObject({ reason: 'new_manager_not_eligible' });
+    await db.insert(person).values({ displayName: 'Plain', email: 'plain@example.com' });
+    for (const toManagerEmail of ['plain@example.com', 'nobody@example.com']) {
+      await expect(
+        handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerEmail }),
+      ).rejects.toMatchObject({ reason: 'new_manager_not_eligible' });
+    }
     expect(await currentManagerOf(moved.id)).toEqual([from]);
-    // A caller who is not the manager learns nothing about which people have accounts.
+    // A caller who is not the manager learns nothing about which emails have accounts.
     const outsider = await manager('outsider');
     await expect(
       handOverPerson(db, {
         personId: moved.id,
         fromManagerId: outsider,
-        toManagerId: plain?.id ?? '',
+        toManagerEmail: 'plain@example.com',
       }),
     ).rejects.toMatchObject({ reason: 'not_current_manager' });
   });
 
-  it('refuses a handover to the same manager written in another UUID case', async () => {
+  it('refuses the caller themself and the person handed over, writing nothing', async () => {
     const from = await manager('from');
-    const moved = await createManagedPerson(db, from, {
-      displayName: 'Moved',
-      email: 'moved@example.com',
-    });
-    await expect(
-      handOverPerson(db, {
-        personId: moved.id,
-        fromManagerId: from,
-        toManagerId: from.toUpperCase(),
-      }),
-    ).rejects.toMatchObject({ reason: 'new_manager_not_eligible' });
+    const lead = await manager('lead');
+    await attach(lead, from);
+    for (const toManagerEmail of ['FROM@example.com', 'lead@example.com']) {
+      await expect(
+        handOverPerson(db, { personId: lead, fromManagerId: from, toManagerEmail }),
+      ).rejects.toMatchObject({ reason: 'new_manager_not_eligible' });
+    }
     const rows = await db
       .select()
       .from(managerAttachment)
-      .where(eq(managerAttachment.personId, moved.id));
+      .where(eq(managerAttachment.personId, lead));
     expect(rows).toHaveLength(1);
+    expect(rows[0]?.endedAt).toBeNull();
   });
 
   it('refuses a handover that closes a cycle at any depth', async () => {
@@ -273,22 +300,30 @@ describe('handOverPerson', () => {
     await attach(b, a);
     await attach(c, b);
     await expect(
-      handOverPerson(db, { personId: a, fromManagerId: top, toManagerId: c }),
+      handOverPerson(db, { personId: a, fromManagerId: top, toManagerEmail: 'c@example.com' }),
     ).rejects.toBeInstanceOf(ManagerCycleError);
     expect(await currentManagerOf(a)).toEqual([top]);
   });
 
   it('lets only one of two concurrent handovers of the same person succeed', async () => {
     const from = await manager('from');
-    const one = await manager('one');
-    const two = await manager('two');
+    await manager('one');
+    await manager('two');
     const moved = await createManagedPerson(db, from, {
       displayName: 'Moved',
       email: 'moved@example.com',
     });
     const results = await Promise.allSettled([
-      handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: one }),
-      handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: two }),
+      handOverPerson(db, {
+        personId: moved.id,
+        fromManagerId: from,
+        toManagerEmail: 'one@example.com',
+      }),
+      handOverPerson(db, {
+        personId: moved.id,
+        fromManagerId: from,
+        toManagerEmail: 'two@example.com',
+      }),
     ]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     const [rejected] = results.filter((result) => result.status === 'rejected');
@@ -312,8 +347,8 @@ describe('handOverPerson', () => {
         "select pg_advisory_xact_lock(hashtext('bosco.manager_attachment_cycle'))",
       );
       const both = Promise.allSettled([
-        handOverPerson(db, { personId: a, fromManagerId: top, toManagerId: b }),
-        handOverPerson(db, { personId: b, fromManagerId: top, toManagerId: a }),
+        handOverPerson(db, { personId: a, fromManagerId: top, toManagerEmail: 'b@example.com' }),
+        handOverPerson(db, { personId: b, fromManagerId: top, toManagerEmail: 'a@example.com' }),
       ]);
       await waitForAdvisoryWaiters(holder, 2);
       await holder.query('commit');
@@ -373,7 +408,7 @@ describe('people write lock', () => {
 
   it('makes createManagedPerson and handOverPerson queue behind a CSV import', async () => {
     const from = await manager('from');
-    const to = await manager('to');
+    await manager('to');
     const moved = await createManagedPerson(db, from, {
       displayName: 'Moved',
       email: 'moved@example.com',
@@ -385,7 +420,11 @@ describe('people write lock', () => {
     ).toBe(false);
     expect(
       await settlesWhileLocked(() =>
-        handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: to }),
+        handOverPerson(db, {
+          personId: moved.id,
+          fromManagerId: from,
+          toManagerEmail: 'to@example.com',
+        }),
       ),
     ).toBe(false);
   });

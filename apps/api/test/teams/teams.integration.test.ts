@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { findOwnedTeam, type Database } from '@bosco/db';
+import { findOwnedTeam, teamMembership, type Database } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import request from 'supertest';
@@ -142,22 +142,24 @@ describe('team routes', () => {
     expect((await as('current').post(path, { personId: randomUUID() })).status).toBe(404);
   });
 
-  it('hides a member handed over to another manager; the membership stays', async () => {
+  it("ends a handed-over member's membership in the old owner's team; the row stays", async () => {
     const id = await newTeam();
     const path = `/api/teams/${id}/members`;
     await as('current').post(path, { personId: fixture.targetId });
 
     const handover = await as('current').post(`/api/people/${fixture.targetId}/handover`, {
-      toManagerId: fixture.personIds.previous,
+      toManagerEmail: 'previous@example.test',
     });
     expect(handover.status).toBe(204);
     expect(await memberIds(id)).toEqual([]);
     expect((await as('current').delete(`${path}/${fixture.targetId}`)).status).toBe(404);
+    const rows = (await db.select().from(teamMembership)).filter((row) => row.teamId === id);
+    expect(rows.map((row) => row.endedAt === null)).toEqual([false]);
 
     await as('previous').post(`/api/people/${fixture.targetId}/handover`, {
-      toManagerId: fixture.personIds.current,
+      toManagerEmail: 'current@example.test',
     });
-    expect(await memberIds(id)).toEqual([fixture.targetId]);
+    expect(await memberIds(id)).toEqual([]);
   });
 
   it('does not wait for the people-writes lock: team writes touch no person', async () => {

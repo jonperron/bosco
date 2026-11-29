@@ -6,8 +6,8 @@ import { managerAttachment, person, team, teamMembership } from './schema.js';
 
 // The teams of lot 5. A team belongs to the manager named by team.manager_person_id: only they
 // see and edit it. Its members are open memberships; the owner sees a member only while they
-// manage that person now, so a handover hides the member from the old owner without ending the
-// membership (handing the person back shows it again). Callers pass well-formed uuids.
+// manage that person now. A handover ends the person's memberships in the previous manager's
+// teams (handOverPerson, in access.ts). Callers pass well-formed uuids.
 
 export type Team = typeof team.$inferSelect;
 

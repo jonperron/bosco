@@ -1,8 +1,18 @@
-import { and, asc, eq, exists, getTableColumns, isNotNull, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from 'drizzle-orm';
 import type { Database } from './client.js';
 import { violatedConstraint } from './pg-errors.js';
 import { lockPeopleWrites } from './people-lock.js';
-import { account, managerAttachment, person, team } from './schema.js';
+import { account, managerAttachment, person, team, teamMembership } from './schema.js';
 
 // The data behind the rights of lot 5. Every id is a core.person id: a manager is the person their
 // account is linked to (Account.personId). Callers pass well-formed uuids.
@@ -191,9 +201,11 @@ export async function createManagedPerson(
 }
 
 /**
- * The current manager hands the person over to another manager (a person with an account): their
- * attachment ends and the new one starts at the same instant, in one transaction. The row lock on
- * the open attachment makes a concurrent handover of the same person find it ended and fail with
+ * The current manager hands the person over to another manager, named by the email of their
+ * account (case-insensitive; an account linked to a person): their attachment ends and the new one
+ * starts at the same instant, in one transaction. The person's open memberships in teams the
+ * previous manager owns end at that instant too; the rows stay, as history. The row lock on the
+ * open attachment makes a concurrent handover of the same person find it ended and fail with
  * not_current_manager; the cycle trigger refuses a new manager who reports to the person.
  */
 export async function handOverPerson(
@@ -201,15 +213,10 @@ export async function handOverPerson(
   handover: {
     readonly personId: string;
     readonly fromManagerId: string;
-    readonly toManagerId: string;
+    readonly toManagerEmail: string;
   },
 ): Promise<void> {
-  const { personId, fromManagerId } = handover;
-  // Postgres reads a UUID in any letter case as the same value.
-  const toManagerId = handover.toManagerId.toLowerCase();
-  if (toManagerId === fromManagerId.toLowerCase() || toManagerId === personId.toLowerCase()) {
-    throw new HandoverRefusedError('new_manager_not_eligible');
-  }
+  const { personId, fromManagerId, toManagerEmail } = handover;
   await db
     .transaction(async (tx) => {
       await lockPeopleWrites(tx);
@@ -222,14 +229,35 @@ export async function handOverPerson(
         .returning({ at: sql<string>`${managerAttachment.endedAt}::text` });
       // Checked first, so a caller who is not the manager learns nothing about the new manager.
       if (!ended) throw new HandoverRefusedError('not_current_manager');
-      const eligible = await tx
-        .select({ id: account.id })
+      const [target] = await tx
+        .select({ personId: account.personId })
         .from(account)
-        .where(eq(account.personId, toManagerId));
-      if (eligible.length === 0) throw new HandoverRefusedError('new_manager_not_eligible');
+        .where(
+          and(sql`lower(${account.email}) = lower(${toManagerEmail})`, isNotNull(account.personId)),
+        );
+      const toManagerId = target?.personId;
+      // Postgres reads a UUID in any letter case as the same value; the database returns lowercase.
+      const ineligible = [fromManagerId.toLowerCase(), personId.toLowerCase()];
+      if (!toManagerId || ineligible.includes(toManagerId)) {
+        throw new HandoverRefusedError('new_manager_not_eligible');
+      }
+      const at = sql`${ended.at}::timestamptz`;
       await tx
         .insert(managerAttachment)
-        .values({ personId, managerId: toManagerId, startedAt: sql`${ended.at}::timestamptz` });
+        .values({ personId, managerId: toManagerId, startedAt: at });
+      await tx
+        .update(teamMembership)
+        .set({ endedAt: at })
+        .where(
+          and(
+            eq(teamMembership.personId, personId),
+            isNull(teamMembership.endedAt),
+            inArray(
+              teamMembership.teamId,
+              tx.select({ id: team.id }).from(team).where(eq(team.managerPersonId, fromManagerId)),
+            ),
+          ),
+        );
     })
     .catch(rethrowManagerCycle);
 }
