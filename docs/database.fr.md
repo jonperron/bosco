@@ -68,6 +68,10 @@ limite d'attente.
   personne est au plus une fois dans une équipe donnée et a au plus un
   manager ; personne n'est son propre manager, et un déclencheur refuse tout cycle de
   managers, à toute profondeur (A manage B, B manage C, C manage A) ;
+  une passation termine les appartenances ouvertes de la personne dans les
+  équipes dont l'ancien manager est propriétaire, à l'instant du changement
+  de rattachement et dans la même transaction ; les appartenances aux autres
+  équipes ne changent pas, et les lignes terminées restent comme historique ;
 - `account` : le compte de connexion d'un manager (voir plus bas) ;
 - `session` : une session ouverte d'un compte ;
 - les clés étrangères restreignent les suppressions : une personne ou une

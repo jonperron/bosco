@@ -106,7 +106,7 @@ authentication guide, `docs/authentication.en.md`):
 
 - `people-api.ts` wraps the typed client calls: `GET /api/people`,
   `POST /api/people`, `PATCH /api/people/{id}` (only the fields that
-  changed) and `POST /api/people/{id}/handover` (`toManagerId`). It maps
+  changed) and `POST /api/people/{id}/handover` (`toManagerEmail`). It maps
   the answer status to one problem: 400 invalid, 401 signed out,
   403 account not linked yet (sign in again), 404 not managed any more,
   409 conflict, 422 not eligible, 503 busy (try again); anything else or a
@@ -128,8 +128,9 @@ authentication guide, `docs/authentication.en.md`):
   While a write is pending, Cancel and the row's Edit and Hand over buttons
   are disabled; a create keeps a draft typed meanwhile. Only the latest list
   load sets the list, so a stale answer is dropped.
-- The hand-over asks for the new manager's person id: the API offers no
-  directory of managers, so the manager types or pastes it.
+- The hand-over asks for the new manager's email: the API offers no
+  directory of managers, so the manager types it. A 422
+  `new_manager_not_eligible` is translated into one message.
 
 ## Teams
 
