@@ -246,4 +246,85 @@ describe('PeoplePanel', () => {
     expect((await within(form).findByRole('alert')).textContent).toBe(message);
     expect(mocks.get).toHaveBeenCalledTimes(1);
   });
+
+  it('a list that failed offers a retry that loads it', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockResolvedValueOnce(failed(500));
+    render(<PeoplePanel />);
+    await screen.findByRole('alert');
+    mocks.get.mockResolvedValue(ok([sam]));
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText(/Sam Doe/)).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My people' }));
+  });
+
+  it('a write that cannot reach the API says so and keeps the input', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam]);
+    mocks.post.mockRejectedValue(new TypeError('network'));
+    mocks.patch.mockRejectedValue(new TypeError('network'));
+
+    const add = screen.getByRole('form', { name: 'Add a person' });
+    await user.type(within(add).getByLabelText('Name'), 'Kim Roe');
+    await user.type(within(add).getByLabelText('Email'), 'kim.roe@example.com');
+    await user.click(within(add).getByRole('button', { name: 'Add' }));
+    expect((await within(add).findByRole('alert')).textContent).toBe(
+      'Something went wrong. Please try again.',
+    );
+    expect((within(add).getByLabelText('Name') as HTMLInputElement).value).toBe('Kim Roe');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
+    const edit = screen.getByRole('form', { name: 'Edit Sam Doe' });
+    await user.type(within(edit).getByLabelText('Name'), 'x');
+    await user.click(within(edit).getByRole('button', { name: 'Save' }));
+    expect((await within(edit).findByRole('alert')).textContent).toBe(
+      'Something went wrong. Please try again.',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+    const handover = screen.getByRole('form', { name: 'Hand over Sam Doe' });
+    await user.type(within(handover).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.click(within(handover).getByRole('button', { name: 'Hand over' }));
+    expect((await within(handover).findByRole('alert')).textContent).toBe(
+      'Something went wrong. Please try again.',
+    );
+  });
+
+  it('a failed edit clears the notice of an earlier action', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([]);
+    mocks.post.mockResolvedValue(ok(sam, 201));
+    mocks.get.mockResolvedValue(ok([sam]));
+    const add = screen.getByRole('form', { name: 'Add a person' });
+    await user.type(within(add).getByLabelText('Name'), 'Sam Doe');
+    await user.type(within(add).getByLabelText('Email'), 'sam.doe@example.com');
+    await user.click(within(add).getByRole('button', { name: 'Add' }));
+    await screen.findByText('Sam Doe added.');
+    mocks.patch.mockResolvedValue(failed(409));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
+    const edit = screen.getByRole('form', { name: 'Edit Sam Doe' });
+    await user.type(within(edit).getByLabelText('Name'), 'x');
+    await user.click(within(edit).getByRole('button', { name: 'Save' }));
+
+    await within(edit).findByRole('alert');
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('cancelling a hand-over sends nothing and returns focus to its button', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam]);
+
+    await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+    const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
+    expect(document.activeElement).toBe(within(form).getByLabelText("New manager's person id"));
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('form', { name: 'Hand over Sam Doe' })).toBeNull();
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+  });
 });
