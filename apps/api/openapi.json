@@ -140,6 +140,34 @@
         ]
       }
     },
+    "/api/auth/logout-everywhere": {
+      "post": {
+        "operationId": "AuthController_logoutEverywhere",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Signed out everywhere: every session of the account ended."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself (Origin check)."
+          },
+          "404": {
+            "description": "Local mode: there is no sign-in."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/me": {
       "get": {
         "operationId": "AuthController_me",

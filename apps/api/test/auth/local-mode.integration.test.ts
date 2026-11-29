@@ -106,6 +106,7 @@ describe('local mode', () => {
     ['get', '/api/auth/login'],
     ['get', '/api/auth/callback?code=x&state=y'],
     ['post', '/api/auth/logout'],
+    ['post', '/api/auth/logout-everywhere'],
   ] as const)('answers 404 to %s %s: there is no sign-in', async (method, path) => {
     const response = await request(app.getHttpServer())[method](path);
 

@@ -5,6 +5,7 @@ import * as oidc from 'openid-client';
 import {
   AccountEmailConflictError,
   createSession,
+  deleteAccountSessions,
   deleteExpiredSessions,
   deleteSession,
   findSession,
@@ -193,6 +194,11 @@ export class AuthService {
 
   async logout(token: string): Promise<void> {
     await deleteSession(this.db, token);
+  }
+
+  /** Ends every session of the account, on every device. */
+  async logoutEverywhere(accountId: string): Promise<void> {
+    await deleteAccountSessions(this.db, accountId);
   }
 
   /** Discovery is cached once it succeeds; a failure is retried at the next login. */
