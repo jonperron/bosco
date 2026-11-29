@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { RightsModule } from './rights/rights.module.js';
+import { TeamsModule } from './teams/teams.module.js';
 
 /** Builds the root module; the built frontend is served by createApp. */
 export function registerAppModule(version: string, oidcIssuer = GOOGLE_ISSUER): DynamicModule {
@@ -24,6 +25,7 @@ export function registerAppModule(version: string, oidcIssuer = GOOGLE_ISSUER): 
       AuthModule.register(oidcIssuer),
       RightsModule,
       PeopleModule,
+      TeamsModule,
     ],
   };
 }

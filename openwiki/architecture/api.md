@@ -43,8 +43,8 @@ carries no management feature: one typed health route, sign-in (`src/auth`,
 see `docs/authentication.en.md`: local mode by default, Google Workspace
 opt-in; in Google mode `POST /api/auth/logout` ends the current session and
 `POST /api/auth/logout-everywhere` every session of the signed-in account,
-both behind the `Origin` check and 404 in local mode), the rights layer and
-the person routes (lot 5), the OpenAPI
+both behind the `Origin` check and 404 in local mode), the rights layer, the
+person routes and the team routes (lot 5), the OpenAPI
 contract, and the serving of the built frontend. See
 [OpenAPI contract flow](openapi-contract.md) for how the routes become the
 committed contract, and [Web application](web.md) for the client side.
@@ -55,7 +55,7 @@ committed contract, and [Web application](web.md) for the client side.
 | --- | --- |
 | `src/main.ts` | Composition root: loads `.env`, reads the package version, calls `createApp`, applies pending migrations, listens on `PORT`. |
 | `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts`, the tests and the OpenAPI generator. |
-| `src/app.module.ts` | `registerAppModule(version)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `PeopleModule`). |
+| `src/app.module.ts` | `registerAppModule(version)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `PeopleModule`, `TeamsModule`). |
 | `scripts/generate-openapi.mjs` | Regenerates `openapi.json` from a `createApp` instance. |
 
 Scripts (`apps/api/package.json`): `dev` (tsc watch plus `node --watch dist`), `build` (tsc),
@@ -209,6 +209,38 @@ The Google `name` claim goes through the same name rule (`toDisplayName`);
 a missing name, or one the rule refuses, falls back to the email, and sign-in
 goes on.
 
+## Teams feature
+
+`TeamsModule` (`src/teams/`), all under `ManagerRoute()`. A team belongs to
+the manager named by `team.manager_person_id`: only they see and edit it;
+anyone else gets 404, N+2 and previous managers included.
+
+| Route | Does | Errors |
+| --- | --- | --- |
+| `GET /api/teams` | the teams the caller owns, by name | |
+| `POST /api/teams` | `{ name }`: creates a team owned by the caller | 400 |
+| `GET /api/teams/:id` | the team and its current members (`personId`, `displayName`, `startedAt`) | 400, 404 |
+| `PATCH /api/teams/:id` | `{ name }`: renames | 400, 404 |
+| `POST /api/teams/:id/members` | `{ personId }`: adds a person the caller manages now (201) | 400, 404 not your team or not a person you manage now, 409 already a member, 503 |
+| `DELETE /api/teams/:id/members/:personId` | ends the open membership (204); the row stays as history | 400, 404 |
+
+The owner is never taken from the body (`TeamNameBody` holds only `name`,
+same rules as a person's name; unknown fields are a 400). Members are the
+open `core.team_membership` rows whose person the caller manages **now**:
+when a member is handed over to another manager, the membership stays open
+but the old owner no longer sees it nor can end it; handing the person back
+shows it again. Whether a handover should end the old manager's
+memberships is an open question.
+
+The writes live in `packages/db/src/teams.ts`. Adding a member does not
+take the people-writes lock (it writes no person and no attachment): it
+share-locks the person's open attachment in its transaction, so a handover
+or import that would end it waits for the insert, and the insert waits at
+most 5 s for theirs, then raises `PeopleWritesBusyError` (503 with
+`Retry-After`, through `PeopleWritesBusyFilter`, which `TeamsController`
+applies with `@UseFilters`). The database refuses a second open membership of the same
+person in a team (`team_membership_no_overlap`), which becomes the 409.
+
 ## Tests
 
 Vitest with the SWC plugin (NestJS needs decorator metadata), coverage on
@@ -228,6 +260,11 @@ statements (`apps/api/vitest.config.ts`). Representative suites in
   5, against a real Postgres: actor (current, previous, other manager,
   N+2, account with no person) × person route, then reader × sharing for
   archived 1:1 notes. Each row is named `actor × route → outcome`; a new
-  route on people or teams adds its rows here.
+  route on people or teams adds its rows here. The team rows use the same
+  actors: `current` owns the team, so N+2 and the member's previous
+  manager are the cases to watch.
 - `people/people.integration.test.ts`: what the person routes do
   (validation, conflicts, handover refusals).
+- `teams/teams.integration.test.ts`: what the team routes do (validation,
+  membership history, the handed-over member, no wait on the people lock,
+  503 on a held attachment).

@@ -15,7 +15,8 @@ export class PeopleWritesBusyError extends Error {
   }
 }
 
-function isLockTimeout(error: unknown): boolean {
+/** The Postgres lock_timeout error (55P03), raw or wrapped by Drizzle. */
+export function isLockTimeout(error: unknown): boolean {
   const cause: unknown = error instanceof Error ? error.cause : error;
   return cause instanceof Object && 'code' in cause && cause.code === '55P03';
 }
