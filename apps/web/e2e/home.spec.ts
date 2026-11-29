@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import { expect, test } from './fixtures';
@@ -51,7 +52,7 @@ test('a deep link still serves the app', async ({ page }) => {
 
 test('local mode: the manager adds a person and sees them listed', async ({ page }) => {
   // Unique per run: the e2e database may outlive one run.
-  const email = `e2e.${Date.now()}@example.com`;
+  const email = `e2e.${randomUUID()}@example.com`;
   await page.goto('/');
 
   const form = page.getByRole('form', { name: 'Ajouter une personne' });
@@ -59,5 +60,8 @@ test('local mode: the manager adds a person and sees them listed', async ({ page
   await form.getByLabel('E-mail').fill(email);
   await form.getByRole('button', { name: 'Ajouter' }).click();
 
+  await expect(page.getByRole('status').filter({ hasText: 'ajouté(e)' })).toHaveText(
+    'Personne E2E ajouté(e).',
+  );
   await expect(page.getByRole('listitem').filter({ hasText: email })).toBeVisible();
 });

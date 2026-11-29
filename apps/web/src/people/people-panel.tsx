@@ -16,8 +16,12 @@ export default function PeoplePanel() {
   const [notice, setNotice] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
 
+  // Only the latest load may set the list: an older answer arriving late is dropped.
+  const latestLoad = useRef(0);
   const reload = useCallback(async () => {
-    setList(await loadPeople());
+    const load = ++latestLoad.current;
+    const loaded = await loadPeople();
+    if (load === latestLoad.current) setList(loaded);
   }, []);
 
   // A superseded answer (StrictMode runs the effect twice in dev) never wins the race.

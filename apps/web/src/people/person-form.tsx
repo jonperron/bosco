@@ -39,7 +39,8 @@ export default function PersonForm({
     const outcome = await onSubmit(fields);
     setSending(false);
     setProblem(outcome);
-    if (outcome === null) setFields(initial);
+    // Only empty what was sent: a draft typed while the request was pending stays.
+    if (outcome === null) setFields((current) => (current === fields ? initial : current));
   };
 
   return (
@@ -69,7 +70,7 @@ export default function PersonForm({
         {t(action === 'create' ? 'people.create.submit' : 'people.edit.submit')}
       </button>
       {onCancel !== undefined && (
-        <button type="button" onClick={onCancel}>
+        <button type="button" disabled={sending} onClick={onCancel}>
           {t('people.form.cancel')}
         </button>
       )}

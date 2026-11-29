@@ -49,7 +49,7 @@ export default function HandoverForm({ label, onSubmit, onCancel }: HandoverForm
       <button type="submit" disabled={sending}>
         {t('people.handover.submit')}
       </button>
-      <button type="button" onClick={onCancel}>
+      <button type="button" disabled={sending} onClick={onCancel}>
         {t('people.form.cancel')}
       </button>
     </form>
