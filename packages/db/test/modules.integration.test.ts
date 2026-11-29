@@ -150,7 +150,7 @@ describe('setUpModules', () => {
     }
   });
 
-  it('works for an app user with CREATEROLE and CREATE on the database, not superuser', async () => {
+  it('works for an app user with CREATEROLE and CREATE on the database only', async () => {
     const appUser = `bosco_app_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
     const database = new URL(url).pathname.slice(1);
     await asAdmin(`create role "${appUser}" login createrole password 'app-secret'`);
