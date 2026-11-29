@@ -84,10 +84,12 @@ describe('people routes', () => {
     ['a malformed email', { displayName: 'X', email: 'not-an-email' }],
     ['a blank name', { displayName: '   ', email: 'x@example.test' }],
     ['a control character in the name', { displayName: 'X\u0007', email: 'x@example.test' }],
-    ['a bidi override in the name', { displayName: 'X‮', email: 'x@example.test' }],
-    ['a right-to-left mark in the name', { displayName: 'X‏', email: 'x@example.test' }],
+    ['a bidi override in the name', { displayName: 'X\u202e', email: 'x@example.test' }],
+    ['a right-to-left mark in the name', { displayName: 'X\u200f', email: 'x@example.test' }],
     ['a tag character in the name', { displayName: 'X\u{E0041}', email: 'x@example.test' }],
-    ['a line separator in the name', { displayName: 'X Y', email: 'x@example.test' }],
+    ['a line separator in the name', { displayName: 'X\u2028Y', email: 'x@example.test' }],
+    ['a name of only a joiner', { displayName: '\u200d', email: 'x@example.test' }],
+    ['a name of only a blank braille pattern', { displayName: '\u2800', email: 'x@example.test' }],
     ['a non-ASCII email', { displayName: 'X', email: 'jürgen@example.test' }],
     ['a name over 200 characters', { displayName: 'x'.repeat(201), email: 'x@example.test' }],
   ])('refuses %s with 400', async (_case, body) => {
@@ -95,8 +97,16 @@ describe('people routes', () => {
   });
 
   it('accepts a zero-width non-joiner in a name: some scripts need it', async () => {
-    const body = { displayName: 'Mi‌Alpha', email: 'zwnj@example.test' };
+    const body = { displayName: 'Mi\u200cAlpha', email: 'zwnj@example.test' };
     expect((await asCurrent().post('/api/people', body)).status).toBe(201);
+  });
+
+  it.each([
+    ['a name of only a joiner', '‍'],
+    ['a right-to-left mark in the name', 'X‏'],
+  ])('refuses %s on update with 400', async (_case, displayName) => {
+    const response = await asCurrent().patch(`/api/people/${fixture.targetId}`, { displayName });
+    expect(response.status).toBe(400);
   });
 
   it('refuses a null field on update with 400, not a database error', async () => {

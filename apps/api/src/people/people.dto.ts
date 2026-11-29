@@ -21,6 +21,9 @@ const isPresent = (_object: object, value: unknown): boolean => value !== undefi
 // scripts need them in names.
 const NO_CONTROL_CHARACTER = /^(?:[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|[\u200c\u200d])*$/u;
 
+// A name of only joiners, blank symbols or marks would display as empty.
+const HAS_LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
+
 // ASCII only, as the CSV import: JS toLowerCase() and Postgres lower() then agree.
 const ASCII_EMAIL = /^[!-~]+$/;
 
@@ -43,6 +46,7 @@ export class CreatePersonBody {
   @IsNotEmpty()
   @MaxLength(200)
   @Matches(NO_CONTROL_CHARACTER, { message: 'displayName must not contain control characters' })
+  @Matches(HAS_LETTER_OR_NUMBER, { message: 'displayName must contain a letter or a number' })
   displayName!: string;
 
   @ApiProperty({ type: String, format: 'email', maxLength: 320, example: 'sam.doe@example.com' })
@@ -62,6 +66,7 @@ export class UpdatePersonBody {
   @IsNotEmpty()
   @MaxLength(200)
   @Matches(NO_CONTROL_CHARACTER, { message: 'displayName must not contain control characters' })
+  @Matches(HAS_LETTER_OR_NUMBER, { message: 'displayName must contain a letter or a number' })
   displayName?: string;
 
   @ApiPropertyOptional({ type: String, format: 'email', maxLength: 320 })
