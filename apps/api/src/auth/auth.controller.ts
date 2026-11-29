@@ -7,6 +7,7 @@ import {
   Injectable,
   NotFoundException,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -19,6 +20,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiProperty,
+  ApiQuery,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -82,10 +84,11 @@ function parseTransaction(raw: string | null): LoginTransaction | null {
   try {
     const value: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString());
     if (typeof value !== 'object' || value === null) return null;
-    const { state, nonce, codeVerifier } = value as Record<string, unknown>;
+    const { state, nonce, codeVerifier, silent } = value as Record<string, unknown>;
     if (typeof state !== 'string' || typeof nonce !== 'string') return null;
     if (typeof codeVerifier !== 'string') return null;
-    return { state, nonce, codeVerifier };
+    // A cookie set before silent sign-in existed has no flag: a normal sign-in.
+    return { state, nonce, codeVerifier, silent: silent === true };
   } catch {
     return null;
   }
@@ -101,16 +104,25 @@ export class AuthController {
 
   /** Back to the web app; the error code says nothing about which check failed. */
   private toWebApp(response: Response, refusal?: LoginRefusal): void {
-    const query = refusal === undefined ? '' : `?auth_error=${refusal}`;
+    // signedOut: a silent sign-in that did not work shows the plain signed-out app, no error.
+    const query = refusal === undefined || refusal === 'signedOut' ? '' : `?auth_error=${refusal}`;
     response.redirect(302, `${this.publicUrl}/${query}`);
   }
 
   @Get('login')
   @ApiFoundResponse({ description: 'Redirect to Google, or back to the app on failure.' })
+  @ApiQuery({
+    name: 'silent',
+    required: false,
+    enum: ['1'],
+    description:
+      'Re-sign-in after an expired session: asks Google for no prompt (prompt=none); if Google ' +
+      'needs the manager to act, the app comes back signed out, with no error.',
+  })
   @UseGuards(GoogleModeOnly)
   @ApiNotFoundResponse({ description: NO_SIGN_IN })
-  async login(@Res() response: Response): Promise<void> {
-    const started = await this.auth.startLogin();
+  async login(@Query('silent') silent: unknown, @Res() response: Response): Promise<void> {
+    const started = await this.auth.startLogin(silent === '1');
     if (started === null) {
       this.toWebApp(response, 'failed');
       return;

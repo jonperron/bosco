@@ -285,7 +285,20 @@
     "/api/auth/login": {
       "get": {
         "operationId": "AuthController_login",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Re-sign-in after an expired session: asks Google for no prompt (prompt=none); if Google needs the manager to act, the app comes back signed out, with no error.",
+            "in": "query",
+            "name": "silent",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "302": {
             "description": "Redirect to Google, or back to the app on failure."

@@ -250,6 +250,25 @@ describe('sessions', () => {
     await expect(findSession(db, token)).resolves.toBeNull();
   });
 
+  it('refuses a session older than the maximum age, whatever its stored expiry', async () => {
+    const created = await upsertAccountFromOidc(db, ada);
+    // A session from before a shorter lifetime: created 2 hours ago, expiring in 5 days.
+    const { token } = await createSession(db, created.id, 3600);
+    const hash = createHash('sha256').update(token).digest('hex');
+    await db
+      .update(session)
+      .set({
+        createdAt: sql`now() - interval '2 hours'`,
+        expiresAt: sql`now() + interval '5 days'`,
+      })
+      .where(eq(session.tokenHash, hash));
+
+    await expect(findSession(db, token, 3600)).resolves.toBeNull();
+    await expect(findSession(db, token, 3 * 3600)).resolves.not.toBeNull();
+    // Without a maximum age, only the stored expiry counts.
+    await expect(findSession(db, token)).resolves.not.toBeNull();
+  });
+
   it.each([0, -1, 0.5, 2 ** 31, Number.NaN, Number.POSITIVE_INFINITY])(
     'refuses a lifetime of %s seconds',
     async (lifetime) => {

@@ -22,8 +22,12 @@ import { toDisplayName } from '../people/display-name.js';
 export const OIDC_ISSUER = Symbol('OIDC_ISSUER');
 export const GOOGLE_ISSUER = 'https://accounts.google.com';
 
-/** Fixed on purpose (no knob): a signed-in manager stays signed in for a week. */
-export const SESSION_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * Fixed on purpose (no knob): a session lasts one hour, so a manager who leaves the company (account
+ * suspended, or out of the domain) loses access within the hour. The web app then signs the manager
+ * back in silently (`prompt=none`) while their Google account stays valid.
+ */
+export const SESSION_LIFETIME_SECONDS = 60 * 60;
 /** Time allowed between the redirect to Google and the callback. */
 export const LOGIN_TRANSACTION_SECONDS = 10 * 60;
 
@@ -46,10 +50,23 @@ export interface LoginTransaction {
   readonly state: string;
   readonly nonce: string;
   readonly codeVerifier: string;
+  /** Started with `prompt=none`: the web app re-signing a manager in after their session expired. */
+  readonly silent: boolean;
 }
 
-/** `denied`: not allowed to sign in; `failed`: the exchange went wrong, try again. */
-export type LoginRefusal = 'denied' | 'failed';
+/**
+ * `denied`: not allowed to sign in; `failed`: the exchange went wrong, try again; `signedOut`: a
+ * silent sign-in found no usable Google session or account, so the manager simply lands signed out.
+ */
+export type LoginRefusal = 'denied' | 'failed' | 'signedOut';
+
+/** Google's answers to `prompt=none` that only mean "the manager must act": not a failure. */
+const SILENT_SIGN_IN_ERRORS: ReadonlySet<string> = new Set([
+  'login_required',
+  'interaction_required',
+  'consent_required',
+  'account_selection_required',
+]);
 
 export type LoginOutcome =
   | { readonly ok: true; readonly token: string }
@@ -99,13 +116,14 @@ export class AuthService {
   }
 
   /** The URL to send the browser to, and the secrets to keep until the callback. */
-  async startLogin(): Promise<{ url: string; transaction: LoginTransaction } | null> {
+  async startLogin(silent = false): Promise<{ url: string; transaction: LoginTransaction } | null> {
     const configuration = await this.discover();
     if (configuration === null) return null;
     const transaction = {
       state: oidc.randomState(),
       nonce: oidc.randomNonce(),
       codeVerifier: oidc.randomPKCECodeVerifier(),
+      silent,
     };
     const url = oidc.buildAuthorizationUrl(configuration, {
       redirect_uri: this.redirectUri,
@@ -116,6 +134,7 @@ export class AuthService {
       nonce: transaction.nonce,
       // A hint for Google's account chooser only; the hd claim is what is enforced.
       hd: this.googleSetting('GOOGLE_WORKSPACE_DOMAIN'),
+      ...(silent ? { prompt: 'none' } : {}),
     });
     return { url: url.href, transaction };
   }
@@ -149,6 +168,14 @@ export class AuthService {
       );
       claims = tokens.claims();
     } catch (error) {
+      // Thrown only once the state matched (checked first), so a forged callback cannot use it.
+      if (
+        transaction.silent &&
+        error instanceof oidc.AuthorizationResponseError &&
+        SILENT_SIGN_IN_ERRORS.has(error.error)
+      ) {
+        return { ok: false, reason: 'signedOut' };
+      }
       this.logger.warn(`Sign-in failed: ${describe(error)}`);
       return { ok: false, reason: 'failed' };
     }
@@ -162,7 +189,7 @@ export class AuthService {
       claims.hd.toLowerCase() !== domain
     ) {
       this.logger.log('Sign-in denied: not a verified account of the company domain');
-      return { ok: false, reason: 'denied' };
+      return { ok: false, reason: transaction.silent ? 'signedOut' : 'denied' };
     }
     // A missing name, or one the people routes would refuse, falls back to the email.
     const displayName = toDisplayName(claims['name']) ?? claims.email;
@@ -183,7 +210,7 @@ export class AuthService {
       if (error instanceof AccountEmailConflictError) {
         // The message names the case (email or person already taken) and never the email.
         this.logger.log(`Sign-in denied: ${error.message}`);
-        return { ok: false, reason: 'denied' };
+        return { ok: false, reason: transaction.silent ? 'signedOut' : 'denied' };
       }
       // describe() only: a driver message can quote the email or other claims.
       this.logger.warn(`Sign-in failed: ${describe(error)}`);
@@ -192,7 +219,8 @@ export class AuthService {
   }
 
   async findAccount(token: string): Promise<Account | null> {
-    return (await findSession(this.db, token))?.account ?? null;
+    // The age limit also ends the sessions opened before the lifetime went from 7 days to 1 hour.
+    return (await findSession(this.db, token, SESSION_LIFETIME_SECONDS))?.account ?? null;
   }
 
   async logout(token: string): Promise<void> {
