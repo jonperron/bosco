@@ -323,6 +323,17 @@ describe('PeoplePanel', () => {
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
+  it("does not autofill the user's own email as the new manager's", async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam]);
+
+    await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+    const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
+    expect(within(form).getByLabelText("New manager's email").getAttribute('autocomplete')).toBe(
+      'off',
+    );
+  });
+
   it('cancelling a hand-over sends nothing and returns focus to its button', async () => {
     const user = userEvent.setup();
     await renderLoaded([sam]);

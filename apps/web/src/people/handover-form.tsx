@@ -41,6 +41,7 @@ export default function HandoverForm({ label, onSubmit, onCancel }: HandoverForm
         <input
           ref={input}
           type="email"
+          autoComplete="off"
           required
           value={toManagerEmail}
           onChange={(event) => setToManagerEmail(event.target.value)}
