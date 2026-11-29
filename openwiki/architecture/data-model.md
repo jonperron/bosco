@@ -150,7 +150,10 @@ names lines and columns, never values; a repeated email or a person named
 as their own manager is a line error. It then upserts on lowercased email
 in one transaction under the advisory lock `bosco.people_import`, and on a
 manager change ends the open attachment and opens the next one at the
-`clock_timestamp()` read once the lock is held. Emails are ASCII-only, so
+`clock_timestamp()` read once the lock is held. The same lock
+(`lockPeopleWrites`, `people-lock.ts`) is taken by `createManagedPerson`,
+`handOverPerson` and the first-sign-in person link, so they queue behind an
+import. Emails are ASCII-only, so
 JS and Postgres lowercasing agree, unless the database uses a Turkish
 locale. One statement per step caps a file at about 20,000 rows (Postgres'
 parameter limit). Left out: teams, removing a manager, `;` files, size and

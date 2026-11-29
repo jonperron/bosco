@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { rethrowManagerCycle } from './access.js';
 import type { Database } from './client.js';
 import { CsvSyntaxError, parseCsv } from './csv.js';
+import { lockPeopleWrites } from './people-lock.js';
 import { managerAttachment, person } from './schema.js';
 
 const REQUIRED_COLUMNS = ['display_name', 'email'] as const;
@@ -144,7 +145,7 @@ export async function importPeopleCsv(db: Database, csvText: string): Promise<Pe
 
   const imported = db.transaction(async (tx) => {
     // Imports queue behind each other, so each one reads what the previous one committed.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('bosco.people_import'))`);
+    await lockPeopleWrites(tx);
     // The clock once the lock is held, not now(): an import that began earlier but waited would
     // otherwise end the previous import's attachments before they started. Text keeps the
     // microseconds a JS Date would drop.

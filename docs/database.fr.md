@@ -143,7 +143,9 @@ Bo Beta,bo@example.com,ada@example.com
 - Un fichier qui ferme un cycle de managers, seul ou avec des managers déjà
   en base, est refusé (`ManagerCycleError`) ; rien n'est écrit.
 - Les imports passent un par un (un verrou consultatif Postgres). Les
-  autres écritures dans `core.person` ne prennent pas ce verrou.
+  autres écritures qui créent ou rattachent une personne (ajout d'une
+  personne gérée, passation, rattachement à la première connexion)
+  prennent le même verrou et attendent donc la fin d'un import.
 
 Pas encore pris en charge : les équipes, le retrait d'un manager, les
 fichiers séparés par `;`, les e-mails hors ASCII, une taille maximale ou une

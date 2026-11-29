@@ -129,8 +129,10 @@ Bo Beta,bo@example.com,ada@example.com
   `manager_email` leaves the current manager as it is.
 - A file that closes a manager cycle, alone or with managers already in
   the database, is refused (`ManagerCycleError`); nothing is written.
-- Imports run one at a time (a Postgres advisory lock). Other writers to
-  `core.person` do not take that lock.
+- Imports run one at a time (a Postgres advisory lock). The other writers
+  that create or link a person (adding a managed person, handing a person
+  over, linking a person at first sign-in) take the same lock, so they
+  queue behind an import.
 
 Not supported yet: teams, `;`-separated files, emails
 outside ASCII, a size limit or a lock wait limit (both for the route that
