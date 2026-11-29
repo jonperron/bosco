@@ -167,6 +167,15 @@ describe('handOverPerson', () => {
       handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: plain?.id ?? '' }),
     ).rejects.toMatchObject({ reason: 'new_manager_not_eligible' });
     expect(await currentManagerOf(moved.id)).toEqual([from]);
+    // A caller who is not the manager learns nothing about which people have accounts.
+    const outsider = await manager('outsider');
+    await expect(
+      handOverPerson(db, {
+        personId: moved.id,
+        fromManagerId: outsider,
+        toManagerId: plain?.id ?? '',
+      }),
+    ).rejects.toMatchObject({ reason: 'not_current_manager' });
   });
 
   it('refuses a handover that closes a cycle at any depth', async () => {

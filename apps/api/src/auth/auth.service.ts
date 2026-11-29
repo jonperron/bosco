@@ -178,7 +178,8 @@ export class AuthService {
       return { ok: true, token };
     } catch (error) {
       if (error instanceof AccountEmailConflictError) {
-        this.logger.log('Sign-in denied: the email belongs to another account');
+        // The message names the case (email or person already taken) and never the email.
+        this.logger.log(`Sign-in denied: ${error.message}`);
         return { ok: false, reason: 'denied' };
       }
       // describe() only: a driver message can quote the email or other claims.

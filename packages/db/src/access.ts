@@ -111,11 +111,6 @@ export async function handOverPerson(
   }
   await db
     .transaction(async (tx) => {
-      const eligible = await tx
-        .select({ id: account.id })
-        .from(account)
-        .where(eq(account.personId, toManagerId));
-      if (eligible.length === 0) throw new HandoverRefusedError('new_manager_not_eligible');
       // The clock once the row is locked, so the end is never before a concurrent writer's start.
       // Text keeps the microseconds a JS Date would drop.
       const [ended] = await tx
@@ -123,7 +118,13 @@ export async function handOverPerson(
         .set({ endedAt: sql`clock_timestamp()` })
         .where(and(eq(managerAttachment.personId, personId), currentlyManagedBy(fromManagerId)))
         .returning({ at: sql<string>`${managerAttachment.endedAt}::text` });
+      // Checked first, so a caller who is not the manager learns nothing about the new manager.
       if (!ended) throw new HandoverRefusedError('not_current_manager');
+      const eligible = await tx
+        .select({ id: account.id })
+        .from(account)
+        .where(eq(account.personId, toManagerId));
+      if (eligible.length === 0) throw new HandoverRefusedError('new_manager_not_eligible');
       await tx
         .insert(managerAttachment)
         .values({ personId, managerId: toManagerId, startedAt: sql`${ended.at}::timestamptz` });

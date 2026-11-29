@@ -21,11 +21,23 @@ export class AccountEmailConflictError extends Error {
 }
 
 /**
+ * The person with this email is already linked to another account, for example one whose email
+ * has since changed. Refused like an email conflict; the message tells the logs which case it is.
+ */
+export class AccountPersonLinkedError extends AccountEmailConflictError {
+  constructor() {
+    super();
+    this.message = 'The person with this email is already linked to another account.';
+    this.name = 'AccountPersonLinkedError';
+  }
+}
+
+/**
  * Creates the account at first login, or updates the email and display name of the account with
  * this subject. An account not yet linked to a person is linked to the person with its email
  * (case-insensitive), created if missing; the link then stays when the email changes. Refuses,
- * with AccountEmailConflictError, an email held by an account with another subject, or a person
- * already linked to another account.
+ * with AccountEmailConflictError, an email held by an account with another subject, and with its
+ * subclass AccountPersonLinkedError a person already linked to another account.
  */
 export async function upsertAccountFromOidc(
   db: Database,
@@ -62,11 +74,10 @@ export async function upsertAccountFromOidc(
       return linked;
     });
   } catch (error) {
+    // No cause: the driver error's detail quotes the email, which must not reach logs.
     const constraint = violatedConstraint(error);
-    if (constraint === 'account_email_lower_unique' || constraint === 'account_person_id_unique') {
-      // No cause: the driver error's detail quotes the email, which must not reach logs.
-      throw new AccountEmailConflictError();
-    }
+    if (constraint === 'account_email_lower_unique') throw new AccountEmailConflictError();
+    if (constraint === 'account_person_id_unique') throw new AccountPersonLinkedError();
     throw error;
   }
 }

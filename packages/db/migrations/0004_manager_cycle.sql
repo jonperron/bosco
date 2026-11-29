@@ -2,7 +2,7 @@
 -- Refuses a current attachment that closes a cycle (A manages B manages A, at any depth), whoever
 -- writes it: the CSV import, a handover or a new person.
 CREATE FUNCTION "core"."manager_attachment_refuse_cycle"() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   -- Ending an attachment only removes an edge.
   IF NEW.ended_at IS NOT NULL THEN
@@ -10,6 +10,8 @@ BEGIN
   END IF;
   -- Writers queue here until commit, so two attachments that together close a cycle cannot both
   -- pass: the query below runs on a fresh snapshot that sees what the previous writer committed.
+  -- That holds under READ COMMITTED, the level of every writer but the demo seed (SERIALIZABLE,
+  -- and only on an install with no accounts); a stricter writer checks its older snapshot.
   PERFORM pg_advisory_xact_lock(hashtext('bosco.manager_attachment_cycle'));
   IF EXISTS (
     WITH RECURSIVE chain(person_id) AS (
