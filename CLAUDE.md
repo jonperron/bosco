@@ -40,7 +40,7 @@ working on it, and the `.claude/rules/*.md` files before any commit.
 
 - Metrics are aggregated per team; nothing ranks an individual.
 - Private notes are encrypted, one key per manager; each manager gets their
-  own recovery key, which gives no one else access to their notes.
+  own recovery key, which gives no one else a way to recover their key.
 - Every number traces back to its source; one organisation per install.
 - A module never reads another module's tables — only the core contract API.
 - The rights matrix and the GDPR lifecycle are tested automatically.
