@@ -47,8 +47,8 @@ export function startSilentSignIn(
   return attempt(() => {
     if (localStorage.getItem(SIGNED_IN_KEY) === null) return false;
     const last = Number(localStorage.getItem(ATTEMPT_KEY));
-    // A date in the future (the clock moved back) counts as recent too.
-    if (last > 0 && now - last < SILENT_RETRY_MS) return false;
+    // Either side of now: a clock moved back a little still waits, one moved back far does not.
+    if (last > 0 && Math.abs(now - last) < SILENT_RETRY_MS) return false;
     localStorage.setItem(ATTEMPT_KEY, String(now));
     const hash = window.location.hash;
     if (SECTION_HASH.test(hash)) sessionStorage.setItem(RETURN_KEY, hash);
