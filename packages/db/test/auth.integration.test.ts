@@ -3,6 +3,7 @@ import { count, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   AccountEmailConflictError,
+  AccountPersonLinkedError,
   upsertAccountFromOidc,
   type OidcIdentity,
 } from '../src/accounts.js';
@@ -171,7 +172,7 @@ describe('account to person link', () => {
     await upsertAccountFromOidc(db, { ...ada, email: 'ada.new@example.com' });
     await expect(
       upsertAccountFromOidc(db, { ...bo, email: 'ada@example.com' }),
-    ).rejects.toBeInstanceOf(AccountEmailConflictError);
+    ).rejects.toBeInstanceOf(AccountPersonLinkedError);
     const [row] = await db.select({ total: count() }).from(account);
     expect(row?.total).toBe(1);
   });

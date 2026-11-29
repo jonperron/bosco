@@ -127,8 +127,9 @@ export function parsePeopleCsv(csvText: string): PeopleCsvRow[] {
  * Imports people from CSV in one transaction: everything is written or nothing is. Upserts on
  * email (case-insensitive), updating the display name. A non-empty `manager_email` must name
  * someone in the file or the database; a change of manager ends the open attachment and opens a
- * new one, both at the time the import's lock was granted. An empty `manager_email` leaves attachments as they
- * are. A file whose attachments would close a manager cycle throws ManagerCycleError.
+ * new one, both at the time the import's lock was granted. An empty `manager_email` leaves
+ * attachments as they are. A file whose attachments would close a manager cycle throws
+ * ManagerCycleError.
  */
 export async function importPeopleCsv(db: Database, csvText: string): Promise<PeopleImportResult> {
   const rows = parsePeopleCsv(csvText);

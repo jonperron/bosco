@@ -66,11 +66,12 @@ login: no admin, no invitation, no role column.
   whose email matches ignoring case, created from the account's name and
   email if missing; the link stays when the email later changes. Both auth
   modes go through it (the local-mode implicit manager too). An email held
-  by another subject, or a person already linked to another account,
-  raises `AccountEmailConflictError` (mapped from
-  `account_email_lower_unique` / `account_person_id_unique`, with no cause
-  attached since the driver error quotes the email): accounts are never
-  merged.
+  by another subject raises `AccountEmailConflictError` (from
+  `account_email_lower_unique`); a person already linked to another
+  account (whose email has since changed) raises its subclass
+  `AccountPersonLinkedError` (from `account_person_id_unique`). Neither
+  carries a cause, since the driver error quotes the email; the API logs
+  the error message, which names the case. Accounts are never merged.
 - `createSession(db, accountId, lifetimeSeconds)` draws 32 random bytes,
   stores only their SHA-256 hash, computes `expires_at` with the database
   `now()`, and returns the raw token once; a lifetime that is not a whole
@@ -95,7 +96,8 @@ uuids.
 - `handOverPerson(db, {personId, fromManagerId, toManagerId})`: only the
   current manager hands over, to another person with an account
   (`HandoverRefusedError`, reason `not_current_manager` or
-  `new_manager_not_eligible`). The old attachment ends and the new one
+  `new_manager_not_eligible`, checked in that order so a caller who is
+  not the manager learns nothing about the target). The old attachment ends and the new one
   starts at the same `clock_timestamp()`, read once the open row is
   locked; history is kept. Two handovers of one person race on that row
   lock: the second finds it ended and is refused.
