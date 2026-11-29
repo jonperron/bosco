@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '@/app.factory.js';
 
+import { holdPeopleLock } from '../auth/people-lock-holder.js';
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture.js';
 
@@ -17,12 +18,14 @@ const ORIGIN = 'http://localhost:3000';
 let app: INestApplication;
 let db: Database;
 let drop: () => Promise<void>;
+let url: string;
 let fixture: RightsFixture;
 
 beforeAll(async () => {
   const database = await createMigratedDatabase();
   db = database.db;
   drop = database.drop;
+  url = database.url;
   process.env['DATABASE_URL'] = database.url;
   app = await createApp();
 });
@@ -165,6 +168,23 @@ describe('people routes', () => {
     });
     expect(response.status).toBe(409);
     expect(await isManagedBy(db, fixture.targetId, fixture.personIds.current ?? '')).toBe(true);
+  });
+
+  it('answers 503 with Retry-After while another people write holds the lock', async () => {
+    const release = await holdPeopleLock(url);
+    try {
+      const response = await asCurrent().patch(`/api/people/${fixture.targetId}`, {
+        displayName: 'Blocked',
+      });
+      expect(response.status).toBe(503);
+      expect(response.headers['retry-after']).toBe('5');
+      expect(response.body).toEqual({
+        statusCode: 503,
+        message: 'Another people write is in progress; try again shortly.',
+      });
+    } finally {
+      await release();
+    }
   });
 
   it('refuses a malformed toManagerId with 400', async () => {

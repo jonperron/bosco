@@ -177,6 +177,14 @@ go through `findManagedPerson` / `updateManagedPerson` of `@bosco/db`, which
 check the attachment under the people-writes lock. The 409 on an email held by
 another person is a known, accepted leak (lot 5).
 
+The writes (create, update, handover, and the first sign-in link) queue on
+the people-writes lock of `@bosco/db`; past its 5 s bound it raises
+`PeopleWritesBusyError`, which the global `PeopleWritesBusyFilter`
+(`src/database/people-writes-busy.filter.ts`, registered by
+`DatabaseModule`) turns into **503** with `Retry-After: 5`. The OIDC callback
+keeps its own answer: a redirect with `auth_error=failed`, which the web app
+shows as "try again".
+
 ## Tests
 
 Vitest with the SWC plugin (NestJS needs decorator metadata), coverage on
