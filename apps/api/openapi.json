@@ -299,6 +299,9 @@
           },
           "409": {
             "description": "Another person already has this email."
+          },
+          "503": {
+            "description": "Another people write is in progress; retry after Retry-After seconds."
           }
         },
         "security": [
@@ -373,6 +376,9 @@
           },
           "409": {
             "description": "Another person already has this email, or this person signs in with theirs."
+          },
+          "503": {
+            "description": "Another people write is in progress; retry after Retry-After seconds."
           }
         },
         "security": [
@@ -407,6 +413,9 @@
           },
           "422": {
             "description": "The new manager is not a manager account."
+          },
+          "503": {
+            "description": "Another people write is in progress; retry after Retry-After seconds."
           }
         },
         "security": [

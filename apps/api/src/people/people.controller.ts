@@ -16,6 +16,7 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiServiceUnavailableResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
@@ -24,6 +25,9 @@ import { CreatePersonBody, HandoverBody, PersonResponse, UpdatePersonBody } from
 import { NOT_MANAGED, PeopleService } from './people.service.js';
 
 const EMAIL_TAKEN = { description: 'Another person already has this email.' };
+const BUSY = {
+  description: 'Another people write is in progress; retry after Retry-After seconds.',
+};
 
 @Controller('people')
 @ManagerRoute()
@@ -40,6 +44,7 @@ export class PeopleController {
   @ApiCreatedResponse({ type: PersonResponse, description: 'Created, managed by you.' })
   @ApiBadRequestResponse({ description: 'Invalid body.' })
   @ApiConflictResponse(EMAIL_TAKEN)
+  @ApiServiceUnavailableResponse(BUSY)
   create(@ManagerId() managerId: string, @Body() body: CreatePersonBody): Promise<PersonResponse> {
     return this.people.create(managerId, { displayName: body.displayName, email: body.email });
   }
@@ -61,6 +66,7 @@ export class PeopleController {
   @ApiConflictResponse({
     description: 'Another person already has this email, or this person signs in with theirs.',
   })
+  @ApiServiceUnavailableResponse(BUSY)
   update(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -80,6 +86,7 @@ export class PeopleController {
   @ApiNotFoundResponse({ description: NOT_MANAGED })
   @ApiUnprocessableEntityResponse({ description: 'The new manager is not a manager account.' })
   @ApiConflictResponse({ description: 'The new manager reports to this person.' })
+  @ApiServiceUnavailableResponse(BUSY)
   handOver(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,
