@@ -52,6 +52,11 @@ export const person = core.table(
 export const team = core.table('team', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
+  // The manager who owns the team: only they see and edit it. Nullable so that teams created
+  // before ownership existed survive the migration.
+  managerPersonId: uuid('manager_person_id').references(() => person.id, {
+    onDelete: 'restrict',
+  }),
   ...timestamps,
 });
 
@@ -72,7 +77,8 @@ export const teamMembership = core.table(
   (table) => [check('team_membership_period_order', sql`${table.endedAt} > ${table.startedAt}`)],
 );
 
-// Manager-cycle prevention (A manages B manages A) is an application rule, left to lot 5.
+// Cycles over current attachments (A manages B manages A, at any depth) are refused by a trigger
+// in a hand-written migration.
 export const managerAttachment = core.table(
   'manager_attachment',
   {
@@ -89,11 +95,14 @@ export const managerAttachment = core.table(
   (table) => [
     check('manager_attachment_not_self', sql`${table.personId} <> ${table.managerId}`),
     check('manager_attachment_period_order', sql`${table.endedAt} > ${table.startedAt}`),
+    index('manager_attachment_current_manager_index')
+      .on(table.managerId)
+      .where(sql`${table.endedAt} is null`),
   ],
 );
 
-// A manager's login account. Not linked to core.person: whether it maps to a person is an open
-// question (lot 5).
+// A manager's login account, linked at sign-in to the person with the same email (created if
+// missing): that person is who the manager is in the attachments.
 export const account = core.table(
   'account',
   {
@@ -103,6 +112,10 @@ export const account = core.table(
     oidcSubject: text('oidc_subject').notNull().unique(),
     email: text('email').notNull(),
     displayName: text('display_name').notNull(),
+    // Null only for accounts created before the link existed, until their next sign-in.
+    personId: uuid('person_id')
+      .unique()
+      .references(() => person.id, { onDelete: 'restrict' }),
     ...timestamps,
   },
   (table) => [uniqueIndex('account_email_lower_unique').on(sql`lower(${table.email})`)],

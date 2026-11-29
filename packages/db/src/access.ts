@@ -1,0 +1,146 @@
+import { and, asc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
+import type { Database } from './client.js';
+import { violatedConstraint } from './pg-errors.js';
+import { account, managerAttachment, person, team } from './schema.js';
+
+// The data behind the rights of lot 5. Every id is a core.person id: a manager is the person their
+// account is linked to (Account.personId). Callers pass well-formed uuids.
+
+export type Person = typeof person.$inferSelect;
+
+/** The write would close a cycle of current manager attachments (A manages B manages A). */
+export class ManagerCycleError extends Error {
+  constructor() {
+    super('This change would make people manage each other in a cycle.');
+    this.name = 'ManagerCycleError';
+  }
+}
+
+/** Another person already has this email (case-insensitive). */
+export class PersonEmailConflictError extends Error {
+  constructor() {
+    super('This email already belongs to another person.');
+    this.name = 'PersonEmailConflictError';
+  }
+}
+
+export type HandoverRefusal = 'not_current_manager' | 'new_manager_not_eligible';
+
+export class HandoverRefusedError extends Error {
+  constructor(readonly reason: HandoverRefusal) {
+    super(`Handover refused: ${reason}.`);
+    this.name = 'HandoverRefusedError';
+  }
+}
+
+/** Rethrows the cycle trigger's error as ManagerCycleError, anything else unchanged. */
+export function rethrowManagerCycle(error: unknown): never {
+  if (violatedConstraint(error) === 'manager_attachment_no_cycle') throw new ManagerCycleError();
+  throw error;
+}
+
+const currentlyManagedBy = (managerId: string) =>
+  and(eq(managerAttachment.managerId, managerId), isNull(managerAttachment.endedAt));
+
+/** The people the manager currently manages directly, by name. Their own reports are not in it. */
+export async function listManagedPersons(db: Database, managerId: string): Promise<Person[]> {
+  return db
+    .select(getTableColumns(person))
+    .from(person)
+    .innerJoin(managerAttachment, eq(managerAttachment.personId, person.id))
+    .where(currentlyManagedBy(managerId))
+    .orderBy(asc(person.displayName), asc(person.id));
+}
+
+/** Whether the person's current attachment names this manager. */
+export async function isManagedBy(
+  db: Database,
+  personId: string,
+  managerId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: managerAttachment.id })
+    .from(managerAttachment)
+    .where(and(eq(managerAttachment.personId, personId), currentlyManagedBy(managerId)))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Creates a person attached to the manager, in one transaction. */
+export async function createManagedPerson(
+  db: Database,
+  managerId: string,
+  input: { readonly displayName: string; readonly email: string },
+): Promise<Person> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(person)
+        .values({ displayName: input.displayName, email: input.email })
+        .returning();
+      if (!created) throw new Error('The person insert returned no row.');
+      await tx.insert(managerAttachment).values({ personId: created.id, managerId });
+      return created;
+    });
+  } catch (error) {
+    // No cause: the driver error's detail quotes the email.
+    if (violatedConstraint(error) === 'person_email_lower_unique') {
+      throw new PersonEmailConflictError();
+    }
+    throw error;
+  }
+}
+
+/**
+ * The current manager hands the person over to another manager (a person with an account): their
+ * attachment ends and the new one starts at the same instant, in one transaction. The row lock on
+ * the open attachment makes a concurrent handover of the same person find it ended and fail with
+ * not_current_manager; the cycle trigger refuses a new manager who reports to the person.
+ */
+export async function handOverPerson(
+  db: Database,
+  handover: {
+    readonly personId: string;
+    readonly fromManagerId: string;
+    readonly toManagerId: string;
+  },
+): Promise<void> {
+  const { personId, fromManagerId, toManagerId } = handover;
+  if (toManagerId === fromManagerId || toManagerId === personId) {
+    throw new HandoverRefusedError('new_manager_not_eligible');
+  }
+  await db
+    .transaction(async (tx) => {
+      const eligible = await tx
+        .select({ id: account.id })
+        .from(account)
+        .where(eq(account.personId, toManagerId));
+      if (eligible.length === 0) throw new HandoverRefusedError('new_manager_not_eligible');
+      // The clock once the row is locked, so the end is never before a concurrent writer's start.
+      // Text keeps the microseconds a JS Date would drop.
+      const [ended] = await tx
+        .update(managerAttachment)
+        .set({ endedAt: sql`clock_timestamp()` })
+        .where(and(eq(managerAttachment.personId, personId), currentlyManagedBy(fromManagerId)))
+        .returning({ at: sql<string>`${managerAttachment.endedAt}::text` });
+      if (!ended) throw new HandoverRefusedError('not_current_manager');
+      await tx
+        .insert(managerAttachment)
+        .values({ personId, managerId: toManagerId, startedAt: sql`${ended.at}::timestamptz` });
+    })
+    .catch(rethrowManagerCycle);
+}
+
+/** Whether the team belongs to this manager. A team with no owner belongs to no one. */
+export async function isTeamOwner(
+  db: Database,
+  teamId: string,
+  managerId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(and(eq(team.id, teamId), eq(team.managerPersonId, managerId)))
+    .limit(1);
+  return rows.length > 0;
+}

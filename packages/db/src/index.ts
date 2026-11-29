@@ -13,6 +13,18 @@ export {
   findSession,
   type FoundSession,
 } from './sessions.js';
+export {
+  createManagedPerson,
+  handOverPerson,
+  HandoverRefusedError,
+  isManagedBy,
+  isTeamOwner,
+  listManagedPersons,
+  ManagerCycleError,
+  PersonEmailConflictError,
+  type HandoverRefusal,
+  type Person,
+} from './access.js';
 export { migrationsFolder, runMigrations } from './migrate.js';
 export { demoData, seedDemoData } from './seed.js';
 export {

@@ -27,6 +27,9 @@ describe('demoData', () => {
       expect(personIds.has(attachment.managerId)).toBe(true);
       expect(attachment.personId).not.toBe(attachment.managerId);
     }
+    for (const demoTeam of data.teams) {
+      expect(personIds.has(demoTeam.managerPersonId)).toBe(true);
+    }
   });
 
   it('returns fresh dates, so mutating one result cannot alter the next', () => {

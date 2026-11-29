@@ -1,6 +1,7 @@
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
-import { account } from './schema.js';
+import { violatedConstraint } from './pg-errors.js';
+import { account, person } from './schema.js';
 
 export type Account = typeof account.$inferSelect;
 
@@ -21,8 +22,10 @@ export class AccountEmailConflictError extends Error {
 
 /**
  * Creates the account at first login, or updates the email and display name of the account with
- * this subject. Refuses, with AccountEmailConflictError, an email (case-insensitive) held by an
- * account with another subject.
+ * this subject. An account not yet linked to a person is linked to the person with its email
+ * (case-insensitive), created if missing; the link then stays when the email changes. Refuses,
+ * with AccountEmailConflictError, an email held by an account with another subject, or a person
+ * already linked to another account.
  */
 export async function upsertAccountFromOidc(
   db: Database,
@@ -30,25 +33,39 @@ export async function upsertAccountFromOidc(
 ): Promise<Account> {
   const { subject, email, displayName } = identity;
   try {
-    const [row] = await db
-      .insert(account)
-      .values({ oidcSubject: subject, email, displayName })
-      // updated_at moves at every login: $onUpdate does not run on an upsert.
-      .onConflictDoUpdate({
-        target: account.oidcSubject,
-        set: { email, displayName, updatedAt: sql`now()` },
-      })
-      .returning();
-    if (!row) throw new Error('The account upsert returned no row.');
-    return row;
+    return await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(account)
+        .values({ oidcSubject: subject, email, displayName })
+        // updated_at moves at every login: $onUpdate does not run on an upsert.
+        .onConflictDoUpdate({
+          target: account.oidcSubject,
+          set: { email, displayName, updatedAt: sql`now()` },
+        })
+        .returning();
+      if (!row) throw new Error('The account upsert returned no row.');
+      if (row.personId !== null) return row;
+
+      // A concurrent creation of the same person waits here, then the select reads its row.
+      await tx.insert(person).values({ displayName, email }).onConflictDoNothing();
+      const [match] = await tx
+        .select({ id: person.id })
+        .from(person)
+        .where(sql`lower(${person.email}) = lower(${email})`);
+      if (!match) throw new Error('No person matches the account email.');
+      const [linked] = await tx
+        .update(account)
+        .set({ personId: match.id })
+        .where(eq(account.id, row.id))
+        .returning();
+      if (!linked) throw new Error('The account link returned no row.');
+      return linked;
+    });
   } catch (error) {
-    // Drizzle wraps the driver error; the constraint name sits on the pg error.
-    const cause: unknown = error instanceof Error ? error.cause : undefined;
-    if (cause instanceof Object && 'constraint' in cause) {
-      if (cause.constraint === 'account_email_lower_unique') {
-        // No cause: the driver error's detail quotes the email, which must not reach logs.
-        throw new AccountEmailConflictError();
-      }
+    const constraint = violatedConstraint(error);
+    if (constraint === 'account_email_lower_unique' || constraint === 'account_person_id_unique') {
+      // No cause: the driver error's detail quotes the email, which must not reach logs.
+      throw new AccountEmailConflictError();
     }
     throw error;
   }
