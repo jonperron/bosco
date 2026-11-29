@@ -1,0 +1,160 @@
+import { randomUUID } from 'node:crypto';
+
+import { isManagedBy, managerAttachment, type Database } from '@bosco/db';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { createApp } from '@/app.factory.js';
+
+import { createMigratedDatabase } from '../auth/throwaway-database.js';
+import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture.js';
+
+// Who may call what is the rights matrix (test/rights); this file covers what the routes do.
+
+const ORIGIN = 'http://localhost:3000';
+
+let app: INestApplication;
+let db: Database;
+let drop: () => Promise<void>;
+let fixture: RightsFixture;
+
+beforeAll(async () => {
+  const database = await createMigratedDatabase();
+  db = database.db;
+  drop = database.drop;
+  process.env['DATABASE_URL'] = database.url;
+  app = await createApp();
+});
+
+afterAll(async () => {
+  await app?.close();
+  await drop?.();
+});
+
+beforeEach(async () => {
+  fixture = await buildRightsFixture(db);
+});
+
+const asCurrent = () => {
+  const server = request(app.getHttpServer());
+  const sign = (test: request.Test) =>
+    test.set('Cookie', fixture.cookies.current).set('Origin', ORIGIN);
+  return {
+    get: (path: string) => sign(server.get(path)),
+    post: (path: string, body: object) => sign(server.post(path).send(body)),
+    patch: (path: string, body: object) => sign(server.patch(path).send(body)),
+  };
+};
+
+describe('people routes', () => {
+  it('creates a person managed by the caller, trimmed, and lists them by name', async () => {
+    const created = await asCurrent().post('/api/people', {
+      displayName: '  Alpha  ',
+      email: 'alpha@example.test',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body).toEqual({
+      id: expect.any(String),
+      displayName: 'Alpha',
+      email: 'alpha@example.test',
+    });
+
+    const list = await asCurrent().get('/api/people');
+    expect((list.body as { displayName: string }[]).map((row) => row.displayName)).toEqual([
+      'Alpha',
+      'Target',
+    ]);
+  });
+
+  it('updates only the fields given', async () => {
+    const target = `/api/people/${fixture.targetId}`;
+    const renamed = await asCurrent().patch(target, { displayName: 'Renamed' });
+    expect(renamed.body).toMatchObject({ displayName: 'Renamed', email: 'target@example.test' });
+    const empty = await asCurrent().patch(target, {});
+    expect(empty.status).toBe(200);
+    expect(empty.body).toMatchObject({ displayName: 'Renamed' });
+  });
+
+  it.each([
+    ['an unknown field (mass assignment)', { displayName: 'X', email: 'x@example.test', id: 'y' }],
+    ['a malformed email', { displayName: 'X', email: 'not-an-email' }],
+    ['a blank name', { displayName: '   ', email: 'x@example.test' }],
+    ['a control character in the name', { displayName: 'X\u0007', email: 'x@example.test' }],
+    ['a name over 200 characters', { displayName: 'x'.repeat(201), email: 'x@example.test' }],
+  ])('refuses %s with 400', async (_case, body) => {
+    expect((await asCurrent().post('/api/people', body)).status).toBe(400);
+  });
+
+  it('refuses a null field on update with 400, not a database error', async () => {
+    const response = await asCurrent().patch(`/api/people/${fixture.targetId}`, {
+      displayName: null,
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it('answers 409 for an email another person holds, on create and update', async () => {
+    const body = { displayName: 'Copy', email: 'TARGET@example.test' };
+    expect((await asCurrent().post('/api/people', body)).status).toBe(409);
+    const created = await asCurrent().post('/api/people', {
+      displayName: 'Other',
+      email: 'other.person@example.test',
+    });
+    const id = (created.body as { id: string }).id;
+    expect((await asCurrent().patch(`/api/people/${id}`, { email: body.email })).status).toBe(409);
+  });
+
+  it('answers 400 for a malformed id and 404 for an unknown one', async () => {
+    expect((await asCurrent().get('/api/people/not-a-uuid')).status).toBe(400);
+    expect((await asCurrent().get(`/api/people/${randomUUID()}`)).status).toBe(404);
+    const handover = await asCurrent().post(`/api/people/${randomUUID()}/handover`, {
+      toManagerId: fixture.personIds.other,
+    });
+    expect(handover.status).toBe(404);
+  });
+
+  it('hands over to another manager: the caller loses the person', async () => {
+    const target = `/api/people/${fixture.targetId}`;
+    const response = await asCurrent().post(`${target}/handover`, {
+      toManagerId: fixture.personIds.other,
+    });
+    expect(response.status).toBe(204);
+    expect(await isManagedBy(db, fixture.targetId, fixture.personIds.other ?? '')).toBe(true);
+    expect((await asCurrent().get(target)).status).toBe(404);
+  });
+
+  it.each([
+    ['a person with no account', 'target-self', 422],
+    ['an unknown id', 'unknown', 422],
+    ['the caller themselves', 'current', 422],
+  ] as const)('refuses a handover to %s with 422', async (_case, to, status) => {
+    const toManagerId =
+      to === 'target-self'
+        ? fixture.targetId
+        : to === 'unknown'
+          ? randomUUID()
+          : (fixture.personIds.current ?? '');
+    const response = await asCurrent().post(`/api/people/${fixture.targetId}/handover`, {
+      toManagerId,
+    });
+    expect(response.status).toBe(status);
+    expect(await isManagedBy(db, fixture.targetId, fixture.personIds.current ?? '')).toBe(true);
+  });
+
+  it('refuses with 409 a handover to a manager who reports to the person', async () => {
+    const other = fixture.personIds.other ?? '';
+    await db.insert(managerAttachment).values({ personId: other, managerId: fixture.targetId });
+    const response = await asCurrent().post(`/api/people/${fixture.targetId}/handover`, {
+      toManagerId: other,
+    });
+    expect(response.status).toBe(409);
+    expect(await isManagedBy(db, fixture.targetId, fixture.personIds.current ?? '')).toBe(true);
+  });
+
+  it('refuses a malformed toManagerId with 400', async () => {
+    const response = await asCurrent().post(`/api/people/${fixture.targetId}/handover`, {
+      toManagerId: 'nope',
+    });
+    expect(response.status).toBe(400);
+  });
+});

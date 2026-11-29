@@ -8,6 +8,7 @@ export const ENV_KEYS = [
   'HOST',
   'WEB_DIST',
   'API_DOCS_ENABLED',
+  'ONE_ON_ONE_SHARING',
   'DATABASE_URL',
   'GOOGLE_AUTH_ENABLED',
   'GOOGLE_CLIENT_ID',
@@ -34,6 +35,11 @@ export interface Env {
   WEB_DIST: string | null;
   /** Serve the Swagger UI of the contract at /api/docs; false by default. */
   API_DOCS_ENABLED: boolean;
+  /**
+   * Off by default: an archived 1:1 note is read by its author only. On: a person's current
+   * manager may also read the archived notes their previous managers wrote.
+   */
+  ONE_ON_ONE_SHARING: boolean;
   /** Postgres connection string; migrations run against it at startup. */
   DATABASE_URL: string;
   /** Off by default (local mode: one implicit manager, no sign-in); on: Google sign-in. */
@@ -149,6 +155,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
   const read = (key: string): string => (config[key] as string | undefined)?.trim() ?? '';
   const port = parsePort(config['PORT'] as string | undefined, issues);
   const apiDocs = parseBoolean('API_DOCS_ENABLED', read('API_DOCS_ENABLED'), issues);
+  const sharing = parseBoolean('ONE_ON_ONE_SHARING', read('ONE_ON_ONE_SHARING'), issues);
   const google = parseBoolean('GOOGLE_AUTH_ENABLED', read('GOOGLE_AUTH_ENABLED'), issues);
   const host = parseHost(config['HOST'] as string | undefined, google !== true, issues);
   const databaseUrl = read('DATABASE_URL');
@@ -171,7 +178,13 @@ export function validateEnv(config: Record<string, unknown>): Env {
     settings.GOOGLE_WORKSPACE_DOMAIN === undefined
       ? null
       : parseDomain(settings.GOOGLE_WORKSPACE_DOMAIN, issues);
-  if (issues.length > 0 || port === null || apiDocs === null || google === null) {
+  if (
+    issues.length > 0 ||
+    port === null ||
+    apiDocs === null ||
+    sharing === null ||
+    google === null
+  ) {
     throw new EnvValidationError(issues);
   }
 
@@ -180,6 +193,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
     HOST: host,
     WEB_DIST: parseWebDist(config['WEB_DIST'] as string | undefined),
     API_DOCS_ENABLED: apiDocs,
+    ONE_ON_ONE_SHARING: sharing,
     DATABASE_URL: databaseUrl,
     GOOGLE_AUTH_ENABLED: google,
     GOOGLE_CLIENT_ID: settings.GOOGLE_CLIENT_ID ?? null,

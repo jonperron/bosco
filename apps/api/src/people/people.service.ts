@@ -1,0 +1,101 @@
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+
+import {
+  createManagedPerson,
+  findManagedPerson,
+  handOverPerson,
+  HandoverRefusedError,
+  isManagedBy,
+  listManagedPersons,
+  ManagerCycleError,
+  PersonEmailConflictError,
+  updateManagedPerson,
+  type Database,
+  type Person,
+} from '@bosco/db';
+
+import { DATABASE } from '../database/database.module.js';
+import type { PersonResponse } from './people.dto.js';
+
+/** Same answer for a person who does not exist and one the manager does not manage. */
+export const NOT_MANAGED = 'No such person among the people you manage.';
+
+const toResponse = ({ id, displayName, email }: Person): PersonResponse => ({
+  id,
+  displayName,
+  email,
+});
+
+// Known leak, accepted at lot 5: a 409 tells the manager that some person holds this email.
+const EMAIL_TAKEN = 'This email already belongs to another person.';
+
+function rethrowEmailConflict(error: unknown): never {
+  if (error instanceof PersonEmailConflictError) throw new ConflictException(EMAIL_TAKEN);
+  throw error;
+}
+
+/** The people of the signed-in manager: only those whose current attachment names them. */
+@Injectable()
+export class PeopleService {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async list(managerId: string): Promise<PersonResponse[]> {
+    return (await listManagedPersons(this.db, managerId)).map(toResponse);
+  }
+
+  async read(managerId: string, personId: string): Promise<PersonResponse> {
+    const found = await findManagedPerson(this.db, managerId, personId);
+    if (found === null) throw new NotFoundException(NOT_MANAGED);
+    return toResponse(found);
+  }
+
+  async create(
+    managerId: string,
+    input: { displayName: string; email: string },
+  ): Promise<PersonResponse> {
+    const created = await createManagedPerson(this.db, managerId, input).catch(
+      rethrowEmailConflict,
+    );
+    return toResponse(created);
+  }
+
+  async update(
+    managerId: string,
+    personId: string,
+    changes: { displayName?: string; email?: string },
+  ): Promise<PersonResponse> {
+    const updated = await updateManagedPerson(this.db, managerId, personId, changes).catch(
+      rethrowEmailConflict,
+    );
+    if (updated === null) throw new NotFoundException(NOT_MANAGED);
+    return toResponse(updated);
+  }
+
+  async handOver(managerId: string, personId: string, toManagerId: string): Promise<void> {
+    // First, so a caller who is not the manager gets 404 whatever the new manager named.
+    if (!(await isManagedBy(this.db, personId, managerId))) {
+      throw new NotFoundException(NOT_MANAGED);
+    }
+    try {
+      await handOverPerson(this.db, { personId, fromManagerId: managerId, toManagerId });
+    } catch (error) {
+      if (error instanceof HandoverRefusedError) {
+        // A concurrent handover ended the attachment since the check above.
+        if (error.reason === 'not_current_manager') throw new NotFoundException(NOT_MANAGED);
+        throw new UnprocessableEntityException(
+          'The new manager is not a manager who can take over.',
+        );
+      }
+      if (error instanceof ManagerCycleError) {
+        throw new ConflictException('The new manager reports to this person, directly or not.');
+      }
+      throw error;
+    }
+  }
+}

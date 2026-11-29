@@ -17,6 +17,7 @@ export {
 } from './sessions.js';
 export {
   createManagedPerson,
+  findManagedPerson,
   handOverPerson,
   HandoverRefusedError,
   isManagedBy,
@@ -24,6 +25,8 @@ export {
   listManagedPersons,
   ManagerCycleError,
   PersonEmailConflictError,
+  updateManagedPerson,
+  wasManagerOf,
   type HandoverRefusal,
   type Person,
 } from './access.js';

@@ -3,6 +3,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   createManagedPerson,
+  findManagedPerson,
   handOverPerson,
   HandoverRefusedError,
   isManagedBy,
@@ -10,6 +11,8 @@ import {
   listManagedPersons,
   ManagerCycleError,
   PersonEmailConflictError,
+  updateManagedPerson,
+  wasManagerOf,
 } from '../src/access.js';
 import { PeopleWritesBusyError } from '../src/people-lock.js';
 import { upsertAccountFromOidc } from '../src/accounts.js';
@@ -110,6 +113,51 @@ describe('createManagedPerson', () => {
       createManagedPerson(db, lead, { displayName: 'Two', email: 'ONE@example.com' }),
     ).rejects.toBeInstanceOf(PersonEmailConflictError);
     expect(await listManagedPersons(db, lead)).toHaveLength(1);
+  });
+});
+
+describe('wasManagerOf', () => {
+  it('names only managers whose attachment to the person has ended', async () => {
+    const from = await manager('from');
+    const to = await manager('to');
+    const never = await manager('never');
+    const moved = await createManagedPerson(db, from, {
+      displayName: 'Moved',
+      email: 'moved@example.com',
+    });
+    await handOverPerson(db, { personId: moved.id, fromManagerId: from, toManagerId: to });
+
+    expect(await wasManagerOf(db, moved.id, from)).toBe(true);
+    expect(await wasManagerOf(db, moved.id, to)).toBe(false);
+    expect(await wasManagerOf(db, moved.id, never)).toBe(false);
+  });
+});
+
+describe('findManagedPerson and updateManagedPerson', () => {
+  it('read and update a person only for their current manager', async () => {
+    const lead = await manager('lead');
+    const other = await manager('other');
+    const kept = await createManagedPerson(db, lead, {
+      displayName: 'Kept',
+      email: 'kept@example.com',
+    });
+
+    expect(await findManagedPerson(db, lead, kept.id)).toMatchObject({ displayName: 'Kept' });
+    expect(await findManagedPerson(db, other, kept.id)).toBeNull();
+    expect(await updateManagedPerson(db, other, kept.id, { displayName: 'Taken' })).toBeNull();
+    const updated = await updateManagedPerson(db, lead, kept.id, { email: 'new@example.com' });
+    expect(updated).toMatchObject({ displayName: 'Kept', email: 'new@example.com' });
+  });
+
+  it('refuses an email held by another person', async () => {
+    const lead = await manager('lead');
+    const kept = await createManagedPerson(db, lead, {
+      displayName: 'Kept',
+      email: 'kept@example.com',
+    });
+    await expect(
+      updateManagedPerson(db, lead, kept.id, { email: 'LEAD@example.com' }),
+    ).rejects.toBeInstanceOf(PersonEmailConflictError);
   });
 });
 
