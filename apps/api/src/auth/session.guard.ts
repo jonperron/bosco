@@ -18,6 +18,17 @@ import { WriteLimiter } from './write-limit.js';
 export const SESSION_COOKIE = '__Host-bosco_session';
 export const TRANSACTION_COOKIE = '__Host-bosco_oidc';
 
+/** OpenAPI: the Retry-After header of a 429 or 503 answer. */
+export const RETRY_AFTER_HEADER = {
+  'Retry-After': { description: 'Seconds to wait before retrying.', schema: { type: 'integer' } },
+};
+
+/** OpenAPI: the 429 that limitWrites answers on any write behind this guard. */
+export const TOO_MANY_WRITES = {
+  description: 'Too many writes from your account; retry after Retry-After seconds.',
+  headers: RETRY_AFTER_HEADER,
+};
+
 export interface AuthenticatedRequest extends Request {
   account: Account;
 }

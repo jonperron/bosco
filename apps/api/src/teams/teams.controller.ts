@@ -23,6 +23,7 @@ import {
   ApiServiceUnavailableResponse,
 } from '@nestjs/swagger';
 
+import { RETRY_AFTER_HEADER } from '../auth/session.guard.js';
 import { PeopleWritesBusyFilter } from '../database/people-writes-busy.filter.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
 import {
@@ -96,6 +97,7 @@ export class TeamsController {
   @ApiServiceUnavailableResponse({
     description:
       'A handover, import or add of this person is in progress; retry after Retry-After.',
+    headers: RETRY_AFTER_HEADER,
   })
   addMember(
     @ManagerId() managerId: string,
