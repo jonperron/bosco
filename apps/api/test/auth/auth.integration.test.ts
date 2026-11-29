@@ -123,7 +123,7 @@ describe('GET /api/auth/login', () => {
     expect(params['prompt']).toBeUndefined();
   });
 
-  it('silent mode asks the issuer for no prompt, with the same PKCE, state, nonce and hint', async () => {
+  it('silent mode asks for no prompt, with the same PKCE, state, nonce and hint', async () => {
     const login = await request(app.getHttpServer()).get('/api/auth/login?silent=1');
 
     expect(login.status).toBe(302);

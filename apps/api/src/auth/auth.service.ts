@@ -23,9 +23,9 @@ export const OIDC_ISSUER = Symbol('OIDC_ISSUER');
 export const GOOGLE_ISSUER = 'https://accounts.google.com';
 
 /**
- * Fixed on purpose (no knob): a session lasts one hour, so a manager who leaves the company (account
- * suspended, or out of the domain) loses access within the hour. The web app then signs the manager
- * back in silently (`prompt=none`) while their Google account stays valid.
+ * Fixed on purpose (no knob): a session lasts one hour, so a manager who leaves the company
+ * (account suspended, or out of the domain) loses access within the hour. The web app then signs
+ * the manager back in silently (`prompt=none`) while their Google account stays valid.
  */
 export const SESSION_LIFETIME_SECONDS = 60 * 60;
 /** Time allowed between the redirect to Google and the callback. */
@@ -50,7 +50,7 @@ export interface LoginTransaction {
   readonly state: string;
   readonly nonce: string;
   readonly codeVerifier: string;
-  /** Started with `prompt=none`: the web app re-signing a manager in after their session expired. */
+  /** Started with `prompt=none`: the web app re-signing a manager in after expiry. */
   readonly silent: boolean;
 }
 
