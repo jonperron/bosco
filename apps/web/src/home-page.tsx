@@ -6,6 +6,7 @@ import AuthPanel from './auth-panel';
 import { changeLanguage } from './i18n';
 import type { SupportedLanguage } from './i18n';
 import PeoplePanel from './people/people-panel';
+import { restoreReturnHash } from './silent-sign-in';
 import TeamsPanel from './teams/teams-panel';
 
 export interface HealthState {
@@ -50,6 +51,11 @@ export default function HomePage() {
       active = false;
     };
   }, []);
+
+  // After a silent re-sign-in, back to the section the manager was on, once its panel is shown.
+  useEffect(() => {
+    if (signedIn) restoreReturnHash();
+  }, [signedIn]);
 
   const switchLanguage = (language: SupportedLanguage) => {
     void changeLanguage(language);

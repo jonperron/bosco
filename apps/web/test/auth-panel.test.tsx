@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@bosco/api-client', () => ({
-  createApiClient: () => ({ GET: mocks.get, POST: mocks.post }),
+  createApiClient: () => ({ GET: mocks.get, POST: mocks.post, use: vi.fn() }),
 }));
 
 function signedIn() {
@@ -48,6 +48,8 @@ describe('AuthPanel', () => {
     mocks.post.mockReset();
     mocks.post.mockResolvedValue({ error: undefined, response: { status: 204, ok: true } });
     window.history.replaceState(null, '', '/');
+    localStorage.clear();
+    sessionStorage.clear();
     await i18n.changeLanguage('en');
   });
 
@@ -106,6 +108,50 @@ describe('AuthPanel', () => {
     expect(document.activeElement).toBe(link);
     expect(screen.getByRole('status').textContent).toBe('You are signed out.');
     expect(screen.queryByText(/Alex Martin/)).toBeNull();
+  });
+
+  it.each([false, true])(
+    'remembers a Google sign-in for the silent re-sign-in, and forgets it before sign-out (everywhere: %s)',
+    async (everywhere) => {
+      signedIn();
+      let markerDuringSignOut: string | null = 'unset';
+      mocks.post.mockImplementation(() => {
+        markerDuringSignOut = localStorage.getItem('bosco.googleSignedIn');
+        return Promise.resolve({ error: undefined, response: { status: 204, ok: true } });
+      });
+      const user = userEvent.setup();
+      render(<AuthPanel />);
+      await screen.findByText(/Alex Martin/);
+      expect(localStorage.getItem('bosco.googleSignedIn')).not.toBeNull();
+
+      const name = everywhere ? 'Sign out everywhere' : 'Sign out';
+      await user.click(screen.getByRole('button', { name }));
+
+      await screen.findByRole('link', { name: 'Sign in with Google' });
+      // Cleared before the call, so its 401 (session already gone) cannot re-sign the manager in.
+      expect(markerDuringSignOut).toBeNull();
+      expect(localStorage.getItem('bosco.googleSignedIn')).toBeNull();
+    },
+  );
+
+  it('a failed sign-out keeps the silent re-sign-in for the manager still signed in', async () => {
+    signedIn();
+    mocks.post.mockResolvedValue({ error: {}, response: { status: 403, ok: false } });
+    const user = userEvent.setup();
+    render(<AuthPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+
+    await screen.findByRole('alert');
+    expect(localStorage.getItem('bosco.googleSignedIn')).not.toBeNull();
+  });
+
+  it('local mode never arms the silent re-sign-in', async () => {
+    mocks.get.mockResolvedValue({ data: localManager, response: { status: 200 } });
+    render(<AuthPanel />);
+
+    await screen.findByText(/Local manager/);
+    expect(localStorage.getItem('bosco.googleSignedIn')).toBeNull();
   });
 
   it('a failed sign-out keeps the manager signed in and says so', async () => {

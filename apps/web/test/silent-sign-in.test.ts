@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  forgetSignedIn,
+  rememberSignedIn,
+  restoreReturnHash,
+  SILENT_RETRY_MS,
+  startSilentSignIn,
+} from '../src/silent-sign-in';
+
+const NOW = 1_800_000_000_000;
+
+describe('startSilentSignIn', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.history.replaceState(null, '', '/');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('does nothing for a browser that was not signed in with Google', () => {
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW)).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('sends a signed-in manager through the silent login once', () => {
+    rememberSignedIn();
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW)).toBe(true);
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/api/auth/login?silent=1');
+  });
+
+  it('gives up on a second 401 within the retry window, and stays signed out', () => {
+    rememberSignedIn();
+    const navigate = vi.fn();
+    startSilentSignIn(navigate, NOW);
+
+    expect(startSilentSignIn(navigate, NOW + SILENT_RETRY_MS - 1)).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    // Given up: no later attempt either, until the manager signs in again.
+    expect(startSilentSignIn(navigate, NOW + 2 * SILENT_RETRY_MS)).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries again once the retry window has passed after a successful re-sign-in', () => {
+    rememberSignedIn();
+    const navigate = vi.fn();
+    startSilentSignIn(navigate, NOW);
+    rememberSignedIn();
+
+    expect(startSilentSignIn(navigate, NOW + SILENT_RETRY_MS)).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats an attempt dated in the future (clock moved back) as recent', () => {
+    rememberSignedIn();
+    sessionStorage.setItem('bosco.silentSignInAt', String(NOW + 60_000));
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW)).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('never re-signs in after an explicit sign-out', () => {
+    rememberSignedIn();
+    forgetSignedIn();
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW)).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the browser storage is unavailable', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW)).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('restoreReturnHash', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('comes back to the section the manager was on, once', () => {
+    rememberSignedIn();
+    window.history.replaceState(null, '', '/#teams');
+    startSilentSignIn(vi.fn(), NOW);
+    window.history.replaceState(null, '', '/');
+
+    restoreReturnHash();
+    expect(window.location.hash).toBe('#teams');
+
+    window.history.replaceState(null, '', '/');
+    restoreReturnHash();
+    expect(window.location.hash).toBe('');
+  });
+
+  it.each(['#//evil.example', '#people?x=1', 'https://evil.example/#people', '#'])(
+    'ignores a stored target that is not a plain section of this page: %s',
+    (stored) => {
+      sessionStorage.setItem('bosco.returnHash', stored);
+
+      restoreReturnHash();
+
+      expect(window.location.href).toBe(`${window.location.origin}/`);
+    },
+  );
+});
