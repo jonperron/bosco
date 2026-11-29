@@ -46,12 +46,14 @@ their turn. There is no wait limit yet.
 
 - `organisation`: exactly one row — one organisation per install;
 - `person`: a display name and an email, unique case-insensitively. A person
-  is a record, with no link to any login account;
-- `team`;
+  is a record; only a manager's own person is linked to a login account
+  (`account.person_id`, see below);
+- `team`, with an optional owner, `manager_person_id` (the demo seed sets one);
 - `team_membership` and `manager_attachment`: history with a start and an
   optional end (`[started_at, ended_at)`, open while the end is empty).
   Periods never overlap: a person is in a given team at most once, and has
-  at most one manager, at any instant; nobody is their own manager;
+  at most one manager, at any instant; nobody is their own manager, and a trigger refuses any manager cycle at any
+  depth (A manages B, B manages C, C manages A);
 - `account`: a manager's login account (see below);
 - `session`: an open session of an account;
 - foreign keys restrict deletes: a person or team still referenced cannot be
@@ -68,9 +70,10 @@ In local mode (the default) the API creates one implicit manager account at
 startup. In Google mode, any verified Google account of the company domain
 signs in as a manager, and its account is created at its first login: no
 administrator, no invitation, no role. An account holds the OIDC subject (the stable
-identity, unique), an email (unique ignoring case) and a display name. It
-is not linked to a `person` record: whether a manager's account maps to a
-person is an open question.
+identity, unique), an email (unique ignoring case) and a display name. At
+sign-in (Google and local mode), the account is linked to the person with
+the same email, ignoring case, which is created if missing
+(`account.person_id`).
 
 Sessions live in the database, so logging out revokes them. A session
 stores only the SHA-256 hash of a random 256-bit token; the database
@@ -124,12 +127,13 @@ Bo Beta,bo@example.com,ada@example.com
   the database. When it names a new manager, the open attachment ends and a
   new one starts at the same instant; the history is kept. An empty
   `manager_email` leaves the current manager as it is.
+- A file that closes a manager cycle, alone or with managers already in
+  the database, is refused (`ManagerCycleError`); nothing is written.
 - Imports run one at a time (a Postgres advisory lock). Other writers to
   `core.person` do not take that lock.
 
-Not supported yet: teams, removing a manager, `;`-separated files, emails
+Not supported yet: teams, `;`-separated files, emails
 outside ASCII, a size limit or a lock wait limit (both for the route that
-will call the import), and manager cycles (A manages B, B manages A), which
-the rights lot will prevent. A file holds at most about 20,000 rows
+will call the import), and removing a manager. A file holds at most about 20,000 rows
 (Postgres' limit on query parameters). Email matching assumes a database
 locale whose `lower()` maps `I` to `i`: a Turkish locale would not.
