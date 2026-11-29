@@ -9,6 +9,39 @@
         ],
         "type": "string"
       },
+      "CreatePersonBody": {
+        "properties": {
+          "displayName": {
+            "example": "Sam Doe",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "email": {
+            "example": "sam.doe@example.com",
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "email"
+        ],
+        "type": "object"
+      },
+      "HandoverBody": {
+        "properties": {
+          "toManagerId": {
+            "description": "Person id of the new manager: a person linked to a manager account.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "toManagerId"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -85,6 +118,21 @@
           "displayName",
           "email"
         ],
+        "type": "object"
+      },
+      "UpdatePersonBody": {
+        "properties": {
+          "displayName": {
+            "example": "Sam Doe",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -277,6 +325,16 @@
       "post": {
         "operationId": "PeopleController_create",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePersonBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
@@ -317,7 +375,17 @@
     "/api/people/{id}": {
       "get": {
         "operationId": "PeopleController_read",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -328,6 +396,9 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "Invalid id."
           },
           "401": {
             "description": "No valid session."
@@ -350,7 +421,27 @@
       },
       "patch": {
         "operationId": "PeopleController_update",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePersonBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -394,10 +485,33 @@
     "/api/people/{id}/handover": {
       "post": {
         "operationId": "PeopleController_handOver",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "The new manager now manages this person; you no longer do."
+          },
+          "400": {
+            "description": "Invalid id or body."
           },
           "401": {
             "description": "No valid session."
