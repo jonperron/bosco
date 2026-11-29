@@ -64,3 +64,13 @@ export {
   type PeopleCsvRow,
   type PeopleImportResult,
 } from './people-import.js';
+export {
+  assertModuleName,
+  createModuleDatabase,
+  isModuleName,
+  type ModuleDatabase,
+  moduleRole,
+  setUpModules,
+  type ModuleRole,
+  type ModuleSetup,
+} from './modules.js';
