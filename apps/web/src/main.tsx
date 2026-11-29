@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import './app.css';
 import HomePage from './home-page';
 import './i18n';
 

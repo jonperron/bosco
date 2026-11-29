@@ -1,6 +1,6 @@
 import HomePage from '../src/home-page';
 import { i18n } from '../src/i18n';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,6 +82,22 @@ describe('HomePage', () => {
     expect(screen.getByRole('region', { name: 'people-panel' })).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
     expect(screen.queryByRole('region', { name: 'people-panel' })).toBeNull();
+  });
+
+  it('links in the navigation only to the screens that exist, people once signed in', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    const home = within(nav).getByRole('link', { name: 'Accueil' });
+    expect(home.getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getAllByRole('link')).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    const people = within(nav).getByRole('link', { name: 'Mes personnes' });
+    expect(people.getAttribute('href')).toBe('#people');
+    expect(within(nav).getAllByRole('link')).toHaveLength(2);
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
   });
 
   it('calls the health route through the typed client contract path', async () => {

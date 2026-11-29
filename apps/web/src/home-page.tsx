@@ -57,46 +57,68 @@ export default function HomePage() {
   // "Bosco" is the brand; Français/English are language autonyms — both
   // stay invariant across locales by convention, not by omission.
   return (
-    <main>
-      <h1>Bosco</h1>
-      <p>{t('home.tagline')}</p>
+    <div className="app-shell">
+      <nav className="app-nav" aria-label={t('nav.label')}>
+        <span className="app-brand">Bosco</span>
+        <ul>
+          <li>
+            {/* Every screen is a section of this one page: it stays the current page. */}
+            <a href="#home" aria-current="page">
+              {t('nav.home')}
+            </a>
+          </li>
+          {signedIn && (
+            <li>
+              <a href="#people">{t('people.title')}</a>
+            </li>
+          )}
+        </ul>
+      </nav>
+      <main id="home" className="app-main">
+        <header>
+          <h1>Bosco</h1>
+          <p>{t('home.tagline')}</p>
+        </header>
 
-      <AuthPanel onSignedInChange={setSignedIn} />
+        <div className="app-cards">
+          <AuthPanel onSignedInChange={setSignedIn} />
 
-      {signedIn && <PeoplePanel />}
+          <section>
+            <h2>{t('home.language')}</h2>
+            <div>
+              <button
+                type="button"
+                aria-pressed={i18n.language === 'fr'}
+                onClick={() => switchLanguage('fr')}
+              >
+                Français
+              </button>
+              <button
+                type="button"
+                aria-pressed={i18n.language === 'en'}
+                onClick={() => switchLanguage('en')}
+              >
+                English
+              </button>
+            </div>
+          </section>
 
-      <section>
-        <h2>{t('home.language')}</h2>
-        <div>
-          <button
-            type="button"
-            aria-pressed={i18n.language === 'fr'}
-            onClick={() => switchLanguage('fr')}
-          >
-            Français
-          </button>
-          <button
-            type="button"
-            aria-pressed={i18n.language === 'en'}
-            onClick={() => switchLanguage('en')}
-          >
-            English
-          </button>
+          <section>
+            <h2>{t('home.health.title')}</h2>
+            <p>
+              {health.kind === 'loading' && t('home.health.loading')}
+              {health.kind === 'ok' &&
+                t('home.health.ok', {
+                  version: health.version,
+                  uptime: health.uptimeSeconds,
+                })}
+              {health.kind === 'error' && t('home.health.error')}
+            </p>
+          </section>
+
+          {signedIn && <PeoplePanel />}
         </div>
-      </section>
-
-      <section>
-        <h2>{t('home.health.title')}</h2>
-        <p>
-          {health.kind === 'loading' && t('home.health.loading')}
-          {health.kind === 'ok' &&
-            t('home.health.ok', {
-              version: health.version,
-              uptime: health.uptimeSeconds,
-            })}
-          {health.kind === 'error' && t('home.health.error')}
-        </p>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }

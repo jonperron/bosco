@@ -11,6 +11,7 @@ sources:
     resource: repo://apps/web/scripts/i18n-check.mjs
   - id: openwiki-source-36c627bb09b26171706b3959
     resource: repo://apps/web/src/home-page.tsx
+  - resource: repo://apps/web/src/app.css
   - resource: repo://apps/web/src/people/people-panel.tsx
   - resource: repo://apps/web/src/people/people-api.ts
   - id: openwiki-source-723e1217c42eee91c77b2b34
@@ -42,6 +43,20 @@ page. In production it is built to `apps/web/dist` and served by the API
   `StrictMode` into `#root`; a missing `#root` throws.
 - Scripts: `dev` (Vite), `build` (`tsc --noEmit` then `vite build`),
   `test` (Vitest, jsdom), `test:e2e` (Playwright), `i18n:check`.
+
+## Layout and look
+
+- `HomePage` renders the app shell: a navy sidebar (`nav`, labelled
+  "Main navigation") with the product name and links only to screens that
+  exist (Home, and "My people" once signed in, an in-page `#people` link),
+  then the main column with the cards. At phone width the sidebar wraps
+  above the content.
+- `src/app.css` (imported by `main.tsx`) holds the whole look: one sea-teal
+  accent (`#0E6E6D`, hover `#094F4E`), white cards with a 1px `#E1E5EA`
+  border and 12px radius on a `#F4F6F8` page, inputs and buttons at least
+  44px tall, Space Grotesk headings over Inter body text.
+- Fonts are named, not bundled: no third-party font request, the system
+  font stands in when Inter or Space Grotesk is not installed.
 
 ## Talking to the API
 
