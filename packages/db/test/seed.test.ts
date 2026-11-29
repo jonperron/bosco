@@ -3,7 +3,7 @@ import { demoData } from '../src/seed.js';
 
 describe('demoData', () => {
   const data = demoData();
-  const personIds = new Set(data.people.map((member) => member.id));
+  const personIds = new Set([data.manager, ...data.people].map((member) => member.id));
 
   it('uses only fictitious addresses on the reserved example.com domain', () => {
     for (const member of data.people) {
@@ -14,9 +14,13 @@ describe('demoData', () => {
   });
 
   it('gives every row a distinct fixed id, so reseeding is a no-op', () => {
-    const ids = [...data.people, ...data.teams, ...data.memberships, ...data.attachments].map(
-      (row) => row.id,
-    );
+    const ids = [
+      data.manager,
+      ...data.people,
+      ...data.teams,
+      ...data.memberships,
+      ...data.attachments,
+    ].map((row) => row.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(demoData()).toEqual(data);
   });
@@ -30,6 +34,16 @@ describe('demoData', () => {
     for (const demoTeam of data.teams) {
       expect(personIds.has(demoTeam.managerPersonId)).toBe(true);
     }
+  });
+
+  it('attaches every demo person and team to the local manager, who reports to no one', () => {
+    expect(data.manager.email).toBe('manager@localhost');
+    const current = data.attachments.filter((attachment) => attachment.endedAt === null);
+    expect(current.map((attachment) => attachment.personId).sort()).toEqual(
+      data.people.map((member) => member.id).sort(),
+    );
+    for (const attachment of current) expect(attachment.managerId).toBe(data.manager.id);
+    for (const demoTeam of data.teams) expect(demoTeam.managerPersonId).toBe(data.manager.id);
   });
 
   it('returns fresh dates, so mutating one result cannot alter the next', () => {

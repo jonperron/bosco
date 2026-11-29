@@ -20,7 +20,18 @@ Le port hôte est `${POSTGRES_PORT:-5432}` ; si 5432 est pris, changer
 
 Le seed est idempotent et refuse de tourner quand la base contient déjà une
 organisation, des personnes ou des équipes qui ne sont pas des données de
-démonstration, ou un compte (un manager s'est connecté).
+démonstration, ou un compte (un manager s'est connecté), sauf le compte du mode local (sujet `local`)
+lié à la personne de démonstration ci-dessous.
+
+Le seed insère aussi une personne `Local manager`, e-mail `manager@localhost`
+(l'e-mail du compte du mode local), qui ne dépend de personne, manage
+directement les 12 personnes de démonstration et possède les deux équipes de
+démonstration. En mode d'authentification local, le compte implicite se lie à
+cette personne au premier démarrage : le manager voit donc les personnes et
+équipes de démo. Lancer le seed sur une base vide avant le premier démarrage
+de l'API : si l'API démarre d'abord, le compte local est lié à une nouvelle
+personne et le seed refuse. Lancer le seed une seule fois, avant usage : le
+relancer remet les lignes de démo supprimées depuis.
 
 ## Tests
 
@@ -50,7 +61,7 @@ limite d'attente.
   casse. Une personne est une fiche ; seule la personne d'un manager est liée à un
   compte de connexion (`account.person_id`, voir plus bas) ;
 - `team`, avec un propriétaire facultatif, `manager_person_id` (le jeu de
-  démo en définit un) ;
+  démo y met le manager local) ;
 - `team_membership` et `manager_attachment` : historique avec un début et
   une fin facultative (`[started_at, ended_at)`, ouverte tant que la fin est
   vide). Les périodes ne se chevauchent jamais : à tout instant, une
