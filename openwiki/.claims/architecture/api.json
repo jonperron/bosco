@@ -7,7 +7,7 @@
       "statement": "createApp builds the fully wired NestJS application without listening and is shared by main.ts and the OpenAPI generation script.",
       "evidence": [
         {
-          "resource": "repo://apps/api/scripts/generate-openapi.ts#L32-L42",
+          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L45-L48",
           "version": "repo-lines-v1:sha256:b88aae475741d1bb811c8925a3d775cbcfd3262d23236c6fd823aeb8007b1dae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxODQ0NjU1OThkZTI4ZTU3ZTVmMmFhNjNhYTg2YzYwZDVlMWZmZTFjZDAzMDY3ZDlhMTE5YzYzZTBiYmIwOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxODg3MGE4MDQwOWY4YzRjOTk0ODA3YWY4MjU5Y2MwNGJkMGM1Y2EyZTlmMWMzYjEzZGVmMTBiMTYyNzg2ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0NTg0Mzc5MjlhMDhkZDNjYzRmYjRjYWQwODZhYzQxOTdhZDAwYTg5Y2QyNDExNzA1ODg5NjA4MjE3ZGZmOTkifQ"
         },
         {

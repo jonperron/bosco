@@ -10,7 +10,7 @@ sources:
   - id: openwiki-source-5df10578b47a3ab545818aba
     resource: repo://apps/api/.env.example
   - id: openwiki-source-5d05d44cb0a8351599c0ff1c
-    resource: repo://apps/api/scripts/generate-openapi.ts
+    resource: repo://apps/api/scripts/generate-openapi.mjs
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
   - id: openwiki-source-7c7a4c4b81e392d6121624b8
@@ -56,9 +56,9 @@ committed contract, and [Web application](web.md) for the client side.
 | `src/main.ts` | Composition root: loads `.env`, reads the package version, calls `createApp`, applies pending migrations, listens on `PORT`. |
 | `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts`, the tests and the OpenAPI generator. |
 | `src/app.module.ts` | `registerAppModule(version)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `PeopleModule`). |
-| `scripts/generate-openapi.ts` | Regenerates `openapi.json` from a `createApp` instance. |
+| `scripts/generate-openapi.mjs` | Regenerates `openapi.json` from a `createApp` instance. |
 
-Scripts (`apps/api/package.json`): `dev` (tsx watch), `build` (tsc),
+Scripts (`apps/api/package.json`): `dev` (tsc watch plus `node --watch dist`), `build` (tsc),
 `start` (`node dist/main.js`), `generate:openapi`, `test` (Vitest).
 
 ## Boot sequence

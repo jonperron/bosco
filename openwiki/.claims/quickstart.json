@@ -24,7 +24,7 @@
     },
     {
       "id": "claim_207c1041687f43478d422c0233f680d9",
-      "statement": "The API dev script runs src/main.ts under tsx watch and the web dev script runs Vite.",
+      "statement": "The API dev script builds with tsc and runs dist/main.js under node --watch and the web dev script runs Vite.",
       "evidence": [
         {
           "resource": "repo://apps/api/package.json#L7-L15",
