@@ -8,29 +8,36 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UseFilters,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiParam,
   ApiServiceUnavailableResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
+import { PeopleWritesBusyFilter } from '../database/people-writes-busy.filter.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
 import { CreatePersonBody, HandoverBody, PersonResponse, UpdatePersonBody } from './people.dto.js';
 import { NOT_MANAGED, PeopleService } from './people.service.js';
 
 const EMAIL_TAKEN = { description: 'Another person already has this email.' };
+// The OpenAPI generator runs without decorator metadata, so bodies and parameters are explicit.
+const ID_PARAM = { name: 'id', type: String, format: 'uuid' };
 const BUSY = {
   description: 'Another people write is in progress; retry after Retry-After seconds.',
 };
 
 @Controller('people')
 @ManagerRoute()
+@UseFilters(PeopleWritesBusyFilter)
 export class PeopleController {
   constructor(@Inject(PeopleService) private readonly people: PeopleService) {}
 
@@ -41,6 +48,7 @@ export class PeopleController {
   }
 
   @Post()
+  @ApiBody({ type: CreatePersonBody })
   @ApiCreatedResponse({ type: PersonResponse, description: 'Created, managed by you.' })
   @ApiBadRequestResponse({ description: 'Invalid body.' })
   @ApiConflictResponse(EMAIL_TAKEN)
@@ -50,6 +58,8 @@ export class PeopleController {
   }
 
   @Get(':id')
+  @ApiParam(ID_PARAM)
+  @ApiBadRequestResponse({ description: 'Invalid id.' })
   @ApiOkResponse({ type: PersonResponse })
   @ApiNotFoundResponse({ description: NOT_MANAGED })
   read(
@@ -60,6 +70,8 @@ export class PeopleController {
   }
 
   @Patch(':id')
+  @ApiParam(ID_PARAM)
+  @ApiBody({ type: UpdatePersonBody })
   @ApiOkResponse({ type: PersonResponse })
   @ApiBadRequestResponse({ description: 'Invalid body.' })
   @ApiNotFoundResponse({ description: NOT_MANAGED })
@@ -80,6 +92,9 @@ export class PeopleController {
 
   @Post(':id/handover')
   @HttpCode(204)
+  @ApiParam(ID_PARAM)
+  @ApiBody({ type: HandoverBody })
+  @ApiBadRequestResponse({ description: 'Invalid id or body.' })
   @ApiNoContentResponse({
     description: 'The new manager now manages this person; you no longer do.',
   })
