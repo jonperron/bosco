@@ -16,9 +16,10 @@ const trim = ({ value }: { value: unknown }): unknown =>
 // null is validated, not skipped as IsOptional would: the columns are not null.
 const isPresent = (_object: object, value: unknown): boolean => value !== undefined;
 
-// Control characters, bidi controls, zero-width space and line separators would make a name
-// display misleadingly. ZWJ and ZWNJ stay allowed: some scripts need them in names.
-const NO_CONTROL_CHARACTER = /^[^\p{Cc}\u200b\u202a-\u202e\u2066-\u2069\u2028\u2029]*$/u;
+// Control and format characters (bidi marks and overrides, zero-width and tag characters) and
+// line separators would make a name display misleadingly. ZWJ and ZWNJ stay allowed: some
+// scripts need them in names.
+const NO_CONTROL_CHARACTER = /^(?:[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|[\u200c\u200d])*$/u;
 
 // ASCII only, as the CSV import: JS toLowerCase() and Postgres lower() then agree.
 const ASCII_EMAIL = /^[!-~]+$/;
