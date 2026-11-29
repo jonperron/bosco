@@ -106,6 +106,8 @@ utilisent (voir le [guide d'authentification](authentication.fr.md)) :
   le jeton est inconnu ou expiré ;
 - `deleteSession(db, token)` déconnecte, et indique si une session
   correspondait ;
+- `deleteAccountSessions(db, accountId)` déconnecte partout : elle supprime
+  toutes les sessions du compte et renvoie leur nombre ;
 - `deleteExpiredSessions(db)` supprime les sessions expirées et renvoie
   leur nombre.
 
