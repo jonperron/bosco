@@ -105,6 +105,9 @@ authentication guide, `docs/authentication.en.md`):
   to the panel heading, as the handed-over row is gone).
   Each `person-row.tsx` opens an inline edit or hand-over form; focus moves
   into the form and back to its button when it closes.
+  While a write is pending, Cancel and the row's Edit and Hand over buttons
+  are disabled; a create keeps a draft typed meanwhile. Only the latest list
+  load sets the list, so a stale answer is dropped.
 - The hand-over asks for the new manager's person id: the API offers no
   directory of managers, so the manager types or pastes it.
 

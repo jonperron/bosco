@@ -20,6 +20,8 @@ interface PersonRowProps {
 export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }: PersonRowProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<'edit' | 'handover' | null>(null);
+  // While a write is in flight its form stays open: closing it would hide a change still landing.
+  const [pending, setPending] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const handoverButton = useRef<HTMLButtonElement>(null);
   const name = person.displayName;
@@ -33,12 +35,14 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
 
   const saveEdit = async (fields: PersonFields): Promise<Problem | null> => {
     onAttempt();
+    setPending(true);
     const changed: Partial<PersonFields> = {
       ...(fields.displayName !== person.displayName && { displayName: fields.displayName }),
       ...(fields.email !== person.email && { email: fields.email }),
     };
     const problem =
       Object.keys(changed).length === 0 ? null : await updatePerson(person.id, changed);
+    setPending(false);
     if (problem === null) {
       close();
       await onChanged();
@@ -48,7 +52,9 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
 
   const handOver = async (toManagerId: string): Promise<Problem | null> => {
     onAttempt();
+    setPending(true);
     const problem = await handOverPerson(person.id, toManagerId);
+    setPending(false);
     if (problem === null) await onHandedOver(name);
     return problem;
   };
@@ -61,6 +67,7 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
       <button
         ref={editButton}
         type="button"
+        disabled={pending}
         aria-expanded={open === 'edit'}
         aria-label={t('people.edit.open', { name })}
         onClick={() => setOpen(open === 'edit' ? null : 'edit')}
@@ -70,6 +77,7 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
       <button
         ref={handoverButton}
         type="button"
+        disabled={pending}
         aria-expanded={open === 'handover'}
         aria-label={t('people.handover.open', { name })}
         onClick={() => setOpen(open === 'handover' ? null : 'handover')}
