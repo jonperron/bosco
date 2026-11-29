@@ -40,7 +40,6 @@
     "jose": "^6.2.18",
     "pg": "^8.23.1",
     "supertest": "^7",
-    "tsx": "^4",
     "unplugin-swc": "^1",
     "vitest": "^5.1.1"
   }
