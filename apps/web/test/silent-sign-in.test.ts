@@ -67,6 +67,14 @@ describe('startSilentSignIn', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('ignores an attempt dated far in the future (clock moved back by hours)', () => {
+    rememberSignedIn();
+    localStorage.setItem('bosco.silentSignInAt', String(NOW + 3 * SILENT_RETRY_MS));
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW)).toBe(true);
+  });
+
   it('never re-signs in after an explicit sign-out', () => {
     rememberSignedIn();
     forgetSignedIn();
