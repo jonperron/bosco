@@ -82,9 +82,15 @@ describe('people routes', () => {
     ['a blank name', { displayName: '   ', email: 'x@example.test' }],
     ['a control character in the name', { displayName: 'X\u0007', email: 'x@example.test' }],
     ['a bidi override in the name', { displayName: 'X‮', email: 'x@example.test' }],
+    ['a non-ASCII email', { displayName: 'X', email: 'jürgen@example.test' }],
     ['a name over 200 characters', { displayName: 'x'.repeat(201), email: 'x@example.test' }],
   ])('refuses %s with 400', async (_case, body) => {
     expect((await asCurrent().post('/api/people', body)).status).toBe(400);
+  });
+
+  it('accepts a zero-width non-joiner in a name: some scripts need it', async () => {
+    const body = { displayName: 'Mi‌Alpha', email: 'zwnj@example.test' };
+    expect((await asCurrent().post('/api/people', body)).status).toBe(201);
   });
 
   it('refuses a null field on update with 400, not a database error', async () => {

@@ -16,8 +16,12 @@ const trim = ({ value }: { value: unknown }): unknown =>
 // null is validated, not skipped as IsOptional would: the columns are not null.
 const isPresent = (_object: object, value: unknown): boolean => value !== undefined;
 
-// Control and format characters (bidi overrides, zero-width) would make a name display misleadingly.
-const NO_CONTROL_CHARACTER = /^[^\p{Cc}\p{Cf}]*$/u;
+// Control characters, bidi controls, zero-width space and line separators would make a name
+// display misleadingly. ZWJ and ZWNJ stay allowed: some scripts need them in names.
+const NO_CONTROL_CHARACTER = /^[^\p{Cc}\u200b\u202a-\u202e\u2066-\u2069\u2028\u2029]*$/u;
+
+// ASCII only, as the CSV import: JS toLowerCase() and Postgres lower() then agree.
+const ASCII_EMAIL = /^[!-~]+$/;
 
 /** A person the signed-in manager manages. */
 export class PersonResponse {
@@ -43,6 +47,7 @@ export class CreatePersonBody {
   @ApiProperty({ type: String, format: 'email', maxLength: 320, example: 'sam.doe@example.com' })
   @Transform(trim)
   @IsEmail()
+  @Matches(ASCII_EMAIL, { message: 'email must be ASCII' })
   @MaxLength(320)
   email!: string;
 }
@@ -62,6 +67,7 @@ export class UpdatePersonBody {
   @ValidateIf(isPresent)
   @Transform(trim)
   @IsEmail()
+  @Matches(ASCII_EMAIL, { message: 'email must be ASCII' })
   @MaxLength(320)
   email?: string;
 }

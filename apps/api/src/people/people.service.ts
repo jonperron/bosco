@@ -35,7 +35,7 @@ const toResponse = ({ id, displayName, email }: Person): PersonResponse => ({
 
 // Known leaks, accepted at lot 5: a 409 tells the manager that some person holds this email; on a
 // handover, 422 and 409 tell the person's manager whether an id is a manager account and whether
-// that manager reports to the person.
+// that manager reports to the person; a 409 on an email change, whether the person signs in.
 const EMAIL_TAKEN = 'This email already belongs to another person.';
 
 function rethrowEmailConflict(error: unknown): never {
