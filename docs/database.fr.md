@@ -152,8 +152,8 @@ Bo Beta,bo@example.com,ada@example.com
   autres écritures qui créent ou rattachent une personne (ajout d'une
   personne gérée, passation, rattachement à la première connexion)
   prennent le même verrou et attendent donc la fin d'un import. L'attente est bornée : au bout de 5
-  secondes, l'écriture abandonne avec `PeopleWritesBusyError` (la route qui
-  l'appellera en fera un HTTP 503) au lieu de rester bloquée derrière un
+  secondes, l'écriture abandonne avec `PeopleWritesBusyError` (l'API répond
+  alors HTTP 503 avec `Retry-After: 5`) au lieu de rester bloquée derrière un
   long import.
 
 Pas encore pris en charge : les équipes, le retrait d'un manager, les

@@ -175,7 +175,8 @@ attachments. `src/rights/`:
 | `POST /api/people/:id/handover` | `{ toManagerId }`: the caller hands the person to another manager (204) | 404, 422 not a manager account, 409 cycle |
 
 Bodies are validated DTOs (`people.dto.ts`: trimmed name, 1-200
-characters, no control or format character; email; null refused). Reads and updates
+characters, no control or format character except ZWJ and ZWNJ, at least one
+letter or number; ASCII email up to 320 characters; null refused). Reads and updates
 go through `findManagedPerson` / `updateManagedPerson` of `@bosco/db`, which
 check the attachment under the people-writes lock. The 409 on an email held by
 another person is a known, accepted leak (lot 5).
