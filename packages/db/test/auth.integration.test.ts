@@ -12,6 +12,7 @@ import { runMigrations } from '../src/migrate.js';
 import { account, managerAttachment, person, session } from '../src/schema.js';
 import {
   createSession,
+  deleteAccountSessions,
   deleteExpiredSessions,
   deleteSession,
   findSession,
@@ -285,6 +286,20 @@ describe('sessions', () => {
     await expect(findSession(db, token)).resolves.toBeNull();
     await expect(deleteSession(db, token)).resolves.toBe(false);
     await expect(findSession(db, kept.token)).resolves.not.toBeNull();
+  });
+
+  it('deletes every session of one account, and only that account', async () => {
+    const { id } = await upsertAccountFromOidc(db, ada);
+    const other = await upsertAccountFromOidc(db, bo);
+    const laptop = await createSession(db, id, 3600);
+    const phone = await createSession(db, id, 3600);
+    const kept = await createSession(db, other.id, 3600);
+
+    await expect(deleteAccountSessions(db, id)).resolves.toBe(2);
+    await expect(findSession(db, laptop.token)).resolves.toBeNull();
+    await expect(findSession(db, phone.token)).resolves.toBeNull();
+    await expect(findSession(db, kept.token)).resolves.not.toBeNull();
+    await expect(deleteAccountSessions(db, id)).resolves.toBe(0);
   });
 
   it('deletes only expired sessions', async () => {

@@ -394,3 +394,59 @@ describe('POST /api/auth/logout', () => {
     expect(logout.status).toBe(204);
   });
 });
+
+describe('POST /api/auth/logout-everywhere', () => {
+  async function logoutEverywhere(cookie: string, origin: string | undefined) {
+    const call = request(app.getHttpServer())
+      .post('/api/auth/logout-everywhere')
+      .set('Cookie', cookie);
+    return origin === undefined ? call : call.set('Origin', origin);
+  }
+
+  it('ends every session of the manager, on every device, and only theirs', async () => {
+    const laptop = sessionCookie((await signIn(identity())).callback);
+    const phone = sessionCookie((await signIn(identity())).callback);
+    const otherManager = identity({ sub: 'google-subject-2', email: 'manager.two@example.test' });
+    const other = sessionCookie((await signIn(otherManager)).callback);
+
+    const logout = await logoutEverywhere(laptop, ORIGIN);
+
+    expect(logout.status).toBe(204);
+    expect(cookieNamed(logout, '__Host-bosco_session=')).toMatch(/Expires=Thu, 01 Jan 1970/);
+    for (const [cookie, status] of [
+      [laptop, 401],
+      [phone, 401],
+      [other, 200],
+    ] as const) {
+      const me = await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie);
+      expect(me.status).toBe(status);
+    }
+    expect(await db.select().from(session)).toHaveLength(1);
+  });
+
+  it.each([
+    ['no Origin header', undefined],
+    ['a cross-site Origin', 'https://evil.example'],
+    ['an opaque Origin', 'null'],
+  ])('refuses %s with 403 and keeps the sessions (CSRF)', async (_case, origin) => {
+    const laptop = sessionCookie((await signIn(identity())).callback);
+    await signIn(identity());
+
+    const logout = await logoutEverywhere(laptop, origin);
+
+    expect(logout.status).toBe(403);
+    expect(await db.select().from(session)).toHaveLength(2);
+  });
+
+  it.each([
+    ['no cookie', ''],
+    ['an unknown token', '__Host-bosco_session=not-a-session'],
+  ])('answers 401 with %s and ends nothing', async (_case, cookie) => {
+    await signIn(identity());
+
+    const logout = await logoutEverywhere(cookie, ORIGIN);
+
+    expect(logout.status).toBe(401);
+    expect(await db.select().from(session)).toHaveLength(1);
+  });
+});

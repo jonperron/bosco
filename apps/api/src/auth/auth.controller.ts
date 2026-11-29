@@ -173,4 +173,22 @@ export class AuthController {
     if (token !== null) await this.auth.logout(token);
     response.clearCookie(SESSION_COOKIE, COOKIE_BASE);
   }
+
+  @Post('logout-everywhere')
+  @HttpCode(204)
+  @ApiNoContentResponse({
+    description: 'Signed out everywhere: every session of the account ended.',
+  })
+  @ApiForbiddenResponse({ description: 'Not sent by the app itself (Origin check).' })
+  @ApiUnauthorizedResponse({ description: 'No valid session.' })
+  @UseGuards(GoogleModeOnly, SessionGuard)
+  @ApiCookieAuth()
+  @ApiNotFoundResponse({ description: NO_SIGN_IN })
+  async logoutEverywhere(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.auth.logoutEverywhere(request.account.id);
+    response.clearCookie(SESSION_COOKIE, COOKIE_BASE);
+  }
 }

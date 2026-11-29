@@ -9,6 +9,7 @@ export {
 } from './accounts.js';
 export {
   createSession,
+  deleteAccountSessions,
   deleteExpiredSessions,
   deleteSession,
   findSession,

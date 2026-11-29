@@ -56,6 +56,12 @@ export async function deleteSession(db: Database, token: string): Promise<boolea
   return (result.rowCount ?? 0) > 0;
 }
 
+/** Logout everywhere: deletes every session of the account and returns how many. */
+export async function deleteAccountSessions(db: Database, accountId: string): Promise<number> {
+  const result = await db.delete(session).where(eq(session.accountId, accountId));
+  return result.rowCount ?? 0;
+}
+
 /** Deletes every expired session and returns how many. */
 export async function deleteExpiredSessions(db: Database): Promise<number> {
   // The driver's row count: a large backlog is never loaded into memory.
