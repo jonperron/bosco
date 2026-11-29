@@ -2,6 +2,7 @@ import {
   addTeamMember,
   createManagedPerson,
   createOwnedTeam,
+  findOwnedTeam,
   isManagedBy,
   listVisibleMembers,
   type Database,
@@ -219,8 +220,11 @@ describe('rights matrix: team routes', () => {
       .send({ name: 'Own' })
       .set('Cookie', fixture.cookies.previous)
       .set('Origin', ORIGIN);
+    const ownId = (own.body as { id: string }).id;
+    // The 404 must come from the lost attachment, not from a team the caller does not own.
+    expect(await findOwnedTeam(db, fixture.personIds.previous ?? '', ownId)).not.toBeNull();
     const response = await request(app.getHttpServer())
-      .post(`/api/teams/${(own.body as { id: string }).id}/members`)
+      .post(`/api/teams/${ownId}/members`)
       .send({ personId: fixture.targetId })
       .set('Cookie', fixture.cookies.previous)
       .set('Origin', ORIGIN);

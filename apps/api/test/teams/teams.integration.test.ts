@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { team, type Database } from '@bosco/db';
+import { findOwnedTeam, type Database } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import request from 'supertest';
@@ -64,12 +64,28 @@ const memberIds = async (teamId: string): Promise<string[]> => {
 };
 
 describe('team routes', () => {
+  it.each([
+    { method: 'get', path: '/api/teams' },
+    { method: 'post', path: '/api/teams' },
+    { method: 'get', path: `/api/teams/${randomUUID()}` },
+    { method: 'patch', path: `/api/teams/${randomUUID()}` },
+    { method: 'post', path: `/api/teams/${randomUUID()}/members` },
+    { method: 'delete', path: `/api/teams/${randomUUID()}/members/${randomUUID()}` },
+  ] as const)('refuses $method $path without a session → 401', async ({ method, path }) => {
+    const response = await request(app.getHttpServer())[method](path).set('Origin', ORIGIN);
+    expect(response.status).toBe(401);
+  });
+
   it('creates a team owned by the caller, trimmed, lists by name, renames', async () => {
     const created = await as('current').post('/api/teams', { name: '  Beta  ' });
     expect(created.body).toEqual({ id: expect.any(String), name: 'Beta' });
     await newTeam('Alpha');
-    const [row] = await db.select({ owner: team.managerPersonId }).from(team).limit(1);
-    expect(row?.owner).toBe(fixture.personIds.current);
+    const owned = await findOwnedTeam(
+      db,
+      fixture.personIds.current ?? '',
+      (created.body as { id: string }).id,
+    );
+    expect(owned?.name).toBe('Beta');
 
     const list = await as('current').get('/api/teams');
     expect((list.body as { name: string }[]).map((item) => item.name)).toEqual(['Alpha', 'Beta']);
