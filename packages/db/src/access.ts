@@ -142,10 +142,12 @@ export async function updateManagedPerson(
         .select({ email: person.email, accountId: account.id })
         .from(person)
         .leftJoin(account, eq(account.personId, person.id))
+        // managedBy only builds the subquery: it runs here, in the transaction.
         .where(managedBy(db, managerId, personId));
       if (!found) return null;
       const emailChanges = email !== undefined && email.toLowerCase() !== found.email.toLowerCase();
       if (emailChanges && found.accountId !== null) throw new LinkedPersonEmailError();
+      // The lock, which every attachment writer takes, keeps the check above valid here.
       const [row] = await tx
         .update(person)
         .set({ displayName, email })
