@@ -10,6 +10,7 @@ import { createApp, readPackageVersion } from './app.factory.js';
 import { EnvValidationError, loadEnv } from './config/env.js';
 import { AuthService } from './auth/auth.service.js';
 import { DATABASE } from './database/database.module.js';
+import { migrateEnabledModules } from './modules/modules.module.js';
 
 const logger = new Logger('main');
 
@@ -25,10 +26,12 @@ async function bootstrap(): Promise<void> {
     version,
     webDist: env.WEB_DIST,
     apiDocs: env.API_DOCS_ENABLED,
+    enabledModules: env.BOSCO_MODULES,
   });
   // Advisory-locked: instances starting together queue, and only one applies each migration.
   try {
     await runMigrations(app.get<Database>(DATABASE));
+    await migrateEnabledModules(app);
     if (!env.GOOGLE_AUTH_ENABLED) await app.get(AuthService).localAccount();
   } catch (error) {
     // Close the pool, or the failed process lingers until its idle connections time out.

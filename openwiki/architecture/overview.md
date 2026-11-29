@@ -43,14 +43,16 @@ core contract API) are listed in `CLAUDE.md`.
 
 ## Workspaces
 
-`pnpm-workspace.yaml` declares `apps/*` and `packages/*`.
+`pnpm-workspace.yaml` declares `apps/*`, `packages/*` and `modules/*`.
 
 | Workspace | Package | What it is | Page |
 | --- | --- | --- | --- |
 | `apps/api` | `@bosco/api` | NestJS backend; owns the OpenAPI contract and serves the built web app | [API application](api.md) |
 | `apps/web` | `@bosco/web` | React + Vite frontend, French and English | [Web application](web.md) |
 | `packages/api-client` | `@bosco/api-client` | Typed `openapi-fetch` client generated from the contract | [OpenAPI contract flow](openapi-contract.md) |
-| `packages/db` | `@bosco/db` | Drizzle schema of the `core` Postgres schema, migrations, demo seed | [Core data model](data-model.md) |
+| `packages/db` | `@bosco/db` | Drizzle schema of the `core` Postgres schema, migrations, demo seed, module roles and schemas | [Core data model](data-model.md) |
+| `packages/module-sdk` | `@bosco/module-sdk` | Module manifest type and the core contract API a module receives | [Module framework](modules.md) |
+| `modules/fixture` | `@bosco/module-fixture` | Test-only module proving the framework; never registered in the app | [Module framework](modules.md) |
 
 The target layout in `CLAUDE.md` (database schema, modules, guides) is
 created lot by lot; only what exists on `main` is described here.

@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module';
 
+import type { ModuleManifest } from '@bosco/module-sdk';
+
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -10,6 +12,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { registerAppModule } from './app.module.js';
 import { resolveWebDist } from './config/web-dist.js';
+import { REGISTERED_MODULES, resolveEnabledModules } from './modules/registry.js';
 import { buildOpenapiDocument } from './openapi.js';
 import { registerPeopleCsvBody } from './people/people-csv-body.js';
 
@@ -24,6 +27,10 @@ export interface CreateAppOptions {
   apiDocs?: boolean;
   /** OIDC issuer; Google unless a test points it at a local stub. */
   oidcIssuer?: string;
+  /** Names of the modules to mount (BOSCO_MODULES); none by default. */
+  enabledModules?: readonly string[];
+  /** The modules compiled into the image; tests add their own fixture module. */
+  registeredModules?: readonly ModuleManifest[];
 }
 
 /**
@@ -32,7 +39,14 @@ export interface CreateAppOptions {
  */
 export async function createApp(options: CreateAppOptions = {}): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(
-    registerAppModule(options.version ?? '0.0.0', options.oidcIssuer),
+    registerAppModule(
+      options.version ?? '0.0.0',
+      options.oidcIssuer,
+      resolveEnabledModules(
+        options.registeredModules ?? REGISTERED_MODULES,
+        options.enabledModules ?? [],
+      ),
+    ),
     {
       logger: ['error', 'warn', 'log'],
     },

@@ -1,0 +1,34 @@
+{
+  "name": "@bosco/module-sdk",
+  "version": "0.0.1",
+  "private": true,
+  "description": "What a Bosco module sees of the core: the manifest type and the core contract API",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^11",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^11",
+    "@types/node": "^24",
+    "drizzle-orm": "^0.45.4",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.1"
+  }
+}

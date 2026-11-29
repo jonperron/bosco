@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 // emitDecoratorMetadata, and Nest then loses DTO body and parameter types.
 import { createApp } from '../dist/app.factory.js';
 import { HealthController } from '../dist/health/health.controller.js';
+import { REGISTERED_MODULES } from '../dist/modules/registry.js';
 import { buildOpenapiDocument } from '../dist/openapi.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,9 @@ async function main() {
     throw new Error('The API build has no decorator metadata: compile it with tsc.');
   }
   Object.assign(process.env, PLACEHOLDER_ENV);
-  const app = await createApp({ apiDocs: true });
+  // Every registered module, whatever BOSCO_MODULES says: one contract for every install.
+  const enabledModules = REGISTERED_MODULES.map((module) => module.name);
+  const app = await createApp({ apiDocs: true, enabledModules });
   const document = buildOpenapiDocument(app);
   await app.close();
 

@@ -69,12 +69,27 @@ const GOOGLE_KEYS = [
 ] as const;
 
 describe('validateEnv', () => {
+  it('reads BOSCO_MODULES as a trimmed comma list without duplicates, empty by default', () => {
+    expect(validateEnv(REQUIRED).BOSCO_MODULES).toEqual([]);
+    expect(
+      validateEnv({ ...REQUIRED, BOSCO_MODULES: ' example-notes, other ,,example-notes' })
+        .BOSCO_MODULES,
+    ).toEqual(['example-notes', 'other']);
+  });
+
+  it('rejects a malformed module name in BOSCO_MODULES naming it', () => {
+    expect(() => validateEnv({ ...REQUIRED, BOSCO_MODULES: 'notes,Bad_Name' })).toThrow(
+      /BOSCO_MODULES: "Bad_Name"/,
+    );
+  });
+
   it('defaults PORT to 3000 and Swagger UI to off when absent', () => {
     expect(validateEnv({ ...REQUIRED })).toEqual({
       PORT: 3000,
       WEB_DIST: null,
       API_DOCS_ENABLED: false,
       ONE_ON_ONE_SHARING: false,
+      BOSCO_MODULES: [],
       ...REQUIRED_PARSED,
     });
   });
@@ -92,6 +107,7 @@ describe('validateEnv', () => {
       WEB_DIST: '/srv/bosco/web',
       API_DOCS_ENABLED: true,
       ONE_ON_ONE_SHARING: false,
+      BOSCO_MODULES: [],
       ...REQUIRED_PARSED,
     });
   });
@@ -124,6 +140,7 @@ describe('validateEnv', () => {
       WEB_DIST: null,
       API_DOCS_ENABLED: false,
       ONE_ON_ONE_SHARING: false,
+      BOSCO_MODULES: [],
       GOOGLE_AUTH_ENABLED: false,
       HOST: '127.0.0.1',
       DATABASE_URL: REQUIRED.DATABASE_URL,

@@ -1,0 +1,124 @@
+import {
+  Inject,
+  Module,
+  Scope,
+  type DynamicModule,
+  type INestApplication,
+  type OnApplicationShutdown,
+  type Type,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { REQUEST, RouterModule } from '@nestjs/core';
+import { ApiTags } from '@nestjs/swagger';
+
+import {
+  createModuleDatabase,
+  moduleRole,
+  setUpModules,
+  type Database,
+  type ModuleDatabase,
+} from '@bosco/db';
+import { CORE_CONTRACT, MODULE_DATABASE, type ModuleManifest } from '@bosco/module-sdk';
+
+import type { Env } from '../config/env.js';
+import { DATABASE } from '../database/database.module.js';
+import { ManagerRoute, type ManagerRequest } from '../rights/manager.guard.js';
+import { buildCoreContract } from './core-contract.js';
+import { MANAGER_KEYS, ManagerKeysModule, type ManagerKeys } from './manager-keys.js';
+
+/** Injection token of the manifests BOSCO_MODULES enabled. */
+export const ENABLED_MODULES = Symbol('ENABLED_MODULES');
+
+// Decorators append: applying them again (a second app in one process) would run each guard twice.
+const guarded = new WeakSet<Type<unknown>>();
+
+function guardControllers(manifest: ModuleManifest): void {
+  for (const controller of manifest.controllers) {
+    if (guarded.has(controller)) continue;
+    // Every module route: a signed-in manager linked to a person, checked by the core.
+    ManagerRoute()(controller);
+    ApiTags(`module: ${manifest.name}`)(controller);
+    guarded.add(controller);
+  }
+}
+
+/** One Nest module per Bosco module: its controllers, its providers, its database, its contract. */
+function hostModule(manifest: ModuleManifest): DynamicModule {
+  @Module({})
+  class ModuleHost implements OnApplicationShutdown {
+    constructor(@Inject(MODULE_DATABASE) private readonly db: ModuleDatabase) {}
+
+    async onApplicationShutdown(): Promise<void> {
+      await this.db.$client.end();
+    }
+  }
+  Object.defineProperty(ModuleHost, 'name', { value: `BoscoModule(${manifest.name})` });
+  guardControllers(manifest);
+  return {
+    module: ModuleHost,
+    controllers: [...manifest.controllers],
+    providers: [
+      ...(manifest.providers ?? []),
+      {
+        provide: MODULE_DATABASE,
+        inject: [ConfigService],
+        // Lazy pool, connected as the module's own role: Postgres refuses it the core schema.
+        useFactory: (config: ConfigService<Env, true>) =>
+          createModuleDatabase(
+            moduleRole(config.get('DATABASE_URL', { infer: true }), manifest.name).connectionString,
+          ),
+      },
+      {
+        provide: CORE_CONTRACT,
+        scope: Scope.REQUEST,
+        inject: [REQUEST, DATABASE, MANAGER_KEYS],
+        useFactory: (request: ManagerRequest, db: Database, keys: ManagerKeys) =>
+          buildCoreContract({
+            module: manifest,
+            db,
+            keys,
+            // Request-scoped providers are built before the guards run: read the id on each call.
+            managerId: () => {
+              if (typeof request.managerId !== 'string') {
+                throw new Error('The core contract is only available behind the manager guard.');
+              }
+              return request.managerId;
+            },
+          }),
+      },
+    ],
+  };
+}
+
+/**
+ * Mounts the enabled modules under /api/modules/<name>/. A disabled module is not mounted at
+ * all: its routes answer 404 like any unknown path, and its schema and rows stay untouched.
+ */
+@Module({})
+export class ModulesModule {
+  static register(enabled: readonly ModuleManifest[]): DynamicModule {
+    const hosts = enabled.map((manifest) => ({ name: manifest.name, host: hostModule(manifest) }));
+    return {
+      module: ModulesModule,
+      imports: [
+        ManagerKeysModule,
+        ...hosts.map(({ host }) => host),
+        RouterModule.register(
+          hosts.map(({ name, host }) => ({ path: `modules/${name}`, module: host.module })),
+        ),
+      ],
+      providers: [{ provide: ENABLED_MODULES, useValue: enabled }],
+      exports: [ENABLED_MODULES],
+    };
+  }
+}
+
+/**
+ * Creates each enabled module's role and schema and applies its migrations; main.ts runs it
+ * after the core migrations, before listening. Disabled modules are left as they are.
+ */
+export async function migrateEnabledModules(app: INestApplication): Promise<void> {
+  const enabled = app.get<readonly ModuleManifest[]>(ENABLED_MODULES);
+  const url = app.get<ConfigService<Env, true>>(ConfigService).get('DATABASE_URL', { infer: true });
+  await setUpModules(app.get<Database>(DATABASE), url, enabled);
+}
