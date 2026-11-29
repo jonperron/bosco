@@ -97,7 +97,10 @@ authentication guide, `docs/authentication.en.md`):
   taken, or this person signs in with it" on edit, and "the new manager
   reports to this person" on a hand-over.
 - `people-panel.tsx` has loading, error and empty states, the list, and an
-  "Add a person" form; it reloads the list after every successful write
+  "Add a person" form. A failed list shows a "Try again" button that
+  loads it again; focus moves to the panel heading, as the button unmounts.
+  An edit or hand-over clears the previous status notice when it starts
+  (`onAttempt`), so a failed write never sits beside an old one. It reloads the list after every successful write
   and announces an add or a hand-over in its status line (focus then moves
   to the panel heading, as the handed-over row is gone).
   Each `person-row.tsx` opens an inline edit or hand-over form; focus moves

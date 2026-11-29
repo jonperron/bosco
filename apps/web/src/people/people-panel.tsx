@@ -37,6 +37,9 @@ export default function PeoplePanel() {
     await reload();
   }, [reload]);
 
+  // A failed write leaves the list alone, but the old notice must not stay beside its alert.
+  const attempted = useCallback(() => setNotice(''), []);
+
   const create = async (fields: PersonFields): Promise<Problem | null> => {
     setNotice('');
     const problem = await createPerson(fields);
@@ -60,7 +63,21 @@ export default function PeoplePanel() {
         {t('people.title')}
       </h2>
       <p role="status">{list === null ? t('people.list.loading') : notice}</p>
-      {list?.kind === 'failed' && <ProblemMessage action="list" problem={list.problem} />}
+      {list?.kind === 'failed' && (
+        <>
+          <ProblemMessage action="list" problem={list.problem} />
+          <button
+            type="button"
+            onClick={() => {
+              setList(null);
+              heading.current?.focus(); // the button is about to unmount
+              void reload();
+            }}
+          >
+            {t('people.list.retry')}
+          </button>
+        </>
+      )}
       {list?.kind === 'loaded' && (
         <>
           {list.people.length === 0 ? (
@@ -71,6 +88,7 @@ export default function PeoplePanel() {
                 <PersonRow
                   key={person.id}
                   person={person}
+                  onAttempt={attempted}
                   onChanged={changed}
                   onHandedOver={handedOver}
                 />

@@ -8,6 +8,8 @@ import PersonForm from './person-form';
 
 interface PersonRowProps {
   person: Person;
+  /** A write starts: the panel drops its stale notice. */
+  onAttempt: () => void;
   /** Reloads the list after a write succeeded. */
   onChanged: () => Promise<void>;
   /** The person is no longer mine: the panel announces it and reloads. */
@@ -15,7 +17,7 @@ interface PersonRowProps {
 }
 
 /** One person I manage, with the edit and hand-over actions. */
-export default function PersonRow({ person, onChanged, onHandedOver }: PersonRowProps) {
+export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }: PersonRowProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<'edit' | 'handover' | null>(null);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -30,6 +32,7 @@ export default function PersonRow({ person, onChanged, onHandedOver }: PersonRow
   };
 
   const saveEdit = async (fields: PersonFields): Promise<Problem | null> => {
+    onAttempt();
     const changed: Partial<PersonFields> = {
       ...(fields.displayName !== person.displayName && { displayName: fields.displayName }),
       ...(fields.email !== person.email && { email: fields.email }),
@@ -44,6 +47,7 @@ export default function PersonRow({ person, onChanged, onHandedOver }: PersonRow
   };
 
   const handOver = async (toManagerId: string): Promise<Problem | null> => {
+    onAttempt();
     const problem = await handOverPerson(person.id, toManagerId);
     if (problem === null) await onHandedOver(name);
     return problem;
