@@ -327,4 +327,66 @@ describe('PeoplePanel', () => {
     expect(mocks.post).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
   });
+
+  it('keeps a form open while its write is pending', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam]);
+    let finish: (result: Result) => void = () => undefined;
+    mocks.post.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
+
+    await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+    const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
+    await user.type(within(form).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.click(within(form).getByRole('button', { name: 'Hand over' }));
+
+    expect(
+      (within(form).getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Edit Sam Doe' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    mocks.get.mockResolvedValue(ok([]));
+    finish({ response: { status: 204, ok: true } });
+    expect(await screen.findByText('You do not manage anyone yet.')).toBeDefined();
+  });
+
+  it('a draft typed while a create is pending survives its success', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([]);
+    let finish: (result: Result) => void = () => undefined;
+    mocks.post.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
+    mocks.get.mockResolvedValue(ok([sam]));
+
+    const form = screen.getByRole('form', { name: 'Add a person' });
+    await user.type(within(form).getByLabelText('Name'), 'Sam Doe');
+    await user.type(within(form).getByLabelText('Email'), 'sam.doe@example.com');
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await user.type(within(form).getByLabelText('Name'), 'K');
+    finish(ok(sam, 201));
+
+    await screen.findByText('Sam Doe added.');
+    expect((within(form).getByLabelText('Name') as HTMLInputElement).value).toBe('Sam DoeK');
+  });
+
+  it('an older reload that resolves last never replaces the newer list', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam, kim]);
+    let older: (result: Result) => void = () => undefined;
+    mocks.patch.mockResolvedValue(ok(sam));
+    mocks.get
+      .mockReturnValueOnce(new Promise<Result>((resolve) => (older = resolve)))
+      .mockResolvedValueOnce(ok([{ ...kim, displayName: 'Kim Poe' }]));
+
+    for (const name of ['Sam Doe', 'Kim Roe']) {
+      await user.click(screen.getByRole('button', { name: `Edit ${name}` }));
+      const form = screen.getByRole('form', { name: `Edit ${name}` });
+      await user.type(within(form).getByLabelText('Name'), 'x');
+      await user.click(within(form).getByRole('button', { name: 'Save' }));
+    }
+    await screen.findByText(/Kim Poe/);
+    older(ok([sam, kim]));
+
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(3));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
 });
