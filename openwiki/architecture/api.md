@@ -162,6 +162,22 @@ attachments. `src/rights/`:
 
 `AuthModule` is global so any feature module can use `SessionGuard`.
 
+## Write limit
+
+`SessionGuard` also counts each write (POST, PUT, PATCH, DELETE) of an
+authenticated route against its account, in `WriteLimiter`
+(`src/auth/write-limit.ts`, a singleton provider of `AuthModule`): past 60
+writes in a fixed 60-second window it answers **429** with `Retry-After` (the
+seconds left in the window). Reads are never counted. The count runs after the
+Origin and session checks, so a refused or anonymous request never spends an
+account's budget. Keyed by account id, not IP (local mode and proxies share
+one). Fixed constants, no setting. The windows live in memory, swept once per
+window so idle accounts are forgotten; a multi-instance deploy would need a
+shared store (`shortcut:` comment). The first refusal of a window logs a
+warning with the account id. Purpose: one account cannot keep the
+10-connection database pool busy. Routes outside `SessionGuard` (sign-in,
+logout) are not counted.
+
 ## People feature
 
 `PeopleModule` (`src/people/`), all under `ManagerRoute()`:
@@ -174,7 +190,7 @@ attachments. `src/rights/`:
 | `PATCH /api/people/:id` | `displayName` and/or `email` | 400, 404, 409 email held, or the person signs in (their email follows their account) |
 | `POST /api/people/:id/handover` | `{ toManagerId }`: the caller hands the person to another manager (204) | 404, 422 not a manager account, 409 cycle |
 
-Bodies are validated DTOs (`people.dto.ts`: trimmed name, 1-200
+Bodies are validated DTOs (`people.dto.ts`, name rule in `display-name.ts`: trimmed name, 1-200
 characters, no control or format character except ZWJ and ZWNJ, at least one
 letter or number; ASCII email up to 320 characters; null refused). Reads and updates
 go through `findManagedPerson` / `updateManagedPerson` of `@bosco/db`, which
@@ -188,6 +204,10 @@ the people-writes lock of `@bosco/db`; past its 5 s bound it raises
 `DatabaseModule`) turns into **503** with `Retry-After: 5`. The OIDC callback
 keeps its own answer: a redirect with `auth_error=failed`, which the web app
 shows as "try again".
+
+The Google `name` claim goes through the same name rule (`toDisplayName`);
+a missing name, or one the rule refuses, falls back to the email, and sign-in
+goes on.
 
 ## Tests
 
