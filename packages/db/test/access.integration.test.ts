@@ -8,6 +8,7 @@ import {
   HandoverRefusedError,
   isManagedBy,
   isTeamOwner,
+  LinkedPersonEmailError,
   listManagedPersons,
   ManagerCycleError,
   PersonEmailConflictError,
@@ -147,6 +148,21 @@ describe('findManagedPerson and updateManagedPerson', () => {
     expect(await updateManagedPerson(db, other, kept.id, { displayName: 'Taken' })).toBeNull();
     const updated = await updateManagedPerson(db, lead, kept.id, { email: 'new@example.com' });
     expect(updated).toMatchObject({ displayName: 'Kept', email: 'new@example.com' });
+  });
+
+  it('refuses to change the email of a person who signs in, keeping other changes possible', async () => {
+    const lead = await manager('lead');
+    const report = await manager('report');
+    await attach(report, lead);
+
+    await expect(
+      updateManagedPerson(db, lead, report, { email: 'squat@example.com' }),
+    ).rejects.toBeInstanceOf(LinkedPersonEmailError);
+    const renamed = await updateManagedPerson(db, lead, report, {
+      displayName: 'Report Renamed',
+      email: 'REPORT@example.com',
+    });
+    expect(renamed).toMatchObject({ displayName: 'Report Renamed', email: 'REPORT@example.com' });
   });
 
   it('refuses an email held by another person', async () => {

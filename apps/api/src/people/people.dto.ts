@@ -16,7 +16,8 @@ const trim = ({ value }: { value: unknown }): unknown =>
 // null is validated, not skipped as IsOptional would: the columns are not null.
 const isPresent = (_object: object, value: unknown): boolean => value !== undefined;
 
-const NO_CONTROL_CHARACTER = /^\P{Cc}*$/u;
+// Control and format characters (bidi overrides, zero-width) would make a name display misleadingly.
+const NO_CONTROL_CHARACTER = /^[^\p{Cc}\p{Cf}]*$/u;
 
 /** A person the signed-in manager manages. */
 export class PersonResponse {
