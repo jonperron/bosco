@@ -527,7 +527,7 @@
             "description": "Too many writes from your account; retry after Retry-After seconds."
           },
           "503": {
-            "description": "Another people write is in progress; retry after Retry-After seconds."
+            "description": "Another people write holds the lock, or an import statement timed out; nothing imported."
           }
         },
         "security": [

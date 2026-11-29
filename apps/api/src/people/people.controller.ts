@@ -93,7 +93,10 @@ export class PeopleController {
   @ApiUnsupportedMediaTypeResponse({
     description: 'Not a text/csv body: code unsupported_media_type.',
   })
-  @ApiServiceUnavailableResponse(BUSY)
+  @ApiServiceUnavailableResponse({
+    description:
+      'Another people write holds the lock, or an import statement timed out; nothing imported.',
+  })
   @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   importCsv(@ManagerId() managerId: string, @Body() body: unknown): Promise<PeopleImportResponse> {
     if (typeof body !== 'string') {
