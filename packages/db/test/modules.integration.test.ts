@@ -117,6 +117,39 @@ describe('setUpModules', () => {
     ]);
   });
 
+  it('re-asserts the narrow role attributes on every start', async () => {
+    await asAdmin(`alter role "${moduleRole(url, 'fixture').role}" inherit createrole`);
+    await setUpModules(db, url, [FIXTURE]);
+    const { rows } = await asAdmin(
+      `select rolinherit, rolcreaterole from pg_roles
+       where rolname = '${moduleRole(url, 'fixture').role}'`,
+    );
+    expect(rows).toEqual([{ rolinherit: false, rolcreaterole: false }]);
+  });
+
+  it('refuses to start on a module role someone widened beyond what it may reset', async () => {
+    const role = moduleRole(url, 'fixture').role;
+    await asAdmin(`alter role "${role}" createdb`);
+    try {
+      await expect(setUpModules(db, url, [FIXTURE])).rejects.toThrow(/createdb/);
+    } finally {
+      await asAdmin(`alter role "${role}" nocreatedb`);
+    }
+  });
+
+  it('gives up waiting for another instance holding the lock, after the lock timeout', async () => {
+    const holder = new pg.Client({ connectionString: url });
+    await holder.connect();
+    try {
+      await holder.query(`select pg_advisory_lock(hashtext('bosco.modules'))`);
+      await expect(setUpModules(db, url, [FIXTURE], 200)).rejects.toMatchObject({
+        cause: { code: '55P03' },
+      });
+    } finally {
+      await holder.end();
+    }
+  });
+
   it('works for an app user with CREATEROLE and CREATE on the database, not superuser', async () => {
     const appUser = `bosco_app_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
     const database = new URL(url).pathname.slice(1);
@@ -158,6 +191,10 @@ describe('moduleRole', () => {
     expect(password).toMatch(/^[0-9a-f]{64}$/);
     expect(new URL(c.connectionString).password).not.toBe(password);
     expect(new URL(a.connectionString).username).toBe(a.role);
+  });
+
+  it('refuses an app connection string without a password: the derived one would be public', () => {
+    expect(() => moduleRole('postgres://app@host:5432/db', 'notes')).toThrow(/password/);
   });
 
   it('maps hyphens to underscores and refuses a malformed name', () => {
