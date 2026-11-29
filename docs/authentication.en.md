@@ -20,7 +20,7 @@ but `DATABASE_URL`.
   display name "Local manager". Every request acts as that account; no
   cookie is used.
 - `GET /api/auth/login`, `GET /api/auth/callback` and
-  `POST /api/auth/logout` answer 404. `GET /api/auth/me` returns the
+  `POST /api/auth/logout` and `POST /api/auth/logout-everywhere` answer 404. `GET /api/auth/me` returns the
   account with `"mode": "local"`.
 - The API listens on `127.0.0.1` only. `HOST` (optional) can change the
   address, but it must be a loopback IP literal (`127.0.0.1` or `::1`);
@@ -117,6 +117,10 @@ At startup the API applies pending migrations before it listens (see the
   and `"mode": "google"`), or 401.
 - `POST /api/auth/logout`: deletes the session and clears the cookie;
   answers 204. Refused with 403 unless the `Origin` header is `PUBLIC_URL`.
+- `POST /api/auth/logout-everywhere`: deletes every session of the
+  signed-in account (all browsers and devices) and clears the cookie;
+  answers 204. 401 without a valid session; 403 unless the `Origin` header
+  is `PUBLIC_URL`.
 
 Every write request (any method but `GET`, `HEAD` and `OPTIONS`) to a
 signed-in route follows the same rule: its `Origin` header must be
@@ -128,7 +132,8 @@ The home page's Account panel asks `GET /api/auth/me` who is signed in:
 
 - signed out (401): a "Sign in with Google" link to `/api/auth/login`;
 - signed in: the manager's name and email, and a "Sign out" button
-  (`POST /api/auth/logout`), which brings back the signed-out state;
+  (`POST /api/auth/logout`), which brings back the signed-out state; a "Sign out everywhere" button
+  (`POST /api/auth/logout-everywhere`) does the same for every session;
 - after a refused sign-in, `?auth_error=denied` shows "This account is not
   allowed to sign in to this install." and `?auth_error=failed` shows
   "Sign-in failed. Please try again."; the parameter is then removed from
@@ -158,7 +163,8 @@ the new version refuses to start.
 
 ## Known limits / deferred (Google mode)
 
-- No "log out everywhere": logging out ends only the current session.
+- "Sign out" ends only the current session; use "Sign out everywhere"
+  to end all of them.
 - A manager who leaves the company keeps a valid session for up to 7 days:
   bosco does not re-check the account with Google.
 - Session cookies are Secure, so the install must be served over HTTPS
