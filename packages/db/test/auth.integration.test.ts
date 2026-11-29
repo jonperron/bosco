@@ -9,7 +9,7 @@ import {
 } from '../src/accounts.js';
 import { createDatabase, type Database } from '../src/client.js';
 import { runMigrations } from '../src/migrate.js';
-import { account, person, session } from '../src/schema.js';
+import { account, managerAttachment, person, session } from '../src/schema.js';
 import {
   createSession,
   deleteExpiredSessions,
@@ -34,6 +34,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.delete(managerAttachment);
   await db.delete(account);
   await db.delete(person);
 });
@@ -151,6 +152,46 @@ describe('account to person link', () => {
     const created = await upsertAccountFromOidc(db, ada);
     expect(created.personId).toBe(kept?.id);
     expect(await personsWithEmail(ada.email)).toHaveLength(1);
+  });
+
+  it('does not link a person who already has a current manager', async () => {
+    const [boss, colleague] = await db
+      .insert(person)
+      .values([
+        { displayName: 'Boss', email: 'boss@example.com' },
+        { displayName: 'Ada (kept by a manager)', email: ada.email },
+      ])
+      .returning();
+    await db
+      .insert(managerAttachment)
+      .values({ personId: colleague?.id ?? '', managerId: boss?.id ?? '' });
+    const signedIn = await upsertAccountFromOidc(db, ada);
+    // No person of its own either: the email is taken, so the account has no access.
+    expect(signedIn.personId).toBeNull();
+    expect(await personsWithEmail(ada.email)).toHaveLength(1);
+    // Signing in again changes nothing, until the attachment ends.
+    expect(
+      (await upsertAccountFromOidc(db, { ...ada, email: 'ADA@Example.com' })).personId,
+    ).toBeNull();
+    await db.update(managerAttachment).set({ endedAt: new Date() });
+    expect((await upsertAccountFromOidc(db, ada)).personId).toBe(colleague?.id);
+  });
+
+  it('links a person whose only attachment has ended', async () => {
+    const [boss, former] = await db
+      .insert(person)
+      .values([
+        { displayName: 'Boss', email: 'boss@example.com' },
+        { displayName: 'Ada (former report)', email: ada.email },
+      ])
+      .returning();
+    await db.insert(managerAttachment).values({
+      personId: former?.id ?? '',
+      managerId: boss?.id ?? '',
+      startedAt: new Date('2024-01-01T00:00:00Z'),
+      endedAt: new Date('2025-01-01T00:00:00Z'),
+    });
+    expect((await upsertAccountFromOidc(db, ada)).personId).toBe(former?.id);
   });
 
   it('links an account created before the link existed at its next sign-in', async () => {

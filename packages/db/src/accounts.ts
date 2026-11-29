@@ -1,8 +1,8 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { violatedConstraint } from './pg-errors.js';
 import { lockPeopleWrites } from './people-lock.js';
-import { account, person } from './schema.js';
+import { account, managerAttachment, person } from './schema.js';
 
 export type Account = typeof account.$inferSelect;
 
@@ -36,8 +36,9 @@ export class AccountPersonLinkedError extends AccountEmailConflictError {
 /**
  * Creates the account at first login, or updates the email and display name of the account with
  * this subject. An account not yet linked to a person is linked to the person with its email
- * (case-insensitive), created if missing; the link then stays when the email changes. Refuses,
- * with AccountEmailConflictError, an email held by an account with another subject, and with its
+ * (case-insensitive), created if missing, unless that person has a current manager: then the
+ * account stays unlinked (no person, no access). The link then stays when the email changes.
+ * Refuses, with AccountEmailConflictError, an email held by an account with another subject, and with its
  * subclass AccountPersonLinkedError a person already linked to another account.
  */
 export async function upsertAccountFromOidc(
@@ -67,6 +68,15 @@ export async function upsertAccountFromOidc(
         .from(person)
         .where(sql`lower(${person.email}) = lower(${email})`);
       if (!match) throw new Error('No person matches the account email.');
+      // A person a manager already keeps is not this account's to claim: a recycled or guessed
+      // email must not hand over someone's record. The email stays taken, so the account has no
+      // person and no access; it is tried again at the next sign-in.
+      const [managed] = await tx
+        .select({ id: managerAttachment.id })
+        .from(managerAttachment)
+        .where(and(eq(managerAttachment.personId, match.id), isNull(managerAttachment.endedAt)))
+        .limit(1);
+      if (managed) return row;
       const [linked] = await tx
         .update(account)
         .set({ personId: match.id })

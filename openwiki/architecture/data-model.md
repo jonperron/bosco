@@ -64,7 +64,12 @@ login: no admin, no invitation, no role column.
   name changes and moves `updated_at` at each login. In the same
   transaction, an account with no `person_id` is linked to the person
   whose email matches ignoring case, created from the account's name and
-  email if missing; the link stays when the email later changes. Both auth
+  email if missing, unless that person has a current manager (an open
+  `manager_attachment`): the account then stays unlinked (`person_id`
+  null, no person, no access, since the email is taken) and the link is
+  retried at the next sign-in. A person kept by a manager is never
+  claimed by an account, which matters when upgrading an install that
+  already holds such people. The link stays when the email later changes. Both auth
   modes go through it (the local-mode implicit manager too). An email held
   by another subject raises `AccountEmailConflictError` (from
   `account_email_lower_unique`); a person already linked to another
