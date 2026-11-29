@@ -201,11 +201,16 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
 
 ## Automated PR reviewer
 
-- Bot login: `sourcery-ai[bot]` (appears as `sourcery-ai` in some APIs) —
-  confirmed on PR #1 (2026-11-21): the app is installed on the repo and
-  posts even without a payable review budget.
-- It reviews every new PR within a few minutes; it rarely re-reviews a
-  force-push.
+- Bot login: `github-actions[bot]`, posting for the `Claude review`
+  workflow (`.github/workflows/claude-review.yml`, Claude Code action on
+  the user's subscription token). It replaced Sourcery on 2026-11-29,
+  after Sourcery's free weekly budget kept running out. Other workflows
+  may post as `github-actions[bot]` too: count only review comments and the
+  summary comment of the review.
+- It reviews each PR once, when it opens (or leaves draft); it does not
+  re-review pushes. To re-request, comment `@claude review` on the PR.
+- The job needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret; a failed
+  `Claude review` check means no review, report it as such.
 - Review comments: `gh api --paginate repos/<owner>/bosco/pulls/<N>/comments`
   (and `.../reviews`). Always pass `--paginate`; the default page holds 30.
 - Reply: `gh api repos/<owner>/bosco/pulls/<N>/comments/<id>/replies -f body=...`
@@ -224,10 +229,8 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   routes, raw driver errors in logs, rollout with an older instance still
   running. The reviewers' checklists cover them: catching them before the
   push saves a bot round.
-- Weekly diff budget may run out: on the free plan it is 250,000 diff
-  characters per 7 days (exhausted on 2026-11-21, PR #1). A notice-only post
-  is not a review, report it as such; your caller decides whether to wait.
-  To re-request after the wait, comment `@sourcery-ai review` on the PR.
+- Reviews count against the user's Claude plan limits: a run that hits
+  them fails without a review; your caller decides whether to wait.
 
 ## Merging
 

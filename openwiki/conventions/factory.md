@@ -81,7 +81,8 @@ contract or the project rules. The gate commands are on
 
 ## Automated review
 
-Sourcery (`sourcery-ai[bot]`) reviews each new PR within minutes. Every
+The `Claude review` workflow (`github-actions[bot]`) reviews each new PR
+within minutes; comment `@claude review` to re-request. Every
 comment is verified against the code, real findings are fixed in one pass,
 and each comment gets a reply (`project.md`, Automated PR reviewer).
 
