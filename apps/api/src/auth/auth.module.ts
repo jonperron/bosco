@@ -6,10 +6,11 @@ import { SessionGuard } from './session.guard.js';
 
 @Module({})
 export class AuthModule {
-  /** Sign-in with Google; `SessionGuard` is exported for every route that needs a manager. */
+  /** Sign-in with Google; global, so every feature's routes can use `SessionGuard`. */
   static register(issuer: string): DynamicModule {
     return {
       module: AuthModule,
+      global: true,
       providers: [AuthService, SessionGuard, { provide: OIDC_ISSUER, useValue: issuer }],
       controllers: [AuthController],
       exports: [AuthService, SessionGuard],

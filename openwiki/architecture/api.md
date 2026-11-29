@@ -41,7 +41,7 @@ generated: { by: "claude-code", at: "2026-11-26T18:56:03.534Z" }
 `apps/api` (`@bosco/api`) is the NestJS backend of the socle v0. Today it
 carries no management feature: one typed health route, sign-in (`src/auth`,
 see `docs/authentication.en.md`: local mode by default, Google Workspace
-opt-in), the OpenAPI
+opt-in), the rights layer and the person routes (lot 5), the OpenAPI
 contract, and the serving of the built frontend. See
 [OpenAPI contract flow](openapi-contract.md) for how the routes become the
 committed contract, and [Web application](web.md) for the client side.
@@ -52,7 +52,7 @@ committed contract, and [Web application](web.md) for the client side.
 | --- | --- |
 | `src/main.ts` | Composition root: loads `.env`, reads the package version, calls `createApp`, applies pending migrations, listens on `PORT`. |
 | `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts`, the tests and the OpenAPI generator. |
-| `src/app.module.ts` | `registerAppModule(version)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, `AuthModule`). |
+| `src/app.module.ts` | `registerAppModule(version)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `PeopleModule`). |
 | `scripts/generate-openapi.ts` | Regenerates `openapi.json` from a `createApp` instance. |
 
 Scripts (`apps/api/package.json`): `dev` (tsx watch), `build` (tsc),
@@ -89,6 +89,7 @@ interface. Optional:
 | --- | --- | --- |
 | `PORT` | `3000` | decimal integer in 1–65535 |
 | `API_DOCS_ENABLED` | `false` | `true` / `false` (case-insensitive), else error |
+| `ONE_ON_ONE_SHARING` | `false` | same; see Rights below |
 | `WEB_DIST` | sibling `apps/web/dist` if it exists | blank means unset |
 
 Malformed values stop the app with an `EnvValidationError` naming the
@@ -136,6 +137,46 @@ serves the frontend and proxies `/api` to this app instead.
 uptime). The `@ApiProperty` decorators on `HealthResponse` are what the
 OpenAPI contract describes.
 
+## Rights (lot 5)
+
+One role, manager. A manager is the person their account is linked to
+(`account.person_id`); every right derives from current manager
+attachments. `src/rights/`:
+
+- `ManagerRoute()` (`manager.guard.ts`): class or method decorator for
+  every route on people or teams. It applies `SessionGuard` then
+  `ManagerGuard`, which answers 403 when the account is linked to no person
+  and sets `request.managerId`; `@ManagerId()` reads it in a handler.
+- Beyond that, the feature service checks the target and answers **404**
+  (never 403) for anything the manager does not manage, existing or not, so
+  a route never reveals what exists. A manager sees only the people whose
+  current attachment names them: no N+2, no transitive access.
+- `canReadArchivedOneOnOne` (`one-on-one.ts`, wrapped by `RightsService`
+  with the `ONE_ON_ONE_SHARING` setting): an archived 1:1 note is readable
+  by its author; with sharing on, also by the person's current manager
+  when the author is a previous manager of the person (`wasManagerOf`). No
+  notes table yet: notes arrive with a module.
+
+`AuthModule` is global so any feature module can use `SessionGuard`.
+
+## People feature
+
+`PeopleModule` (`src/people/`), all under `ManagerRoute()`:
+
+| Route | Does | Errors |
+| --- | --- | --- |
+| `GET /api/people` | the caller's people, by name | |
+| `POST /api/people` | creates a person managed by the caller | 400, 409 email held |
+| `GET /api/people/:id` | one person | 400 malformed id, 404 |
+| `PATCH /api/people/:id` | `displayName` and/or `email` | 400, 404, 409 |
+| `POST /api/people/:id/handover` | `{ toManagerId }`: the caller hands the person to another manager (204) | 404, 422 not a manager account, 409 cycle |
+
+Bodies are validated DTOs (`people.dto.ts`: trimmed name, 1-200
+characters, no control character; email; null refused). Reads and updates
+go through `findManagedPerson` / `updateManagedPerson` of `@bosco/db`, which
+check the attachment in the same statement. The 409 on an email held by
+another person is a known, accepted leak (lot 5).
+
 ## Tests
 
 Vitest with the SWC plugin (NestJS needs decorator metadata), coverage on
@@ -151,3 +192,10 @@ statements (`apps/api/vitest.config.ts`). Representative suites in
   `logger-levels.e2e.test.ts`: the pipeline guarantees above.
 - `web-serving.e2e.test.ts`: SPA fallback, `/api` never falling back, and
   the dot-segment path case.
+- `rights/rights-matrix.integration.test.ts`: **the rights matrix** of lot
+  5, against a real Postgres: actor (current, previous, other manager,
+  N+2, account with no person) × person route, then reader × sharing for
+  archived 1:1 notes. Each row is named `actor × route → outcome`; a new
+  route on people or teams adds its rows here.
+- `people/people.integration.test.ts`: what the person routes do
+  (validation, conflicts, handover refusals).
