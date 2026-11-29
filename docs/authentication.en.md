@@ -133,7 +133,9 @@ The home page's Account panel asks `GET /api/auth/me` who is signed in:
 - signed out (401): a "Sign in with Google" link to `/api/auth/login`;
 - signed in: the manager's name and email, and a "Sign out" button
   (`POST /api/auth/logout`), which brings back the signed-out state; a "Sign out everywhere" button
-  (`POST /api/auth/logout-everywhere`) does the same for every session;
+  (`POST /api/auth/logout-everywhere`) does the same for every session; if either call fails, the panel asks
+  `GET /api/auth/me` again and shows the signed-out state when it answers 401,
+  and a failure alert otherwise;
 - after a refused sign-in, `?auth_error=denied` shows "This account is not
   allowed to sign in to this install." and `?auth_error=failed` shows
   "Sign-in failed. Please try again."; the parameter is then removed from
@@ -164,7 +166,9 @@ the new version refuses to start.
 ## Known limits / deferred (Google mode)
 
 - "Sign out" ends only the current session; use "Sign out everywhere"
-  to end all of them.
+  to end all of them. A sign-in already in progress on another device when
+  "Sign out everywhere" is pressed can still complete: it is a new sign-in,
+  after the revocation.
 - A manager who leaves the company keeps a valid session for up to 7 days:
   bosco does not re-check the account with Google.
 - Session cookies are Secure, so the install must be served over HTTPS

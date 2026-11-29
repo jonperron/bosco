@@ -144,7 +144,9 @@ connecté :
   `/api/auth/login` ;
 - connecté : le nom et l'e-mail du manager, et un bouton « Se déconnecter »
   (`POST /api/auth/logout`), qui ramène à l'état déconnecté ; un bouton « Se déconnecter partout »
-  (`POST /api/auth/logout-everywhere`) fait de même pour toutes les sessions ;
+  (`POST /api/auth/logout-everywhere`) fait de même pour toutes les sessions ; si l'un des appels échoue, le panneau
+  redemande `GET /api/auth/me` et affiche l'état déconnecté si la réponse est
+  401, sinon une alerte d'échec ;
 - après une connexion refusée, `?auth_error=denied` affiche « Ce compte
   n'est pas autorisé à se connecter à cette installation. » et
   `?auth_error=failed` affiche « La connexion a échoué. Veuillez
@@ -178,7 +180,9 @@ jour : sans elle, la nouvelle version refuse de démarrer.
 ## Limites connues / reporté (mode Google)
 
 - « Se déconnecter » ne termine que la session courante ; « Se déconnecter
-  partout » les termine toutes.
+  partout » les termine toutes. Une connexion déjà en cours sur un autre
+  appareil au moment où « Se déconnecter partout » est pressé peut encore
+  aboutir : c'est une nouvelle connexion, après la révocation.
 - Un manager qui quitte l'entreprise garde une session valide jusqu'à
   7 jours : bosco ne revérifie pas le compte auprès de Google.
 - Les cookies de session sont Secure : l'installation doit donc être servie
