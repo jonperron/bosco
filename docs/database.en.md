@@ -91,6 +91,8 @@ stored by mistake. Its expiry is computed on the database clock.
 - `findSession(db, token)` returns the account and expiry, or `null` if the
   token is unknown or expired;
 - `deleteSession(db, token)` logs out, and says whether a session matched;
+- `deleteAccountSessions(db, accountId)` signs out everywhere: it deletes
+  every session of the account and returns how many;
 - `deleteExpiredSessions(db)` deletes expired sessions and returns how many.
 
 ## Importing people from CSV
