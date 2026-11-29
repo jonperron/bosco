@@ -20,7 +20,7 @@ configurer hormis `DATABASE_URL`.
   affiché « Local manager ». Toute requête agit au nom de ce compte ; aucun
   cookie n'est utilisé.
 - `GET /api/auth/login`, `GET /api/auth/callback` et
-  `POST /api/auth/logout` répondent 404. `GET /api/auth/me` renvoie le
+  `POST /api/auth/logout` et `POST /api/auth/logout-everywhere` répondent 404. `GET /api/auth/me` renvoie le
   compte avec `"mode": "local"`.
 - L'API n'écoute que sur `127.0.0.1`. `HOST` (facultatif) peut changer
   l'adresse, mais doit être une adresse IP de boucle locale (`127.0.0.1` ou
@@ -127,6 +127,9 @@ le [guide de la base de données](database.fr.md)).
   et `"mode": "google"`), ou 401.
 - `POST /api/auth/logout` : supprime la session et efface le cookie ;
   répond 204. Refusé en 403 sauf si l'en-tête `Origin` vaut `PUBLIC_URL`.
+- `POST /api/auth/logout-everywhere` : supprime toutes les sessions du compte
+  connecté (tous navigateurs et appareils) et efface le cookie ; répond 204.
+  401 sans session valide ; 403 sauf si l'en-tête `Origin` vaut `PUBLIC_URL`.
 
 Toute requête d'écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`)
 vers une route connectée suit la même règle : son en-tête `Origin` doit
@@ -140,7 +143,8 @@ connecté :
 - déconnecté (401) : un lien « Se connecter avec Google » vers
   `/api/auth/login` ;
 - connecté : le nom et l'e-mail du manager, et un bouton « Se déconnecter »
-  (`POST /api/auth/logout`), qui ramène à l'état déconnecté ;
+  (`POST /api/auth/logout`), qui ramène à l'état déconnecté ; un bouton « Se déconnecter partout »
+  (`POST /api/auth/logout-everywhere`) fait de même pour toutes les sessions ;
 - après une connexion refusée, `?auth_error=denied` affiche « Ce compte
   n'est pas autorisé à se connecter à cette installation. » et
   `?auth_error=failed` affiche « La connexion a échoué. Veuillez
@@ -173,8 +177,8 @@ jour : sans elle, la nouvelle version refuse de démarrer.
 
 ## Limites connues / reporté (mode Google)
 
-- Pas de « se déconnecter partout » : la déconnexion ne termine que la
-  session courante.
+- « Se déconnecter » ne termine que la session courante ; « Se déconnecter
+  partout » les termine toutes.
 - Un manager qui quitte l'entreprise garde une session valide jusqu'à
   7 jours : bosco ne revérifie pas le compte auprès de Google.
 - Les cookies de session sont Secure : l'installation doit donc être servie
