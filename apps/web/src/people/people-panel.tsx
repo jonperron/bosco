@@ -62,7 +62,7 @@ export default function PeoplePanel() {
   };
 
   return (
-    <section>
+    <section id="people">
       <h2 ref={heading} tabIndex={-1}>
         {t('people.title')}
       </h2>
