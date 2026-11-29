@@ -132,6 +132,48 @@ describe('AuthPanel', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/could not sign you out/i);
   });
 
+  it('signing out everywhere calls logout-everywhere, then shows the signed-out state', async () => {
+    signedIn();
+    const user = userEvent.setup();
+    render(<AuthPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
+
+    expect(mocks.post).toHaveBeenCalledWith('/api/auth/logout-everywhere');
+    const link = await screen.findByRole('link', { name: 'Sign in with Google' });
+    expect(document.activeElement).toBe(link);
+    expect(screen.getByRole('status').textContent).toBe('You are signed out on every device.');
+    expect(screen.queryByText(/Alex Martin/)).toBeNull();
+  });
+
+  it.each([
+    [
+      'a refusal',
+      () => mocks.post.mockResolvedValue({ error: {}, response: { status: 401, ok: false } }),
+    ],
+    ['no network', () => mocks.post.mockRejectedValue(new Error('offline'))],
+  ])('a sign-out everywhere that fails on %s keeps the manager signed in', async (_case, fail) => {
+    signedIn();
+    fail();
+    const user = userEvent.setup();
+    render(<AuthPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /could not sign you out on every device/i,
+    );
+    expect(screen.getByRole('button', { name: 'Sign out everywhere' })).toBeDefined();
+  });
+
+  it('the sign-out everywhere button is translated into French', async () => {
+    await i18n.changeLanguage('fr');
+    signedIn();
+    render(<AuthPanel />);
+
+    expect(await screen.findByRole('button', { name: 'Se déconnecter partout' })).toBeDefined();
+  });
+
   it.each([
     ['denied', /not allowed to sign in/],
     ['failed', /Sign-in failed\. Please try again/],
