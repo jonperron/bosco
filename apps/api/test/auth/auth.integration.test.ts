@@ -8,6 +8,7 @@ import { createApp } from '@/app.factory.js';
 import { AuthService } from '@/auth/auth.service.js';
 
 import { startStubIssuer, type StubGrant, type StubIssuer } from './stub-issuer.js';
+import { holdPeopleLock } from './people-lock-holder.js';
 import { createMigratedDatabase } from './throwaway-database.js';
 
 // PUBLIC_URL and GOOGLE_WORKSPACE_DOMAIN come from TEST_ENV (vitest.config.ts).
@@ -20,6 +21,7 @@ let stub: StubIssuer;
 let app: INestApplication;
 let db: Database;
 let drop: () => Promise<void>;
+let url: string;
 let codes = 0;
 
 beforeAll(async () => {
@@ -27,6 +29,7 @@ beforeAll(async () => {
   const database = await createMigratedDatabase();
   db = database.db;
   drop = database.drop;
+  url = database.url;
   process.env['DATABASE_URL'] = database.url;
   app = await createApp({ oidcIssuer: stub.issuer });
 });
@@ -116,6 +119,21 @@ describe('GET /api/auth/login', () => {
 });
 
 describe('GET /api/auth/callback', () => {
+  it('sends a first sign-in back to try again while people writes hold the lock', async () => {
+    const release = await holdPeopleLock(url);
+    try {
+      const { callback } = await signIn(identity());
+      // auth_error=failed: the web app says "Sign-in failed. Please try again."
+      expect(callback.status).toBe(302);
+      expect(callback.headers['location']).toBe(FAILED);
+      expect(cookieNamed(callback, '__Host-bosco_session=')).toBeUndefined();
+    } finally {
+      await release();
+    }
+    const { callback } = await signIn(identity());
+    expect(callback.headers['location']).toBe(WEB_APP);
+  });
+
   it('signs a company manager in: account, session cookie, back to the web app', async () => {
     const { callback } = await signIn(identity());
 
