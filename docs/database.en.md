@@ -63,6 +63,10 @@ their turn. There is no wait limit yet.
   Periods never overlap: a person is in a given team at most once, and has
   at most one manager, at any instant; nobody is their own manager, and a trigger refuses any manager cycle at any
   depth (A manages B, B manages C, C manages A);
+  a handover ends the person's open memberships in the teams the previous
+  manager owns, at the instant the attachment changes and in the same
+  transaction; memberships in other teams are untouched, and ended rows
+  stay as history;
 - `account`: a manager's login account (see below);
 - `session`: an open session of an account;
 - foreign keys restrict deletes: a person or team still referenced cannot be

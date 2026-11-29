@@ -105,13 +105,16 @@ uuids.
   concurrent handover cannot slip in (it runs under the people-writes lock). Changing the
   email of a person linked to an account raises `LinkedPersonEmailError`. A taken email raises
   `PersonEmailConflictError`.
-- `handOverPerson(db, {personId, fromManagerId, toManagerId})`: only the
+- `handOverPerson(db, {personId, fromManagerId, toManagerId})` (the API
+  resolves `toManagerEmail` to that id first): only the
   current manager hands over, to another person with an account
   (`HandoverRefusedError`, reason `not_current_manager` or
   `new_manager_not_eligible`, checked in that order so a caller who is
   not the manager learns nothing about the target). The old attachment ends and the new one
   starts at the same `clock_timestamp()`, read once the open row is
-  locked; history is kept. Two handovers of one person race on that row
+  locked; history is kept. In the same transaction, at that same instant, the
+  person's open `team_membership` rows in teams the old manager owns are
+  ended; other teams' rows are untouched. Two handovers of one person race on that row
   lock: the second finds it ended and is refused.
 - `isTeamOwner(db, teamId, managerId)`: a team with no owner belongs to no
   one. Adding a member is meant to check `isManagedBy` as well.

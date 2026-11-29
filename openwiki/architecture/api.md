@@ -188,7 +188,7 @@ logout) are not counted.
 | `POST /api/people` | creates a person managed by the caller | 400, 409 email held |
 | `GET /api/people/:id` | one person | 400 malformed id, 404 |
 | `PATCH /api/people/:id` | `displayName` and/or `email` | 400, 404, 409 email held, or the person signs in (their email follows their account) |
-| `POST /api/people/:id/handover` | `{ toManagerId }`: the caller hands the person to another manager (204) | 404, 422 not a manager account, 409 cycle |
+| `POST /api/people/:id/handover` | `{ toManagerEmail }` (ASCII, case-insensitive): the caller hands the person to the signed-in manager with that email (204); managers are never listed. It also ends the person's open memberships in the caller's teams | 404, 422 `new_manager_not_eligible` (no such manager, the caller, or the person; one body for all), 409 cycle, 503 busy with `Retry-After` |
 | `POST /api/people/import` | `text/csv` body: creates the new people under the caller, renames the ones they manage (200 `{ created, updated }`) | 422 `people_csv_invalid`, 413 `payload_too_large`, 415 `unsupported_media_type` |
 
 Bodies are validated DTOs (`people.dto.ts`, name rule in `display-name.ts`: trimmed name, 1-200
@@ -255,10 +255,10 @@ anyone else gets 404, N+2 and previous managers included.
 The owner is never taken from the body (`TeamNameBody` holds only `name`,
 same rules as a person's name; unknown fields are a 400). Members are the
 open `core.team_membership` rows whose person the caller manages **now**:
-when a member is handed over to another manager, the membership stays open
-but the old owner no longer sees it nor can end it; handing the person back
-shows it again. Whether a handover should end the old manager's
-memberships is an open question.
+when a member is handed over to another manager, the handover ends their
+open memberships in the teams the old manager owns (`team.manager_person_id`),
+at the instant of the attachment change and in the same transaction.
+Memberships in other teams are untouched; ended rows stay as history.
 
 The writes live in `packages/db/src/teams.ts`. Adding a member does not
 take the people-writes lock (it writes no person and no attachment): it
