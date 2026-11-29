@@ -5,8 +5,8 @@ import type { Problem } from './people-api';
 export type Action = 'list' | 'create' | 'edit' | 'handover' | 'rename' | 'add' | 'remove';
 
 interface ProblemMessageProps {
-  /** The screen whose wording applies: `people` or `teams`. */
-  scope?: 'people' | 'teams';
+  /** The screen whose wording applies: `people`, `teams` or `managerKey`. */
+  scope?: 'people' | 'teams' | 'managerKey';
   action: Action;
   problem: Problem;
 }

@@ -327,3 +327,9 @@ input[readonly] {
 .team-detail li > button {
   margin: 0;
 }
+
+/* The one-time recovery key: easy to select whole, wraps on narrow screens. */
+.recovery-key {
+  user-select: all;
+  word-break: break-all;
+}
