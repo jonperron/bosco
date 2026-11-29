@@ -21,6 +21,7 @@ export {
   HandoverRefusedError,
   isManagedBy,
   isTeamOwner,
+  LinkedPersonEmailError,
   listManagedPersons,
   ManagerCycleError,
   PersonEmailConflictError,

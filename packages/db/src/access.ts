@@ -111,9 +111,19 @@ export async function findManagedPerson(
   return row ?? null;
 }
 
+/** The person signs in with an account: their email follows the account, not the manager. */
+export class LinkedPersonEmailError extends Error {
+  constructor() {
+    super('This person signs in with an account; their email cannot be changed here.');
+    this.name = 'LinkedPersonEmailError';
+  }
+}
+
 /**
- * Updates the person's name or email if the manager currently manages them, in one statement so a
- * concurrent handover cannot slip between the check and the write; null if not managed.
+ * Updates the person's name or email if the manager currently manages them; null if not managed.
+ * Under the people-writes lock, so no handover, import or sign-in link runs between the check and
+ * the write. The email of a person linked to an account is refused (LinkedPersonEmailError): an
+ * account links by email at first sign-in, and its person must not drift from it.
  */
 export async function updateManagedPerson(
   db: Database,
@@ -126,12 +136,23 @@ export async function updateManagedPerson(
     return findManagedPerson(db, managerId, personId);
   }
   try {
-    const [row] = await db
-      .update(person)
-      .set({ displayName, email })
-      .where(managedBy(db, managerId, personId))
-      .returning();
-    return row ?? null;
+    return await db.transaction(async (tx) => {
+      await lockPeopleWrites(tx);
+      const [found] = await tx
+        .select({ email: person.email, accountId: account.id })
+        .from(person)
+        .leftJoin(account, eq(account.personId, person.id))
+        .where(managedBy(db, managerId, personId));
+      if (!found) return null;
+      const emailChanges = email !== undefined && email.toLowerCase() !== found.email.toLowerCase();
+      if (emailChanges && found.accountId !== null) throw new LinkedPersonEmailError();
+      const [row] = await tx
+        .update(person)
+        .set({ displayName, email })
+        .where(eq(person.id, personId))
+        .returning();
+      return row ?? null;
+    });
   } catch (error) {
     // No cause: the driver error's detail quotes the email.
     if (violatedConstraint(error) === 'person_email_lower_unique') {

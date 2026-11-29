@@ -344,7 +344,7 @@
             "description": "No such person among the people you manage."
           },
           "409": {
-            "description": "Another person already has this email."
+            "description": "Another person already has this email, or this person signs in with theirs."
           }
         },
         "security": [

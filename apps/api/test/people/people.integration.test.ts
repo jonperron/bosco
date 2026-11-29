@@ -81,6 +81,7 @@ describe('people routes', () => {
     ['a malformed email', { displayName: 'X', email: 'not-an-email' }],
     ['a blank name', { displayName: '   ', email: 'x@example.test' }],
     ['a control character in the name', { displayName: 'X\u0007', email: 'x@example.test' }],
+    ['a bidi override in the name', { displayName: 'X‮', email: 'x@example.test' }],
     ['a name over 200 characters', { displayName: 'x'.repeat(201), email: 'x@example.test' }],
   ])('refuses %s with 400', async (_case, body) => {
     expect((await asCurrent().post('/api/people', body)).status).toBe(400);
@@ -102,6 +103,15 @@ describe('people routes', () => {
     });
     const id = (created.body as { id: string }).id;
     expect((await asCurrent().patch(`/api/people/${id}`, { email: body.email })).status).toBe(409);
+  });
+
+  it('answers 409 to a change of email of a person who signs in, so no one can squat it', async () => {
+    const response = await request(app.getHttpServer())
+      .patch(`/api/people/${fixture.personIds.current ?? ''}`)
+      .send({ email: 'squat@example.test' })
+      .set('Cookie', fixture.cookies.nPlus2)
+      .set('Origin', ORIGIN);
+    expect(response.status).toBe(409);
   });
 
   it('answers 400 for a malformed id and 404 for an unknown one', async () => {
