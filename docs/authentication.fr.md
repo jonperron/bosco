@@ -123,6 +123,11 @@ le [guide de la base de données](database.fr.md)).
   base de données pendant la connexion ; seuls le nom et le code de
   l'erreur sont journalisés). Aucun des deux ne
   crée de compte ni de session.
+  La revendication `name` de Google ne devient le nom affiché que si elle
+  respecte la règle de nom des personnes (sans espaces en bordure, 1 à 200
+  caractères, une lettre ou un chiffre, aucun caractère de contrôle ou de
+  format sauf ZWJ et ZWNJ) ; sinon le nom affiché est l'e-mail et la
+  connexion se poursuit.
 - `GET /api/auth/me` : le manager connecté (`id`, `email`, `displayName`,
   et `"mode": "google"`), ou 401.
 - `POST /api/auth/logout` : supprime la session et efface le cookie ;
@@ -134,6 +139,13 @@ le [guide de la base de données](database.fr.md)).
 Toute requête d'écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`)
 vers une route connectée suit la même règle : son en-tête `Origin` doit
 valoir `PUBLIC_URL`, sinon 403 (protection contre le CSRF).
+
+Les écritures (`POST`, `PUT`, `PATCH`, `DELETE`) d'une route connectée
+comptent aussi pour le compte : au-delà de 60 dans une fenêtre fixe de
+60 secondes, l'API répond 429 avec `Retry-After`. Les lectures ne sont
+jamais comptées. La limite est fixe (aucun réglage) et tenue en mémoire :
+elle suppose une seule instance d'API par installation. Le premier refus
+d'une fenêtre journalise un avertissement avec l'identifiant du compte.
 
 ### Dans l'application web
 

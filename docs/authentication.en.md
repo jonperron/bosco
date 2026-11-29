@@ -113,6 +113,10 @@ At startup the API applies pending migrations before it listens (see the
   Google account) or `?auth_error=failed` (the exchange with Google
   failed, or a database error while signing in; only the error's name and
   code are logged). Neither creates an account or a session.
+  The `name` claim from Google becomes the display name only if it passes
+  the people display-name rule (trimmed, 1 to 200 characters, a letter or
+  a number, no control or format character except ZWJ and ZWNJ);
+  otherwise the display name is the email and sign-in continues.
 - `GET /api/auth/me`: the signed-in manager (`id`, `email`, `displayName`,
   and `"mode": "google"`), or 401.
 - `POST /api/auth/logout`: deletes the session and clears the cookie;
@@ -125,6 +129,12 @@ At startup the API applies pending migrations before it listens (see the
 Every write request (any method but `GET`, `HEAD` and `OPTIONS`) to a
 signed-in route follows the same rule: its `Origin` header must be
 `PUBLIC_URL`, else 403 (protection against CSRF).
+
+Writes (`POST`, `PUT`, `PATCH`, `DELETE`) to a signed-in route also count
+against the account: past 60 in a fixed 60-second window, the API answers
+429 with `Retry-After`. Reads are never counted. The limit is fixed (no
+setting), kept in memory, so it assumes one API instance per install. The
+first refusal in a window logs a warning with the account id.
 
 ### In the web app
 
