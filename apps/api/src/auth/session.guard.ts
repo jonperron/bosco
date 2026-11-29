@@ -3,14 +3,16 @@ import {
   ExecutionContext,
   ForbiddenException,
   Inject,
+  HttpException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 
 import type { Account } from '@bosco/db';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 
 import { AuthService } from './auth.service.js';
+import { WriteLimiter } from './write-limit.js';
 
 // __Host-: Secure, path /, no Domain, so a sibling subdomain cannot plant or overwrite them.
 export const SESSION_COOKIE = '__Host-bosco_session';
@@ -84,13 +86,17 @@ function isOwnLoopbackRequest(request: Request): boolean {
  */
 @Injectable()
 export class SessionGuard implements CanActivate {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(WriteLimiter) private readonly writeLimiter: WriteLimiter,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (this.auth.mode === 'local') {
       if (!isOwnLoopbackRequest(request)) throw new ForbiddenException();
       request.account = await this.auth.localAccount();
+      this.limitWrites(context, request);
       return true;
     }
     assertOwnOriginOnWrite(request, this.auth.googleSetting('PUBLIC_URL'));
@@ -98,6 +104,16 @@ export class SessionGuard implements CanActivate {
     const account = token === null ? null : await this.auth.findAccount(token);
     if (account === null) throw new UnauthorizedException();
     request.account = account;
+    this.limitWrites(context, request);
     return true;
+  }
+
+  /** 429 with Retry-After once an account sends too many writes; reads are never counted. */
+  private limitWrites(context: ExecutionContext, request: AuthenticatedRequest): void {
+    if (SAFE_METHODS.has(request.method)) return;
+    const retryAfter = this.writeLimiter.hit(request.account.id);
+    if (retryAfter === null) return;
+    context.switchToHttp().getResponse<Response>().setHeader('Retry-After', String(retryAfter));
+    throw new HttpException('Too many writes; retry after Retry-After seconds', 429);
   }
 }

@@ -20,6 +20,7 @@ import {
   ApiOkResponse,
   ApiParam,
   ApiServiceUnavailableResponse,
+  ApiTooManyRequestsResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
@@ -33,6 +34,9 @@ const EMAIL_TAKEN = { description: 'Another person already has this email.' };
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' };
 const BUSY = {
   description: 'Another people write is in progress; retry after Retry-After seconds.',
+};
+const TOO_MANY_WRITES = {
+  description: 'Too many writes from your account; retry after Retry-After seconds.',
 };
 
 @Controller('people')
@@ -53,6 +57,7 @@ export class PeopleController {
   @ApiBadRequestResponse({ description: 'Invalid body.' })
   @ApiConflictResponse(EMAIL_TAKEN)
   @ApiServiceUnavailableResponse(BUSY)
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   create(@ManagerId() managerId: string, @Body() body: CreatePersonBody): Promise<PersonResponse> {
     return this.people.create(managerId, { displayName: body.displayName, email: body.email });
   }
@@ -79,6 +84,7 @@ export class PeopleController {
     description: 'Another person already has this email, or this person signs in with theirs.',
   })
   @ApiServiceUnavailableResponse(BUSY)
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   update(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -102,6 +108,7 @@ export class PeopleController {
   @ApiUnprocessableEntityResponse({ description: 'The new manager is not a manager account.' })
   @ApiConflictResponse({ description: 'The new manager reports to this person.' })
   @ApiServiceUnavailableResponse(BUSY)
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   handOver(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,

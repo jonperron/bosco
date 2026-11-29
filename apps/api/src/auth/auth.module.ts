@@ -3,6 +3,7 @@ import { DynamicModule, Module } from '@nestjs/common';
 import { AuthController } from './auth.controller.js';
 import { AuthService, OIDC_ISSUER } from './auth.service.js';
 import { SessionGuard } from './session.guard.js';
+import { WriteLimiter } from './write-limit.js';
 
 @Module({})
 export class AuthModule {
@@ -11,9 +12,14 @@ export class AuthModule {
     return {
       module: AuthModule,
       global: true,
-      providers: [AuthService, SessionGuard, { provide: OIDC_ISSUER, useValue: issuer }],
+      providers: [
+        AuthService,
+        SessionGuard,
+        WriteLimiter,
+        { provide: OIDC_ISSUER, useValue: issuer },
+      ],
       controllers: [AuthController],
-      exports: [AuthService, SessionGuard],
+      exports: [AuthService, SessionGuard, WriteLimiter],
     };
   }
 }
