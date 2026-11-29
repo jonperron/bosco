@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 interface Operation {
+  readonly security?: readonly unknown[];
   readonly responses: Readonly<Record<string, { readonly headers?: Record<string, unknown> }>>;
 }
 
@@ -25,8 +26,15 @@ describe('committed OpenAPI document', () => {
     expect(missing).toEqual([]);
   });
 
-  it('declares the 429 of the write limit on logout-everywhere', () => {
-    const logout = document.paths['/api/auth/logout-everywhere']?.['post'];
-    expect(logout?.responses['429']).toBeDefined();
+  it('declares the 429 of the write limit on every write behind the session guard', () => {
+    const writes = operations.filter(
+      ({ method, operation }) =>
+        !['get', 'head', 'options'].includes(method) && (operation.security?.length ?? 0) > 0,
+    );
+    const missing = writes
+      .filter(({ operation }) => operation.responses['429'] === undefined)
+      .map(({ path, method }) => `${method} ${path}`);
+    expect(writes.map(({ path }) => path)).toContain('/api/auth/logout-everywhere');
+    expect(missing).toEqual([]);
   });
 });

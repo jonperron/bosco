@@ -21,9 +21,10 @@ import {
   ApiOkResponse,
   ApiParam,
   ApiServiceUnavailableResponse,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 
-import { RETRY_AFTER_HEADER } from '../auth/session.guard.js';
+import { RETRY_AFTER_HEADER, TOO_MANY_WRITES } from '../auth/session.guard.js';
 import { PeopleWritesBusyFilter } from '../database/people-writes-busy.filter.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
 import {
@@ -57,6 +58,7 @@ export class TeamsController {
   @ApiBody({ type: TeamNameBody })
   @ApiCreatedResponse({ type: TeamResponse, description: 'Created, owned by you.' })
   @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   create(@ManagerId() managerId: string, @Body() body: TeamNameBody): Promise<TeamResponse> {
     return this.teams.create(managerId, body.name);
   }
@@ -79,6 +81,7 @@ export class TeamsController {
   @ApiOkResponse({ type: TeamResponse })
   @ApiBadRequestResponse(INVALID)
   @ApiNotFoundResponse({ description: NO_TEAM })
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   rename(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -99,6 +102,7 @@ export class TeamsController {
       'A handover, import or add of this person is in progress; retry after Retry-After.',
     headers: RETRY_AFTER_HEADER,
   })
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   addMember(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -114,6 +118,7 @@ export class TeamsController {
   @ApiBadRequestResponse({ description: 'Invalid id.' })
   @ApiNoContentResponse({ description: 'The membership ended; it stays in the history.' })
   @ApiNotFoundResponse({ description: `${NO_TEAM} Or: ${NOT_MEMBER}` })
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   endMembership(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,

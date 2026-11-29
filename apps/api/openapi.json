@@ -859,6 +859,17 @@
           },
           "403": {
             "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -963,6 +974,17 @@
           },
           "404": {
             "description": "No such team among your teams."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1025,6 +1047,17 @@
           "409": {
             "description": "The person is already a member of this team."
           },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "503": {
             "description": "A handover, import or add of this person is in progress; retry after Retry-After.",
             "headers": {
@@ -1085,6 +1118,17 @@
           },
           "404": {
             "description": "No such team among your teams. Or: No such current member in this team among the people you manage."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
