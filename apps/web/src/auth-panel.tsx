@@ -81,7 +81,9 @@ export default function AuthPanel() {
   }, [justSignedOut]);
 
   const handleSignOut = async (everywhere: boolean) => {
-    if (await signOut(everywhere)) {
+    // A failed call can still mean the session is gone (a lost response, a concurrent sign-out
+    // that made this request a 401): ask the API before showing a failure.
+    if ((await signOut(everywhere)) || (await loadSession())?.kind === 'signedOut') {
       setProblem(null);
       setSession({ kind: 'signedOut' });
       setJustSignedOut(everywhere ? 'everywhere' : 'here');

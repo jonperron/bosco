@@ -166,6 +166,35 @@ describe('AuthPanel', () => {
     expect(screen.getByRole('button', { name: 'Sign out everywhere' })).toBeDefined();
   });
 
+  it.each([
+    [
+      'a 401 (the sessions are already gone)',
+      () => mocks.post.mockResolvedValue({ error: {}, response: { status: 401, ok: false } }),
+    ],
+    [
+      'a lost response (the server committed the revocation)',
+      () => {
+        mocks.post.mockRejectedValue(new Error('connection reset'));
+      },
+    ],
+  ])(
+    'a sign-out everywhere that fails on %s shows signed out when the session is gone',
+    async (_case, fail) => {
+      signedIn();
+      fail();
+      const user = userEvent.setup();
+      render(<AuthPanel />);
+      const button = await screen.findByRole('button', { name: 'Sign out everywhere' });
+      mocks.get.mockResolvedValue({ data: undefined, response: { status: 401 } });
+
+      await user.click(button);
+
+      expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toBeDefined();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText(/Alex Martin/)).toBeNull();
+    },
+  );
+
   it('the sign-out everywhere button is translated into French', async () => {
     await i18n.changeLanguage('fr');
     signedIn();
