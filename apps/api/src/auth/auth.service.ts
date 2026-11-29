@@ -16,6 +16,7 @@ import {
 
 import type { Env, GoogleKey } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
+import { toDisplayName } from '../people/display-name.js';
 
 /** Injection token of the OIDC issuer; Google in production, a local stub in tests. */
 export const OIDC_ISSUER = Symbol('OIDC_ISSUER');
@@ -163,12 +164,13 @@ export class AuthService {
       this.logger.log('Sign-in denied: not a verified account of the company domain');
       return { ok: false, reason: 'denied' };
     }
-    const name = typeof claims['name'] === 'string' ? claims['name'].trim() : '';
+    // A missing name, or one the people routes would refuse, falls back to the email.
+    const displayName = toDisplayName(claims['name']) ?? claims.email;
     try {
       const account = await upsertAccountFromOidc(this.db, {
         subject: claims.sub,
         email: claims.email,
-        displayName: name === '' ? claims.email : name,
+        displayName,
       });
       // Opportunistic purge: logins are rare enough, and no scheduler exists yet.
       await deleteExpiredSessions(this.db);

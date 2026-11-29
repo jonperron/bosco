@@ -165,6 +165,28 @@ describe('GET /api/auth/callback', () => {
     expect(row?.displayName).toBe('manager.one@example.test');
   });
 
+  it.each([
+    ['a bidi override', 'Manager\u202eenO'],
+    ['a zero-width space', 'Manager\u200bOne'],
+    ['a line break', 'Manager\nOne'],
+    ['blanks only', '   '],
+    ['no letter or number', '\u200d-\u200d'],
+    ['more than 200 characters', 'M'.repeat(201)],
+  ])('falls back to the email when the name holds %s (people name rule)', async (_case, name) => {
+    const { callback } = await signIn(identity({ name }));
+
+    expect(callback.headers['location']).toBe(WEB_APP);
+    const [row] = await db.select().from(account);
+    expect(row?.displayName).toBe('manager.one@example.test');
+  });
+
+  it('keeps a name the people rule accepts, trimmed, joiners included', async () => {
+    await signIn(identity({ name: '  Manager\u200dOne  ' }));
+
+    const [row] = await db.select().from(account);
+    expect(row?.displayName).toBe('Manager\u200dOne');
+  });
+
   it('accepts the domain whatever its case in the token', async () => {
     const { callback } = await signIn(identity({ hd: 'Example.TEST' }));
 
@@ -218,11 +240,12 @@ describe('GET /api/auth/callback', () => {
   });
 
   it('fails, logging no driver message, when the database refuses the account', async () => {
-    // A NUL byte is valid JSON but Postgres refuses it in text: a real database error.
+    // A NUL byte is valid JSON but Postgres refuses it in text: a real database error. In the
+    // subject, since a name holding one now falls back to the email.
     const warn = vi.spyOn(Logger.prototype, 'warn');
     const error = vi.spyOn(Logger.prototype, 'error');
     try {
-      const { callback } = await signIn(identity({ name: 'Manager\u0000One' }));
+      const { callback } = await signIn(identity({ sub: 'google-subject\u00001' }));
 
       expect(callback.headers['location']).toBe(FAILED);
       expect(sessionCookie(callback)).toBe('');

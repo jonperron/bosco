@@ -10,19 +10,17 @@ import {
   ValidateIf,
 } from 'class-validator';
 
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  HAS_LETTER_OR_NUMBER,
+  NO_CONTROL_CHARACTER,
+} from './display-name.js';
+
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 // null is validated, not skipped as IsOptional would: the columns are not null.
 const isPresent = (_object: object, value: unknown): boolean => value !== undefined;
-
-// Control and format characters (bidi marks and overrides, zero-width and tag characters) and
-// line separators would make a name display misleadingly. ZWJ and ZWNJ stay allowed: some
-// scripts need them in names.
-const NO_CONTROL_CHARACTER = /^(?:[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|[\u200c\u200d])*$/u;
-
-// A name of only joiners, blank symbols or marks would display as empty.
-const HAS_LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
 // ASCII only, as the CSV import: JS toLowerCase() and Postgres lower() then agree.
 const ASCII_EMAIL = /^[!-~]+$/;
@@ -40,11 +38,11 @@ export class PersonResponse {
 }
 
 export class CreatePersonBody {
-  @ApiProperty({ type: String, maxLength: 200, example: 'Sam Doe' })
+  @ApiProperty({ type: String, maxLength: DISPLAY_NAME_MAX_LENGTH, example: 'Sam Doe' })
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
-  @MaxLength(200)
+  @MaxLength(DISPLAY_NAME_MAX_LENGTH)
   @Matches(NO_CONTROL_CHARACTER, {
     message: 'displayName must not contain control or format characters',
   })
@@ -61,12 +59,12 @@ export class CreatePersonBody {
 
 /** Only the fields given change. */
 export class UpdatePersonBody {
-  @ApiPropertyOptional({ type: String, maxLength: 200, example: 'Sam Doe' })
+  @ApiPropertyOptional({ type: String, maxLength: DISPLAY_NAME_MAX_LENGTH, example: 'Sam Doe' })
   @ValidateIf(isPresent)
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
-  @MaxLength(200)
+  @MaxLength(DISPLAY_NAME_MAX_LENGTH)
   @Matches(NO_CONTROL_CHARACTER, {
     message: 'displayName must not contain control or format characters',
   })
