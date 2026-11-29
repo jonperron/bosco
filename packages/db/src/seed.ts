@@ -1,4 +1,4 @@
-import { ne, notInArray } from 'drizzle-orm';
+import { isNull, ne, notInArray, or } from 'drizzle-orm';
 import type { Database } from './client.js';
 import {
   account,
@@ -41,18 +41,27 @@ function period(startedAt: string, endedAt: string | null) {
   return { startedAt: new Date(startedAt), endedAt: endedAt === null ? null : new Date(endedAt) };
 }
 
-/** The demo organisation: 12 people, 2 teams, one manager change and one team change. */
+/**
+ * The demo organisation: 12 people and 2 teams, all attached to the local-mode manager, with one
+ * manager change and one team change.
+ */
 export function demoData() {
+  // The local-mode account links to the person with its email at first start (apps/api
+  // LOCAL_MANAGER): the person has no manager, so the link happens and the demo is theirs.
+  const manager = {
+    id: demoId('person', 0),
+    displayName: 'Local manager',
+    email: 'manager@localhost',
+  };
   const people = NAMES.map(([firstName, lastName], index) => ({
     id: demoId('person', index + 1),
     displayName: `${firstName} ${lastName}`,
     email: `${firstName}.${lastName}@example.com`.toLowerCase(),
   }));
   const personId = (index: number) => demoId('person', index);
-  // Each team belongs to the manager of most of its members, who is a member too.
   const teams = [
-    { id: demoId('team', 1), name: 'Platform', managerPersonId: personId(2) },
-    { id: demoId('team', 2), name: 'Product', managerPersonId: personId(3) },
+    { id: demoId('team', 1), name: 'Platform', managerPersonId: manager.id },
+    { id: demoId('team', 2), name: 'Product', managerPersonId: manager.id },
   ];
 
   // [person, team or manager, start, end]
@@ -71,23 +80,15 @@ export function demoData() {
     [11, 2, CURRENT_PERIOD_START, null],
     [12, 2, CURRENT_PERIOD_START, null],
   ];
+  // Index 0 is the local manager; person 4 reported to person 3 before.
   const attachments: Period[] = [
-    [2, 1, CURRENT_PERIOD_START, null],
-    [3, 1, CURRENT_PERIOD_START, null],
+    ...people.map((_member, index): Period => [index + 1, 0, CURRENT_PERIOD_START, null]),
     [4, 3, PREVIOUS_PERIOD_START, CURRENT_PERIOD_START],
-    [4, 2, CURRENT_PERIOD_START, null],
-    [5, 2, CURRENT_PERIOD_START, null],
-    [6, 2, CURRENT_PERIOD_START, null],
-    [7, 2, CURRENT_PERIOD_START, null],
-    [8, 3, CURRENT_PERIOD_START, null],
-    [9, 3, CURRENT_PERIOD_START, null],
-    [10, 3, CURRENT_PERIOD_START, null],
-    [11, 3, CURRENT_PERIOD_START, null],
-    [12, 3, CURRENT_PERIOD_START, null],
   ];
 
   return {
     organisation: { name: DEMO_ORGANISATION_NAME },
+    manager,
     people,
     teams,
     memberships: memberships.map(([member, teamIndex, startedAt, endedAt], index) => ({
@@ -107,12 +108,14 @@ export function demoData() {
 
 /**
  * Inserts the demo data; rows that already exist are left untouched, so reruns are no-ops.
- * Does not take the people-write lock: it runs only on an install with no accounts.
- * Refuses to run when the database already holds a real organisation, people, teams or accounts.
+ * Does not take the people-write lock: it runs only on an install with no account but the
+ * local one.
+ * Refuses to run when the database already holds a real organisation, people, teams or accounts,
+ * including a local-mode account linked to a non-demo person (the API started before the seed).
  */
 export async function seedDemoData(db: Database): Promise<void> {
   const data = demoData();
-  const demoPersonIds = data.people.map((member) => member.id);
+  const demoPersonIds = [data.manager, ...data.people].map((member) => member.id);
   const demoTeamIds = data.teams.map((demoTeam) => demoTeam.id);
   // Serializable: a concurrent serializable writer racing the checks below aborts the seed.
   // shortcut: read-committed writers are not caught; take a table lock if seeding ever races them.
@@ -124,11 +127,20 @@ export async function seedDemoData(db: Database): Promise<void> {
       );
       const otherPeople = await tx.$count(person, notInArray(person.id, demoPersonIds));
       const otherTeams = await tx.$count(team, notInArray(team.id, demoTeamIds));
-      // The demo has no accounts: any account is a real manager who signed in.
-      const accounts = await tx.$count(account);
+      // The only demo account is the local one, once linked to the demo manager; any other
+      // account is a real manager who signed in.
+      const accounts = await tx.$count(
+        account,
+        or(
+          ne(account.oidcSubject, 'local'),
+          isNull(account.personId),
+          ne(account.personId, data.manager.id),
+        ),
+      );
       if (otherOrganisations + otherPeople + otherTeams + accounts > 0) {
         throw new Error(
-          'Refusing to seed: the database holds a non-demo organisation, people, teams or accounts.',
+          'Refusing to seed: the database holds a non-demo organisation, people, teams or ' +
+            'accounts. Seed an empty database before the first start of the API.',
         );
       }
       // Conflicts only on the fixed ids are expected; any other conflict must fail loudly.
@@ -136,7 +148,10 @@ export async function seedDemoData(db: Database): Promise<void> {
         .insert(organisation)
         .values(data.organisation)
         .onConflictDoNothing({ target: organisation.id });
-      await tx.insert(person).values(data.people).onConflictDoNothing({ target: person.id });
+      await tx
+        .insert(person)
+        .values([data.manager, ...data.people])
+        .onConflictDoNothing({ target: person.id });
       await tx.insert(team).values(data.teams).onConflictDoNothing({ target: team.id });
       await tx
         .insert(teamMembership)
