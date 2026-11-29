@@ -81,6 +81,14 @@ describe('PeoplePanel', () => {
     expect(within(items[1] as HTMLElement).getByText(/sam\.doe@example\.com/)).toBeDefined();
   });
 
+  it('is the #people target of the navigation link', async () => {
+    mocks.get.mockResolvedValue(ok([]));
+    render(<PeoplePanel />);
+
+    const heading = await screen.findByRole('heading', { name: 'My people' });
+    expect(heading.closest('section')?.id).toBe('people');
+  });
+
   it('is translated into French', async () => {
     await i18n.changeLanguage('fr');
     mocks.get.mockResolvedValue(ok([]));

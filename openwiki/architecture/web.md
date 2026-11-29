@@ -46,9 +46,11 @@ page. In production it is built to `apps/web/dist` and served by the API
 
 ## Layout and look
 
-- `HomePage` renders the app shell: a navy sidebar (`nav`, labelled
-  "Main navigation") with the product name and links only to screens that
-  exist (Home, and "My people" once signed in, an in-page `#people` link),
+- `HomePage` renders the app shell: a navy sidebar (`nav`, labelled by the
+  translated `nav.label`: "Main navigation" in English, "Navigation
+  principale" in French) with the product name and links only to screens
+  that exist (Home, and "My people" once signed in, an in-page `#people`
+  link),
   then the main column with the cards. At phone width the sidebar wraps
   above the content.
 - `src/app.css` (imported by `main.tsx`) holds the whole look: one sea-teal

@@ -109,9 +109,14 @@ h3 {
 .app-main {
   flex: 999 1 560px;
   min-width: 0;
-  max-width: 1440px;
   box-sizing: border-box;
   padding: 32px clamp(16px, 4vw, 48px);
+}
+
+/* The width cap sits on the content, not on main: a capped main would hand the spare width to
+   the sidebar. */
+.app-main > * {
+  max-width: 1440px;
 }
 
 .app-main > header p {
@@ -135,7 +140,7 @@ h3 {
 
 .app-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 20px;
   align-items: start;
 }
