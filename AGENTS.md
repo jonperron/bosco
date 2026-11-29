@@ -89,7 +89,8 @@ subagent before finishing. On a frontend file, run the `frontend-reviewer`.
 Then run the `build`, `linter` and `test` subagents. Run the reviewer first;
 run the others when it found no CRITICAL or MAJOR issue. Any task touching
 crypto, OIDC, rights, or dependency changes also runs the `security`
-subagent. Behaviour or API changes run the `docs-sync` subagent last:
+subagent; authentication changes run it twice, independently (see
+`.vibe/factory/project.md`, Reviewer routing). Behaviour or API changes run the `docs-sync` subagent last:
 specifications (here, docs and the Conventional Commit type that drives the release) must always be up to date at the
 end of a task that adds, changes, or removes functionality.
 
