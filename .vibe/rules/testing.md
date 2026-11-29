@@ -20,3 +20,12 @@ paths: "**/*.ts, **/*.tsx"
   not count
 - Rights matrix: parameterised rows over role × attachment, so a flip is
   named in the report, not silent
+
+## Flaky tests and teardown
+- A test that fails intermittently is a defect, not noise: find the root
+  cause and prove the fix with repeated runs (for example 10 green runs
+  in a row). A passing rerun is not a fix.
+- Integration teardown: end every pool and close the app before dropping
+  a throwaway database, and drop it without `WITH (FORCE)`, so a leaked
+  connection fails loudly instead of racing the drop (Postgres 57P01).
+- Close clients on the failure path too (`try`/`finally`).

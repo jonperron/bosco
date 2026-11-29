@@ -39,7 +39,8 @@ When a rule here and one of those files disagree, the file wins.
 (`backend-reviewer` for backend files, `frontend-reviewer` for frontend
 files), then `build`, `linter` and `test` once the reviewer has no CRITICAL
 or MAJOR finding. Crypto, OIDC, rights or dependency changes add
-`security`; behaviour or API changes end with `docs-sync`. For multi-issue
+`security`; authentication changes (sign-in, sessions, the session guard,
+rights checks) get two independent security reviews; behaviour or API changes end with `docs-sync`. For multi-issue
 work, factory agents (`issue-driver`, `pr-consolidator`, `pr-rebaser`,
 `bot-review-responder`, `behaviour-differ`) take over. The reviewer routing
 table in `project.md` maps changed paths to reviewers; docs-only changes need

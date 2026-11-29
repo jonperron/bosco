@@ -45,7 +45,21 @@ only.
 - No blocking calls in request handlers that should be async; never
   `await` in a loop where a batch call exists.
 - Transactions around multi-write flows (person deletion, GDPR export,
-  manager reattachment) — partial writes are a bug.
+  manager reattachment) — partial writes are a bug. Where two steps
+  cannot share a transaction (end the old session, then open a new one),
+  check each partial failure: it must leave a safe state (fail closed)
+  and reach the designed error path, not a bare 500.
+- Every wait on something outside the process is bounded: database
+  queries (statement timeout), locks (advisory or row: lock timeout or
+  try-lock), HTTP calls (identity provider, other services). An
+  unbounded wait at startup hangs the deploy. Fixed constants beat new
+  config knobs.
+- Errors are logged through a sanitiser: never a raw driver error (a pg
+  error's detail can quote personal data such as an email), a token or a
+  provider's raw error.
+- Startup and migration changes stay safe while an older instance still
+  runs during a rolling upgrade, or the PR body says why that cannot
+  happen.
 - Historical manager attachments keep their effective dates on update
   (lot 3).
 - Public service signatures carry explicit return types; no `any` in new

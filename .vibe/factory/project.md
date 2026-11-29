@@ -6,11 +6,11 @@ specific to this repository lives here. To reuse them elsewhere, copy
 `.vibe/agents/{issue-driver,pr-consolidator,pr-rebaser,bot-review-responder,behaviour-differ}.toml`
 and write a new copy of this file with the same headings.
 
-Status: the repository is greenfield. Lots 1–9 of the socle v0 (see
-`local/Plan socle v0.md`) have not started; every command marked
-**[provisional]** below is a best-effort statement of the tooling decided in
-the plan, to be confirmed and updated by lot 1 (dépôt et outillage). Updated
-rules override the [provisional] wording.
+Status (2026-11-29): lots 1 to 4 of the socle v0 are delivered and the
+`@bosco/crypto` package of lot 6 exists (see the "Avancement" table of
+`local/Plan socle v0.md`). The commands below are the scripts of the root
+`package.json`; if one is missing, say so in the report rather than
+inventing a replacement.
 
 ## Repository
 
@@ -64,15 +64,19 @@ rules override the [provisional] wording.
 
 ## Worktree setup
 
-Run first in every fresh worktree, before you build or test. Commands are
-[provisional] until lot 1 lands:
+Run first in every fresh worktree, before you build or test:
 
 ```bash
 pnpm install
 cp .env.example .env            # then fill the values the task needs
-docker compose up -d postgres   # or: docker compose up -d db — service name per lot 3
-pnpm db:migrate                 # drizzle migrations (lot 3 onwards)
+docker compose up -d postgres
+pnpm db:migrate
 ```
+
+Several worktrees share one machine. If another worktree's compose
+Postgres already holds the port, reuse it (point `DATABASE_URL` and
+`POSTGRES_PORT` at it) instead of starting a second one, and leave it
+running when you finish: it is not yours.
 
 The Postgres database is the only external dependency; tasks that touch
 migrations, rights, encryption or modules need a real database, never a mock
@@ -96,7 +100,7 @@ of one. Keep generated files (`dist/`, generated OpenAPI client) uncommitted.
 
 ## Quality gate
 
-All must pass, from the worktree root ([provisional] wording):
+All must pass, from the worktree root:
 
 ```bash
 pnpm install --frozen-lockfile  # pnpm-lock.yaml parses and is current
@@ -118,7 +122,7 @@ If `pnpm install --frozen-lockfile` fails only because `pnpm-lock.yaml` on
 blocks.
 
 Tasks that touch DB, rights, crypto or modules also need the integration
-suite against the compose database: `pnpm test:integration` [provisional].
+suite against the compose database: `pnpm test:integration`.
 Say so in the report if a toolchain (docker, pnpm version) is missing; do not
 claim it passed.
 Report the frontend and backend coverage numbers; the plan targets the same
@@ -132,6 +136,7 @@ coverage discipline as the source project: minimum 80 % per workspace.
 | `apps/web/**`, i18n, UI components | `frontend-reviewer` |
 | `db/`, migrations, `*.sql`, Drizzle schema | `backend-reviewer` + `security` |
 | crypto (lot 6), OIDC (lot 4), rights (lot 5), module contract API | `security` |
+| authentication: sign-in routes, sessions, the session guard, auth modes, rights checks | `security` **twice, independently** (see below) |
 | `.github/**`, hooks, CI, Docker base image, dependency changes (root manifests, lockfile) | `security` (their merge is still a Merging-exception case for the user) |
 | docs, guides, `*.md` only | none (docs sync only) |
 
@@ -141,6 +146,18 @@ run the routed reviewers on that edit before you push.
 
 Severity scale used by the loop: CRITICAL and MAJOR block; MINOR and NIT do
 not.
+
+Double security review (user, 2026-11-28): a diff that touches
+authentication gets two security reviews that do not see each other: one
+spawned with `.vibe/agents/security.toml`, one as a generic reviewer
+working from an OWASP ASVS / OAuth security BCP checklist. Neither is told
+about the other or about earlier reviews. Run both on a fixed commit (a
+detached worktree at that SHA, removed afterwards), not on a worktree that
+someone is still editing. Each CRITICAL or MAJOR from either one is
+handled as in the quality loop; a point both raise is a strong signal.
+Findings marked "needs a human decision" go in the report as questions
+with a recommendation; a narrow fix that only tightens access is not a
+decision, make it.
 
 ## Docs sync
 
@@ -178,6 +195,20 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
 - Review comments: `gh api --paginate repos/<owner>/bosco/pulls/<N>/comments`
   (and `.../reviews`). Always pass `--paginate`; the default page holds 30.
 - Reply: `gh api repos/<owner>/bosco/pulls/<N>/comments/<id>/replies -f body=...`
+- Inline comments arrive in batches after the review summary. Count them
+  with the API, never from the summary text: on lot 4 a responder reported
+  "no inline comments" while five were waiting on the head.
+- After a rebase onto a base that gained other PRs, the bot may comment on
+  files that came from an already merged PR (10 of 11 comments on #38 were
+  on #36's API files). Check whether the merged PR already answered the
+  point: if so, reply "From #N (merged), answered there; not changed
+  here"; if not, verify it like any other comment, and list a real
+  defect in your report as follow-up work instead of widening this PR.
+- Recurring themes on this repo (lot 4): unbounded waits (pool, locks,
+  identity provider), partial failure between two writes, CSRF on write
+  routes, raw driver errors in logs, rollout with an older instance still
+  running. The reviewers' checklists cover them: catching them before the
+  push saves a bot round.
 - Weekly diff budget may run out: on the free plan it is 250,000 diff
   characters per 7 days (exhausted on 2026-11-21, PR #1). A notice-only post
   is not a review, report it as such; your caller decides whether to wait.
@@ -223,10 +254,59 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   finding, the candidates and the evidence, and merge only when they say
   so.
 - **Guardians PRs shall NEVER be auto-merged**, even if all CI checks are green and reviewers pass. Always report and wait for an explicit user decision before merging any PR that touches guardians.
+- If `gh pr merge` fails with a network or 5xx error (a 504 happened on
+  #38), the merge may have gone through anyway: read `gh pr view <N>
+  --json state` first, re-check the head SHA and the criteria, and only
+  then retry once.
 - Merge method: always `gh pr merge --rebase`, never `--merge` or
   `--squash`. The `main` ruleset requires a linear history, which rejects
   merge commits; rebasing also keeps every commit of the PR (user
   decision, 2026-11-25).
+
+## Release PR (release-please)
+
+- release-please opens and updates its PR with the workflow's
+  `GITHUB_TOKEN`. GitHub does not start workflows from events made with
+  that token, so the PR can sit with no checks and a BLOCKED merge state.
+  This is not a test failure: a maintainer closing and reopening the PR
+  starts CI; the lasting fix (an App or fine-grained token passed to the
+  action) is a guardian change for the user.
+- `CHANGELOG.md` is written by release-please in its own style and is
+  listed in `.prettierignore`. Never format or hand-edit it; a format
+  failure on it means the ignore entry was lost.
+
+## Orchestrating factory agents (callers)
+
+- From Claude Code, the agents of `.vibe/agents/*.toml` run as
+  general-purpose subagents whose prompt points at the toml's
+  `instructions`; spawn writers with worktree isolation, then rename the
+  generated branch to the task's branch name. The harness locks the
+  worktree of a finished subagent so it can be resumed: unlock it before
+  `git worktree remove`, and only once nothing in it is unpushed.
+- Context budget: 150k tokens per agent (user, 2026-11-28; this
+  overrides the default in `loop.md`). Put it in every prompt. Watch the
+  usage the harness reports and tell an agent near the cap to stop at a
+  clean pushed point; a fresh agent takes the rest. Size steps so one
+  agent fits: implementation, then a separate after-push agent, worked
+  better on lot 4 than one agent for both.
+- A message to a running agent is read at its next tool call, so a
+  "do not push" can arrive after the push. While a step's scope may still
+  change, brief it with delivery `local`; switch to `pr` once the scope
+  is settled.
+- An agent stopped by a usage limit keeps its transcript: resume it with
+  a message once the limit resets, rather than spawning a new one, unless
+  it was already near its budget.
+- The scratchpad is cleared when the session restarts. Anything a later
+  agent needs (reply drafts, the list of pending threads, poll scripts)
+  goes into the hand-back report itself, not only as a scratchpad path.
+- Stacked PRs: if the base PR merges while the child is in progress, the
+  child rebases onto `origin/<base branch>`, drops the commits now
+  upstream and the "Depends on #N" line, and goes through the gate again.
+- What counts as an `.env` variable for the merge exceptions: one listed
+  in `.env.example` or read through the API's env schema
+  (`apps/api/src/config`). An optional build-time setting with a safe
+  default, documented nowhere for installers, is not one; say in the PR
+  body that you removed it.
 
 ## Behaviour baseline
 
