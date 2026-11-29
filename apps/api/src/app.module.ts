@@ -6,13 +6,20 @@ import { GOOGLE_ISSUER } from './auth/auth.service.js';
 import { validateEnv } from './config/env.js';
 import { CryptoModule } from './crypto/crypto.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import type { ModuleManifest } from '@bosco/module-sdk';
+
 import { HealthModule } from './health/health.module.js';
+import { ModulesModule } from './modules/modules.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { RightsModule } from './rights/rights.module.js';
 import { TeamsModule } from './teams/teams.module.js';
 
 /** Builds the root module; the built frontend is served by createApp. */
-export function registerAppModule(version: string, oidcIssuer = GOOGLE_ISSUER): DynamicModule {
+export function registerAppModule(
+  version: string,
+  oidcIssuer = GOOGLE_ISSUER,
+  enabledModules: readonly ModuleManifest[] = [],
+): DynamicModule {
   return {
     module: AppModule,
     imports: [
@@ -28,6 +35,7 @@ export function registerAppModule(version: string, oidcIssuer = GOOGLE_ISSUER): 
       CryptoModule,
       PeopleModule,
       TeamsModule,
+      ModulesModule.register(enabledModules),
     ],
   };
 }

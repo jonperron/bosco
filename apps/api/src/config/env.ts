@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { isModuleName } from '@bosco/db';
 import { config as loadDotenv } from 'dotenv';
 
 /** Every variable the socle declares in the environment. */
@@ -16,6 +17,7 @@ export const ENV_KEYS = [
   'GOOGLE_WORKSPACE_DOMAIN',
   'PUBLIC_URL',
   'BOSCO_MASTER_KEY_FILE',
+  'BOSCO_MODULES',
 ] as const;
 
 /** The variables only Google sign-in uses: required when it is on, refused when it is off. */
@@ -57,6 +59,8 @@ export interface Env {
    * runs without encryption, and creating a manager key or encrypting answers an error.
    */
   BOSCO_MASTER_KEY_FILE: string | null;
+  /** Modules to mount, from a comma list; the app refuses to start on an unregistered name. */
+  BOSCO_MODULES: string[];
 }
 
 export class EnvValidationError extends Error {
@@ -151,6 +155,19 @@ function parseDomain(raw: string, issues: string[]): string | null {
   return domain;
 }
 
+function parseModules(raw: string, issues: string[]): string[] {
+  const names = raw
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+  for (const name of names.filter((name) => !isModuleName(name))) {
+    issues.push(
+      `BOSCO_MODULES: "${name}" is not a module name (lowercase words joined by hyphens)`,
+    );
+  }
+  return [...new Set(names)];
+}
+
 /**
  * Validates and normalises the environment: every variable the socle
  * declares is checked, malformed values stop the application. Unknown
@@ -164,6 +181,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
   const sharing = parseBoolean('ONE_ON_ONE_SHARING', read('ONE_ON_ONE_SHARING'), issues);
   const google = parseBoolean('GOOGLE_AUTH_ENABLED', read('GOOGLE_AUTH_ENABLED'), issues);
   const host = parseHost(config['HOST'] as string | undefined, google !== true, issues);
+  const modules = parseModules(read('BOSCO_MODULES'), issues);
   const databaseUrl = read('DATABASE_URL');
   if (databaseUrl === '') issues.push('DATABASE_URL is required');
   const settings: Partial<Record<GoogleKey, string>> = {};
@@ -207,6 +225,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
     GOOGLE_WORKSPACE_DOMAIN: domain,
     PUBLIC_URL: publicUrl,
     BOSCO_MASTER_KEY_FILE: parseOptionalPath(config['BOSCO_MASTER_KEY_FILE'] as string | undefined),
+    BOSCO_MODULES: modules,
   };
 }
 

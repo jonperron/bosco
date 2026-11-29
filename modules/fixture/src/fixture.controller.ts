@@ -1,0 +1,39 @@
+import { Controller, Get, Inject, NotFoundException, Param } from '@nestjs/common';
+import { asc } from 'drizzle-orm';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+
+import {
+  CORE_CONTRACT,
+  MODULE_DATABASE,
+  type ContractPerson,
+  type CoreContract,
+  type ModuleDatabase,
+} from '@bosco/module-sdk';
+
+// Unqualified: the module role's search_path resolves it to module_fixture.item.
+const item = pgTable('item', { id: serial('id').primaryKey(), label: text('label').notNull() });
+
+@Controller()
+export class FixtureController {
+  constructor(
+    @Inject(CORE_CONTRACT) private readonly core: CoreContract,
+    @Inject(MODULE_DATABASE) private readonly db: ModuleDatabase,
+  ) {}
+
+  @Get('people')
+  people(): Promise<ContractPerson[]> {
+    return this.core.people.list();
+  }
+
+  @Get('people/:id')
+  async person(@Param('id') id: string): Promise<ContractPerson> {
+    const found = await this.core.people.find(id);
+    if (found === null) throw new NotFoundException();
+    return found;
+  }
+
+  @Get('items')
+  items(): Promise<{ label: string }[]> {
+    return this.db.select({ label: item.label }).from(item).orderBy(asc(item.id));
+  }
+}
