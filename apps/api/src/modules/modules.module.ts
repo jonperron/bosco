@@ -23,7 +23,8 @@ import { CORE_CONTRACT, MODULE_DATABASE, type ModuleManifest } from '@bosco/modu
 
 import type { Env } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
-import { ManagerRoute, type ManagerRequest } from '../rights/manager.guard.js';
+import { SessionGuard } from '../auth/session.guard.js';
+import { ManagerGuard, ManagerRoute, type ManagerRequest } from '../rights/manager.guard.js';
 import { buildCoreContract } from './core-contract.js';
 import { MANAGER_KEYS, ManagerKeysModule, type ManagerKeys } from './manager-keys.js';
 
@@ -40,11 +41,9 @@ function guardControllers(manifest: ModuleManifest): void {
     // a module's own guards never see a request before the session and Origin checks.
     ManagerRoute()(controller);
     const guards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
-    Reflect.defineMetadata(
-      GUARDS_METADATA,
-      [...guards.slice(-2), ...guards.slice(0, -2)],
-      controller,
-    );
+    const core: unknown[] = [SessionGuard, ManagerGuard];
+    const own = guards.filter((guard) => !core.includes(guard));
+    Reflect.defineMetadata(GUARDS_METADATA, [...core, ...own], controller);
     ApiTags(`module: ${manifest.name}`)(controller);
     guarded.add(controller);
   }
