@@ -85,6 +85,9 @@ describe('people routes', () => {
     ['a blank name', { displayName: '   ', email: 'x@example.test' }],
     ['a control character in the name', { displayName: 'X\u0007', email: 'x@example.test' }],
     ['a bidi override in the name', { displayName: 'X‮', email: 'x@example.test' }],
+    ['a right-to-left mark in the name', { displayName: 'X‏', email: 'x@example.test' }],
+    ['a tag character in the name', { displayName: 'X\u{E0041}', email: 'x@example.test' }],
+    ['a line separator in the name', { displayName: 'X Y', email: 'x@example.test' }],
     ['a non-ASCII email', { displayName: 'X', email: 'jürgen@example.test' }],
     ['a name over 200 characters', { displayName: 'x'.repeat(201), email: 'x@example.test' }],
   ])('refuses %s with 400', async (_case, body) => {
