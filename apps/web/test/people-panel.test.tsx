@@ -244,7 +244,8 @@ describe('PeoplePanel', () => {
     await user.click(within(form).getByRole('button', { name: 'Hand over' }));
 
     expect((await within(form).findByRole('alert')).textContent).toBe(message);
-    expect(mocks.get).toHaveBeenCalledTimes(1);
+    // A 404 means the row is stale: the list reloads; any other failure leaves it alone.
+    expect(mocks.get).toHaveBeenCalledTimes(status === 404 ? 2 : 1);
   });
 
   it('a list that failed offers a retry that loads it', async () => {
@@ -326,6 +327,52 @@ describe('PeoplePanel', () => {
     expect(screen.queryByRole('form', { name: 'Hand over Sam Doe' })).toBeNull();
     expect(mocks.post).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+  });
+
+  it('a 404 on an edit reloads the list so the stale row goes away', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam, kim]);
+    mocks.patch.mockResolvedValue(failed(404));
+    mocks.get.mockResolvedValue(ok([kim]));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
+    const form = screen.getByRole('form', { name: 'Edit Sam Doe' });
+    await user.type(within(form).getByLabelText('Name'), 'x');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByText(/Sam Doe/)).toBeNull());
+    expect(screen.getByText(/Kim Roe/)).toBeDefined();
+  });
+
+  it('a 404 on a hand-over reloads the list so the stale row goes away', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam, kim]);
+    mocks.post.mockResolvedValue(failed(404));
+    mocks.get.mockResolvedValue(ok([kim]));
+
+    await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+    const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
+    await user.type(within(form).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.click(within(form).getByRole('button', { name: 'Hand over' }));
+
+    await waitFor(() => expect(screen.queryByText(/Sam Doe/)).toBeNull());
+  });
+
+  it('an edit form refuses typing while its save is pending', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam]);
+    let finish: (result: Result) => void = () => undefined;
+    mocks.patch.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
+    const form = screen.getByRole('form', { name: 'Edit Sam Doe' });
+    await user.type(within(form).getByLabelText('Name'), 'x');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+
+    expect((within(form).getByLabelText('Name') as HTMLInputElement).readOnly).toBe(true);
+    expect((within(form).getByLabelText('Email') as HTMLInputElement).readOnly).toBe(true);
+    finish({ response: { status: 200, ok: true } });
+    await waitFor(() => expect(screen.queryByRole('form', { name: /Edit/ })).toBeNull());
   });
 
   it('keeps a form open while its write is pending', async () => {

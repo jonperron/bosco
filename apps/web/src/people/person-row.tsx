@@ -43,10 +43,9 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
     const problem =
       Object.keys(changed).length === 0 ? null : await updatePerson(person.id, changed);
     setPending(false);
-    if (problem === null) {
-      close();
-      await onChanged();
-    }
+    if (problem === null) close();
+    // A 404 means the row is stale (handed over elsewhere): reload to drop it.
+    if (problem === null || problem === 'notFound') await onChanged();
     return problem;
   };
 
@@ -56,6 +55,7 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
     const problem = await handOverPerson(person.id, toManagerId);
     setPending(false);
     if (problem === null) await onHandedOver(name);
+    else if (problem === 'notFound') await onChanged();
     return problem;
   };
 
