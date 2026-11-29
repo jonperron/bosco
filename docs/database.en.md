@@ -139,8 +139,8 @@ Bo Beta,bo@example.com,ada@example.com
   that create or link a person (adding a managed person, handing a person
   over, linking a person at first sign-in) take the same lock, so they
   queue behind an import. The wait is bounded: after 5 seconds a writer
-  gives up with `PeopleWritesBusyError` (the route that calls it will turn
-  it into an HTTP 503) instead of hanging behind a long import.
+  gives up with `PeopleWritesBusyError` (the API answers HTTP 503 with
+  `Retry-After: 5`) instead of hanging behind a long import.
 
 Not supported yet: teams, `;`-separated files, emails
 outside ASCII, a size limit (for the route that will call the import),
