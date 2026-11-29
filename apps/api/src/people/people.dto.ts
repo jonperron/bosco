@@ -45,7 +45,9 @@ export class CreatePersonBody {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  @Matches(NO_CONTROL_CHARACTER, { message: 'displayName must not contain control characters' })
+  @Matches(NO_CONTROL_CHARACTER, {
+    message: 'displayName must not contain control or format characters',
+  })
   @Matches(HAS_LETTER_OR_NUMBER, { message: 'displayName must contain a letter or a number' })
   displayName!: string;
 
@@ -65,7 +67,9 @@ export class UpdatePersonBody {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  @Matches(NO_CONTROL_CHARACTER, { message: 'displayName must not contain control characters' })
+  @Matches(NO_CONTROL_CHARACTER, {
+    message: 'displayName must not contain control or format characters',
+  })
   @Matches(HAS_LETTER_OR_NUMBER, { message: 'displayName must contain a letter or a number' })
   displayName?: string;
 
