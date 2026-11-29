@@ -171,13 +171,13 @@ attachments. `src/rights/`:
 | `GET /api/people` | the caller's people, by name | |
 | `POST /api/people` | creates a person managed by the caller | 400, 409 email held |
 | `GET /api/people/:id` | one person | 400 malformed id, 404 |
-| `PATCH /api/people/:id` | `displayName` and/or `email` | 400, 404, 409 |
+| `PATCH /api/people/:id` | `displayName` and/or `email` | 400, 404, 409 email held, or the person signs in (their email follows their account) |
 | `POST /api/people/:id/handover` | `{ toManagerId }`: the caller hands the person to another manager (204) | 404, 422 not a manager account, 409 cycle |
 
 Bodies are validated DTOs (`people.dto.ts`: trimmed name, 1-200
-characters, no control character; email; null refused). Reads and updates
+characters, no control or format character; email; null refused). Reads and updates
 go through `findManagedPerson` / `updateManagedPerson` of `@bosco/db`, which
-check the attachment in the same statement. The 409 on an email held by
+check the attachment under the people-writes lock. The 409 on an email held by
 another person is a known, accepted leak (lot 5).
 
 ## Tests

@@ -12,6 +12,7 @@ import {
   handOverPerson,
   HandoverRefusedError,
   isManagedBy,
+  LinkedPersonEmailError,
   listManagedPersons,
   ManagerCycleError,
   PersonEmailConflictError,
@@ -32,11 +33,14 @@ const toResponse = ({ id, displayName, email }: Person): PersonResponse => ({
   email,
 });
 
-// Known leak, accepted at lot 5: a 409 tells the manager that some person holds this email.
+// Known leaks, accepted at lot 5: a 409 tells the manager that some person holds this email; on a
+// handover, 422 and 409 tell the person's manager whether an id is a manager account and whether
+// that manager reports to the person.
 const EMAIL_TAKEN = 'This email already belongs to another person.';
 
 function rethrowEmailConflict(error: unknown): never {
   if (error instanceof PersonEmailConflictError) throw new ConflictException(EMAIL_TAKEN);
+  if (error instanceof LinkedPersonEmailError) throw new ConflictException(error.message);
   throw error;
 }
 
