@@ -79,6 +79,7 @@ function context(method: string) {
 describe('SessionGuard write limit', () => {
   it('answers 429 with Retry-After once an account passes the limit', async () => {
     const limiter = new WriteLimiter();
+    const hit = vi.spyOn(limiter, 'hit');
     for (let write = 0; write < WRITE_LIMIT; write++) {
       await expect(guard(limiter).canActivate(context('POST').executionContext)).resolves.toBe(
         true,
@@ -90,7 +91,11 @@ describe('SessionGuard write limit', () => {
       .catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(HttpException);
     expect((refusal as HttpException).getStatus()).toBe(429);
-    expect(Number(responseHeaders['Retry-After'])).toBeGreaterThan(0);
+    // The header is the limiter's own answer, whole seconds within one window.
+    const retryAfter = hit.mock.results.at(-1)?.value as number;
+    expect(responseHeaders['Retry-After']).toBe(String(retryAfter));
+    expect(retryAfter).toBeGreaterThan(0);
+    expect(retryAfter).toBeLessThanOrEqual(WRITE_WINDOW_MS / 1000);
     // Another account is not held back by the first one's flood.
     await expect(
       guard(limiter, 'account-2').canActivate(context('PATCH').executionContext),
