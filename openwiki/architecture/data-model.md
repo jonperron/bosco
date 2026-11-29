@@ -102,7 +102,8 @@ uuids.
   `updateManagedPerson(db, managerId, personId, {displayName?, email?})`:
   null when the person is not currently managed by the caller (or does not
   exist); the update checks the attachment in the same statement, so a
-  concurrent handover cannot slip in. A taken email raises
+  concurrent handover cannot slip in (it runs under the people-writes lock). Changing the
+  email of a person linked to an account raises `LinkedPersonEmailError`. A taken email raises
   `PersonEmailConflictError`.
 - `handOverPerson(db, {personId, fromManagerId, toManagerId})`: only the
   current manager hands over, to another person with an account

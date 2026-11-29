@@ -25,7 +25,7 @@ export class ManagerGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<ManagerRequest>();
     const personId = request.account.personId;
-    if (personId === null) throw new ForbiddenException();
+    if (personId === null) throw new ForbiddenException('This account is linked to no person.');
     request.managerId = personId;
     return true;
   }

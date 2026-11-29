@@ -58,7 +58,9 @@ export class PeopleController {
   @ApiOkResponse({ type: PersonResponse })
   @ApiBadRequestResponse({ description: 'Invalid body.' })
   @ApiNotFoundResponse({ description: NOT_MANAGED })
-  @ApiConflictResponse(EMAIL_TAKEN)
+  @ApiConflictResponse({
+    description: 'Another person already has this email, or this person signs in with theirs.',
+  })
   update(
     @ManagerId() managerId: string,
     @Param('id', ParseUUIDPipe) id: string,
