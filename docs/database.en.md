@@ -114,7 +114,7 @@ stored by mistake. Its expiry is computed on the database clock.
 ## Importing people from CSV
 
 `importPeopleCsv(db, csvText)` in `@bosco/db` imports people from a CSV
-file. No route or screen calls it yet.
+file. The HTTP route below uses another, narrower format.
 
 ```csv
 display_name,email,manager_email
@@ -152,7 +152,40 @@ Bo Beta,bo@example.com,ada@example.com
   `Retry-After: 5`) instead of hanging behind a long import.
 
 Not supported yet: teams, `;`-separated files, emails
-outside ASCII, a size limit (for the route that will call the import),
+outside ASCII, a size limit (the library has none; the HTTP route has one),
 and removing a manager. A file holds at most about 20,000 rows
 (Postgres' limit on query parameters). Email matching assumes a database
 locale whose `lower()` maps `I` to `i`: a Turkish locale would not.
+
+## Importing people over HTTP
+
+`POST /api/people/import` imports people for the signed-in manager. The
+body is the CSV file, sent as `text/csv` (any other type answers 415
+`unsupported_media_type`). It is a different format from the library's:
+
+```csv
+display_name,email
+Ada Alpha,ada@example.com
+Bo Beta,bo@example.com
+```
+
+- The header is exactly `display_name` and `email`, in any order. There is
+  no manager column: a file never moves anyone to another manager, that
+  goes through the handover route.
+- Names and emails follow the same rules as the manual people routes.
+- The import is scoped to the importer. A new email creates a person the
+  importer manages; the email of a person the importer manages renames
+  them. Any other existing email refuses the whole file with `not_managed`
+  on the first such line, without saying who manages that person. The
+  answer is 200 with the number of people `created` and `updated`.
+- All or nothing: one invalid line rejects the file and nothing is
+  written.
+- Limits: 1 MiB (413 `payload_too_large`) and 5,000 rows. After 5 seconds
+  waiting for the people lock, or 5 seconds running a statement, the API
+  answers 503 with `Retry-After: 5` and the code `people_writes_busy` or
+  `people_import_timeout`.
+- A refused file answers 422 with `code: "people_csv_invalid"` and
+  `problems`, a list of `{ line, code }` (never a value from the file; at
+  most 100). The codes are `csv_syntax`, `empty_file`, `invalid_header`,
+  `too_many_rows`, `field_count`, `display_name_invalid`, `email_invalid`,
+  `email_duplicate` and `not_managed`.

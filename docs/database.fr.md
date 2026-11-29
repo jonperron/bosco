@@ -125,7 +125,7 @@ utilisent (voir le [guide d'authentification](authentication.fr.md)) :
 ## Importer des personnes en CSV
 
 `importPeopleCsv(db, csvText)`, dans `@bosco/db`, importe des personnes
-depuis un fichier CSV. Aucune route ni aucun écran ne l'appelle encore.
+depuis un fichier CSV. La route HTTP ci-dessous utilise un autre format, plus étroit.
 
 ```csv
 display_name,email,manager_email
@@ -168,8 +168,44 @@ Bo Beta,bo@example.com,ada@example.com
   long import.
 
 Pas encore pris en charge : les équipes, le retrait d'un manager, les
-fichiers séparés par `;`, les e-mails hors ASCII, une taille maximale (pour la
-route qui appellera l'import). Un fichier compte au plus 20 000 lignes environ (la
+fichiers séparés par `;`, les e-mails hors ASCII, une taille maximale (la
+bibliothèque n'en a pas ; la route HTTP en a une). Un fichier compte au plus 20 000 lignes environ (la
 limite de paramètres d'une requête Postgres). La reconnaissance des e-mails
 suppose une locale de base où `lower()` transforme `I` en `i` : une locale
 turque ne le fait pas.
+
+## Importer des personnes en HTTP
+
+`POST /api/people/import` importe des personnes pour le manager connecté.
+Le corps est le fichier CSV, envoyé en `text/csv` (tout autre type répond
+415 `unsupported_media_type`). Son format diffère de celui de la
+bibliothèque :
+
+```csv
+display_name,email
+Ada Alpha,ada@example.com
+Bo Beta,bo@example.com
+```
+
+- L'en-tête est exactement `display_name` et `email`, dans l'ordre voulu. Il
+  n'y a pas de colonne manager : un fichier ne déplace jamais personne vers
+  un autre manager, cela passe par la route de passation.
+- Les noms et les e-mails suivent les mêmes règles que les routes manuelles
+  des personnes.
+- L'import est limité à celui qui l'envoie. Un nouvel e-mail crée une
+  personne que l'importeur gère ; l'e-mail d'une personne qu'il gère la
+  renomme. Tout autre e-mail déjà connu fait refuser tout le fichier avec
+  `not_managed` à la première ligne concernée, sans dire qui gère cette
+  personne. La réponse est 200 avec le nombre de personnes `created` et
+  `updated`.
+- Tout ou rien : une seule ligne invalide fait rejeter le fichier, et rien
+  n'est écrit.
+- Limites : 1 Mio (413 `payload_too_large`) et 5 000 lignes. Après 5
+  secondes d'attente du verrou des personnes, ou 5 secondes pour une
+  requête, l'API répond 503 avec `Retry-After: 5` et le code
+  `people_writes_busy` ou `people_import_timeout`.
+- Un fichier refusé répond 422 avec `code: "people_csv_invalid"` et
+  `problems`, une liste de `{ line, code }` (jamais une valeur du fichier ;
+  100 au plus). Les codes sont `csv_syntax`, `empty_file`, `invalid_header`,
+  `too_many_rows`, `field_count`, `display_name_invalid`, `email_invalid`,
+  `email_duplicate` et `not_managed`.
