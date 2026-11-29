@@ -149,6 +149,35 @@ describe('POST /api/people/import', () => {
     expect(response.body.problems).toEqual([{ line: 5002, code: 'too_many_rows' }]);
   });
 
+  it('refuses a file padded with blank lines before parsing every one of them', async () => {
+    const response = await importAsCurrent(`display_name,email\n${'\n'.repeat(10_001)}`);
+
+    expect(response.status).toBe(422);
+    expect(response.body.problems).toEqual([{ line: 10_002, code: 'too_many_rows' }]);
+  });
+
+  it.each(['\r', '\r\n'])('counts blank lines separated by %j too', async (separator) => {
+    const response = await importAsCurrent(`display_name,email${separator.repeat(10_001)}`);
+
+    expect(response.status).toBe(422);
+    expect(response.body.problems).toEqual([{ line: 10_002, code: 'too_many_rows' }]);
+  });
+
+  it('accepts a file with 10000 line breaks', async () => {
+    const response = await importAsCurrent(`display_name,email${'\n'.repeat(10_000)}`);
+
+    expect(response.status).toBe(200);
+  });
+
+  it('reports an empty email as invalid, never as a duplicate of another empty one', async () => {
+    const response = await importAsCurrent('display_name,email\nA,\nB,  \n');
+
+    expect(response.body.problems).toEqual([
+      { line: 2, code: 'email_invalid' },
+      { line: 3, code: 'email_invalid' },
+    ]);
+  });
+
   it('answers 413 above 1 MiB, without reading the file', async () => {
     const response = await importAsCurrent(`display_name,email\n${'x'.repeat(1024 * 1024)}`);
 

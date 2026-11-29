@@ -41,12 +41,27 @@ export function invalidPeopleCsv(problems: readonly PeopleCsvProblem[]): never {
   });
 }
 
+/** Physical lines allowed, blank ones included: bounds what parseCsv materializes. */
+const MAX_IMPORT_LINES = 2 * MAX_IMPORT_ROWS;
+
+/** Refuses a file padded with blank lines before parseCsv builds one record per line. */
+function rejectPaddedFile(text: string): void {
+  // The separators parseCsv knows: CRLF, a lone CR, a lone LF.
+  const lineBreak = /\r\n|\r|\n/g;
+  let breaks = 0;
+  while (lineBreak.test(text)) {
+    breaks += 1;
+    if (breaks > MAX_IMPORT_LINES) invalidPeopleCsv([{ line: breaks + 1, code: 'too_many_rows' }]);
+  }
+}
+
 /**
  * Reads a people CSV: a header naming exactly display_name and email, then one person per row,
  * each checked with the rules of the people routes (CreatePersonBody). Throws a 422 listing every
  * problem; the database is not read here.
  */
 export function readPeopleCsv(text: string): PeopleCsvRow[] {
+  rejectPaddedFile(text);
   let records;
   try {
     records = parseCsv(text);
