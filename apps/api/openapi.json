@@ -42,6 +42,19 @@
         ],
         "type": "object"
       },
+      "CreatedManagerKeyResponse": {
+        "properties": {
+          "recoveryKey": {
+            "description": "Your recovery private key, base64. Shown only in this response and never stored: save it now, it is the only way to recover your encrypted data.",
+            "format": "byte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recoveryKey"
+        ],
+        "type": "object"
+      },
       "HandoverBody": {
         "properties": {
           "toManagerEmail": {
@@ -79,6 +92,23 @@
           "status",
           "version",
           "uptimeSeconds"
+        ],
+        "type": "object"
+      },
+      "ManagerKeyStatusResponse": {
+        "properties": {
+          "encryptionAvailable": {
+            "description": "The install has a master key; false: no key can be created.",
+            "type": "boolean"
+          },
+          "hasKey": {
+            "description": "You have an encryption key.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hasKey",
+          "encryptionAvailable"
         ],
         "type": "object"
       },
@@ -418,6 +448,85 @@
         },
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/api/manager-key": {
+      "get": {
+        "operationId": "ManagerKeysController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerKeyStatusResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "ManagerKeys"
+        ]
+      },
+      "post": {
+        "operationId": "ManagerKeysController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedManagerKeyResponse"
+                }
+              }
+            },
+            "description": "Your key was created."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "409": {
+            "description": "You already have an encryption key."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Encryption is not configured: set BOSCO_MASTER_KEY_FILE."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "ManagerKeys"
         ]
       }
     },

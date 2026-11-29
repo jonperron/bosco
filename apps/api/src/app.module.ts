@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { GOOGLE_ISSUER } from './auth/auth.service.js';
 import { validateEnv } from './config/env.js';
+import { CryptoModule } from './crypto/crypto.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PeopleModule } from './people/people.module.js';
@@ -24,6 +25,7 @@ export function registerAppModule(version: string, oidcIssuer = GOOGLE_ISSUER): 
       HealthModule.register(version),
       AuthModule.register(oidcIssuer),
       RightsModule,
+      CryptoModule,
       PeopleModule,
       TeamsModule,
     ],
