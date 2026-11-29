@@ -58,12 +58,12 @@
     "handover": {
       "button": "Transférer",
       "open": "Transférer {{name}}",
-      "managerId": "Identifiant de personne du nouveau manager",
+      "managerEmail": "E-mail du nouveau manager",
       "submit": "Transférer",
       "problem": {
-        "invalid": "Saisissez l'identifiant de personne du nouveau manager.",
+        "invalid": "Saisissez l'e-mail du nouveau manager.",
         "conflict": "Le nouveau manager est rattaché à cette personne : le transfert créerait une boucle.",
-        "notEligible": "Le nouveau manager n'a pas de compte manager."
+        "notEligible": "Aucun autre manager connecté à Bosco n'a cet e-mail."
       },
       "done": "{{name}} transféré(e)."
     },

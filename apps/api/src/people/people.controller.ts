@@ -39,7 +39,7 @@ import {
   PersonResponse,
   UpdatePersonBody,
 } from './people.dto.js';
-import { NOT_MANAGED, PeopleService } from './people.service.js';
+import { NOT_ELIGIBLE, NOT_MANAGED, PeopleService } from './people.service.js';
 
 const EMAIL_TAKEN = { description: 'Another person already has this email.' };
 // The OpenAPI generator runs without decorator metadata, so bodies and parameters are explicit.
@@ -148,7 +148,11 @@ export class PeopleController {
     description: 'The new manager now manages this person; you no longer do.',
   })
   @ApiNotFoundResponse({ description: NOT_MANAGED })
-  @ApiUnprocessableEntityResponse({ description: 'The new manager is not a manager account.' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      `${NOT_ELIGIBLE} Code new_manager_not_eligible: no signed-in manager has this email, ` +
+      "or it is yours or the person's.",
+  })
   @ApiConflictResponse({ description: 'The new manager reports to this person.' })
   @ApiServiceUnavailableResponse(BUSY)
   @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
@@ -157,6 +161,6 @@ export class PeopleController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: HandoverBody,
   ): Promise<void> {
-    return this.people.handOver(managerId, id, body.toManagerId);
+    return this.people.handOver(managerId, id, body.toManagerEmail);
   }
 }

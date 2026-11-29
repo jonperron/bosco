@@ -58,12 +58,12 @@
     "handover": {
       "button": "Hand over",
       "open": "Hand over {{name}}",
-      "managerId": "New manager's person id",
+      "managerEmail": "New manager's email",
       "submit": "Hand over",
       "problem": {
-        "invalid": "Enter the person id of the new manager.",
+        "invalid": "Enter the email of the new manager.",
         "conflict": "The new manager reports to this person: the hand-over would make a cycle.",
-        "notEligible": "The new manager does not have a manager account."
+        "notEligible": "No other manager who signed in to Bosco has this email."
       },
       "done": "{{name}} handed over."
     },

@@ -1,14 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsEmail,
-  IsNotEmpty,
-  IsString,
-  IsUUID,
-  Matches,
-  MaxLength,
-  ValidateIf,
-} from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 import {
   DISPLAY_NAME_MAX_LENGTH,
@@ -92,9 +84,14 @@ export class PeopleImportResponse {
 export class HandoverBody {
   @ApiProperty({
     type: String,
-    format: 'uuid',
-    description: 'Person id of the new manager: a person linked to a manager account.',
+    format: 'email',
+    maxLength: 320,
+    example: 'alex.doe@example.com',
+    description: 'Email of the new manager: an account that signed in (case-insensitive).',
   })
-  @IsUUID()
-  toManagerId!: string;
+  @Transform(trim)
+  @IsEmail()
+  @Matches(ASCII_EMAIL, { message: 'toManagerEmail must be ASCII' })
+  @MaxLength(320)
+  toManagerEmail!: string;
 }

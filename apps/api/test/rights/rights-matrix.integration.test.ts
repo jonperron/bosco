@@ -6,6 +6,7 @@ import {
   isManagedBy,
   listVisibleMembers,
   person,
+  teamMembership,
   type Database,
 } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
@@ -92,7 +93,7 @@ function call(actor: Actor, route: Route): request.Test {
     read: () => server.get(target),
     update: () => server.patch(target).send({ displayName: 'Renamed' }),
     'hand over': () =>
-      server.post(`${target}/handover`).send({ toManagerId: fixture.personIds.nPlus2 }),
+      server.post(`${target}/handover`).send({ toManagerEmail: 'nplus2@example.test' }),
     create: () =>
       server.post('/api/people').send({ displayName: 'New', email: 'new@example.test' }),
     import: () =>
@@ -259,6 +260,16 @@ describe('rights matrix: team routes', () => {
       .set('Cookie', fixture.cookies.previous)
       .set('Origin', ORIGIN);
     expect(response.status).toBe(404);
+  });
+
+  it('current × hand over the target → their membership of the team ends', async () => {
+    const handover = await call('current', 'hand over');
+    expect(handover.status).toBe(204);
+    const owner = fixture.personIds.current ?? '';
+    expect(await listVisibleMembers(db, owner, teamId)).toEqual([]);
+    expect((await callTeam('nPlus2', 'read')).status).toBe(404);
+    const rows = (await db.select().from(teamMembership)).filter((row) => row.teamId === teamId);
+    expect(rows.map((row) => row.endedAt === null)).toEqual([false]);
   });
 });
 

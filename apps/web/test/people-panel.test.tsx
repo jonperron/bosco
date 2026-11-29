@@ -24,7 +24,7 @@ const kim: Person = {
   displayName: 'Kim Roe',
   email: 'kim.roe@example.com',
 };
-const NEW_MANAGER = '00000000-0000-4000-8000-000000000099';
+const NEW_MANAGER = 'alex.doe@example.com';
 
 function ok(data: unknown, status = 200): Result {
   return { data, response: { status, ok: true } };
@@ -223,12 +223,12 @@ describe('PeoplePanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
-    await user.type(within(form).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);
     await user.click(within(form).getByRole('button', { name: 'Hand over' }));
 
     expect(mocks.post).toHaveBeenCalledWith('/api/people/{id}/handover', {
       params: { path: { id: sam.id } },
-      body: { toManagerId: NEW_MANAGER },
+      body: { toManagerEmail: NEW_MANAGER },
     });
     expect(await screen.findByText('You do not manage anyone yet.')).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe('Sam Doe handed over.');
@@ -236,10 +236,10 @@ describe('PeoplePanel', () => {
   });
 
   it.each([
-    [400, 'Enter the person id of the new manager.'],
+    [400, 'Enter the email of the new manager.'],
     [404, 'This person is not among the people you manage any more.'],
     [409, 'The new manager reports to this person: the hand-over would make a cycle.'],
-    [422, 'The new manager does not have a manager account.'],
+    [422, 'No other manager who signed in to Bosco has this email.'],
     [503, 'Bosco is busy. Please try again in a moment.'],
   ])('a hand-over answered %i says: %s', async (status, message) => {
     const user = userEvent.setup();
@@ -248,7 +248,7 @@ describe('PeoplePanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
-    await user.type(within(form).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);
     await user.click(within(form).getByRole('button', { name: 'Hand over' }));
 
     expect((await within(form).findByRole('alert')).textContent).toBe(message);
@@ -295,7 +295,7 @@ describe('PeoplePanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const handover = screen.getByRole('form', { name: 'Hand over Sam Doe' });
-    await user.type(within(handover).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.type(within(handover).getByLabelText("New manager's email"), NEW_MANAGER);
     await user.click(within(handover).getByRole('button', { name: 'Hand over' }));
     expect((await within(handover).findByRole('alert')).textContent).toBe(
       'Something went wrong. Please try again.',
@@ -329,7 +329,7 @@ describe('PeoplePanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
-    expect(document.activeElement).toBe(within(form).getByLabelText("New manager's person id"));
+    expect(document.activeElement).toBe(within(form).getByLabelText("New manager's email"));
     await user.click(within(form).getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('form', { name: 'Hand over Sam Doe' })).toBeNull();
@@ -360,7 +360,7 @@ describe('PeoplePanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
-    await user.type(within(form).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);
     await user.click(within(form).getByRole('button', { name: 'Hand over' }));
 
     await waitFor(() => expect(screen.queryByText(/Sam Doe/)).toBeNull());
@@ -391,7 +391,7 @@ describe('PeoplePanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
-    await user.type(within(form).getByLabelText("New manager's person id"), NEW_MANAGER);
+    await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);
     await user.click(within(form).getByRole('button', { name: 'Hand over' }));
 
     expect(

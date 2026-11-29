@@ -140,15 +140,15 @@ describe('people routes', () => {
     expect((await asCurrent().get('/api/people/not-a-uuid')).status).toBe(400);
     expect((await asCurrent().get(`/api/people/${randomUUID()}`)).status).toBe(404);
     const handover = await asCurrent().post(`/api/people/${randomUUID()}/handover`, {
-      toManagerId: fixture.personIds.other,
+      toManagerEmail: 'other@example.test',
     });
     expect(handover.status).toBe(404);
   });
 
-  it('hands over to another manager: the caller loses the person', async () => {
+  it('hands over to a manager named by email in any case: the caller loses them', async () => {
     const target = `/api/people/${fixture.targetId}`;
     const response = await asCurrent().post(`${target}/handover`, {
-      toManagerId: fixture.personIds.other,
+      toManagerEmail: ' Other@Example.TEST ',
     });
     expect(response.status).toBe(204);
     expect(await isManagedBy(db, fixture.targetId, fixture.personIds.other ?? '')).toBe(true);
@@ -156,20 +156,21 @@ describe('people routes', () => {
   });
 
   it.each([
-    ['a person with no account', 'target-self', 422],
-    ['an unknown id', 'unknown', 422],
-    ['the caller themselves', 'current', 422],
-  ] as const)('refuses a handover to %s with 422', async (_case, to, status) => {
-    const toManagerId =
-      to === 'target-self'
-        ? fixture.targetId
-        : to === 'unknown'
-          ? randomUUID()
-          : (fixture.personIds.current ?? '');
+    ['the person handed over, who has no account', 'target@example.test'],
+    ['an account linked to no person', 'unlinked@example.test'],
+    ['an unknown email', 'nobody@example.test'],
+    ['the caller themselves', 'CURRENT@example.test'],
+  ])('refuses a handover to %s with 422 and one stable code', async (_case, toManagerEmail) => {
     const response = await asCurrent().post(`/api/people/${fixture.targetId}/handover`, {
-      toManagerId,
+      toManagerEmail,
     });
-    expect(response.status).toBe(status);
+    expect(response.status).toBe(422);
+    // The same body for every case: it tells nothing more about accounts.
+    expect(response.body).toEqual({
+      statusCode: 422,
+      code: 'new_manager_not_eligible',
+      message: 'No manager who can take over has this email.',
+    });
     expect(await isManagedBy(db, fixture.targetId, fixture.personIds.current ?? '')).toBe(true);
   });
 
@@ -177,7 +178,7 @@ describe('people routes', () => {
     const other = fixture.personIds.other ?? '';
     await db.insert(managerAttachment).values({ personId: other, managerId: fixture.targetId });
     const response = await asCurrent().post(`/api/people/${fixture.targetId}/handover`, {
-      toManagerId: other,
+      toManagerEmail: 'other@example.test',
     });
     expect(response.status).toBe(409);
     expect(await isManagedBy(db, fixture.targetId, fixture.personIds.current ?? '')).toBe(true);
@@ -201,10 +202,12 @@ describe('people routes', () => {
     }
   });
 
-  it('refuses a malformed toManagerId with 400', async () => {
-    const response = await asCurrent().post(`/api/people/${fixture.targetId}/handover`, {
-      toManagerId: 'nope',
-    });
+  it.each([
+    ['a malformed email', { toManagerEmail: 'nope' }],
+    ['a non-ASCII email', { toManagerEmail: 'zoé@example.test' }],
+    ['a manager id instead of an email', { toManagerId: randomUUID() }],
+  ])('refuses %s with 400', async (_case, body) => {
+    const response = await asCurrent().post(`/api/people/${fixture.targetId}/handover`, body);
     expect(response.status).toBe(400);
   });
 });

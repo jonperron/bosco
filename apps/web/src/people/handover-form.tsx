@@ -7,17 +7,17 @@ import ProblemMessage from './problem-message';
 
 interface HandoverFormProps {
   label: string;
-  onSubmit: (toManagerId: string) => Promise<Problem | null>;
+  onSubmit: (toManagerEmail: string) => Promise<Problem | null>;
   onCancel: () => void;
 }
 
 /**
- * Hands a person over to another manager. The API takes the new manager's person id and offers
- * no directory of managers, so the manager types or pastes it.
+ * Hands a person over to another manager, named by the email they sign in with. The API offers
+ * no directory of managers, so the manager types it.
  */
 export default function HandoverForm({ label, onSubmit, onCancel }: HandoverFormProps) {
   const { t } = useTranslation();
-  const [toManagerId, setToManagerId] = useState('');
+  const [toManagerEmail, setToManagerEmail] = useState('');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -29,7 +29,7 @@ export default function HandoverForm({ label, onSubmit, onCancel }: HandoverForm
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSending(true);
-    const outcome = await onSubmit(toManagerId.trim());
+    const outcome = await onSubmit(toManagerEmail.trim());
     setSending(false);
     setProblem(outcome);
   };
@@ -37,12 +37,13 @@ export default function HandoverForm({ label, onSubmit, onCancel }: HandoverForm
   return (
     <form aria-label={label} onSubmit={(event) => void handleSubmit(event)}>
       <label>
-        {t('people.handover.managerId')}
+        {t('people.handover.managerEmail')}
         <input
           ref={input}
+          type="email"
           required
-          value={toManagerId}
-          onChange={(event) => setToManagerId(event.target.value)}
+          value={toManagerEmail}
+          onChange={(event) => setToManagerEmail(event.target.value)}
         />
       </label>
       {problem !== null && <ProblemMessage action="handover" problem={problem} />}

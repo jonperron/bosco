@@ -121,17 +121,36 @@ describe('teams', () => {
     ).toBe(false);
   });
 
-  it('hides a handed-over member from the old owner, keeps it, shows it back', async () => {
+  it("ends a handed-over person's memberships in the old owner's teams, only those", async () => {
     const { id } = await createOwnedTeam(db, owner, 'Team');
     const input = { managerId: owner, teamId: id, personId: report };
     await addTeamMember(db, input);
+    const theirs = await createOwnedTeam(db, other, 'Theirs');
+    const startedAt = new Date('2025-01-01T00:00:00Z');
+    await db.insert(teamMembership).values({ teamId: theirs.id, personId: report, startedAt });
 
-    await handOverPerson(db, { personId: report, fromManagerId: owner, toManagerId: other });
+    await handOverPerson(db, {
+      personId: report,
+      fromManagerId: owner,
+      toManagerEmail: 'other@example.com',
+    });
+    const [ended] = await db
+      .select({ endedAt: managerAttachment.endedAt })
+      .from(managerAttachment)
+      .where(and(eq(managerAttachment.personId, report), eq(managerAttachment.managerId, owner)));
+    const kept = await db.select().from(teamMembership).where(eq(teamMembership.teamId, id));
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.endedAt?.getTime()).toBe(ended?.endedAt?.getTime());
+    const visible = await listVisibleMembers(db, other, theirs.id);
+    expect(visible.map((row) => row.personId)).toEqual([report]);
+
+    await handOverPerson(db, {
+      personId: report,
+      fromManagerId: other,
+      toManagerEmail: 'owner@example.com',
+    });
     expect(await listVisibleMembers(db, owner, id)).toEqual([]);
-    expect(await endTeamMembership(db, input)).toBe(false);
-    expect(await refusal(addTeamMember(db, input))).toBe('person_not_managed');
-
-    await handOverPerson(db, { personId: report, fromManagerId: other, toManagerId: owner });
+    await addTeamMember(db, input);
     expect((await listVisibleMembers(db, owner, id)).map((row) => row.personId)).toEqual([report]);
   });
 

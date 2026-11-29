@@ -74,7 +74,7 @@ export async function buildRightsFixture(db: Database): Promise<RightsFixture> {
   await handOverPerson(db, {
     personId: target.id,
     fromManagerId: previous.personId,
-    toManagerId: current.personId,
+    toManagerEmail: 'current@example.test',
   });
   const [unlinked] = await db
     .insert(account)
