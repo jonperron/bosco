@@ -31,7 +31,8 @@
     "title": "Mes personnes",
     "list": {
       "loading": "Chargement de vos personnes…",
-      "empty": "Vous ne gérez encore personne."
+      "empty": "Vous ne gérez encore personne.",
+      "retry": "Réessayer"
     },
     "form": {
       "name": "Nom",

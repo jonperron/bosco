@@ -31,7 +31,8 @@
     "title": "My people",
     "list": {
       "loading": "Loading your people…",
-      "empty": "You do not manage anyone yet."
+      "empty": "You do not manage anyone yet.",
+      "retry": "Try again"
     },
     "form": {
       "name": "Name",
