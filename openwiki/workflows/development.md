@@ -42,6 +42,9 @@ corepack pnpm install
 
 The API reads optional settings from `apps/api/.env` (see
 `apps/api/.env.example` and [API application](../architecture/api.md)).
+To try encryption, set `BOSCO_MASTER_KEY_FILE` to a file outside the repo,
+for example `openssl rand -base64 32 > ~/.config/bosco/master-key`; unset,
+the API starts without encryption.
 `pnpm --filter @bosco/api dev` and `pnpm --filter @bosco/web dev` run the
 two apps with the Vite proxy in between.
 

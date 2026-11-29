@@ -69,6 +69,11 @@ their turn. There is no wait limit yet.
   stay as history;
 - `account`: a manager's login account (see below);
 - `session`: an open session of an account;
+- `manager_key`: one current encryption key per manager person
+  (`manager_person_id` is the primary key, referencing `person`): the wrapped
+  data key and the recovery key, in the `@bosco/crypto` v2 format. The plain
+  data key and the recovery private key are never stored (see
+  `crypto-envelope.en.md`);
 - foreign keys restrict deletes: a person or team still referenced cannot be
   deleted. Sessions are the exception: they are deleted with their account.
 

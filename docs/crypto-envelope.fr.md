@@ -1,8 +1,9 @@
 # Chiffrement par enveloppe pour les auteurs de modules
 
-> Document provisoire — `@bosco/crypto` est la première étape du lot 6. Il
-> ne contient que la cryptographie : ni stockage, ni intégration NestJS, ni
-> routes pour l'instant ; elles arrivent dans les étapes suivantes du lot.
+> Document provisoire — `@bosco/crypto` ne contient que la cryptographie.
+> L'API stocke et utilise les clés des managers (section « Dans l'API »
+> ci-dessous) ; le contrat de module qui expose chiffrement et déchiffrement
+> aux modules arrive au lot 7.
 
 bosco s'adresse aux seuls managers : les collaborateurs ne se connectent
 jamais. Les données privées d'un manager (d'abord les notes d'entretien
@@ -78,10 +79,41 @@ verify)` : voir plus bas. L'appelant efface ensuite la clé privée.
   falsification supposée (le plus ancien, par exemple) : qui peut écrire en
   base pourrait implanter un chiffré assorti à côté d'une clé de
   recouvrement implantée. Un propriétaire sans chiffré n'a rien à recouvrer :
-  générez-lui plutôt une nouvelle clé de manager. L'encodage de la clé privée
-  pour une personne, son stockage et l'interface arrivent au lot 7.
+  générez-lui plutôt une nouvelle clé de manager. L'API et l'application
+  web remettent la clé privée au manager une seule fois, en base64 (voir
+  plus bas).
 - **Quand une personne change de manager, les notes d'entretien sont
   archivées, pas transférées.** Aucune fonction de transfert n'existe.
+
+## Dans l'API
+
+- **Stockage.** `core.manager_key` contient une ligne courante par personne
+  manager (clé primaire `manager_person_id`, clé étrangère vers
+  `core.person`, `ON DELETE RESTRICT`) : la `wrappedKey` et la `recoveryKey`
+  (format version 2). La clé de données en clair et la clé privée de
+  recouvrement ne sont jamais stockées.
+- **Clé maître.** `BOSCO_MASTER_KEY_FILE` est facultative. Non définie,
+  l'API démarre sans chiffrement : `POST /api/manager-key` répond 501 et le
+  chiffrement ou déchiffrement en processus échoue avec une erreur claire.
+  Définie vers un fichier absent ou mal formé, l'API refuse de démarrer. En
+  développement local : `openssl rand -base64 32 > ~/.config/bosco/master-key`,
+  hors du dépôt.
+- **Routes.** `GET /api/manager-key` renvoie `{ hasKey, encryptionAvailable }`
+  pour le manager connecté. `POST /api/manager-key` crée sa clé et renvoie la
+  clé privée de recouvrement (base64) dans cette seule réponse, avec
+  `Cache-Control: no-store` ; elle répond 409 dès qu'une clé existe, y
+  compris pour les perdants de premières requêtes concurrentes. Une clé n'est
+  créée que sur demande explicite du manager, jamais à la connexion ni
+  paresseusement dans le chiffrement, car la clé privée doit lui parvenir
+  par une réponse qu'il voit. Aucune route HTTP ne chiffre ni ne déchiffre.
+- **En processus.** `ManagerKeysService` (`apps/api/src/crypto`) propose
+  `encryptFor` et `decryptFor(managerPersonId, data, purpose)` : ce que le
+  contrat de module exposera aux modules comme chiffrement et déchiffrement
+  pour le manager courant. Un manager sans clé reçoit un 409 « no encryption
+  key yet ».
+- **Web.** La page d'accueil affiche aux managers connectés un panneau
+  « Clé de chiffrement » : créer la clé, puis voir la clé de recouvrement une
+  seule fois, avec un message « enregistrez-la maintenant ».
 
 ## Limites
 

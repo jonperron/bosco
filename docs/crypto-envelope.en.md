@@ -1,8 +1,8 @@
 # Envelope encryption for module authors
 
-> Provisional document — `@bosco/crypto` is the first step of lot 6. It
-> holds the cryptography only: no storage, no NestJS wiring and no routes
-> yet; those arrive in the next steps of the lot.
+> Provisional document — `@bosco/crypto` holds the cryptography only. The
+> API stores and uses the manager keys (section "In the API" below); the
+> module contract that exposes encrypt/decrypt to modules arrives in lot 7.
 
 bosco is for managers only: collaborators never log in. A manager's private
 data (one-on-one notes first) is encrypted with a key that belongs to that
@@ -71,10 +71,37 @@ verify)`: see below. The caller zeroes the private key afterwards.
   the suspected tampering (the oldest, say), because a database writer could
   plant a matching ciphertext next to a planted recovery key. An owner with
   no ciphertext has nothing to recover: generate a fresh manager key instead.
-  Encoding the private key for a person, plus its storage and UI, arrive in
-  lot 7.
+  The API and the web app hand the private key to the manager once, as
+  base64 (see below).
 - **On a change of manager, one-on-one notes are archived, not
   transferred.** No transfer function exists.
+
+## In the API
+
+- **Storage.** `core.manager_key` holds one current row per manager person
+  (primary key `manager_person_id`, foreign key to `core.person`, `ON DELETE
+RESTRICT`): the `wrappedKey` and the `recoveryKey` (format version 2). The
+  plain data key and the recovery private key are never stored.
+- **Master key.** `BOSCO_MASTER_KEY_FILE` is optional. Unset, the API starts
+  without encryption: `POST /api/manager-key` answers 501 and in-process
+  encrypt/decrypt fail with a clear error. Set to a missing or malformed
+  file, the API refuses to start. Local development:
+  `openssl rand -base64 32 > ~/.config/bosco/master-key`, outside the repo.
+- **Routes.** `GET /api/manager-key` returns `{ hasKey, encryptionAvailable }`
+  for the signed-in manager. `POST /api/manager-key` creates their key and
+  returns the recovery private key (base64) in that response only, with
+  `Cache-Control: no-store`; it answers 409 once a key exists, including for
+  the losers of concurrent first requests. A key is created only on the
+  manager's explicit request, never at sign-in and never lazily inside
+  encrypt, because the private key must reach the manager through a response
+  they see. No HTTP route encrypts or decrypts.
+- **In process.** `ManagerKeysService` (`apps/api/src/crypto`) offers
+  `encryptFor` and `decryptFor(managerPersonId, data, purpose)`: what the
+  module contract will expose to modules as encrypt/decrypt for the current
+  manager. A manager with no key yet gets a 409 "no encryption key yet".
+- **Web.** The home page shows an "Encryption key" panel to signed-in
+  managers: create the key, then see the recovery key once, with a "save it
+  now" message.
 
 ## Limits
 

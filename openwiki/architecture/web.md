@@ -104,6 +104,14 @@ authentication guide, `docs/authentication.en.md`):
 - any other failure of the check (network, 5xx, 403) shows only "We could
   not check your session", with no link or button.
 
+## Encryption key panel
+
+`src/crypto/manager-key-panel.tsx` (calls in `manager-key-api.ts`), shown by
+`HomePage` to a signed-in manager: it reads `GET /api/manager-key`, offers to
+create the key (`POST /api/manager-key`), then shows the recovery key once
+with a "save it now" message. When the API reports encryption unavailable,
+the panel says so instead of offering creation.
+
 ## My people
 
 `src/people/` is the manager's people screen, shown by `HomePage` only once

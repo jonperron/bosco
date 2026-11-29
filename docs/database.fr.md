@@ -74,6 +74,11 @@ limite d'attente.
   équipes ne changent pas, et les lignes terminées restent comme historique ;
 - `account` : le compte de connexion d'un manager (voir plus bas) ;
 - `session` : une session ouverte d'un compte ;
+- `manager_key` : une clé de chiffrement courante par personne manager
+  (`manager_person_id` est la clé primaire, vers `person`) : la clé de
+  données enveloppée et la clé de recouvrement, au format v2 de
+  `@bosco/crypto`. La clé de données en clair et la clé privée de
+  recouvrement ne sont jamais stockées (voir `crypto-envelope.fr.md`) ;
 - les clés étrangères restreignent les suppressions : une personne ou une
   équipe encore référencée ne peut pas être supprimée. Les sessions font
   exception : elles sont supprimées avec leur compte.
