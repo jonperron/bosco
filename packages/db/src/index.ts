@@ -26,6 +26,7 @@ export {
   type HandoverRefusal,
   type Person,
 } from './access.js';
+export { PeopleWritesBusyError } from './people-lock.js';
 export { migrationsFolder, runMigrations } from './migrate.js';
 export { demoData, seedDemoData } from './seed.js';
 export {

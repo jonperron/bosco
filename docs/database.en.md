@@ -132,10 +132,12 @@ Bo Beta,bo@example.com,ada@example.com
 - Imports run one at a time (a Postgres advisory lock). The other writers
   that create or link a person (adding a managed person, handing a person
   over, linking a person at first sign-in) take the same lock, so they
-  queue behind an import.
+  queue behind an import. The wait is bounded: after 5 seconds a writer
+  gives up with `PeopleWritesBusyError` (the route that calls it will turn
+  it into an HTTP 503) instead of hanging behind a long import.
 
 Not supported yet: teams, `;`-separated files, emails
-outside ASCII, a size limit or a lock wait limit (both for the route that
-will call the import), and removing a manager. A file holds at most about 20,000 rows
+outside ASCII, a size limit (for the route that will call the import),
+and removing a manager. A file holds at most about 20,000 rows
 (Postgres' limit on query parameters). Email matching assumes a database
 locale whose `lower()` maps `I` to `i`: a Turkish locale would not.

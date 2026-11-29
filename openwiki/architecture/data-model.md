@@ -156,8 +156,7 @@ manager change ends the open attachment and opens the next one at the
 import. Emails are ASCII-only, so
 JS and Postgres lowercasing agree, unless the database uses a Turkish
 locale. One statement per step caps a file at about 20,000 rows (Postgres'
-parameter limit). Left out: teams, removing a manager, `;` files, size and
-lock-wait limits. A file that closes a manager cycle raises
+parameter limit). Left out: teams, removing a manager, `;` files, size limits. The people lock wait is bounded (5 s, then `PeopleWritesBusyError`, HTTP 503 later). A file that closes a manager cycle raises
 `ManagerCycleError`. The
 user-facing format is in `docs/database.en.md`.
 
