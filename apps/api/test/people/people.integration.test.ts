@@ -193,6 +193,7 @@ describe('people routes', () => {
       expect(response.headers['retry-after']).toBe('5');
       expect(response.body).toEqual({
         statusCode: 503,
+        code: 'people_writes_busy',
         message: 'Another people write is in progress; try again shortly.',
       });
     } finally {

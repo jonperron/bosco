@@ -11,6 +11,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { registerAppModule } from './app.module.js';
 import { resolveWebDist } from './config/web-dist.js';
 import { buildOpenapiDocument } from './openapi.js';
+import { registerPeopleCsvBody } from './people/people-csv-body.js';
 
 const API_PATH = /^\/api(\/|$)/i;
 
@@ -47,6 +48,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
       strictTransportSecurity: { includeSubDomains: false },
     }),
   );
+  registerPeopleCsvBody(app);
   const webDist = resolveWebDist(options.webDist ?? null);
   if (webDist !== null) {
     serveWebDist(app, webDist);

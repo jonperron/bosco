@@ -80,6 +80,15 @@ export class UpdatePersonBody {
   email?: string;
 }
 
+/** What a people CSV import wrote. */
+export class PeopleImportResponse {
+  @ApiProperty({ type: Number, description: 'People created, managed by you.' })
+  created!: number;
+
+  @ApiProperty({ type: Number, description: 'People you manage whose name changed.' })
+  updated!: number;
+}
+
 export class HandoverBody {
   @ApiProperty({
     type: String,

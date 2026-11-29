@@ -8,25 +8,37 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UnsupportedMediaTypeException,
   UseFilters,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiParam,
+  ApiPayloadTooLargeResponse,
   ApiServiceUnavailableResponse,
   ApiTooManyRequestsResponse,
   ApiUnprocessableEntityResponse,
+  ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
 
 import { PeopleWritesBusyFilter } from '../database/people-writes-busy.filter.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
-import { CreatePersonBody, HandoverBody, PersonResponse, UpdatePersonBody } from './people.dto.js';
+import { MAX_IMPORT_ROWS } from './people-csv.js';
+import { PEOPLE_CSV_MAX_BYTES } from './people-csv-body.js';
+import {
+  CreatePersonBody,
+  HandoverBody,
+  PeopleImportResponse,
+  PersonResponse,
+  UpdatePersonBody,
+} from './people.dto.js';
 import { NOT_MANAGED, PeopleService } from './people.service.js';
 
 const EMAIL_TAKEN = { description: 'Another person already has this email.' };
@@ -60,6 +72,34 @@ export class PeopleController {
   @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
   create(@ManagerId() managerId: string, @Body() body: CreatePersonBody): Promise<PersonResponse> {
     return this.people.create(managerId, { displayName: body.displayName, email: body.email });
+  }
+
+  @Post('import')
+  @HttpCode(200)
+  @ApiConsumes('text/csv')
+  @ApiBody({
+    schema: { type: 'string' },
+    description:
+      `UTF-8 CSV, at most ${PEOPLE_CSV_MAX_BYTES} bytes and ${MAX_IMPORT_ROWS} rows: a header ` +
+      'naming exactly display_name and email (any order), then one person per row.',
+  })
+  @ApiOkResponse({ type: PeopleImportResponse, description: 'The whole file was imported.' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'Nothing imported: code people_csv_invalid, with problems as { line, code }. A row ' +
+      'naming a person you do not manage is not_managed.',
+  })
+  @ApiPayloadTooLargeResponse({ description: 'Above the size bound: code payload_too_large.' })
+  @ApiUnsupportedMediaTypeResponse({
+    description: 'Not a text/csv body: code unsupported_media_type.',
+  })
+  @ApiServiceUnavailableResponse(BUSY)
+  @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
+  importCsv(@ManagerId() managerId: string, @Body() body: unknown): Promise<PeopleImportResponse> {
+    if (typeof body !== 'string') {
+      throw new UnsupportedMediaTypeException({ statusCode: 415, code: 'unsupported_media_type' });
+    }
+    return this.people.importCsv(managerId, body);
   }
 
   @Get(':id')

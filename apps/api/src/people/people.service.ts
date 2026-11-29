@@ -11,10 +11,12 @@ import {
   findManagedPerson,
   handOverPerson,
   HandoverRefusedError,
+  importManagedPeople,
   isManagedBy,
   LinkedPersonEmailError,
   listManagedPersons,
   ManagerCycleError,
+  NotManagedPeopleError,
   PersonEmailConflictError,
   updateManagedPerson,
   type Database,
@@ -22,7 +24,8 @@ import {
 } from '@bosco/db';
 
 import { DATABASE } from '../database/database.module.js';
-import type { PersonResponse } from './people.dto.js';
+import { invalidPeopleCsv, readPeopleCsv } from './people-csv.js';
+import type { PeopleImportResponse, PersonResponse } from './people.dto.js';
 
 /** Same answer for a person who does not exist and one the manager does not manage. */
 export const NOT_MANAGED = 'No such person among the people you manage.';
@@ -79,6 +82,25 @@ export class PeopleService {
     );
     if (updated === null) throw new NotFoundException(NOT_MANAGED);
     return toResponse(updated);
+  }
+
+  /**
+   * Creates the new people of the file under the manager and renames the ones they manage. A
+   * row naming anyone else refuses the whole file with not_managed, which does not say who
+   * manages them. Only the first such line is reported: one existence probe per request, as the
+   * create route.
+   */
+  async importCsv(managerId: string, csv: string): Promise<PeopleImportResponse> {
+    const rows = readPeopleCsv(csv);
+    try {
+      return await importManagedPeople(this.db, managerId, rows);
+    } catch (error) {
+      if (error instanceof NotManagedPeopleError) {
+        const first = error.indexes[0] ?? 0;
+        invalidPeopleCsv([{ line: rows[first]?.line ?? 0, code: 'not_managed' }]);
+      }
+      throw error;
+    }
   }
 
   async handOver(managerId: string, personId: string, toManagerId: string): Promise<void> {
