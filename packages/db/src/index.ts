@@ -52,6 +52,7 @@ export {
   type ManagedImportResult,
   type ManagedPersonInput,
 } from './managed-people-import.js';
+export { findManagerKey, insertManagerKey, type StoredManagerKey } from './manager-keys.js';
 export { migrationsFolder, runMigrations } from './migrate.js';
 export { demoData, seedDemoData } from './seed.js';
 export { CsvSyntaxError, parseCsv, type CsvRecord } from './csv.js';

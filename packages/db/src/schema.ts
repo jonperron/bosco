@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   index,
   pgSchema,
   text,
@@ -140,3 +141,22 @@ export const session = core.table(
     index('session_expires_at_index').on(table.expiresAt),
   ],
 );
+
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => 'bytea',
+  toDriver: (value) => Buffer.from(value),
+});
+
+// One current encryption key per manager (lot 6 envelope, format v2): the primary key makes a
+// second concurrent creation fail at the database. Both columns are opaque @bosco/crypto output;
+// the plain data key and the recovery private key are never stored.
+export const managerKey = core.table('manager_key', {
+  managerPersonId: uuid('manager_person_id')
+    .primaryKey()
+    .references(() => person.id, { onDelete: 'restrict' }),
+  // The data key and recovery public key, wrapped by the installation master key.
+  wrappedKey: bytea('wrapped_key').notNull(),
+  // The same data key, sealed to the manager's own recovery public key.
+  recoveryKey: bytea('recovery_key').notNull(),
+  ...timestamps,
+});
