@@ -1,4 +1,15 @@
-import { Controller, Get, Inject, NotFoundException, Param } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  Inject,
+  Injectable,
+  NotFoundException,
+  Param,
+  UseGuards,
+  type CanActivate,
+  type ExecutionContext,
+} from '@nestjs/common';
 import { asc } from 'drizzle-orm';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 
@@ -13,7 +24,18 @@ import {
 // Unqualified: the module role's search_path resolves it to module_fixture.item.
 const item = pgTable('item', { id: serial('id').primaryKey(), label: text('label').notNull() });
 
+/** A module's own guard: the core's session and manager guards must have run before it. */
+@Injectable()
+class AfterCoreGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<{ managerId?: unknown }>();
+    if (typeof request.managerId !== 'string') throw new ForbiddenException('core guards skipped');
+    return true;
+  }
+}
+
 @Controller()
+@UseGuards(AfterCoreGuard)
 export class FixtureController {
   constructor(
     @Inject(CORE_CONTRACT) private readonly core: CoreContract,
