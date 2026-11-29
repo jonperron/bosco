@@ -36,31 +36,31 @@ describe('startSilentSignIn', () => {
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/api/auth/login?silent=1');
   });
 
-  it('gives up on a second 401 within the retry window, and stays signed out', () => {
+  it('tries at most once per retry window, and keeps the manager signed out in between', () => {
     rememberSignedIn();
     const navigate = vi.fn();
     startSilentSignIn(navigate, NOW);
 
     expect(startSilentSignIn(navigate, NOW + SILENT_RETRY_MS - 1)).toBe(false);
     expect(navigate).toHaveBeenCalledTimes(1);
-    // Given up: no later attempt either, until the manager signs in again.
-    expect(startSilentSignIn(navigate, NOW + 2 * SILENT_RETRY_MS)).toBe(false);
-    expect(navigate).toHaveBeenCalledTimes(1);
-  });
-
-  it('tries again once the retry window has passed after a successful re-sign-in', () => {
-    rememberSignedIn();
-    const navigate = vi.fn();
-    startSilentSignIn(navigate, NOW);
-    rememberSignedIn();
-
     expect(startSilentSignIn(navigate, NOW + SILENT_RETRY_MS)).toBe(true);
     expect(navigate).toHaveBeenCalledTimes(2);
   });
 
+  it('shares the retry window between tabs, so they do not race through Google', () => {
+    rememberSignedIn();
+    startSilentSignIn(vi.fn(), NOW);
+    // Another tab: its own sessionStorage, the same localStorage.
+    sessionStorage.clear();
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW + 1000)).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('treats an attempt dated in the future (clock moved back) as recent', () => {
     rememberSignedIn();
-    sessionStorage.setItem('bosco.silentSignInAt', String(NOW + 60_000));
+    localStorage.setItem('bosco.silentSignInAt', String(NOW + 60_000));
     const navigate = vi.fn();
 
     expect(startSilentSignIn(navigate, NOW)).toBe(false);
