@@ -43,8 +43,10 @@ Limits:
   per machine; on a shared host, use Google mode.
 - The mode is chosen once per install: switching leaves the other mode's
   accounts, and their data, unreachable.
-- Running local mode inside a container (the Docker image of lot 9) is not
-  supported yet. Never publish the port beyond `127.0.0.1`.
+- In a container, local mode is `docker compose up -d bosco-local` (Linux
+  only: it uses host networking, so the port is on the host itself). Run it
+  only on a single-user machine, and never expose the port beyond
+  `127.0.0.1`.
 - Never put a reverse proxy, or a dev server exposed on the LAN, in front
   of local mode: whoever reaches it would be the manager.
 
