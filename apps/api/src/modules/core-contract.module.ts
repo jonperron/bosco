@@ -8,6 +8,8 @@ import { CryptoModule } from '../crypto/crypto.module.js';
 import { ManagerKeysService } from '../crypto/manager-keys.service.js';
 import { DATABASE } from '../database/database.module.js';
 import type { ManagerRequest } from '../rights/manager.guard.js';
+import { RightsModule } from '../rights/rights.module.js';
+import { RightsService } from '../rights/rights.service.js';
 import { buildCoreContract } from './core-contract.js';
 import { ModuleJobs } from './module-jobs.js';
 
@@ -24,23 +26,25 @@ export function coreContractModule(manifest: ModuleManifest): DynamicModule {
   });
   return {
     module: CoreContractModule,
-    imports: [CryptoModule],
+    imports: [CryptoModule, RightsModule],
     providers: [
       {
         provide: CORE_CONTRACT,
         scope: Scope.REQUEST,
-        inject: [REQUEST, DATABASE, ManagerKeysService, ModuleJobs],
+        inject: [REQUEST, DATABASE, ManagerKeysService, ModuleJobs, RightsService],
         useFactory: (
           request: ManagerRequest,
           db: Database,
           keys: ManagerKeysService,
           jobs: ModuleJobs,
+          rights: RightsService,
         ) =>
           buildCoreContract({
             module: manifest,
             db,
             keys,
             jobs,
+            rights,
             // Request-scoped providers are built before the guards run: read the id on each call.
             managerId: () => {
               if (typeof request.managerId !== 'string') {

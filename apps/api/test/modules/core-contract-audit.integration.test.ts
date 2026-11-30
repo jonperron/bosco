@@ -25,6 +25,7 @@ const contract = () =>
     db,
     keys,
     jobs,
+    rights: { canReadArchivedOneOnOne: async () => false },
     managerId: () => managerId,
   });
 
@@ -74,6 +75,7 @@ describe('core contract decrypt audit', () => {
       db,
       keys,
       jobs,
+      rights: { canReadArchivedOneOnOne: async () => false },
       managerId: () => {
         throw new Error('no session manager');
       },

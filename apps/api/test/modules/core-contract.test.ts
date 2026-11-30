@@ -27,6 +27,9 @@ function recordingJobs(calls: unknown[][]): ModuleJobQueue {
   };
 }
 
+/** Lets no one read another manager's archived note. */
+const NO_SHARING = { canReadArchivedOneOnOne: async () => false };
+
 function recordingKeys(calls: unknown[][]): ManagerKeys {
   return {
     encryptFor: async (...args) => {
@@ -47,6 +50,7 @@ describe('buildCoreContract', () => {
       db: NO_DATABASE,
       keys: recordingKeys([]),
       jobs: recordingJobs([]),
+      rights: NO_SHARING,
       managerId: () => 'manager-1',
     });
     await expect(contract.people.list()).rejects.toThrow(/did not declare the right "people:read"/);
@@ -54,6 +58,17 @@ describe('buildCoreContract', () => {
     await expect(contract.encrypt('secret', 'note:1')).rejects.toThrow(/"crypto"/);
     await expect(contract.decrypt(new Uint8Array(), 'note:1')).rejects.toThrow(/"crypto"/);
     await expect(contract.jobs.enqueue('sweep')).rejects.toThrow(/"jobs"/);
+    await expect(
+      contract.oneOnOne.decrypt({
+        personId: PERSON,
+        authorManagerId: AUTHOR,
+        ciphertext: new Uint8Array(),
+        purpose: 'note:1',
+      }),
+    ).rejects.toThrow(/"crypto"/);
+    await expect(
+      contract.oneOnOne.encrypt({ personId: PERSON, plaintext: 'x', purpose: 'note:1' }),
+    ).rejects.toThrow(/"crypto"/);
   });
 
   it('queues a job for the contract manager, under the module name', async () => {
@@ -63,6 +78,7 @@ describe('buildCoreContract', () => {
       db: NO_DATABASE,
       keys: recordingKeys([]),
       jobs: recordingJobs(calls),
+      rights: NO_SHARING,
       managerId: () => 'manager-1',
     });
     await contract.jobs.enqueue('sweep', { managerId: 'manager-2' });
@@ -80,6 +96,7 @@ describe('buildCoreContract', () => {
       db: AUDIT_ONLY,
       keys: recordingKeys(calls),
       jobs: recordingJobs([]),
+      rights: NO_SHARING,
       managerId: () => 'manager-1',
     });
     await contract.encrypt('secret', 'note:1');
@@ -90,6 +107,11 @@ describe('buildCoreContract', () => {
       ['decrypt', 'manager-1', sealed, 'module:notes:note:1'],
     ]);
     await expect(contract.encrypt('secret', ' ')).rejects.toThrow(/purpose is required/);
+    // A 1:1 note is sealed only through oneOnOne, behind its rights checks.
+    const forged = `one-on-one:00000000-0000-4000-8000-000000000001:note:1`;
+    await expect(contract.encrypt('secret', forged)).rejects.toThrow(/reserved/);
+    await expect(contract.decrypt(sealed, forged)).rejects.toThrow(/reserved/);
+    expect(calls).toHaveLength(2);
   });
 
   it('caps the purpose length before any key call, for encrypt and decrypt', async () => {
@@ -99,6 +121,7 @@ describe('buildCoreContract', () => {
       db: AUDIT_ONLY,
       keys: recordingKeys(calls),
       jobs: recordingJobs([]),
+      rights: NO_SHARING,
       managerId: () => 'manager-1',
     });
     const atLimit = 'n'.repeat(MAX_PURPOSE_LENGTH);
@@ -118,15 +141,88 @@ describe('buildCoreContract', () => {
     ]);
   });
 
+  it('names the manager it answers for, without any right', () => {
+    const contract = buildCoreContract({
+      module: { name: 'quiet', rights: [] },
+      db: NO_DATABASE,
+      keys: recordingKeys([]),
+      jobs: recordingJobs([]),
+      rights: NO_SHARING,
+      managerId: () => 'manager-1',
+    });
+    expect(contract.managerId()).toBe('manager-1');
+  });
+
   it('answers null for a person id that is not a uuid, without a query', async () => {
     const contract = buildCoreContract({
       module: { name: 'notes', rights: ['people:read'] },
       db: NO_DATABASE,
       keys: recordingKeys([]),
       jobs: recordingJobs([]),
+      rights: NO_SHARING,
       managerId: () => 'manager-1',
     });
     await expect(contract.people.find('1 or 1=1')).resolves.toBeNull();
+  });
+});
+
+const PERSON = '00000000-0000-4000-8000-000000000001';
+const AUTHOR = '00000000-0000-4000-8000-000000000002';
+const READER = '00000000-0000-4000-8000-000000000003';
+
+describe('core contract archived 1:1 notes', () => {
+  const contractWith = (calls: unknown[][], allowed: boolean) =>
+    buildCoreContract({
+      module: { name: 'notes', rights: ['crypto'] },
+      db: AUDIT_ONLY,
+      keys: recordingKeys(calls),
+      jobs: recordingJobs([]),
+      rights: {
+        canReadArchivedOneOnOne: async (note) => {
+          calls.push(['rights', note]);
+          return allowed;
+        },
+      },
+      managerId: () => READER,
+    });
+  const note = { personId: PERSON, authorManagerId: AUTHOR, purpose: 'note:1' };
+
+  it('opens the note with the author key once the core allows the contract manager', async () => {
+    const calls: unknown[][] = [];
+    const sealed = new Uint8Array([7]);
+    await expect(
+      contractWith(calls, true).oneOnOne.decrypt({ ...note, ciphertext: sealed }),
+    ).resolves.toEqual(new Uint8Array([2]));
+    expect(calls).toEqual([
+      ['rights', { readerId: READER, authorId: AUTHOR, personId: PERSON }],
+      ['decrypt', AUTHOR, sealed, `module:notes:one-on-one:${PERSON}:note:1`],
+    ]);
+  });
+
+  it('answers null without touching a key when the core refuses', async () => {
+    const calls: unknown[][] = [];
+    const refused = contractWith(calls, false).oneOnOne.decrypt({
+      ...note,
+      ciphertext: new Uint8Array([7]),
+    });
+    await expect(refused).resolves.toBeNull();
+    expect(calls).toEqual([['rights', { readerId: READER, authorId: AUTHOR, personId: PERSON }]]);
+  });
+
+  it('answers null for ids that are not uuids, without a query', async () => {
+    const calls: unknown[][] = [];
+    const contract = contractWith(calls, true);
+    const ciphertext = new Uint8Array([7]);
+    await expect(
+      contract.oneOnOne.decrypt({ ...note, ciphertext, personId: 'x' }),
+    ).resolves.toBeNull();
+    await expect(
+      contract.oneOnOne.decrypt({ ...note, ciphertext, authorManagerId: 'x' }),
+    ).resolves.toBeNull();
+    await expect(
+      contract.oneOnOne.encrypt({ personId: 'x', plaintext: 'x', purpose: 'note:1' }),
+    ).resolves.toBeNull();
+    expect(calls).toEqual([]);
   });
 });
 
@@ -141,6 +237,7 @@ describe('core contract encryption errors', () => {
       db: NO_DATABASE,
       keys,
       jobs: recordingJobs([]),
+      rights: NO_SHARING,
       managerId: () => 'manager-1',
     });
 
