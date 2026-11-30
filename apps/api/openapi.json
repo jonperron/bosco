@@ -3250,6 +3250,70 @@
       }
     },
     "/api/people/{id}": {
+      "delete": {
+        "operationId": "PersonEraseController_erase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "GDPR erasure of a person you manage now, or of yourself: every row about them, in the core and in every module, enabled or not, is deleted; the audit log keeps an erase entry. Erasing yourself ends all your sessions and signs you out."
+          },
+          "400": {
+            "description": "Invalid id."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such person among the people you manage."
+          },
+          "409": {
+            "description": "This person still manages someone: hand them over first. Code still_manages."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A module could not erase its data; nothing of the core was deleted. Retry the erasure. Code erasure_incomplete. Or another people write is in progress: code people_writes_busy, retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "PersonErase"
+        ]
+      },
       "get": {
         "operationId": "PeopleController_read",
         "parameters": [

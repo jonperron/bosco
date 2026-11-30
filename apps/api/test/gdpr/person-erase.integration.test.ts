@@ -1,0 +1,331 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { generateMasterKey } from '@bosco/crypto';
+import {
+  account,
+  addTeamMember,
+  auditLog,
+  createOwnedTeam,
+  managerAttachment,
+  managerKey,
+  moduleRole,
+  person,
+  session,
+  setUpModules,
+  team,
+  teamMembership,
+  type Database,
+} from '@bosco/db';
+import { exampleNotesModule } from '@bosco/module-example-notes';
+import { fixtureModule } from '@bosco/module-fixture';
+import type { ModuleManifest } from '@bosco/module-sdk';
+import type { INestApplication } from '@nestjs/common';
+import { eq, or } from 'drizzle-orm';
+import pg from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { createApp } from '@/app.factory.js';
+import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
+import { startEnabledModules } from '@/modules/modules.module.js';
+
+import { createMigratedDatabase } from '../auth/throwaway-database.js';
+import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/rights-fixture.js';
+
+// GDPR erasure of one person (lot 8): their current manager, or the person themselves once they
+// manage no one, deletes every row naming them, in the core and in every registered module,
+// enabled or not; an erase audit entry stays.
+
+const ORIGIN = 'http://localhost:3000';
+
+// The fixture module is registered but disabled: its schema exists (set up once), it gets no
+// routes. Its erase can be told to fail once, to prove a retry completes.
+let failFixtureOnce = false;
+const disabledFixture: ModuleManifest = {
+  ...fixtureModule,
+  gdprErase: async (personId, moduleDb) => {
+    if (failFixtureOnce) {
+      failFixtureOnce = false;
+      throw new Error('simulated module failure');
+    }
+    await fixtureModule.gdprErase?.(personId, moduleDb);
+  },
+};
+// Registered, never enabled, never set up: the erasure skips it.
+const neverSetUp: ModuleManifest = {
+  ...fixtureModule,
+  name: 'never-set-up',
+  gdprErase: () => Promise.reject(new Error('a module never set up must be skipped')),
+};
+
+let url: string;
+let db: Database;
+let drop: () => Promise<void>;
+let off: INestApplication;
+let on: INestApplication;
+let fixture: RightsFixture;
+let keyDir: string;
+
+const personOf = (actor: Actor): string => {
+  const id = fixture.personIds[actor];
+  if (id === null) throw new Error(`${actor} has no person`);
+  return id;
+};
+
+const server = (app: INestApplication = off) => request(app.getHttpServer());
+
+const eraseAs = (actor: Actor, personId: string) =>
+  server()
+    .delete(`/api/people/${personId}`)
+    .set('Cookie', fixture.cookies[actor])
+    .set('Origin', ORIGIN);
+
+const write = (actor: Actor, route: string, body: object) =>
+  server().post(route).set('Cookie', fixture.cookies[actor]).set('Origin', ORIGIN).send(body);
+
+const addNote = (actor: Actor, personId: string, text: string) =>
+  write(actor, `/api/modules/example-notes/people/${personId}/notes`, { text }).expect(201);
+
+async function newPerson(actor: Actor, name: string): Promise<string> {
+  const response = await write(actor, '/api/people', {
+    displayName: name,
+    email: `${name.toLowerCase()}@example.test`,
+  }).expect(201);
+  return (response.body as { id: string }).id;
+}
+
+async function asModule(name: string, query: string, values: unknown[] = []) {
+  const client = new pg.Client({ connectionString: moduleRole(url, name).connectionString });
+  await client.connect();
+  try {
+    return (await client.query(query, values)).rows as unknown[];
+  } finally {
+    await client.end();
+  }
+}
+
+const notesNaming = (id: string) =>
+  asModule('example-notes', 'select id from note where person_id = $1 or author_manager_id = $1', [
+    id,
+  ]);
+const fixtureNotesOf = (id: string) =>
+  asModule('fixture', 'select id from note where person_id = $1', [id]);
+
+/** Every core row with a foreign key to the person, table by table. */
+async function coreRowsNaming(id: string): Promise<Record<string, number>> {
+  const count = async (rows: Promise<unknown[]>) => (await rows).length;
+  return {
+    person: await count(db.select().from(person).where(eq(person.id, id))),
+    account: await count(db.select().from(account).where(eq(account.personId, id))),
+    managerAttachment: await count(
+      db
+        .select()
+        .from(managerAttachment)
+        .where(or(eq(managerAttachment.personId, id), eq(managerAttachment.managerId, id))),
+    ),
+    teamMembership: await count(
+      db.select().from(teamMembership).where(eq(teamMembership.personId, id)),
+    ),
+    team: await count(db.select().from(team).where(eq(team.managerPersonId, id))),
+    managerKey: await count(db.select().from(managerKey).where(eq(managerKey.managerPersonId, id))),
+  };
+}
+const NONE = {
+  person: 0,
+  account: 0,
+  managerAttachment: 0,
+  teamMembership: 0,
+  team: 0,
+  managerKey: 0,
+};
+
+async function startApp(sharing: boolean): Promise<INestApplication> {
+  process.env['ONE_ON_ONE_SHARING'] = String(sharing);
+  try {
+    const app = await createApp({
+      registeredModules: [exampleNotesModule, disabledFixture, neverSetUp],
+      enabledModules: ['example-notes'],
+    });
+    await startEnabledModules(app);
+    return app;
+  } finally {
+    delete process.env['ONE_ON_ONE_SHARING'];
+  }
+}
+
+beforeAll(async () => {
+  ({ url, db, drop } = await createMigratedDatabase());
+  process.env['DATABASE_URL'] = url;
+  keyDir = mkdtempSync(path.join(tmpdir(), 'bosco-erase-key-'));
+  const keyFile = path.join(keyDir, 'master-key');
+  writeFileSync(keyFile, Buffer.from(await generateMasterKey()).toString('base64'));
+  process.env['BOSCO_MASTER_KEY_FILE'] = keyFile;
+  await setUpModules(db, url, [fixtureModule]);
+  off = await startApp(false);
+  on = await startApp(true);
+});
+
+afterAll(async () => {
+  await off?.close();
+  await on?.close();
+  await drop?.();
+  delete process.env['BOSCO_MASTER_KEY_FILE'];
+  if (keyDir) rmSync(keyDir, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  await asModule('example-notes', 'delete from note');
+  await asModule('fixture', 'delete from note');
+  fixture = await buildRightsFixture(db);
+  await db.delete(auditLog);
+  const keys = off.get(ManagerKeysService);
+  for (const actor of ['previous', 'current', 'other', 'nPlus2'] as const) {
+    await keys.create(personOf(actor));
+  }
+});
+
+describe('DELETE /api/people/:id', () => {
+  const MATRIX: [Actor, 'target' | 'self' | 'current', number][] = [
+    ['current', 'target', 204],
+    ['previous', 'target', 404],
+    ['other', 'target', 404],
+    ['nPlus2', 'target', 404],
+    ['unlinked', 'target', 403],
+    ['other', 'self', 204],
+    // current manages the target: no self-erasure, and no erasure by their own manager either.
+    ['current', 'self', 409],
+    ['nPlus2', 'current', 409],
+  ];
+
+  it.each(MATRIX)('rights: %s erases %s → %i', async (actor, whom, status) => {
+    const subject =
+      whom === 'target' ? fixture.targetId : whom === 'self' ? personOf(actor) : personOf(whom);
+    const response = await eraseAs(actor, subject);
+    expect(response.status).toBe(status);
+    if (status === 409) expect(response.body).toMatchObject({ code: 'still_manages' });
+    const erased = (await db.select().from(person).where(eq(person.id, subject))).length === 0;
+    expect(erased).toBe(status === 204);
+    const entries = await db.select().from(auditLog).where(eq(auditLog.action, 'erase'));
+    expect(entries).toHaveLength(status === 204 ? 1 : 0);
+  });
+
+  it('answers 403 without the Origin of the app', async () => {
+    const response = await server()
+      .delete(`/api/people/${fixture.targetId}`)
+      .set('Cookie', fixture.cookies.current);
+    expect(response.status).toBe(403);
+  });
+
+  it('answers 404 for a person who does not exist', async () => {
+    expect((await eraseAs('current', '00000000-0000-4000-8000-000000000000')).status).toBe(404);
+  });
+
+  it('deletes every row naming the person, core and modules, enabled or not', async () => {
+    const current = personOf('current');
+    const owned = await createOwnedTeam(db, current, 'Platform');
+    await addTeamMember(db, { managerId: current, teamId: owned.id, personId: fixture.targetId });
+    await addNote('current', fixture.targetId, 'about the target');
+    await asModule(
+      'fixture',
+      'insert into note (person_id, purpose, ciphertext) values ($1, $2, $3)',
+      [fixture.targetId, 'note:1', Buffer.from('opaque')],
+    );
+
+    expect((await eraseAs('current', fixture.targetId)).status).toBe(204);
+
+    expect(await coreRowsNaming(fixture.targetId)).toEqual(NONE);
+    expect(await notesNaming(fixture.targetId)).toEqual([]);
+    expect(await fixtureNotesOf(fixture.targetId)).toEqual([]);
+    const audit = await db.select().from(auditLog).where(eq(auditLog.action, 'erase'));
+    expect(audit).toMatchObject([{ actorPersonId: current, subjectPersonId: fixture.targetId }]);
+    const cookie = fixture.cookies.current;
+    expect(
+      (await server().get(`/api/people/${fixture.targetId}`).set('Cookie', cookie)).status,
+    ).toBe(404);
+    expect(
+      (await server().get(`/api/people/${fixture.targetId}/export`).set('Cookie', cookie)).status,
+    ).toBe(404);
+    const people = await server().get('/api/people').set('Cookie', cookie).expect(200);
+    expect(people.body).toEqual([]);
+    const teams = await server().get('/api/teams').set('Cookie', cookie).expect(200);
+    expect(JSON.stringify(teams.body)).not.toContain(fixture.targetId);
+    // The current manager keeps everything of their own.
+    expect((await coreRowsNaming(current)).managerKey).toBe(1);
+  });
+
+  it('erases a manager who asks for it, and signs them out', async () => {
+    const other = personOf('other');
+    // Sam: other's report once, handed over to current; other's note on Sam is archived.
+    const sam = await newPerson('other', 'Sam');
+    await addNote('other', sam, 'written by other');
+    await write('other', `/api/people/${sam}/handover`, {
+      toManagerEmail: 'current@example.test',
+    }).expect(204);
+    await createOwnedTeam(db, other, 'Empty team');
+
+    const response = await eraseAs('other', other);
+    expect(response.status).toBe(204);
+    expect(String(response.headers['set-cookie'])).toMatch(/__Host-bosco_session=;/);
+
+    expect(await coreRowsNaming(other)).toEqual(NONE);
+    expect(await notesNaming(other)).toEqual([]);
+    expect(await db.select().from(session)).toHaveLength(4);
+    const me = await server().get('/api/auth/me').set('Cookie', fixture.cookies.other);
+    expect(me.status).toBe(401);
+    // Sam stays, managed by current; only the history row naming other is gone.
+    const samRows = await db
+      .select()
+      .from(managerAttachment)
+      .where(eq(managerAttachment.personId, sam));
+    expect(samRows).toMatchObject([{ managerId: personOf('current'), endedAt: null }]);
+    const audit = await db.select().from(auditLog).where(eq(auditLog.action, 'erase'));
+    expect(audit).toMatchObject([{ actorPersonId: other, subjectPersonId: other }]);
+  });
+
+  it('completes on retry after a module failed, and the core waits for it', async () => {
+    await addNote('current', fixture.targetId, 'about the target');
+    await asModule(
+      'fixture',
+      'insert into note (person_id, purpose, ciphertext) values ($1, $2, $3)',
+      [fixture.targetId, 'note:1', Buffer.from('opaque')],
+    );
+    failFixtureOnce = true;
+
+    const failed = await eraseAs('current', fixture.targetId);
+    expect(failed.status).toBe(503);
+    expect(failed.body).toMatchObject({ code: 'erasure_incomplete' });
+    expect((await coreRowsNaming(fixture.targetId)).person).toBe(1);
+    expect(await fixtureNotesOf(fixture.targetId)).toHaveLength(1);
+    expect(await db.select().from(auditLog).where(eq(auditLog.action, 'erase'))).toEqual([]);
+
+    expect((await eraseAs('current', fixture.targetId)).status).toBe(204);
+    expect(await coreRowsNaming(fixture.targetId)).toEqual(NONE);
+    expect(await notesNaming(fixture.targetId)).toEqual([]);
+    expect(await fixtureNotesOf(fixture.targetId)).toEqual([]);
+  });
+});
+
+describe('example-notes in the GDPR export', () => {
+  it.each([
+    [true, ['by previous', 'by current']],
+    [false, ['by current']],
+  ])('sharing %s: the current manager exports %j', async (sharing, texts) => {
+    // Kim: previous writes a note, hands Kim to current, who writes one too.
+    const kim = await newPerson('previous', 'Kim');
+    await addNote('previous', kim, 'by previous');
+    await write('previous', `/api/people/${kim}/handover`, {
+      toManagerEmail: 'current@example.test',
+    }).expect(204);
+    await addNote('current', kim, 'by current');
+
+    const response = await server(sharing ? on : off)
+      .get(`/api/people/${kim}/export`)
+      .set('Cookie', fixture.cookies.current)
+      .expect(200);
+    const exported = (response.body as { modules: Record<string, { notes: { text: string }[] }> })
+      .modules['example-notes'];
+    expect(exported?.notes.map((note) => note.text)).toEqual(texts);
+  });
+});

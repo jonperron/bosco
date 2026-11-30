@@ -20,6 +20,7 @@ export function registerAppModule(
   version: string,
   oidcIssuer = GOOGLE_ISSUER,
   enabledModules: readonly ModuleManifest[] = [],
+  registeredModules: readonly ModuleManifest[] = enabledModules,
 ): DynamicModule {
   return {
     module: AppModule,
@@ -37,7 +38,7 @@ export function registerAppModule(
       PeopleModule,
       TeamsModule,
       GdprModule,
-      ModulesModule.register(enabledModules),
+      ModulesModule.register(enabledModules, registeredModules),
     ],
   };
 }

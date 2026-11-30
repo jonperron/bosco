@@ -77,7 +77,12 @@ class GoogleModeOnly implements CanActivate {
   }
 }
 
-const COOKIE_BASE: CookieOptions = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' };
+export const COOKIE_BASE: CookieOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'lax',
+  path: '/',
+};
 
 function parseTransaction(raw: string | null): LoginTransaction | null {
   if (raw === null) return null;
