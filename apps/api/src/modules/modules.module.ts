@@ -28,9 +28,13 @@ import { ManagerGuard, ManagerRoute, type ManagerRequest } from '../rights/manag
 import { CryptoModule } from '../crypto/crypto.module.js';
 import { ManagerKeysService } from '../crypto/manager-keys.service.js';
 import { buildCoreContract } from './core-contract.js';
+import { ENABLED_MODULES, ModuleJobs } from './module-jobs.js';
 
-/** Injection token of the manifests BOSCO_MODULES enabled. */
-export const ENABLED_MODULES = Symbol('ENABLED_MODULES');
+export { ENABLED_MODULES } from './module-jobs.js';
+
+/** The core's jobs service, global so the core's own services can publish events. */
+@Module({})
+class ModuleJobsModule {}
 
 // Decorators append: applying them again (a second app in one process) would run each guard twice.
 const guarded = new WeakSet<Type<unknown>>();
@@ -62,12 +66,18 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
   }
   Object.defineProperty(ModuleHost, 'name', { value: `BoscoModule(${manifest.name})` });
   guardControllers(manifest);
+  // Event and job handlers are module providers too, so they can inject MODULE_DATABASE.
+  const handlers = [
+    ...Object.values(manifest.events ?? {}),
+    ...Object.values(manifest.jobs ?? {}),
+  ].filter((handler) => handler !== undefined && !(manifest.providers ?? []).includes(handler));
   return {
     module: ModuleHost,
     imports: [CryptoModule],
     controllers: [...manifest.controllers],
     providers: [
       ...(manifest.providers ?? []),
+      ...new Set(handlers),
       {
         provide: MODULE_DATABASE,
         inject: [ConfigService],
@@ -80,12 +90,18 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
       {
         provide: CORE_CONTRACT,
         scope: Scope.REQUEST,
-        inject: [REQUEST, DATABASE, ManagerKeysService],
-        useFactory: (request: ManagerRequest, db: Database, keys: ManagerKeysService) =>
+        inject: [REQUEST, DATABASE, ManagerKeysService, ModuleJobs],
+        useFactory: (
+          request: ManagerRequest,
+          db: Database,
+          keys: ManagerKeysService,
+          jobs: ModuleJobs,
+        ) =>
           buildCoreContract({
             module: manifest,
             db,
             keys,
+            jobs,
             // Request-scoped providers are built before the guards run: read the id on each call.
             managerId: () => {
               if (typeof request.managerId !== 'string') {
@@ -110,23 +126,30 @@ export class ModulesModule {
     return {
       module: ModulesModule,
       imports: [
+        {
+          module: ModuleJobsModule,
+          global: true,
+          imports: [CryptoModule],
+          providers: [{ provide: ENABLED_MODULES, useValue: enabled }, ModuleJobs],
+          exports: [ENABLED_MODULES, ModuleJobs],
+        },
         ...hosts.map(({ host }) => host),
         RouterModule.register(
           hosts.map(({ name, host }) => ({ path: `modules/${name}`, module: host.module })),
         ),
       ],
-      providers: [{ provide: ENABLED_MODULES, useValue: enabled }],
-      exports: [ENABLED_MODULES],
     };
   }
 }
 
 /**
- * Creates each enabled module's role and schema and applies its migrations; main.ts runs it
- * after the core migrations, before listening. Disabled modules are left as they are.
+ * Creates each enabled module's role and schema, applies its migrations, then starts pg-boss and
+ * the enabled modules' workers; main.ts runs it after the core migrations, before listening.
+ * Disabled modules are left as they are, their queued work included.
  */
-export async function migrateEnabledModules(app: INestApplication): Promise<void> {
+export async function startEnabledModules(app: INestApplication): Promise<void> {
   const enabled = app.get<readonly ModuleManifest[]>(ENABLED_MODULES);
   const url = app.get<ConfigService<Env, true>>(ConfigService).get('DATABASE_URL', { infer: true });
   await setUpModules(app.get<Database>(DATABASE), url, enabled);
+  await app.get(ModuleJobs).start();
 }

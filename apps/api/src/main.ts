@@ -11,7 +11,7 @@ import { createApp, readPackageVersion } from './app.factory.js';
 import { EnvValidationError, loadEnv } from './config/env.js';
 import { AuthService } from './auth/auth.service.js';
 import { DATABASE } from './database/database.module.js';
-import { migrateEnabledModules } from './modules/modules.module.js';
+import { startEnabledModules } from './modules/modules.module.js';
 
 const logger = new Logger('main');
 
@@ -32,11 +32,12 @@ async function bootstrap(): Promise<void> {
   // Advisory-locked: instances starting together queue, and only one applies each migration.
   try {
     await runMigrations(app.get<Database>(DATABASE));
-    await migrateEnabledModules(app);
     // After the migrations: the state table may not exist before them.
     const masterKey = app.get<Uint8Array | null>(MASTER_KEY);
     if (masterKey !== null)
       await assertMasterKeyMatchesState(app.get<Database>(DATABASE), masterKey);
+    // After the key check: module workers may encrypt or decrypt as soon as they start.
+    await startEnabledModules(app);
     if (!env.GOOGLE_AUTH_ENABLED) await app.get(AuthService).localAccount();
   } catch (error) {
     // Close the pool, or the failed process lingers until its idle connections time out.

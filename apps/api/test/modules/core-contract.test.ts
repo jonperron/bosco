@@ -3,10 +3,22 @@ import { EncryptionNotConfiguredError, NoManagerKeyError } from '@bosco/module-s
 import { ConflictException, NotImplementedException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 
-import { buildCoreContract, type ManagerKeys } from '@/modules/core-contract.js';
+import {
+  buildCoreContract,
+  type ManagerKeys,
+  type ModuleJobQueue,
+} from '@/modules/core-contract.js';
 
 // The database is never reached in these cases: each one stops before the first query.
 const NO_DATABASE = {} as Database;
+
+function recordingJobs(calls: unknown[][]): ModuleJobQueue {
+  return {
+    enqueue: async (...args) => {
+      calls.push(args);
+    },
+  };
+}
 
 function recordingKeys(calls: unknown[][]): ManagerKeys {
   return {
@@ -27,12 +39,31 @@ describe('buildCoreContract', () => {
       module: { name: 'quiet', rights: [] },
       db: NO_DATABASE,
       keys: recordingKeys([]),
+      jobs: recordingJobs([]),
       managerId: () => 'manager-1',
     });
     await expect(contract.people.list()).rejects.toThrow(/did not declare the right "people:read"/);
     await expect(contract.people.find('x')).rejects.toThrow(/people:read/);
     await expect(contract.encrypt('secret', 'note:1')).rejects.toThrow(/"crypto"/);
     await expect(contract.decrypt(new Uint8Array(), 'note:1')).rejects.toThrow(/"crypto"/);
+    await expect(contract.jobs.enqueue('sweep')).rejects.toThrow(/"jobs"/);
+  });
+
+  it('queues a job for the contract manager, under the module name', async () => {
+    const calls: unknown[][] = [];
+    const contract = buildCoreContract({
+      module: { name: 'notes', rights: ['jobs'] },
+      db: NO_DATABASE,
+      keys: recordingKeys([]),
+      jobs: recordingJobs(calls),
+      managerId: () => 'manager-1',
+    });
+    await contract.jobs.enqueue('sweep', { managerId: 'manager-2' });
+    await contract.jobs.enqueue('sweep');
+    expect(calls).toEqual([
+      ['notes', 'manager-1', 'sweep', { managerId: 'manager-2' }],
+      ['notes', 'manager-1', 'sweep', {}],
+    ]);
   });
 
   it('encrypts for the request manager, under a purpose bound to the module', async () => {
@@ -41,6 +72,7 @@ describe('buildCoreContract', () => {
       module: { name: 'notes', rights: ['crypto'] },
       db: NO_DATABASE,
       keys: recordingKeys(calls),
+      jobs: recordingJobs([]),
       managerId: () => 'manager-1',
     });
     await contract.encrypt('secret', 'note:1');
@@ -58,6 +90,7 @@ describe('buildCoreContract', () => {
       module: { name: 'notes', rights: ['people:read'] },
       db: NO_DATABASE,
       keys: recordingKeys([]),
+      jobs: recordingJobs([]),
       managerId: () => 'manager-1',
     });
     await expect(contract.people.find('1 or 1=1')).resolves.toBeNull();
@@ -74,6 +107,7 @@ describe('core contract encryption errors', () => {
       module: { name: 'notes', rights: ['crypto'] },
       db: NO_DATABASE,
       keys,
+      jobs: recordingJobs([]),
       managerId: () => 'manager-1',
     });
 

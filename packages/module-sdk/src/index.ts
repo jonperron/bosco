@@ -2,7 +2,47 @@ import type { Provider, Type } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 /** What a module may ask of the core; the core refuses any contract call its manifest omits. */
-export type ModuleRight = 'people:read' | 'crypto';
+export type ModuleRight = 'people:read' | 'crypto' | 'events:subscribe' | 'jobs';
+
+/**
+ * The domain events the core publishes, once the change they describe has committed (a rolled
+ * back change publishes nothing). Payloads carry ids only.
+ */
+export interface CoreEvents {
+  /**
+   * A manager handed a person over to another manager. Handlers get the contract of
+   * `previousManagerId`, whose records about the person the handover concerns; that contract no
+   * longer finds the person (`people.find` answers null).
+   */
+  readonly 'person.handed-over': {
+    readonly personId: string;
+    readonly previousManagerId: string;
+    readonly newManagerId: string;
+  };
+}
+
+export type CoreEventName = keyof CoreEvents;
+
+/**
+ * A JSON object, stored in plain text with the job: ids or ciphertext only, never private
+ * plaintext such as a note.
+ */
+export type JobData = Readonly<Record<string, unknown>>;
+
+/**
+ * Handles one core event, outside any request. `core` is bound to the manager the core names for
+ * the event (see CoreEvents). A thrown error retries the delivery, then fails it, both logged with
+ * the error's message: keep personal data out of it.
+ * Handlers are module providers: inject MODULE_DATABASE, never CORE_CONTRACT (request-scoped).
+ */
+export interface EventHandler<E extends CoreEventName = CoreEventName> {
+  handle(event: CoreEvents[E], core: CoreContract): Promise<void>;
+}
+
+/** Runs one of the module's jobs; `core` is bound to the manager who enqueued it. */
+export interface JobHandler {
+  handle(data: JobData, core: CoreContract): Promise<void>;
+}
 
 /**
  * How a module declares itself to the core. The core mounts its controllers under
@@ -19,6 +59,10 @@ export interface ModuleManifest {
   readonly providers?: readonly Provider[];
   /** Absolute path of the module's Drizzle migrations folder (with meta/_journal.json). */
   readonly migrationsFolder: string;
+  /** The core events the module handles. Needs `events:subscribe`. */
+  readonly events?: { readonly [E in CoreEventName]?: Type<EventHandler<E>> };
+  /** The module's jobs, by name (lowercase words joined by hyphens). Needs `jobs`. */
+  readonly jobs?: Readonly<Record<string, Type<JobHandler>>>;
 }
 
 /** A person as the core shows them to a module: no email, no attachment history. */
@@ -28,7 +72,8 @@ export interface ContractPerson {
 }
 
 /**
- * The only way a module reaches core data, always for the manager of the current request. The
+ * The only way a module reaches core data, always for one manager: the current request's, or the
+ * one the core recorded for an event or a job. The
  * core enforces the rights: a module never sees anything that manager could not.
  */
 export interface CoreContract {
@@ -46,6 +91,13 @@ export interface CoreContract {
   encrypt(plaintext: string | Uint8Array, purpose: string): Promise<Uint8Array>;
   /** The caller owns the returned plaintext: zero it with `fill(0)` once used. Needs `crypto`. */
   decrypt(ciphertext: Uint8Array, purpose: string): Promise<Uint8Array>;
+  readonly jobs: {
+    /**
+     * Queues one of the module's declared jobs for this manager: its handler gets this manager's
+     * contract. `data` is a JSON object of at most 64 KiB. Needs `jobs`.
+     */
+    enqueue(name: string, data?: JobData): Promise<void>;
+  };
 }
 
 /** encrypt/decrypt: the install has no master key configured (BOSCO_MASTER_KEY_FILE). */

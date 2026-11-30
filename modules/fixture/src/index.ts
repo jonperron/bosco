@@ -3,12 +3,17 @@ import { fileURLToPath } from 'node:url';
 import type { ModuleManifest } from '@bosco/module-sdk';
 
 import { FixtureController } from './fixture.controller.js';
+import { HandedOverHandler, RecordJob } from './fixture.handlers.js';
+
+export { fixtureFailures, fixtureRuns, type FixtureRun } from './fixture.handlers.js';
 
 /** Proves the framework in tests: reads people through the contract and rows of its own table. */
 export const fixtureModule: ModuleManifest = {
   name: 'fixture',
   version: '0.0.1',
-  rights: ['people:read'],
+  rights: ['people:read', 'events:subscribe', 'jobs'],
+  events: { 'person.handed-over': HandedOverHandler },
+  jobs: { record: RecordJob },
   controllers: [FixtureController],
   // Same relative path from src/ and dist/.
   migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)),

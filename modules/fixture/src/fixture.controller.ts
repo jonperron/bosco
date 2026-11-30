@@ -6,6 +6,8 @@ import {
   Injectable,
   NotFoundException,
   Param,
+  Post,
+  Query,
   UseGuards,
   type CanActivate,
   type ExecutionContext,
@@ -52,6 +54,15 @@ export class FixtureController {
     const found = await this.core.people.find(id);
     if (found === null) throw new NotFoundException();
     return found;
+  }
+
+  /** Queues the `record` job; `claim` puts a manager id in the job data, which must not count. */
+  @Post('jobs/:personId')
+  async enqueue(
+    @Param('personId') personId: string,
+    @Query('claim') claim?: string,
+  ): Promise<void> {
+    await this.core.jobs.enqueue('record', { personId, managerId: claim ?? null });
   }
 
   @Get('items')

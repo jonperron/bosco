@@ -29,6 +29,7 @@
     "dotenv": "^16",
     "helmet": "^8",
     "openid-client": "^6.9.1",
+    "pg-boss": "^12.40.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
