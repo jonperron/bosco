@@ -50,6 +50,7 @@ jobs:
       # Event snapshot of the head, not the live one: a push between the
       # click and this run must not inherit the approval.
       - name: Record the owner's sign-off on this commit
+        id: signoff
         if: >-
           github.event_name == 'pull_request_target'
           && (github.event.action == 'labeled' || github.event.action == 'unlabeled')
@@ -66,9 +67,15 @@ jobs:
           fi
           gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
             -f state="$state" -f context="Human approved" -f description="$description" >/dev/null
+          echo "state=$state" >>"$GITHUB_OUTPUT"
+          echo "sha=$HEAD_SHA" >>"$GITHUB_OUTPUT"
 
       - name: Check the PR against the human-review rules
         shell: bash
+        env:
+          # The commit the step above just signed off, if it did. The combined
+          # status read below can lag a status written a second earlier.
+          SIGNED_OFF_SHA: ${{ steps.signoff.outputs.state == 'success' && steps.signoff.outputs.sha || '' }}
         run: |
           set -euo pipefail
           pr=$(gh pr view "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --json headRefOid,labels,isCrossRepository)
@@ -123,7 +130,9 @@ jobs:
           # and the owner's status is on this exact commit (a push needs a
           # new sign-off).
           approved=0
-          if grep -qx human-approved <<<"$labels"; then
+          if grep -qx human-approved <<<"$labels" && [ "$SIGNED_OFF_SHA" = "$head_sha" ]; then
+            approved=1
+          elif grep -qx human-approved <<<"$labels"; then
             approved=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head_sha/status" \
               --jq '[.statuses[] | select(.context == "Human approved" and .state == "success")] | length')
           fi
