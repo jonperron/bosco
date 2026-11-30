@@ -152,8 +152,8 @@ has `id`, `created_at`, `updated_at`.
 | `career_placement` | `person_id`, `path_id`, `current_level_id`, `target_level_id`, `target_date` |
 | `assessment` | `person_id`, `competency_id`, `self_level` (1-5, as typed by the manager), `manager_level` (1-5), `assessed_on` |
 | `skill_to_grow` | `person_id`, `competency_id`, `now_level`, `target_level`, `draft` |
-| `training_item` | `person_id`, `title`, `type` (`course`, `conference`, `mentoring`, `on_the_job`), `competency_id` (skill, optional), `when_text`, `cost_cents` (null = no cost), `currency`, `budget_team_id`, `status` (`planned`, `in_progress`, `done`), `draft` |
-| `team_budget` | `team_id`, `year`, `allocated_cents`, `currency`; unique (`team_id`, `year`) |
+| `training_item` | `person_id`, `title`, `type` (`course`, `conference`, `mentoring`, `on_the_job`), `competency_id` (skill, optional), `when_text`, `cost_cents` (null = no cost), `budget_team_id`, `status` (`planned`, `in_progress`, `done`), `draft` |
+| `team_budget` | `team_id`, `year`, `allocated_cents`; unique (`team_id`, `year`). Amounts use the install's one currency, `BOSCO_CURRENCY` in `.env` (decided 2026-11-30) |
 
 Notes:
 
@@ -207,15 +207,20 @@ field or row.
   The author always reads their own archived 1:1s. The current manager reads
   previous managers' archived 1:1s only when `ONE_ON_ONE_SHARING` is on, as
   decided by `canReadArchivedOneOnOne` in the core rights layer; decryption
-  then uses the author's key. Objectives, placement, assessments, skills to
-  grow and training items follow the person to the new manager.
+  then uses the author's key. Everything else moves with the person to the
+  new manager: objectives, placement, assessments, skills to grow and
+  training items (decided 2026-11-30).
 - **No ranking**: nothing ranks or compares individuals. Objective progress
   never rolls into team metrics. The budget shows team totals; there is no
   per-person spend league.
 - **GDPR**: the core's export and delete (lot 8) cover every row of the
   module for a person (1:1s decrypted for the export, objectives,
-  assessments, skills, training items, placement) and, for a manager, the
-  1:1s they authored and their `edited_by` traces.
+  assessments, skills, training items, placement) and, for a manager, their
+  `edited_by` traces. Deleting a manager does not delete the 1:1s they
+  authored (decided 2026-11-30): before their key row is deleted, each of
+  those 1:1s is re-encrypted for the person's current manager and stays
+  archived, so `ONE_ON_ONE_SHARING` still decides whether that manager can
+  read it. Re-encryption and key deletion run in one transaction.
 - **Writes** follow the core conventions: validated DTOs, the per-account
   write limit (429), stable untranslated error codes.
 
@@ -256,11 +261,6 @@ route.
 
 ## Unresolved points
 
-- After a manager's GDPR deletion, the 1:1s they authored (including
-  archived ones a successor could read under `ONE_ON_ONE_SHARING`) can no
-  longer be decrypted once their key row is deleted; lot 8 must decide
-  whether they are deleted with the manager.
-- That objectives and training data follow the person on a manager change
-  (only 1:1s are archived) is this page's reading of the decision, which
-  only names 1:1 notes; confirm.
-- The budget currency: one install-wide currency in `.env`, or per team.
+- A deleted manager's 1:1s about a person who has no current manager at
+  that moment have no key to be re-encrypted for; lot 8 decides what
+  happens to them.
