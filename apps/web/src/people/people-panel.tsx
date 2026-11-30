@@ -9,8 +9,13 @@ import ProblemMessage from './problem-message';
 
 const EMPTY_PERSON: PersonFields = { displayName: '', email: '' };
 
+interface PeoplePanelProps {
+  /** The example-notes module runs: each person offers their 1:1 notes. */
+  notesEnabled?: boolean;
+}
+
 /** "My people": the people the signed-in manager manages, and the actions on them. */
-export default function PeoplePanel() {
+export default function PeoplePanel({ notesEnabled = false }: PeoplePanelProps) {
   const { t } = useTranslation();
   const [list, setList] = useState<PeopleList | null>(null);
   const [notice, setNotice] = useState('');
@@ -95,6 +100,7 @@ export default function PeoplePanel() {
                   onAttempt={attempted}
                   onChanged={changed}
                   onHandedOver={handedOver}
+                  notesEnabled={notesEnabled}
                 />
               ))}
             </ul>

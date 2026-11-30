@@ -160,5 +160,35 @@
       "busy": "Bosco is busy. Please try again in a moment.",
       "failed": "Something went wrong. Please try again."
     }
+  },
+  "notes": {
+    "button": "Notes",
+    "open": "1:1 notes on {{name}}",
+    "title": "1:1 notes on {{name}}",
+    "list": {
+      "loading": "Loading the notes…",
+      "empty": "No notes yet.",
+      "retry": "Try again"
+    },
+    "archived": "Archived, read-only",
+    "byPrevious": "by a previous manager",
+    "add": {
+      "label": "New note",
+      "submit": "Add the note",
+      "problem": {
+        "invalid": "Write a note of at most 10,000 characters.",
+        "notFound": "This person is not among the people you manage any more."
+      }
+    },
+    "problem": {
+      "invalid": "Check the note.",
+      "signedOut": "Sign in to see your notes.",
+      "notLinked": "Your account is not linked to a person yet. Please sign in again.",
+      "notFound": "The notes module is not enabled on this install.",
+      "conflict": "Create your encryption key first: notes are stored encrypted.",
+      "notEligible": "This action is not allowed.",
+      "busy": "Bosco is busy. Please try again in a moment.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }

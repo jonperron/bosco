@@ -188,3 +188,13 @@ describe('HomePage', () => {
     expect(await screen.findByText(/Service indisponible/)).toBeDefined();
   });
 });
+
+describe('HomePage modules', () => {
+  it('asks which modules run only once signed in', async () => {
+    render(<HomePage />);
+    await screen.findByRole('button', { name: 'mock sign-in' });
+    expect(mocks.get).not.toHaveBeenCalledWith('/api/modules');
+    await userEvent.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/modules'));
+  });
+});

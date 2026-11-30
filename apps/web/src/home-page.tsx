@@ -5,6 +5,7 @@ import { apiClient } from './api';
 import AuthPanel from './auth-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
 import { changeLanguage } from './i18n';
+import { loadNotesEnabled } from './notes/notes-api';
 import type { SupportedLanguage } from './i18n';
 import PeoplePanel from './people/people-panel';
 import { restoreReturnHash } from './silent-sign-in';
@@ -37,6 +38,7 @@ export default function HomePage() {
   const { t, i18n } = useTranslation();
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' });
   const [signedIn, setSignedIn] = useState(false);
+  const [notesEnabled, setNotesEnabled] = useState(false);
 
   // Loads once per mount; a superseded answer (React StrictMode fires the
   // effect twice in dev) never wins the race.
@@ -52,6 +54,18 @@ export default function HomePage() {
       active = false;
     };
   }, []);
+
+  // Which module screens to show: the route needs a session, so ask once signed in.
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    void loadNotesEnabled().then((enabled) => {
+      if (active) setNotesEnabled(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
 
   // After a silent re-sign-in, back to the section the manager was on, once its panel is shown.
   useEffect(() => {
@@ -134,7 +148,7 @@ export default function HomePage() {
 
           {signedIn && (
             <>
-              <PeoplePanel />
+              <PeoplePanel notesEnabled={notesEnabled} />
               <TeamsPanel />
               <ManagerKeyPanel />
             </>

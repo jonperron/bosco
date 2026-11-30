@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import NotesPanel from '../notes/notes-panel';
 import HandoverForm from './handover-form';
 import { handOverPerson, updatePerson } from './people-api';
 import type { Person, PersonFields, Problem } from './people-api';
@@ -14,12 +15,21 @@ interface PersonRowProps {
   onChanged: () => Promise<void>;
   /** The person is no longer mine: the panel announces it and reloads. */
   onHandedOver: (name: string) => Promise<void>;
+  /** The example-notes module runs: offer the person's 1:1 notes. */
+  notesEnabled?: boolean;
 }
 
 /** One person I manage, with the edit and hand-over actions. */
-export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }: PersonRowProps) {
+export default function PersonRow({
+  person,
+  onAttempt,
+  onChanged,
+  onHandedOver,
+  notesEnabled = false,
+}: PersonRowProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<'edit' | 'handover' | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
   // While a write is in flight its form stays open: closing it would hide a change still landing.
   const [pending, setPending] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -84,6 +94,19 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
       >
         {t('people.handover.button')}
       </button>
+      {notesEnabled && (
+        <>
+          {' '}
+          <button
+            type="button"
+            aria-expanded={notesOpen}
+            aria-label={t('notes.open', { name })}
+            onClick={() => setNotesOpen(!notesOpen)}
+          >
+            {t('notes.button')}
+          </button>
+        </>
+      )}
       {open === 'edit' && (
         <PersonForm
           action="edit"
@@ -100,6 +123,7 @@ export default function PersonRow({ person, onAttempt, onChanged, onHandedOver }
           onCancel={close}
         />
       )}
+      {notesEnabled && notesOpen && <NotesPanel personId={person.id} name={name} />}
     </li>
   );
 }
