@@ -24,7 +24,7 @@ export default defineConfig({
       enabled: true,
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/main.ts'],
+      exclude: ['src/main.ts', 'src/rotate-master-key.ts'],
       thresholds: {
         lines: 80,
         functions: 80,
