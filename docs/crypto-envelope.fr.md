@@ -115,6 +115,48 @@ verify)` : voir plus bas. L'appelant efface ensuite la clé privée.
   « Clé de chiffrement » : créer la clé, puis voir la clé de recouvrement une
   seule fois, avec un message « enregistrez-la maintenant ».
 
+## Faire tourner la clé maître
+
+Procédure d'exploitation, API arrêtée :
+
+1. Générer le nouveau fichier de clé : `openssl rand -base64 32 > <new>`.
+2. Arrêter toutes les instances de l'API.
+3. Lancer `pnpm crypto:rotate-master-key --old-key-file <old> --new-key-file
+<new> [--batch-size <n>]`. La commande construit l'API, puis exécute
+   `node apps/api/dist/rotate-master-key.js`, et lit `DATABASE_URL` dans le
+   `.env` à la racine. Codes de sortie : 0 terminé, 1 échec (relancer avec
+   les mêmes fichiers pour reprendre), 2 mauvais usage. Elle n'affiche que
+   des comptes, jamais de matériel de clé.
+4. Faire pointer `BOSCO_MASTER_KEY_FILE` vers le nouveau fichier et
+   redémarrer.
+
+Défaut recommandé : conserver l'ancien fichier de clé jusqu'à la réussite
+de l'exécution, et tant que vous gardez des sauvegardes de la base
+antérieures à la rotation : elles ne s'ouvrent qu'avec l'ancienne clé.
+
+Ce que fait l'exécution :
+
+- Elle vérifie d'abord qu'une clé stockée s'ouvre avec l'ancienne clé (ou
+  avec la nouvelle, en cas de reprise).
+- Elle bascule l'empreinte stockée (`core.master_key_state`) vers la
+  nouvelle clé et lève le drapeau `rotating`.
+- Elle ré-enveloppe les clés par lots, une transaction par lot, avec un
+  compare-and-swap par ligne ; les clés déjà ré-enveloppées sont ignorées.
+- Elle baisse le drapeau.
+
+Tant que le drapeau est levé (exécution en cours ou interrompue), la
+création de clé répond 503 `master_key_busy`. Une API encore lancée avec
+l'ancienne clé répond 503 `master_key_mismatch` à la création de clé, et
+son chiffrement et déchiffrement échouent une fois les clés
+ré-enveloppées : d'où l'arrêt préalable de toutes les instances. Lancer la
+commande avec l'ancien et le nouveau fichier échangés annule la rotation.
+Les attentes de verrou sont bornées à 5 s et les requêtes à 30 s. Aucune
+nouvelle variable `.env`, aucune route HTTP (pas d'administrateur en v0).
+
+La rotation de la clé d'un manager (nouvelle clé de données par manager,
+`rotateManagerKey`) n'est reliée à aucune commande : elle demande les
+chiffrés des modules, qui viennent plus tard.
+
 ## Limites
 
 - L'effacement mémoire est au mieux en JavaScript : les chaînes et les

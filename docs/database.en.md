@@ -74,6 +74,13 @@ their turn. There is no wait limit yet.
   data key and the recovery key, in the `@bosco/crypto` v2 format. The plain
   data key and the recovery private key are never stored (see
   `crypto-envelope.en.md`);
+- `master_key_state`: a single row (migration `0006`) naming the master key
+  the stored manager keys are wrapped under: `fingerprint` (a keyed BLAKE2b
+  of a fixed label under the master key, never the key itself) and a
+  `rotating` flag, set while a master key rotation runs or was interrupted.
+  `POST /api/manager-key` answers 503 `master_key_busy` while the flag is
+  set, and 503 `master_key_mismatch` when the API's master key does not
+  match the fingerprint (see `crypto-envelope.en.md`);
 - foreign keys restrict deletes: a person or team still referenced cannot be
   deleted. Sessions are the exception: they are deleted with their account.
 
