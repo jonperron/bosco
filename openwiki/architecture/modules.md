@@ -11,6 +11,7 @@ sources:
   - resource: repo://apps/api/src/modules/registry.ts
   - resource: repo://apps/api/src/crypto/manager-keys.service.ts
   - resource: repo://modules/fixture/src/index.ts
+  - resource: repo://docs/modules.en.md
   - resource: repo://packages/module-sdk/test/module-boundaries.test.ts
 ---
 
@@ -72,6 +73,17 @@ becomes its own Nest module, mounted by `RouterModule` under
 applied to every controller. A disabled module is not mounted: its routes
 answer 404 and its schema and rows stay. The OpenAPI contract is generated
 with every registered module enabled, so it does not depend on the env.
+
+## Threat model (user decision, 2026-11-30)
+
+Modules are trusted, reviewed first-party code compiled into the image, and
+run in the same Node process as the API. The per-module role guards against
+a module's mistakes, not against a hostile module. On a shared Postgres
+cluster, run `REVOKE CONNECT ON DATABASE <db> FROM PUBLIC`. `DATABASE_URL`
+must carry the app user's password when modules are enabled (`moduleRole`
+throws otherwise). Writing a module: see `docs/modules.en.md` (tables are
+plain `pgTable`, never `pgSchema`; catch `EncryptionNotConfiguredError` and
+`NoManagerKeyError`).
 
 ## Boundaries in code
 
