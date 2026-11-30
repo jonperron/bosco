@@ -40,8 +40,9 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
 (below), and the absolute path of its Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
 
 - `CORE_CONTRACT`: request-scoped `CoreContract` for the signed-in manager:
-  `people.list()`, `managerId()`, `people.find(id)` (id and display name only, through the
-  same `@bosco/db` access functions as the core's routes), `encrypt` and
+  `people.list()`, `managerId()`, `people.find(id)` (id and display name plus `managedSince`, the start of the
+  calling manager's current attachment, through the same `@bosco/db` access
+  functions as the core's routes), `encrypt` and
   `decrypt` (through `ManagerKeysService`, always for the session's manager,
   purpose prefixed `module:<name>:` by the core; the service's 501 and 409
   reach the module as `EncryptionNotConfiguredError` and
@@ -170,8 +171,10 @@ worked example of `docs/modules.en.md`: encrypted 1:1 notes through
 Archived notes are read-only. The author always lists their own notes, even
 after the handover (shown archived); a previous author whose key is gone is
 skipped for the reader. While the module is disabled its routes answer 404,
-its data stays, and a handover queues no event for it (the notes still read
-as archived: the author no longer manages the person). The web app shows a
+its data stays, and a handover queues no event for it. A note is active only
+if its author is the person's current manager and `created_at >= managedSince`
+(from `people.find`); otherwise it reads as archived, whether or not the
+handler ran (disabled module, handover window, A to B to A return). The web app shows a
 fr/en 1:1 notes panel on each managed person when the module runs.
 
 ## Not wired yet
