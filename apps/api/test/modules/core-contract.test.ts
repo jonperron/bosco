@@ -16,6 +16,8 @@ import {
 
 // The database is never reached in these cases: each one stops before the first query.
 const NO_DATABASE = {} as Database;
+// Only the audit insert reaches it; the audit itself is covered by the integration suite.
+const AUDIT_ONLY = { insert: () => ({ values: async () => undefined }) } as unknown as Database;
 
 function recordingJobs(calls: unknown[][]): ModuleJobQueue {
   return {
@@ -73,11 +75,9 @@ describe('buildCoreContract', () => {
 
   it('encrypts for the request manager, under a purpose bound to the module', async () => {
     const calls: unknown[][] = [];
-    // Only the audit insert reaches it; the audit itself is covered by the integration suite.
-    const auditOnly = { insert: () => ({ values: async () => undefined }) } as unknown as Database;
     const contract = buildCoreContract({
       module: { name: 'notes', rights: ['crypto'] },
-      db: auditOnly,
+      db: AUDIT_ONLY,
       keys: recordingKeys(calls),
       jobs: recordingJobs([]),
       managerId: () => 'manager-1',
@@ -96,7 +96,7 @@ describe('buildCoreContract', () => {
     const calls: unknown[][] = [];
     const contract = buildCoreContract({
       module: { name: 'notes', rights: ['crypto'] },
-      db: NO_DATABASE,
+      db: AUDIT_ONLY,
       keys: recordingKeys(calls),
       jobs: recordingJobs([]),
       managerId: () => 'manager-1',
