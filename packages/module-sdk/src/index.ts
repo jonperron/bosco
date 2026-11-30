@@ -59,6 +59,16 @@ export interface GdprHooks {
 }
 
 /**
+ * Deletes every row the module holds that names the person (lot 8 erasure), through `db`: a
+ * client connected as the module's own role. A plain function, not a provider: the core runs it
+ * for every module compiled into the image, enabled or not, and a disabled module has no Nest
+ * container. It gets no contract and decrypts nothing. It must be idempotent: the core runs it
+ * again when a retry follows a partial failure. A thrown error stops the erasure before the core
+ * deletes anything; keep personal data out of its message.
+ */
+export type GdprErase = (personId: string, db: ModuleDatabase) => Promise<void>;
+
+/**
  * How a module declares itself to the core. The core mounts its controllers under
  * `/api/modules/<name>/`, behind the manager guard, and applies its migrations into its own
  * schema `module_<name>` (hyphens become underscores), as its own Postgres role.
@@ -79,6 +89,8 @@ export interface ModuleManifest {
   readonly jobs?: Readonly<Record<string, Type<JobHandler>>>;
   /** The module's GDPR hooks; a module holding data about people should declare them. */
   readonly gdpr?: Type<GdprHooks>;
+  /** Deletes the module's rows about a person; a module holding data about people must declare it. */
+  readonly gdprErase?: GdprErase;
 }
 
 /** A person as the core shows them to a module: no email, no attachment history. */
