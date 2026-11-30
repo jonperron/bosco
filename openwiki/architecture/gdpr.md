@@ -34,8 +34,8 @@ One row per access to private data. Columns:
 | `purpose` | the purpose the module gave, without the core's `module:<name>:` prefix (nullable) |
 
 - Closed set of actions: `AUDIT_ACTIONS` in `packages/db/src/schema.ts`
-  builds the CHECK. Today it holds `decrypt`; later subtasks add `export`,
-  `erase` and `purge` by adding the value to the array and running
+  builds the CHECK. Today it holds `decrypt` and `export` (migration 0009);
+  later subtasks add `erase` and `purge` by adding the value to the array and running
   `pnpm db:generate`, which writes a plain migration redefining the CHECK.
 - No foreign key on either person id, on purpose: an audit row outlives the
   erasure of the person it names. Only the retention purge removes rows.
@@ -67,6 +67,26 @@ Tests: `packages/db/test/audit-log.integration.test.ts` (append, closed set,
 rows kept after the person is deleted) and
 `apps/api/test/modules/core-contract-audit.integration.test.ts` (row on
 decrypt, none on a failed decrypt, decrypt refused when the insert fails).
+
+## Export of one person
+
+`GET /api/people/:id/export`: allowed for the person's current manager, or a
+manager exporting themselves; anyone else gets 404 (as the people routes), an
+unlinked account 403. The answer is a JSON file (`Content-Disposition:
+attachment`, `Cache-Control: no-store`). Content:
+
+- `exportedAt`, `person`, `account` (no OIDC subject, sessions or keys),
+  `managerAttachments`;
+- `teamMemberships` (`teamName` null unless the exporter owns the team);
+- `ownedTeams` (self export only);
+- `auditEntries`: entries with the person as subject; as actor too only on a
+  self export, because the N+2 has no access to those;
+- `modules`: `{ <name>: what its hook returned }` for every enabled module
+  with a `gdpr` hook (see [Module framework](modules.md)).
+
+Each export appends an audit row `export` (actor the manager, subject the
+person) before the file is sent. Not done yet: `pgboss.job` rows in the
+export, erasure (subtask 4), retention, hook timeouts.
 
 ## Lot 8 decisions (settled 30 Nov 2026)
 

@@ -60,12 +60,14 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    dans le bon schéma.
 4. Erreurs de chiffrement. `encrypt` et `decrypt` peuvent rejeter avec
    `EncryptionNotConfiguredError` (l'installation n'a pas de clé maîtresse),
-   `NoManagerKeyError` (le manager n'a pas encore créé sa clé), ou
+   `NoManagerKeyError` (le manager n'a pas encore créé sa clé), `decrypt`
+   aussi avec `NotDecryptableError` (le chiffré ne s'ouvre pas avec la clé de
+   ce manager, par exemple une note écrite par un manager précédent), ou
    `PurposeTooLongError` quand votre `purpose` dépasse `MAX_PURPOSE_LENGTH`
    (200 caractères, tous deux exportés par `@bosco/module-sdk`). L'usage
    désigne un enregistrement et sert à être conservé dans le journal
-   d'audit : il reste court, `note:<uuid>` convient. Attrapez les deux
-   premières et répondez au manager par un message clair ; la troisième est
+   d'audit : il reste court, `note:<uuid>` convient. Attrapez les trois
+   premières et répondez au manager par un message clair ; la dernière est
    un bogue du module.
 5. Événements. Le champ `events` du manifeste associe un nom d'événement du
    socle à une classe de gestionnaire, et exige le droit `events:subscribe`.
@@ -97,6 +99,19 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    l'écriture échoue, `decrypt` lève une `ServiceUnavailableException` 503
    et ne rend rien ; laissez-la remonter ou invitez le manager à réessayer.
    Aucune route ne lit encore ce journal.
+9. Export RGPD. Le champ optionnel `gdpr` du manifeste désigne une classe
+   qui implémente `GdprHooks`, avec `export(personId, core)`. C'est un
+   provider du module (injectez `MODULE_DATABASE`, jamais `CORE_CONTRACT`) ;
+   il s'exécute hors requête, quand le manager de la personne l'exporte
+   (`GET /api/people/:id/export`), et `core` est un `CoreContract` lié à ce
+   manager. Ce qu'il rend va sous `modules.<nom>` dans le fichier ; seuls les
+   modules activés sont sollicités. Déchiffrez par `core.decrypt` et omettez
+   entièrement, sans chiffré, compte ni métadonnée, ce qu'il refuse avec
+   `NotDecryptableError` (le chiffré ne s'ouvre pas avec la clé de ce
+   manager), `NoManagerKeyError` ou `EncryptionNotConfiguredError`. Les
+   autres erreurs, défaillances de clé comprises, remontent et font échouer
+   l'export. L'effacement (un hook `erase` à côté de `export`) n'existe pas
+   encore.
 
 ## Notes de 1:1 : `oneOnOne`
 
@@ -178,4 +193,5 @@ est réactivé.
   dans la base le voit.
 - Les lignes de `pgboss.job` portent l'identifiant du manager et les données
   du module. L'export et la suppression RGPD ne les couvrent pas encore
-  (lot 8).
+  (lot 8). L'export ne couvre que ce que rend `gdpr.export`.
+- Un hook `gdpr.export` n'a pas encore de délai maximal.

@@ -207,6 +207,7 @@ logout) are not counted.
 | `GET /api/people/:id` | one person | 400 malformed id, 404 |
 | `PATCH /api/people/:id` | `displayName` and/or `email` | 400, 404, 409 email held, or the person signs in (their email follows their account) |
 | `POST /api/people/:id/handover` | `{ toManagerEmail }` (ASCII, case-insensitive): the caller hands the person to the signed-in manager with that email (204); managers are never listed. It also ends the person's open memberships in the caller's teams | 404, 422 `new_manager_not_eligible` (no such manager, the caller, or the person; one body for all), 409 cycle, 503 busy with `Retry-After` |
+| `GET /api/people/:id/export` | the GDPR export of one person as a JSON attachment (`Cache-Control: no-store`); allowed for the person's current manager or the manager exporting themselves; see [GDPR](gdpr.md) | 404 (anyone else), 403 unlinked account |
 | `POST /api/people/import` | `text/csv` body: creates the new people under the caller, renames the ones they manage (200 `{ created, updated }`) | 422 `people_csv_invalid`, 413 `payload_too_large`, 415 `unsupported_media_type` |
 
 Bodies are validated DTOs (`people.dto.ts`, name rule in `display-name.ts`: trimmed name, 1-200
