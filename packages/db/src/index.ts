@@ -1,5 +1,6 @@
 export * from './schema.js';
 export { createDatabase, type Database } from './client.js';
+export { appendAuditEntry, type AuditAction, type AuditEntry } from './audit-log.js';
 export {
   AccountEmailConflictError,
   AccountPersonLinkedError,

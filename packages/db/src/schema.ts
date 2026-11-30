@@ -173,3 +173,30 @@ export const masterKeyState = core.table(
   },
   (table) => [check('master_key_state_single_row', sql`${table.id}`)],
 );
+
+/** Closed set of audited actions: add one here, then `pnpm db:generate` redefines the check. */
+export const AUDIT_ACTIONS = ['decrypt'] as const;
+
+// Who reached private data, when, and through which module (lot 8). Append-only. The person ids
+// carry no foreign key on purpose: a row outlives the erasure of the person it names, and only
+// the retention purge, on occurred_at, removes rows.
+export const auditLog = core.table(
+  'audit_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+    // Null for a system action (the daily retention purge); a manager's access always names them.
+    actorPersonId: uuid('actor_person_id'),
+    action: text('action', { enum: AUDIT_ACTIONS }).notNull(),
+    subjectPersonId: uuid('subject_person_id'),
+    module: text('module'),
+    purpose: text('purpose'),
+  },
+  (table) => [
+    check(
+      'audit_log_action_known',
+      sql`${table.action} in (${sql.raw(AUDIT_ACTIONS.map((action) => `'${action}'`).join(', '))})`,
+    ),
+    index('audit_log_occurred_at_index').on(table.occurredAt),
+  ],
+);
