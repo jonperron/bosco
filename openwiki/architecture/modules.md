@@ -9,6 +9,8 @@ sources:
   - resource: repo://apps/api/src/modules/modules.module.ts
   - resource: repo://apps/api/src/modules/core-contract.ts
   - resource: repo://apps/api/src/modules/registry.ts
+  - resource: repo://apps/api/src/modules/module-jobs.ts
+  - resource: repo://apps/api/src/people/people.service.ts
   - resource: repo://apps/api/src/crypto/manager-keys.service.ts
   - resource: repo://modules/fixture/src/index.ts
   - resource: repo://docs/modules.en.md
@@ -26,8 +28,8 @@ data only through the core contract API.
 
 A module exports a `ModuleManifest`: `name` (lowercase words joined by
 single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
-`crypto`), `controllers`, optional `providers`, and the absolute path of its
-Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
+`crypto`), `controllers`, optional `providers`, optional `events` and `jobs`
+(below), and the absolute path of its Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
 
 - `CORE_CONTRACT`: request-scoped `CoreContract` for the signed-in manager:
   `people.list()`, `people.find(id)` (id and display name only, through the
@@ -38,9 +40,42 @@ Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
   `NoManagerKeyError`). A call whose right the manifest omits throws.
 - `MODULE_DATABASE`: a Drizzle client connected as the module's own role.
 
+## Events and jobs (pg-boss)
+
+- `events` maps a core event name to a handler class (right
+  `events:subscribe`); `jobs` maps a job name (lowercase words joined by
+  hyphens) to a handler class (right `jobs`). Both are checked at startup.
+  Handler classes become module providers: they inject `MODULE_DATABASE`,
+  never `CORE_CONTRACT`, and are called with `(input, core)`, `core` being a
+  `CoreContract` bound to one manager.
+- Core event v0: `person.handed-over` `{personId, previousManagerId,
+  newManagerId}`, ids only. `handOverPerson` (`@bosco/db`) takes a caller
+  hook that runs inside the handover transaction, and `people.service.ts`
+  queues the event there, so a rolled back handover queues nothing. Handlers
+  get the previous manager's contract, which no longer finds the person.
+- `core.jobs.enqueue(name, data?)`: JSON object up to 64 KiB, stored in
+  plain text in pg-boss (ids or ciphertext only). The handler gets the
+  contract of the manager who queued it; module-written data never chooses
+  the manager.
+- Retries: 3, exponential backoff (5 s base, 300 s cap). Each failure is
+  logged with error name and message (modules keep personal data out of
+  messages); the final failure is logged as an error.
+- pg-boss runs in the core, schema `pgboss`, created and migrated at startup
+  by the app DB user (it already needs `CREATE` on the database), after core
+  and module migrations and the master key check. Start bounded to 60 s;
+  graceful stop (10 s) before the core pool closes. Modules get no pg-boss
+  handle (the boundary test forbids importing it) and module roles cannot
+  read `pgboss`.
+- A disabled module has no worker and no new events; its queued jobs stay
+  (retention 10 years) and run when it is enabled again.
+- Threat model: pg-boss sends `NOTIFY` with the queue name
+  (`bosco-module.<name>`), visible to any role that can `LISTEN`; no payload.
+- GDPR (lot 8, not done): `pgboss.job` rows carry the manager id and module
+  data; export and deletion must cover them.
+
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
 
-At startup, after the core migrations, `migrateEnabledModules` (API) calls
+At startup, after the core migrations, `startEnabledModules` (API, formerly `migrateEnabledModules`) calls
 `setUpModules` under the advisory lock `bosco.modules`. For each enabled
 module it:
 
@@ -94,4 +129,4 @@ module's folder.
 
 ## Not wired yet
 
-- Events and jobs (pg-boss) and the example module come in later steps.
+- The example module comes in a later step.

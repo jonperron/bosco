@@ -33,6 +33,12 @@ schéma `module_<nom>`. Donc :
   modules sont activés : les mots de passe des rôles de module en dérivent,
   et l'API refuse de démarrer sans lui.
 
+Le socle fait aussi tourner pg-boss, sa file de tâches, dans le schéma
+`pgboss`. Le même utilisateur de base le crée et le migre au démarrage (il a
+déjà besoin de `CREATE` sur la base), après les migrations du socle et des
+modules et la vérification de la clé maîtresse. Les modules n'ont aucun accès
+à pg-boss, et les rôles de module ne peuvent pas lire le schéma `pgboss`.
+
 ## Écrire un module
 
 1. Manifeste. Exportez un `ModuleManifest` de `@bosco/module-sdk` : `name`
@@ -55,3 +61,46 @@ schéma `module_<nom>`. Donc :
    `EncryptionNotConfiguredError` (l'installation n'a pas de clé maîtresse)
    ou `NoManagerKeyError` (le manager n'a pas encore créé sa clé).
    Attrapez les deux et répondez au manager par un message clair.
+5. Événements. Le champ `events` du manifeste associe un nom d'événement du
+   socle à une classe de gestionnaire, et exige le droit `events:subscribe`.
+   La v0 n'a qu'un événement, `person.handed-over` (`personId`,
+   `previousManagerId`, `newManagerId`, identifiants seulement). Il est mis
+   en file dans la transaction de transfert : un transfert annulé n'en met
+   aucun. Le gestionnaire reçoit le contrat du manager précédent, qui ne
+   retrouve plus la personne.
+6. Tâches. Le champ `jobs` du manifeste associe un nom de tâche (mots en
+   minuscules reliés par des tirets) à une classe de gestionnaire, et exige
+   le droit `jobs`. Un module en met une en file avec
+   `core.jobs.enqueue(name, data?)` : `data` est un objet JSON de 64 Kio au
+   plus. Il est stocké en clair dans pg-boss : n'y mettez que des
+   identifiants ou du chiffré, jamais de clair privé. Le gestionnaire
+   s'exécute avec le contrat du manager qui a mis la tâche en file ; les
+   données écrites par le module ne choisissent jamais le manager.
+7. Gestionnaires. Les classes de gestionnaire d'événement et de tâche
+   deviennent des providers du module : elles injectent `MODULE_DATABASE`,
+   jamais `CORE_CONTRACT`. Elles sont appelées avec `(input, core)`, où
+   `core` est un `CoreContract` lié à un seul manager. Le manifeste est
+   vérifié au démarrage : un événement inconnu, un nom de tâche invalide ou
+   un droit manquant arrête l'API.
+
+## Reprises et arrêt
+
+Un gestionnaire en échec est relancé 3 fois, avec un délai exponentiel (5 s
+de base, plafonné à 300 s). Chaque échec est journalisé avec le nom et le
+message de l'erreur : gardez donc les données personnelles hors des messages
+d'erreur ; l'échec final est journalisé comme erreur. pg-boss démarre en 60 s
+au plus, et s'arrête proprement (10 s) avant la fermeture du pool de base du
+socle.
+
+Un module désactivé n'a aucun worker et ne reçoit aucun nouvel événement. Ses
+tâches en file restent (rétention de 10 ans) et s'exécutent quand le module
+est réactivé.
+
+## Limites connues
+
+- pg-boss envoie un `NOTIFY` Postgres portant le nom de la file
+  (`bosco-module.<nom>`, sans données). Tout rôle qui peut faire `LISTEN`
+  dans la base le voit.
+- Les lignes de `pgboss.job` portent l'identifiant du manager et les données
+  du module. L'export et la suppression RGPD ne les couvrent pas encore
+  (lot 8).

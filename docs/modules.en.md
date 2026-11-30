@@ -33,6 +33,12 @@ schema `module_<name>`. So:
   the module roles' passwords are derived from it, and the API refuses to
   start without one.
 
+The core also runs pg-boss, its job queue, in the schema `pgboss`. The same
+database user creates and migrates it at startup (it already needs `CREATE`
+on the database), after the core and module migrations and the master key
+check. Modules get no pg-boss handle, and module roles cannot read the schema
+`pgboss`.
+
 ## Writing a module
 
 1. Manifest. Export a `ModuleManifest` from `@bosco/module-sdk`: `name`
@@ -54,3 +60,40 @@ schema `module_<name>`. So:
    `EncryptionNotConfiguredError` (the install has no master key) or
    `NoManagerKeyError` (the manager has not created their key yet). Catch
    both and answer the manager with a clear message.
+5. Events. The manifest `events` maps a core event name to a handler class,
+   and needs the right `events:subscribe`. v0 has one event,
+   `person.handed-over` (`personId`, `previousManagerId`, `newManagerId`, ids
+   only). It is queued inside the handover transaction, so a handover that
+   rolls back queues nothing. The handler gets the previous manager's
+   contract, which no longer finds the person.
+6. Jobs. The manifest `jobs` maps a job name (lowercase words joined by
+   hyphens) to a handler class, and needs the right `jobs`. A module queues
+   one with `core.jobs.enqueue(name, data?)`: `data` is a JSON object of at
+   most 64 KiB. It is stored in plain text in pg-boss, so put ids or
+   ciphertext in it, never private plaintext. The handler runs with the
+   contract of the manager who queued the job; data the module writes never
+   chooses the manager.
+7. Handlers. Event and job handler classes become providers of the module:
+   they inject `MODULE_DATABASE`, never `CORE_CONTRACT`. They are called with
+   `(input, core)`, where `core` is a `CoreContract` bound to one manager.
+   The manifest is checked at startup: an unknown event, a bad job name or a
+   missing right stops the API.
+
+## Retries and shutdown
+
+A failed handler is retried 3 times, with exponential backoff (5 s base,
+300 s cap). Each failure is logged with the error name and message, so keep
+personal data out of error messages; the final failure is logged as an error.
+pg-boss starts within 60 s, and stops gracefully (10 s) before the core
+database pool closes.
+
+A disabled module has no worker and gets no new event. Its queued jobs stay
+(retention 10 years) and run when the module is enabled again.
+
+## Known limits
+
+- pg-boss sends a Postgres `NOTIFY` carrying the queue name
+  (`bosco-module.<name>`, no payload). Any role that can `LISTEN` in the
+  database sees it.
+- Rows of `pgboss.job` carry the manager id and module data. The GDPR export
+  and deletion do not cover them yet (lot 8).
