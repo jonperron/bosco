@@ -27,6 +27,14 @@ export class CryptoError extends Error {
   override name = 'CryptoError';
 }
 
+/**
+ * decrypt: the manager key unwrapped, but the ciphertext does not open with it (another
+ * manager's, another purpose, or tampered). Any other CryptoError is a key or setup failure.
+ */
+export class CiphertextNotOpenedError extends CryptoError {
+  override name = 'CiphertextNotOpenedError';
+}
+
 /** Every public entry point awaits this, so a WASM load failure is a CryptoError too. */
 export async function sodiumReady(): Promise<void> {
   try {

@@ -1,5 +1,6 @@
 import sodium from 'libsodium-wrappers';
 import {
+  CiphertextNotOpenedError,
   CryptoError,
   KEY_BYTES,
   managerKeyData,
@@ -113,9 +114,15 @@ export async function decrypt(
 ): Promise<Uint8Array> {
   await sodiumReady();
   requireText(context.purpose, 'purpose');
-  return withManagerKey(wrappedKey, context.ownerId, masterKey, (managerKey) =>
-    openAead(ciphertext, contentData(context), managerKey),
-  );
+  return withManagerKey(wrappedKey, context.ownerId, masterKey, (managerKey) => {
+    try {
+      return openAead(ciphertext, contentData(context), managerKey);
+    } catch (error) {
+      if (error instanceof CryptoError)
+        throw new CiphertextNotOpenedError(error.message, { cause: error });
+      throw error;
+    }
+  });
 }
 
 /**
