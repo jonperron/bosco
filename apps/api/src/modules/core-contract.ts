@@ -1,4 +1,10 @@
-import { findManagedPerson, listManagedPersons, type Database, type Person } from '@bosco/db';
+import {
+  appendAuditEntry,
+  findManagedPerson,
+  listManagedPersons,
+  type Database,
+  type Person,
+} from '@bosco/db';
 import {
   EncryptionNotConfiguredError,
   type JobData,
@@ -10,7 +16,12 @@ import {
   type ModuleManifest,
   type ModuleRight,
 } from '@bosco/module-sdk';
-import { ConflictException, NotImplementedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Logger,
+  NotImplementedException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 
 import type { ManagerKeysService } from '../crypto/manager-keys.service.js';
 
@@ -31,6 +42,9 @@ async function keyCall<T>(call: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
+
+const AUDIT_UNAVAILABLE = 'Private data cannot be opened: the audit log is unavailable.';
+const AUDIT_LOGGER = new Logger('CoreContract');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -92,7 +106,27 @@ export function buildCoreContract({
     },
     decrypt: async (ciphertext, purpose) => {
       needs('crypto');
-      return keyCall(() => keys.decryptFor(managerId(), ciphertext, purposeOf(purpose)));
+      const actorPersonId = managerId();
+      const plaintext = await keyCall(() =>
+        keys.decryptFor(actorPersonId, ciphertext, purposeOf(purpose)),
+      );
+      // No access without a trace: the plaintext reaches the module only once the entry is stored.
+      try {
+        await appendAuditEntry(db, {
+          actorPersonId,
+          action: 'decrypt',
+          module: module.name,
+          purpose,
+        });
+      } catch (error) {
+        plaintext.fill(0);
+        // Name and driver code only: the driver error quotes the row it could not write.
+        const cause: unknown = error instanceof Error ? error.cause : undefined;
+        const code = cause instanceof Object && 'code' in cause ? String(cause.code) : 'unknown';
+        AUDIT_LOGGER.error(`Audit write failed: ${code}`);
+        throw new ServiceUnavailableException(AUDIT_UNAVAILABLE);
+      }
+      return plaintext;
     },
     jobs: {
       enqueue: async (name, data = {}) => {
