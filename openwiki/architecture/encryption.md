@@ -105,7 +105,9 @@ manifest, it calls `contract.encrypt(plaintext, purpose)` and
 (`buildCoreContract`) always encrypts for the session's manager, never an id
 the module passes, and prefixes the purpose with `module:<name>:`, so one
 module cannot decrypt another's data. Errors surface as
-`EncryptionNotConfiguredError` or `NoManagerKeyError`. See
+`EncryptionNotConfiguredError` or `NoManagerKeyError`; `decrypt` also throws
+`NotDecryptableError` when the ciphertext does not open with the manager's
+key (key failures still propagate). See
 [Module framework](modules.md).
 
 ## Master key rotation
@@ -129,7 +131,9 @@ ciphertexts) exists in `@bosco/crypto` but is not wired to any command yet.
 - Zeroing is best effort in JavaScript: strings and copies in the WASM heap
   cannot be wiped.
 - Every failure is a `CryptoError` whose message never contains key
-  material.
+  material. `CiphertextNotOpenedError` (a subclass) is raised only by the
+  content step of `decrypt`, which tells a ciphertext that does not open
+  from a key failure.
 
 ## Tests
 

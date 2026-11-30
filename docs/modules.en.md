@@ -59,12 +59,14 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    right schema.
 4. Encryption errors. `encrypt` and `decrypt` can reject with
    `EncryptionNotConfiguredError` (the install has no master key) or
-   `NoManagerKeyError` (the manager has not created their key yet), or with
+   `NoManagerKeyError` (the manager has not created their key yet), `decrypt`
+   also with `NotDecryptableError` (the ciphertext does not open with this
+   manager's key, for example a note written by a previous manager), or with
    `PurposeTooLongError` when your `purpose` is longer than
    `MAX_PURPOSE_LENGTH` (200 characters, both exported by
    `@bosco/module-sdk`). The purpose names a record and is meant to be kept
    in the audit log, so it stays short: `note:<uuid>` is fine. Catch the
-   first two and answer the manager with a clear message; the third is a
+   first three and answer the manager with a clear message; the last is a
    bug in the module.
 5. Events. The manifest `events` maps a core event name to a handler class,
    and needs the right `events:subscribe`. v0 has one event,
@@ -91,6 +93,18 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    never by a name or content. If the write fails, `decrypt` throws a
    503 `ServiceUnavailableException` and returns nothing; let it
    propagate or tell the manager to retry. No route reads the log yet.
+9. GDPR export. The optional manifest field `gdpr` names a class
+   implementing `GdprHooks`, with `export(personId, core)`. It is a provider
+   of the module (inject `MODULE_DATABASE`, never `CORE_CONTRACT`) and runs
+   outside a request, when the person's manager exports them
+   (`GET /api/people/:id/export`); `core` is a `CoreContract` bound to that
+   manager. What it returns goes under `modules.<name>` in the file; only
+   enabled modules are asked. Decrypt through `core.decrypt`, and leave out
+   entirely, with no ciphertext, count or metadata, what it refuses with
+   `NotDecryptableError` (the ciphertext does not open with this manager's
+   key), `NoManagerKeyError` or `EncryptionNotConfiguredError`. Other
+   errors, key failures included, propagate and fail the export. Erasure
+   (an `erase` hook beside `export`) is not available yet.
 
 ## 1:1 notes: `oneOnOne`
 
@@ -161,4 +175,6 @@ A disabled module has no worker and gets no new event. Its queued jobs stay
   (`bosco-module.<name>`, no payload). Any role that can `LISTEN` in the
   database sees it.
 - Rows of `pgboss.job` carry the manager id and module data. The GDPR export
-  and deletion do not cover them yet (lot 8).
+  and deletion do not cover them yet (lot 8). The export covers only what
+  `gdpr.export` returns.
+- A `gdpr.export` hook has no timeout yet.

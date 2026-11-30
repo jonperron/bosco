@@ -37,7 +37,7 @@ data only through the core contract API.
 A module exports a `ModuleManifest`: `name` (lowercase words joined by
 single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
 `crypto`), `controllers`, optional `providers`, optional `events` and `jobs`
-(below), and the absolute path of its Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
+(below), optional `gdpr` (a `Type<GdprHooks>`, below), and the absolute path of its Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
 
 - `CORE_CONTRACT`: request-scoped `CoreContract` for the signed-in manager:
   `people.list()`, `managerId()`, `people.find(id)` (id and display name plus `managedSince`, the start of the
@@ -92,7 +92,20 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
 - Threat model: pg-boss sends `NOTIFY` with the queue name
   (`bosco-module.<name>`), visible to any role that can `LISTEN`; no payload.
 - GDPR (lot 8, not done): `pgboss.job` rows carry the manager id and module
-  data; export and deletion must cover them.
+  data; the export does not include them yet, and erasure (subtask 4) must
+  cover them.
+
+## GDPR hook
+
+Optional manifest field `gdpr: Type<GdprHooks>`. `GdprHooks.export(personId,
+core)` is a module provider (injects `MODULE_DATABASE`, never
+`CORE_CONTRACT`), runs outside a request, and gets a `CoreContract` bound to
+the exporting manager. The person export calls it for every enabled module
+with a hook and puts the result under `modules.<name>`; see
+[GDPR](gdpr.md). The hook must leave out entirely (no ciphertext, count or
+metadata) what `core.decrypt` refuses with `NotDecryptableError`,
+`NoManagerKeyError` or `EncryptionNotConfiguredError`; other errors fail the
+export. No timeout yet; subtask 4 adds `erase` beside `export`.
 
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
 
@@ -157,7 +170,8 @@ module's folder.
 it proves the framework in the API tests. Its manifest asks `people:read`,
 `events:subscribe` and `jobs`: its controller reads people through the
 contract and rows of its own table, created by its own migration, it
-handles the `person.handed-over` event and runs a `record` job. It is a dev dependency of
+handles the `person.handed-over` event and runs a `record` job. It also
+asks the `crypto` right, keeps an encrypted note table and has a GDPR hook. It is a dev dependency of
 `apps/api` and is never registered in `REGISTERED_MODULES`; the tests pass it
 in through `createApp`'s `registeredModules` option.
 
