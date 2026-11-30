@@ -4,7 +4,7 @@ import type { ModuleManifest } from '@bosco/module-sdk';
 
 import { FixtureController } from './fixture.controller.js';
 import { HandedOverHandler, RecordJob } from './fixture.handlers.js';
-import { FixtureGdpr } from './fixture.notes.js';
+import { eraseFixturePerson, FixtureGdpr } from './fixture.notes.js';
 
 export { fixtureFailures, fixtureRuns, type FixtureRun } from './fixture.handlers.js';
 
@@ -19,6 +19,7 @@ export const fixtureModule: ModuleManifest = {
   events: { 'person.handed-over': HandedOverHandler },
   jobs: { record: RecordJob },
   gdpr: FixtureGdpr,
+  gdprErase: eraseFixturePerson,
   controllers: [FixtureController],
   // Same relative path from src/ and dist/.
   migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)),

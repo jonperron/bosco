@@ -8,6 +8,7 @@ import {
   NoManagerKeyError,
   NotDecryptableError,
   type CoreContract,
+  type GdprErase,
   type GdprHooks,
   type ModuleDatabase,
 } from '@bosco/module-sdk';
@@ -54,3 +55,8 @@ export class FixtureGdpr implements GdprHooks {
     return { notes };
   }
 }
+
+/** Deletes the person's notes; the items table names no one. */
+export const eraseFixturePerson: GdprErase = async (personId, db) => {
+  await db.delete(note).where(eq(note.personId, personId));
+};
