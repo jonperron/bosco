@@ -45,6 +45,10 @@ vi.mock('@bosco/api-client', () => ({
   createApiClient: () => ({ GET: mocks.get, POST: mocks.post, PATCH: mocks.patch, use: vi.fn() }),
 }));
 
+// The career module's probe GETs too: count the people list loads only.
+const peopleLoads = () =>
+  mocks.get.mock.calls.filter((call: unknown[]) => call[0] === '/api/people').length;
+
 async function renderLoaded(people: Person[]) {
   mocks.get.mockResolvedValue(ok(people));
   render(<PeoplePanel />);
@@ -253,7 +257,7 @@ describe('PeoplePanel', () => {
 
     expect((await within(form).findByRole('alert')).textContent).toBe(message);
     // A 404 means the row is stale: the list reloads; any other failure leaves it alone.
-    expect(mocks.get).toHaveBeenCalledTimes(status === 404 ? 2 : 1);
+    expect(peopleLoads()).toBe(status === 404 ? 2 : 1);
   });
 
   it('a list that failed offers a retry that loads it', async () => {
@@ -452,7 +456,7 @@ describe('PeoplePanel', () => {
     await screen.findByText(/Kim Poe/);
     older(ok([sam, kim]));
 
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(peopleLoads()).toBe(3));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 });

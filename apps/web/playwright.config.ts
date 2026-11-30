@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig, devices } from '@playwright/test';
@@ -17,6 +19,10 @@ const onCi = process.env['CI'] !== undefined;
 // Local mode (the default) listens on 127.0.0.1 only and accepts only that origin.
 const localUrl = `http://127.0.0.1:${port}`;
 const googleUrl = `http://localhost:${googlePort}`;
+// A fixed test master key, outside the repo: the e2e database keeps the manager key across runs,
+// so every run must unwrap it with the same master key.
+const masterKeyFile = path.join(mkdtempSync(path.join(tmpdir(), 'bosco-e2e-')), 'master-key');
+writeFileSync(masterKeyFile, Buffer.alloc(32, 7).toString('base64'), { mode: 0o600 });
 
 /**
  * Smoke tests against the app as it ships: the built API process serves the
@@ -49,7 +55,12 @@ export default defineConfig({
     {
       command: 'node ../api/dist/main.js',
       url: `${localUrl}/api/health`,
-      env: { PORT: String(port), DATABASE_URL: process.env['DATABASE_URL'] ?? '' },
+      env: {
+        PORT: String(port),
+        DATABASE_URL: process.env['DATABASE_URL'] ?? '',
+        BOSCO_MODULES: 'career',
+        BOSCO_MASTER_KEY_FILE: masterKeyFile,
+      },
       reuseExistingServer: false,
     },
     {
