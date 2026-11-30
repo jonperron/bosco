@@ -6,6 +6,7 @@ import { GOOGLE_ISSUER } from './auth/auth.service.js';
 import { validateEnv } from './config/env.js';
 import { CryptoModule } from './crypto/crypto.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { GdprModule } from './gdpr/gdpr.module.js';
 import type { ModuleManifest } from '@bosco/module-sdk';
 
 import { HealthModule } from './health/health.module.js';
@@ -35,6 +36,7 @@ export function registerAppModule(
       CryptoModule,
       PeopleModule,
       TeamsModule,
+      GdprModule,
       ModulesModule.register(enabledModules),
     ],
   };

@@ -22,19 +22,6 @@
         ],
         "type": "string"
       },
-      "CreateNoteBody": {
-        "properties": {
-          "text": {
-            "description": "The note, in clear.",
-            "maxLength": 10000,
-            "type": "string"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "type": "object"
-      },
       "CreatePersonBody": {
         "properties": {
           "displayName": {
@@ -55,18 +42,174 @@
         ],
         "type": "object"
       },
-      "EnabledModulesResponse": {
+      "ExportedAccount": {
         "properties": {
-          "enabled": {
-            "description": "Names of the modules BOSCO_MODULES enables, so the app shows their screens.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
-          "enabled"
+          "id",
+          "email",
+          "displayName",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ExportedAttachment": {
+        "properties": {
+          "endedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "managerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "managerId",
+          "startedAt",
+          "endedAt"
+        ],
+        "type": "object"
+      },
+      "ExportedAuditEntry": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actorPersonId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "module": {
+            "nullable": true,
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "purpose": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectPersonId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurredAt",
+          "action",
+          "actorPersonId",
+          "subjectPersonId",
+          "module",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "ExportedMembership": {
+        "properties": {
+          "endedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "teamId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "teamName": {
+            "description": "Null unless you own the team.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "teamId",
+          "teamName",
+          "startedAt",
+          "endedAt"
+        ],
+        "type": "object"
+      },
+      "ExportedPerson": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "email",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ExportedTeam": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -158,38 +301,6 @@
         ],
         "type": "object"
       },
-      "NoteResponse": {
-        "properties": {
-          "archived": {
-            "description": "Written before the person changed manager: read-only.",
-            "type": "boolean"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "mine": {
-            "description": "You wrote it; false: a previous manager did (ONE_ON_ONE_SHARING).",
-            "type": "boolean"
-          },
-          "text": {
-            "description": "Decrypted for you; stored encrypted.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "text",
-          "createdAt",
-          "archived",
-          "mine"
-        ],
-        "type": "object"
-      },
       "PeopleImportResponse": {
         "properties": {
           "created": {
@@ -204,6 +315,68 @@
         "required": [
           "created",
           "updated"
+        ],
+        "type": "object"
+      },
+      "PersonExportResponse": {
+        "properties": {
+          "account": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExportedAccount"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "auditEntries": {
+            "description": "Entries about the person; by them too when you export yourself.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedAuditEntry"
+            },
+            "type": "array"
+          },
+          "exportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "managerAttachments": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedAttachment"
+            },
+            "type": "array"
+          },
+          "modules": {
+            "additionalProperties": true,
+            "description": "What each enabled module returns, by module name.",
+            "type": "object"
+          },
+          "ownedTeams": {
+            "description": "Filled only when you export yourself.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedTeam"
+            },
+            "type": "array"
+          },
+          "person": {
+            "$ref": "#/components/schemas/ExportedPerson"
+          },
+          "teamMemberships": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedMembership"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "exportedAt",
+          "person",
+          "account",
+          "managerAttachments",
+          "teamMemberships",
+          "ownedTeams",
+          "auditEntries",
+          "modules"
         ],
         "type": "object"
       },
@@ -581,157 +754,6 @@
         ]
       }
     },
-    "/api/modules": {
-      "get": {
-        "operationId": "ModulesController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnabledModulesResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "401": {
-            "description": "No valid session."
-          },
-          "403": {
-            "description": "Not sent by the app itself, or the account is linked to no person."
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          }
-        ],
-        "tags": [
-          "Modules"
-        ]
-      }
-    },
-    "/api/modules/example-notes/people/{personId}/notes": {
-      "get": {
-        "operationId": "NotesController_list",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "personId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/NoteResponse"
-                  },
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Your notes on the person, and with sharing on the archived ones you may read."
-          },
-          "401": {
-            "description": "No valid session."
-          },
-          "403": {
-            "description": "Not sent by the app itself, or the account is linked to no person."
-          },
-          "409": {
-            "description": "Create your encryption key before writing notes."
-          },
-          "501": {
-            "description": "Encryption is not configured on this install."
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          }
-        ],
-        "tags": [
-          "module: example-notes"
-        ]
-      },
-      "post": {
-        "operationId": "NotesController_add",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "personId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateNoteBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NoteResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "401": {
-            "description": "No valid session."
-          },
-          "403": {
-            "description": "Not sent by the app itself, or the account is linked to no person."
-          },
-          "404": {
-            "description": "You do not manage this person."
-          },
-          "409": {
-            "description": "Create your encryption key before writing notes."
-          },
-          "429": {
-            "description": "Too many writes from your account; retry after Retry-After seconds.",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying.",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Encryption is not configured on this install."
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          }
-        ],
-        "tags": [
-          "module: example-notes"
-        ]
-      }
-    },
     "/api/people": {
       "get": {
         "operationId": "PeopleController_list",
@@ -1035,6 +1057,54 @@
         ],
         "tags": [
           "People"
+        ]
+      }
+    },
+    "/api/people/{id}/export": {
+      "get": {
+        "operationId": "PersonExportController_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonExportResponse"
+                }
+              }
+            },
+            "description": "GDPR export of a person you manage now, or of yourself, as a JSON file. Encrypted records you cannot decrypt are left out. Each export is written to the audit log."
+          },
+          "400": {
+            "description": "Invalid id."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such person among the people you manage."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "PersonExport"
         ]
       }
     },
