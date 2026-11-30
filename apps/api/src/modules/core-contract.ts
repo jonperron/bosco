@@ -176,13 +176,26 @@ export function buildCoreContract({
         const note = { readerId: actorPersonId, authorId: authorManagerId, personId };
         if (!(await rights.canReadArchivedOneOnOne(note))) return null;
         const bound = noteOf(personId, purpose);
-        const plaintext = await keyCall(() => keys.decryptFor(authorManagerId, ciphertext, bound));
+        const plaintext = await keyCall(() =>
+          keys.decryptFor(authorManagerId, ciphertext, bound).catch((error: unknown) => {
+            // Moved to another record, field or person, or tampered: typed, as plain decrypt.
+            if (error instanceof CiphertextNotOpenedError) throw new NotDecryptableError();
+            throw error;
+          }),
+        );
         // Who read (actor), which person (subject), whose note (the author, in the purpose).
         return audited(plaintext, {
           actorPersonId,
           subjectPersonId: personId,
           purpose: `${ONE_ON_ONE}author:${authorManagerId}:${purpose}`,
         });
+      },
+      canRead: async ({ personId, authorManagerId }) => {
+        needs('crypto');
+        if (!UUID.test(personId) || !UUID.test(authorManagerId)) return false;
+        // The rule decrypt applies, without opening anything: nothing read, nothing audited.
+        const note = { readerId: managerId(), authorId: authorManagerId, personId };
+        return rights.canReadArchivedOneOnOne(note);
       },
     },
     jobs: {
