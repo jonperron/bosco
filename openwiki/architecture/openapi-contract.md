@@ -8,7 +8,7 @@ sources:
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
-  - id: openwiki-source-5d05d44cb0a8351599c0ff1c
+  - id: openwiki-source-ec46bf0d04d6926ce46b7842
     resource: repo://apps/api/scripts/generate-openapi.mjs
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
@@ -22,10 +22,10 @@ sources:
     resource: repo://packages/api-client/src/client.ts
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-11-26T18:56:03.534Z" }
+generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-26T19:14:34.660Z
+    at: 2026-11-30T19:39:39.673Z
 ---
 
 # OpenAPI contract flow
@@ -50,7 +50,8 @@ createApiClient(baseUrl)            (used by apps/web)
 ## One document builder
 
 `buildOpenapiDocument` in `apps/api/src/openapi.ts` is the single place the
-document is built (title, description, version, Apache-2.0 licence). Both
+document is built (title, description, version, Apache-2.0 licence, and
+the `__Host-bosco_session` cookie as the auth scheme). Both
 the live Swagger UI at `/api/docs` (when `API_DOCS_ENABLED=true`, see
 [API application](api.md)) and the committed file go through it, so they
 cannot drift apart.
@@ -58,8 +59,13 @@ cannot drift apart.
 ## Generating the committed contract
 
 `pnpm --filter @bosco/api generate:openapi` runs
-`apps/api/scripts/generate-openapi.mjs` on the `tsc` output (`pnpm build` first: decorator metadata must exist, the script throws without it): it creates the app with
-`createApp({ apiDocs: true })`, builds the document, closes the app, and
+`apps/api/scripts/generate-openapi.mjs` on the `tsc` output (`pnpm build`
+first: decorator metadata must exist, the script throws without it). It sets
+a placeholder `DATABASE_URL` (the pool is lazy, nothing connects), creates
+the app with `createApp({ apiDocs: true, enabledModules })` where
+`enabledModules` is every module in `REGISTERED_MODULES`, whatever
+`BOSCO_MODULES` says, so every install shares one contract. It builds the
+document, closes the app, and
 writes `apps/api/openapi.json` with object keys sorted recursively (array
 order preserved) so a diff only shows real contract changes. The file is
 listed in `.prettierignore` because the generator owns its formatting.
@@ -69,7 +75,7 @@ listed in `.prettierignore` because the generator owns its formatting.
 The root script regenerates the contract and runs
 `git diff --exit-code -- apps/api/openapi.json`. If a route or DTO changed
 without the contract being regenerated and committed, the check fails. It
-runs in the CI `quality` job (see
+runs in the CI `quality` job ("Lint, format, typecheck, tests") (see
 [Development workflow](../workflows/development.md)).
 
 ## The typed client: `@bosco/api-client`

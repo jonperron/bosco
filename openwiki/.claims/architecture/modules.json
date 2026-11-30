@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7bbc11663a9443d3e4ad0bf05410079deb0a3c75070ebdd0b7a2b2651620087e",
+  "claims": [
+    {
+      "id": "claim_b8911dc86f0f4ee493382de6654bbae6",
+      "statement": "REGISTERED_MODULES is a static, currently empty list, and BOSCO_MODULES naming a module that is not registered stops startup with an EnvValidationError.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/modules/registry.ts#L5-L24",
+          "version": "repo-lines-v1:sha256:57f777e163e9ba7b3ee819199f9965940aa3ba64c65301c5a24d13bcc2a77f75:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzNWViZjBiOTc5ZmEyZjMyNzFhNjE3ODU3NDZiZWIyMmE2MmIxOTZjMTdkNjdlOTM3MWI0OWFkMDYxMmZlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_40f8ce5b4caa4558aa10a714c5a15f1b",
+      "statement": "Enabled modules are mounted with RouterModule under /api/modules/<name>.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/modules/modules.module.ts#L137-L138",
+          "version": "repo-lines-v1:sha256:fabd576aee8d1a2c53961a6f6c8d4ebe85dad81a0aff473d69c525e6b9ff4a92:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZlMzZmYjIyNGE2N2VkZGI5YmRlZjFkMzAxNzZlZWUyYjNhNDIxOTIzNjhiYmNiNWE1MTNlNGMyYzEyYTViOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGU2MjM4MmMwYTI3ZWNhZjI5YmI4YjU0MTExYmI4ZmYzY2U4NjllZDljNjA0YWNmZGNiMGQzYjQ3NDRkZjMzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjc5Nzk5ZTg4ZDFjZWI1ZTZjZjhhN2M5ZDUxMmM1OTJhMDQ4NTc3YWFiNzRkNzYwMjVjNWY3NjE1ZTA4NmIwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmQ2Mzc4MmQ4YjNlMjVkMmU5YWVhMWI5NTczYjYzN2RlNTA0ZTcyODI2OWZhNWJjNDU3NWQ3ZDUxZjEyYzAxYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_24b2ae04e31e45578ca32dc70abeff26",
+      "statement": "The module role is refused any read of the core schema, cannot grow its own rights, and setUpModules is safe to rerun.",
+      "evidence": [
+        {
+          "resource": "repo://packages/db/test/modules.integration.test.ts#L61-L130",
+          "version": "repo-lines-v1:sha256:84b7dd78a48947751d235b3811fb2996b86090f0bd3bca575e201caace177fd7:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmODhlMGUwYWQyMWE3Nzk5YTkyNjdkMDU4YWI0NGQ1YWJkYWFjZTg5N2I1YWRlZGE1YjNhODAxODUwMDQxMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NDIwNTQ3NjdiYzRiYmUyMTI4NTk3NTM5NjhlNTJiYzNjODE3MjVhNjJiNWE1MTdkOTg3Nzk1OGFlNmU2NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhN2ZhOTczMDlmODM3N2VjZTJkOGU0YzQ3MTZmY2VjYmY2YThiMTFlYzQxYzg4NmFkMjVlY2UwNWNhNjM5ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiNWVlNDg0MDczMGRmOTdhNGIyZTE4ODg3NWRhNGU2NDExODg4YjBjZWIyYTIyOTE2Nzg1MzVkOWE2ZmVkMjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_28ce04989d0547f7823d08f5d6a476fc",
+      "statement": "The core contract checks the right each call needs and prefixes encryption purposes with module:<name>:.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/modules/core-contract.ts#L60-L100",
+          "version": "repo-lines-v1:sha256:7f0ee15a83c910c0a7d1703362cf47c231d997b10d109b19c4ddcb225d661ff1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ODM5NTkzMWVlODRlYjk3ZDI4YmQzZGI1NmI1YzJiZjIyOGFlNWQ5MjE2MDdjZGM3YmY1OTNhM2M5ZDk4MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2OWU5MGYwOTUxOWYzNjcyNThmMWFmZDA0OWYyYzdhYzJhZGI3ZjQwOWYwZmVkNzI3MDYwMzRjZDI2NzcwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed65173cad92411892a98190fcab5fa3",
+      "statement": "The fixture module asks people:read, events:subscribe and jobs, handles the person.handed-over event and a record job, migrates its own table, and is passed to createApp by the tests through registeredModules rather than registered in the image.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/test/modules/modules.integration.test.ts#L48-L48",
+          "version": "repo-lines-v1:sha256:94d30e757737cdc6835ea20bcc3137fd191bf59fc59437b99b9c51deafe69df7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRkMzBlNzU3NzM3Y2RjNjgzNWVhMjBiY2MzMTM3ZmQxOTFiZjU5ZmM1OTQzN2I5OWI5YzUxZGVhZmU2OWRmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRkMzBlNzU3NzM3Y2RjNjgzNWVhMjBiY2MzMTM3ZmQxOTFiZjU5ZmM1OTQzN2I5OWI5YzUxZGVhZmU2OWRmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjcxZTliZDdmZjA4MzMxNmQ5NWMwMmY2ZjlmOWYwOTAwZGUwOTkzMDdkNzA1ZmM4NmViYzk5N2Q4MzhiNzJjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDYzOTk5NThlNmEyYzBhODNiYWZiYWVhYmU1ZjFkNWE4NjJkZWRhOWJlMzY1MDMxMzUyMzgxNTY4ODU1Mjk1OSJ9"
+        },
+        {
+          "resource": "repo://modules/fixture/src/index.ts#L10-L20",
+          "version": "repo-lines-v1:sha256:33f32263b44d2675e39c81df63105d0b3e536c9f3e7c1986ab7dd493e206e341:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiMDc1ZjRkZjlmMzg3ODEyMDY2ZGJhNmEyMmE2MTI5Zjg3MTgwN2MwNWM5ZTMzNzBiZGM3NWYxYjZkOGM0MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMjY1ODQzNjRiMjVlMjE1YTU4NGYyZjA0MjY0Yjc0NjBkOGQ2NzdiNmQ3YzA4MGVjNDVhZjU5ZjU2OWM3NGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7fe054bfd37442da99ef688b9ef5b3ae",
+      "statement": "A boundary test fails on any module importing a @bosco package other than @bosco/module-sdk or a relative path leaving its folder.",
+      "evidence": [
+        {
+          "resource": "repo://packages/module-sdk/test/module-boundaries.test.ts#L73-L100",
+          "version": "repo-lines-v1:sha256:4a9dd108c6738ef077131934cdfbff4fe5b1e88a05eca245abd5aecc065d9947:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYTc4YTgxOWU3ZTY1NWU3MjM0ZWZiN2EzYzQxMzZjMGRjMGIxYmQyMTU2ZDZiMjhiYTBhMTAxYmRhNmZkNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMmJlMjkyM2QzYWY5MzYwNzJmZDA4MTkxNjAxMjg4YzNjZGRhMmVmYzE4MjdkNDZkMGFiNTAwMjg4YmRiY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiMDFhZDMyYWMyMzA3Y2M4MzhjN2NhZDQzZWQ4ZjRjNWEzZDM0MWI4OTE0OGY3N2U1NmQ5Njg4YjA5NTQzZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzMjllY2EyNmRhZTlmOWZkMmZkNjA0MTdhYzUwYmYxYzBkZTE3M2NlNDBlMTI5NTlhZmY3ZGMwZTg3YjFkNGIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-11-30T19:48:13.148Z"
+  }
+}

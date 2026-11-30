@@ -3,31 +3,35 @@ type: application
 title: Web application (React + Vite) and i18n
 description: How apps/web boots, calls the API only through the typed client, handles French and English with a persisted language choice, and keeps both locale files in sync.
 tags: [web, react, vite, i18n, frontend]
-verified:
-  - by: openwiki/0.4.3
-    at: 2026-11-27T20:00:37.028Z
 sources:
-  - id: openwiki-source-b3f97d6cb262c4910a4638b7
-    resource: repo://apps/web/scripts/i18n-check.mjs
-  - id: openwiki-source-36c627bb09b26171706b3959
-    resource: repo://apps/web/src/home-page.tsx
   - resource: repo://apps/web/src/app.css
   - resource: repo://apps/web/src/people/people-panel.tsx
   - resource: repo://apps/web/src/people/people-api.ts
   - resource: repo://apps/web/src/teams/teams-panel.tsx
   - resource: repo://apps/web/src/teams/team-detail.tsx
   - resource: repo://apps/web/src/teams/teams-api.ts
+  - id: openwiki-source-b3f97d6cb262c4910a4638b7
+    resource: repo://apps/web/scripts/i18n-check.mjs
+  - id: openwiki-source-5ee4ba731c4a5b079c89c801
+    resource: repo://apps/web/src/api.ts
+  - id: openwiki-source-36c627bb09b26171706b3959
+    resource: repo://apps/web/src/home-page.tsx
   - id: openwiki-source-723e1217c42eee91c77b2b34
     resource: repo://apps/web/src/i18n/index.ts
   - id: openwiki-source-8e8b395281c4996e784ae3b5
     resource: repo://apps/web/src/main.tsx
+  - id: openwiki-source-05840c8669701d4af7524e9e
+    resource: repo://apps/web/src/silent-sign-in.ts
   - id: openwiki-source-922a6bd82519e37e775589c1
     resource: repo://apps/web/test/i18n.test.ts
   - id: openwiki-source-03f6dd3375679341910a29c1
     resource: repo://apps/web/vite.config.ts
   - id: openwiki-source-6fe10cfb5ec054ca681eb262
     resource: repo://apps/web/vitest.config.ts
-generated: { by: "claude-code", at: "2026-11-27T20:00:37.028Z" }
+generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-11-30T19:39:39.673Z
 ---
 
 # Web application (React + Vite) and i18n
@@ -95,10 +99,11 @@ authentication guide, `docs/authentication.en.md`):
   (every session of the manager, on every device) the same way; a failure
   of either keeps the manager signed in and shows a message;
 - Google mode, any 401 after a sign-in (`localStorage` marker
-  `bosco.googleSignedIn`): one silent attempt through
-  `/api/auth/login?silent=1`, at most once per 5 minutes per browser
-  (`bosco.silentSignInAt`), then the section is restored; sessions last
-  1 hour;
+  `bosco.googleSignedIn`): the client middleware in `src/api.ts` calls
+  `startSilentSignIn` (`src/silent-sign-in.ts`), one silent attempt through
+  `/api/auth/login?silent=1`, at most once per 5 minutes for the whole
+  browser (`bosco.silentSignInAt`, shared between tabs; a clock moved back
+  far ends the wait), then the section is restored; sessions last 1 hour;
 - `?auth_error=denied|failed` shows a short message, then is removed from
   the address bar with `history.replaceState`;
 - any other failure of the check (network, 5xx, 403) shows only "We could

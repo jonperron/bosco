@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e8b1c2eab11720ba0ac16e8d1f8fbd754ce58992ec11a2ab844d1c0b9772a7de",
+  "pageVersion": "sha256:a3714edac21bbe50a6f5ce3ec80068a94e9edc6326f2eeb3134a35d8e845d9ba",
   "claims": [
     {
       "id": "claim_4bc5d98dc0604712914b70c6be826364",
       "statement": "The quality gate is pnpm install --frozen-lockfile, lint, format:check, typecheck, test, openapi:check, i18n:check and test:e2e.",
       "evidence": [
         {
-          "resource": "repo://.vibe/factory/project.md#L97-L126",
-          "version": "repo-lines-v1:sha256:ab4cadd05d4d364b887b8d11c879f835ebf804ffbb0242c053b005e52738072f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxNDU1OWY3MTIwYWQ5ZmUwMGJlMzNjMzQ1ZjI1YzY3NmUxMmM5MWIxOWY0MDhlMmIxOTllZTU4YmNlYzViYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmN2E4ZDMzMmJiNDY4M2VkZWRiNTJhYjJkNDg2ODY4OTkwYzc3YmNjOTg0ODEzZDNkNDZhMmM3NTA1NTM3ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMDdiZWFlMzM2YTMzZWY5OGFlZTA0YjBkNjM2ODFkZjhkMGNhMjMzZDIwNDlhMjMxNDYyMDRkZGQ0Y2RjZTIifQ"
+          "resource": "repo://.claude/factory/project.md#L115-L144",
+          "version": "repo-lines-v1:sha256:5c4878e4f6f33c4cc5bb0755397acf7e181a66adff7bcb8098ceb9f6273ab1cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxNDU1OWY3MTIwYWQ5ZmUwMGJlMzNjMzQ1ZjI1YzY3NmUxMmM5MWIxOWY0MDhlMmIxOTllZTU4YmNlYzViYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmN2E4ZDMzMmJiNDY4M2VkZWRiNTJhYjJkNDg2ODY4OTkwYzc3YmNjOTg0ODEzZDNkNDZhMmM3NTA1NTM3ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMDdiZWFlMzM2YTMzZWY5OGFlZTA0YjBkNjM2ODFkZjhkMGNhMjMzZDIwNDlhMjMxNDYyMDRkZGQ0Y2RjZTIifQ"
         }
       ]
     },
@@ -17,18 +17,18 @@
       "statement": "CI runs on pull requests and pushes to main with read-only permissions, and its quality job runs lint, format check, typecheck, tests, the OpenAPI contract check and the i18n key check.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L1-L46",
-          "version": "repo-lines-v1:sha256:533a3de3ff6620c4cc2c8154dc65c989b2f0ed586f6243c4253d9fe4c1e97721:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ZTFiMzJmYTA5MDc5YWUyZjAwMDFmZmYwZWNhMjdiNDk4NTk1N2Q0ZWI0ODU3OTI5YjNjZjA1OGZhYWU1NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiNzBkZmE1OGY3NWQxYmIwYzhhNjQ4OTAyNzZmY2I4MzFiNzQ4MWQ1ZTBlYWU5ZDJmZTU5ZTgxYTQ1NzAyZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjOGQ0MDQ5NGRmNDlmY2IzZmZmOTYxNWIwMjczNjc3MWMzZDkzMDczY2E1ZmNiMjc3NTFkYTBkOTFmZDNhM2YifQ"
+          "resource": "repo://.github/workflows/ci.yml#L1-L50",
+          "version": "repo-lines-v1:sha256:ebb27c6a691c0b61c28fe079118fe36437120c224d58e8621485523d6f22c8b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ZTFiMzJmYTA5MDc5YWUyZjAwMDFmZmYwZWNhMjdiNDk4NTk1N2Q0ZWI0ODU3OTI5YjNjZjA1OGZhYWU1NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiN2M3OTFjYzc4NzYzYjBkMWI5YzI0NDIwNTRhOTk4ZGQxNTNjZGEzOGRjODg0ZTMzOTI1NDZiZGIxMjgxMTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0M2Y2MzQwNmYzMDczMzliODgzNzFkOTcyNjA5YzUyODQ0ZTU3OWY3MjY0N2NjZjJlMDRhNDIwZDE0NmM3YmEifQ"
         }
       ]
     },
     {
       "id": "claim_3bacdbf2c66f4c7495d62e80f3aa96bf",
-      "statement": "The CI e2e job installs Chromium with system dependencies, runs pnpm test:e2e and uploads the Playwright report on failure.",
+      "statement": "The CI e2e job runs against a postgres:19 service container, installs Chromium with system dependencies, runs pnpm test:e2e and uploads the Playwright report on failure.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L88-L119",
-          "version": "repo-lines-v1:sha256:0ecc8aa2dd233c7bf95daaaaaa5cdd5e63e4a75d2679f60abd1d354a0fe1a22f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYzlhNmVmODIxNDI2Y2I3N2M4MDA4MjdmOTFmN2M5MDFjNzQzZGZkOGM3M2U5YTM5MWI3ZDNiYjg4NmZmMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliZjQ1ZDJiYzIxMDg5NWU2N2JkMWQyMGRhYWFjMWI1OTgyYTc2NjQwODI5ZmQxZjFiYjRhNjk5NTUyOTI5NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmZWNlZGUzMmM1NmEyYWQ0OTRlOTBhNjMxZDNiMjIwNGMxYTdjYTkyMjA2NzYyYzczMWZiNmNiZGIzNjk1ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.github/workflows/ci.yml#L88-L136",
+          "version": "repo-lines-v1:sha256:0e24d766c0cf60a2d23fbc39b3af340bb78a103f72f127339510fdb5e0a9f974:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYzlhNmVmODIxNDI2Y2I3N2M4MDA4MjdmOTFmN2M5MDFjNzQzZGZkOGM3M2U5YTM5MWI3ZDNiYjg4NmZmMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliZjQ1ZDJiYzIxMDg5NWU2N2JkMWQyMGRhYWFjMWI1OTgyYTc2NjQwODI5ZmQxZjFiYjRhNjk5NTUyOTI5NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmZWNlZGUzMmM1NmEyYWQ0OTRlOTBhNjMxZDNiMjIwNGMxYTdjYTkyMjA2NzYyYzczMWZiNmNiZGIzNjk1ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "Playwright starts the built API (node ../api/dist/main.js) on port 4310 or E2E_PORT, waits for /api/health and runs Chromium against it.",
       "evidence": [
         {
-          "resource": "repo://apps/web/playwright.config.ts#L1-L27",
-          "version": "repo-lines-v1:sha256:f94d4e58a49ca7c15b3cb39130f460582845e6a25a845b86ad0f346da76a06d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmNThjMzMyMGM0Mjg4MjM0ZDVkMjZhMDk1YWEzZjY0ZmMxMjc2YWU0MzM0MDE3YzBkNzM2OTBhYTkyYTZiYzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/playwright.config.ts#L1-L71",
+          "version": "repo-lines-v1:sha256:f53b6a570a8d7adcda879a2e7413353469dcfae52066ad7a3deb4db3cd330e99:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZjY3NzA0Njc3OGEyMmVjMjM5NzlhYTY4Mzc2OWQwMGIyNTUzM2M4MWM5OTFlMDg0ZDY2NjM1MzliZDI2ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -47,8 +47,12 @@
       "statement": "The e2e smoke tests check the French home page with the API version, a persisted switch to English, and a deep link served at its own URL, failing on any console error or page error.",
       "evidence": [
         {
-          "resource": "repo://apps/web/e2e/home.spec.ts#L11-L61",
-          "version": "repo-lines-v1:sha256:68f61eeb08973fbaa0c56162a5530b0f6f580528401eb0b83efd79b090ccbdea:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwMmE5YTFmMWY0NmFjOTAyMWIyNGZlMWEzMDA2OGE1YWU2ZDE0OWVhOTIzYzQ4NGI0YWM2MzA5ZDM0OTdmNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/e2e/fixtures.ts",
+          "version": "repo-file-v1:sha256:8c6ef299ff4f5d96814b7e7cab265e09208278fa2d45636457cddd83afb00b3a"
+        },
+        {
+          "resource": "repo://apps/web/e2e/home.spec.ts#L12-L52",
+          "version": "repo-lines-v1:sha256:33cf50a96116f54971730c07a9553e1af6525c2615f3b7dff6526edb06c0b7d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5YTJlNTI0ZmI3NWYzNjUwMTliYjBiMWM2YTNjNTEwMTU1NTI1ODJhOWQ5NzFkZmM0NmU3ZDJhMzA2OWY3NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwMmE5YTFmMWY0NmFjOTAyMWIyNGZlMWEzMDA2OGE1YWU2ZDE0OWVhOTIzYzQ4NGI0YWM2MzA5ZDM0OTdmNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0ZDNjMzI2MjhkNjJiMjc0ODYzYjNiZTU2YzQ4YmI2NWNhYmIwNTdmMGRiZmRiYWVhNDUyYzIzYzE3NzRjODUifQ"
         }
       ]
     },
@@ -58,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://turbo.json#L20-L24",
-          "version": "repo-lines-v1:sha256:e4125702c55f43d5489c8c065a47cf372d8e4872ceb2d774531388ecd158a96d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNmJlNGI3OTdkODVjNzIxZjI0YTQwZWFhMzUxNTVjODUzNTgyOWM3ZmY0ZTVhMmE0YWEyYzA1ZDkxNTJmODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkNTM0MWY4ODI5NjFiMTRlMTgxNzQyYjcxNTgwYTY2OWU0OWVhNjc5MGE4ZDBhOGNiNjg3OGZmYTk4MWZkYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
+          "version": "repo-lines-v1:sha256:ac5c5a4c8103ab0bdcd8b11e4b20dab784629979c94aa982f50144d525aad559:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNmJlNGI3OTdkODVjNzIxZjI0YTQwZWFhMzUxNTVjODUzNTgyOWM3ZmY0ZTVhMmE0YWEyYzA1ZDkxNTJmODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkNTM0MWY4ODI5NjFiMTRlMTgxNzQyYjcxNTgwYTY2OWU0OWVhNjc5MGE4ZDBhOGNiNjg3OGZmYTk4MWZkYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
         }
       ]
     },
@@ -68,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/release-please.yml#L1-L25",
-          "version": "repo-lines-v1:sha256:7e2bc8cbb67d9f38958ea64a5d621c133508bf36b5aba1c9a452feafe2e224cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5NjliNjMzMjE4MzFkOTkxMWRkNWFkOTlmMTM5NjYyMTIyYTA0YmU2YmU4Zjk5ZWY5MThiMmE1N2NjNDlhOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNTU5NDMxYWU3NTI1MGI0MzcwZTQyNDJmZTZhZGRmNmQxYTI0YWY1YzE1Y2NhNGU4YjUxMzUzMjU4NGQzMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:9c02b1e4f2bb6538982ba4a5d7aa95ec73eb1e270d1c730d8e13dd6b3d750731:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5NjliNjMzMjE4MzFkOTkxMWRkNWFkOTlmMTM5NjYyMTIyYTA0YmU2YmU4Zjk5ZWY5MThiMmE1N2NjNDlhOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNTU5NDMxYWU3NTI1MGI0MzcwZTQyNDJmZTZhZGRmNmQxYTI0YWY1YzE1Y2NhNGU4YjUxMzUzMjU4NGQzMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://release-please-config.json#L1-L15",
@@ -78,11 +82,11 @@
     },
     {
       "id": "claim_229207f1fe17459c92a7086c3a4f0400",
-      "statement": "The API and web workspaces enforce an 80% coverage floor.",
+      "statement": "The API and web workspaces enforce an 80% coverage floor, the API in its integration run.",
       "evidence": [
         {
-          "resource": "repo://apps/api/vitest.config.ts#L14-L27",
-          "version": "repo-lines-v1:sha256:3424d639d7485438421539e0ec6e1ef8e3a2ab39c09812a86dcb01e582b55cfd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDg0NGQ1Y2Q4NTcxYzEwZDc5M2ZhYjEzZTJlZTFlMDZlMTliZTJlZTgyYTM0MjVlZWYyYTdlMDBkZDNiMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViMjQ5MTBhY2U4MTY2ZTEyYjYyY2JjZDE3NWI4YjE3MzE3YTFjMGQwMjZiYjM0Y2VjMDRiN2Y3OGU1MDYzNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyZjA0ZWRmNzkzYzgxZTc3M2MxY2ZlODVmMjhkODc4ODQxYjczYWM4MGVmNTQ4MDNkZGVjYWRlN2JkMGI5NjIifQ"
+          "resource": "repo://apps/api/vitest.integration.config.ts#L23-L34",
+          "version": "repo-lines-v1:sha256:f8a18e31c8f01f5d863df100aeddb3c79d233f03be7033731a80002c79e11563:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MDgwMjY3ZDQzZWYwZGI3ODhmYWE3NDFiMDg2Mjc1MWU3ZjVjMzM3MGZmYTQ3ODQ2MzFlM2IzOTc0NTViZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiMGUyNzJkNTFiYzU1MjJhMzhjZmM1OTYxZDIzZjkwODhkYWJlMzQ2MzVmNjE3ZDM4YzAwNzVmYTViNTUzMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0NmEwYzQ5MDJlYTkwZjdiNDExOGExNjdjM2Y0NGRjMzYwM2JkOWQwYTYwNThmNzllODdmYzUxMzBiMmYyMmUifQ"
         },
         {
           "resource": "repo://apps/web/vitest.config.ts#L9-L20",
@@ -96,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml#L52-L86",
-          "version": "repo-lines-v1:sha256:3d0a85eb9b37f8b4fb9d848c2c70ec3ae264f03563c96fd735253eba4bb0c80c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNmM4MjIwZTg2ZjE1YWZiNDIxYWY2ZDBkZDFkYThjY2I3YmE4ODk5MDQ1YWVkMDhlY2U5NjE5MzMyMThiOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0M2I1ZjdlYjU0ZjNhZGQ4MGRmM2NkYjcxMDBjMzQ1MjEwNDA3NzlhYWVhZjhlNTcwYWI4MTdiYmIxYTg0ZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMWRmZTc0ZTE3MWFiZTY1OTYyODE4MjMxMzg4NzFkMDgwNGRjMDk0YWVmNzY1MjY5ZDlhNTE0NjliNzUyZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0NGVhYTQ4OGVjN2Q3MDMwNmI1NjAwYjA4MjllMjk0OTg0ZDQyNjI3MDhkMjE3MTRlMDdlOTBkOWIxYTM4NWQifQ"
+          "version": "repo-lines-v1:sha256:653874280c1a24b5947eab4892aae641f4ffe01b68090c83c0f6a5515eee19e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNmM4MjIwZTg2ZjE1YWZiNDIxYWY2ZDBkZDFkYThjY2I3YmE4ODk5MDQ1YWVkMDhlY2U5NjE5MzMyMThiOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0M2I1ZjdlYjU0ZjNhZGQ4MGRmM2NkYjcxMDBjMzQ1MjEwNDA3NzlhYWVhZjhlNTcwYWI4MTdiYmIxYTg0ZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMWRmZTc0ZTE3MWFiZTY1OTYyODE4MjMxMzg4NzFkMDgwNGRjMDk0YWVmNzY1MjY5ZDlhNTE0NjliNzUyZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0NGVhYTQ4OGVjN2Q3MDMwNmI1NjAwYjA4MjllMjk0OTg0ZDQyNjI3MDhkMjE3MTRlMDdlOTBkOWIxYTM4NWQifQ"
         }
       ]
     },
@@ -109,10 +113,44 @@
           "version": "repo-lines-v1:sha256:79bdc2b1a39de1c6fdbfe44fb1993eaf3aaf0eabe30cda8a2f257aea3b14a942:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyY2VjYjE0NGE0NmY1ZGNmMTJhNjE2OWZjZWVkNzY5NWU4Mjk0YjA5MGRlNzZmMzY2MWNkZDAyNDkzMDAxNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYWI5ZjY0NGNkYTI0ZmY0ODkxMmU2MjZjYmI4M2Q1ZWVjMzkwNDIwMGM4NTlhMzc3YTAyODBiNDJiYjY3YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ace16304d9114203add4ce74e114ce9b",
+      "statement": "In local mode the e2e tests add a person and see them listed, and create a team, add a person to it, then remove them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/web/e2e/home.spec.ts#L53-L67",
+          "version": "repo-lines-v1:sha256:5a4f70f29ddd621872c87a0917b57d30c99379a7c70e02ca7fa3b4304a886369:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZjk3MGZjODA2NTMzODhkMzJiM2Y2MjczYzk0ODBkOTQxMjRkMzgzMTZiNjVlZjNiZDFjMDU4YmNjMWU1NDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4OTZjMzU2ZmJkMjE4MzdkOWFmM2UxNTA2MWFjOTQ4NzFkOGM5MWMyYjc0NTJkNjQzMDE0OGU4ODhmMmIwMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://apps/web/e2e/teams.spec.ts",
+          "version": "repo-file-v1:sha256:8e7a9ca35b07736077452573d1d4b2499fe6c4dba2d48ddf06df8248f4413c62"
+        }
+      ]
+    },
+    {
+      "id": "claim_ccf02581f7d44df29302e7c6cd89a043",
+      "statement": "The Claude review workflow runs on PRs opened, reopened or marked ready, excluding drafts, forks and Dependabot, and on an issue comment on a PR.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/claude-review.yml#L1-L29",
+          "version": "repo-lines-v1:sha256:1a2de0cd971b6fdc2dbce68a957d6cd6f443e0b8986b4776b06c7fd60ab6c541:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYjg3NGRjYjY0ZGY4ZWMxMGJmNWM1OWVlMWFkNDNkOTZjNzIxYmEwYzM2N2NjZWQyMjY0YjBmMjNmOTkzMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiN2ExZjJhNDkzOTBjZjU2MmQ0MmFlMjJkNTJlYzEyZWI2NjlmOWM4MGE2YTFiZWE2MjM3ZDdiNjAwMTU4ODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4YjBkMDgzOWVmY2UxZTJmZjVhNjcxZjJkMDIxYjc0Y2YzODgyMzRmMGVhNjgyMmFkNTAzYmNlNGJmY2FlM2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae17ba9b4cd849fe92260025fa32f0a2",
+      "statement": "The Human review gate runs through pull_request_target and workflow_run, so it executes the workflow as it is on main.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/human-review.yml#L13-L30",
+          "version": "repo-lines-v1:sha256:236ee9c005f847890e4f31ffef04ec8327271cc2bcbb48e06dad38de0794d779:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNWMyOTJhNTQ1ZmRhN2RkYTJmNjkwYjE4NzMzNmViZDJmMzM2OTNjMmRkZWExZmZhN2JhNDE5NzQ2MTg0NDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YWFmOGE3ZmM1OTZlZTQ2ZDE4OTMzMGMxNGY1MDM2YzBhMTNlZmNhZDUwYzc5ZWRkZmJiYTBhMGFlZWIwNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkYmVkZTJlNjVhNmE3NDlmY2M5ZWJkMWQ1YmQyZTIwNGUxNzA0MTQ5OGY2ZGZkZjZmYTdiZWE3MTQzZjNlZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxNDg3YTExMzFjY2IzYzFlZTEwMjdlYWM5ZGE4NDUyMGMyM2M5ODYyNjFjYzAyMzk4OWY5NDUwZTdiYWY0NTcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-11-27T19:49:50.532Z"
+    "at": "2026-11-30T19:39:39.673Z"
   }
 }

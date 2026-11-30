@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:86f77bb9127d6916a51a8740458ac51bdd2ef819dac5f8d15d93806ab06e8b08",
+  "pageVersion": "sha256:997088ab5a5d68fde64b057e94ee1ec05f05dba678faf44dcb9a268be2c9cba3",
   "claims": [
     {
       "id": "claim_2c70d4e1df8c44c7bc5ca8a20f20417d",
       "statement": "buildOpenapiDocument is the single builder of the OpenAPI document, used both by the Swagger UI and by the committed contract generation.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/app.factory.ts#L57-L59",
+          "resource": "repo://apps/api/src/app.factory.ts#L75-L77",
           "version": "repo-lines-v1:sha256:a6480cbeb7f2449ab71d194d7c81a8a38542270057c0aedc1aafa06139a0b8ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDAzMzM4OWFkMzI4ZWYyNmMwZTYwNDg3YmQ4MjcwODc0MDJkMGE4ZmNiNWVjYmUyNzM1MWMzNGE4NGE3OGY4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzEyZGExZDVjMzNiZDcwNzExNmY0OTNmNDZiNGEzZmFjY2JjNjk3NjAwNTY2YThmOGY0MDY5MmM2MmRmMWY2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE4OGU5MDViZmJmOTY2NjQ4YWM3YzUxZTMwNzljNzRhNzRjMjA2MGNhZmNhNWMyZTA2MzE0MTVlMTE2ODRmNiJ9"
         },
         {
-          "resource": "repo://apps/api/src/openapi.ts#L4-L20",
-          "version": "repo-lines-v1:sha256:80e5a5cb987ca63ba334636da94889a9f968486ce0095c48f90d9e47c2f4b570:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNjMxYjE4MzI5MDljY2VmYzQ4ZDI0NjM5OTJlMmRmMzY2ZTQwMGNjOWVhMzdhYTU5MGQ1Mzc0Zjk5MDEyMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/api/src/openapi.ts#L4-L21",
+          "version": "repo-lines-v1:sha256:bb79200c6dab08ede0742b5bb566aa918d332ab4ac15813352597f5d1e47eb42:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNjMxYjE4MzI5MDljY2VmYzQ4ZDI0NjM5OTJlMmRmMzY2ZTQwMGNjOWVhMzdhYTU5MGQ1Mzc0Zjk5MDEyMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -21,8 +21,8 @@
       "statement": "The generator script creates the app with apiDocs enabled and writes apps/api/openapi.json with object keys sorted recursively while preserving array order.",
       "evidence": [
         {
-          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L12-L55",
-          "version": "repo-lines-v1:sha256:f91766d8732e5c6222e5b33e86f954d44e1e7156ec30deb947e092825516d116:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMTIxZDQ3Yjk5Yzg4ZTdmMjkzYzhiNDAwMDRkZDUyODVhNmY4ZDYzZjk1YWExMTQ3NWJmYjc0ZjExYWYxZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhODRiNTY4MjE5OWVlODQxZWU4MmNmOWZkNzcyNDNiZmRkYThiMjM0Zjc5YmQwMzRmOWU2MzdiNDhhOWQ1ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L16-L58",
+          "version": "repo-lines-v1:sha256:e2814bdb8b69e61089f38e80e071808f2e00c31c1a690d7c345fd552d7d29331:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhODRiNTY4MjE5OWVlODQxZWU4MmNmOWZkNzcyNDNiZmRkYThiMjM0Zjc5YmQwMzRmOWU2MzdiNDhhOWQ1ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2NDRjYzllMGNiMjcwYjY0ZGQ3NjIwNzVkZjBjYmY4MGVkMWUyMjNkMzk3YjUwZmQwYjRiN2YxYjU5YzBlNjkifQ"
         }
       ]
     },
@@ -31,12 +31,12 @@
       "statement": "pnpm openapi:check regenerates the contract and fails when apps/api/openapi.json differs from the committed version.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L42-L43",
-          "version": "repo-lines-v1:sha256:017bffa39cd4abe1bf00e7d901b5cd754f055c7b462c9e9c9fe23ffcb7788893:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA3MWQ2YmZjNTE2ZTNkYWM1ZDAyMDhlZmM2NjM5NjE3MmU1MTRlNDIxMjM4NWVkYzY1YmYwNTRlZjFmZjlhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmEzZWVmZjUwNGM4MjljNTIyNmM2YjExZTU0NDBmNjdhMGNhNzQwNmI5YmNjMTgyY2Y4ZjZhMjUwNTgzNDVlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ2ODViNjg4YmJkMWQyNzY2MzBhZjQzZjE0ZjcwYWRjZTExYWEyN2ViMTI4YTMzYWI0YmM1NWYxZWVkODEzNiJ9"
+          "resource": "repo://.github/workflows/ci.yml#L46-L47",
+          "version": "repo-lines-v1:sha256:265f735f7a5f3b23a53b24dab9b9faf979cdde37f7ac8631d5132b7501419a66:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI3MGRmYTU4Zjc1ZDFiYjBjOGE2NDg5MDI3NmZjYjgzMWI3NDgxZDVlMGVhZTlkMmZlNTllODFhNDU3MDJlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQyYWQ3ZjZmMWE2NzJkNWI1YTEzNWM0N2QyNjMyOWQ4NzI1MzAwZDJlMzVkYzMzODczMTNhOWVlYWIyNTgyYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTYyYjMzMjVmZDdiMGQxM2UyOTdkZDM2MzUzN2FkY2NiYTlmYTA3MDM1NWFjNzI2ZjJmNTAzNTUxOWJkMjQ4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdlZWQyMmU3NjM4MzdkZTYxNzYxYmM4ZjkwZWFiYTBkZTM2Y2RkMjJlY2QwYjFhNzEzZGVlN2Y2ODM2YzM2OCJ9"
         },
         {
-          "resource": "repo://package.json#L17-L17",
-          "version": "repo-lines-v1:sha256:3d9dd5cb3fa9d598f87f0c73d0f6dd21c59eb211a671f06ff3419d5f4f6d87e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q5ZGQ1Y2IzZmE5ZDU5OGY4N2YwYzczZDBmNmRkMjFjNTllYjIxMWE2NzFmMDZmZjM0MTlkNWY0ZjZkODdlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q5ZGQ1Y2IzZmE5ZDU5OGY4N2YwYzczZDBmNmRkMjFjNTllYjIxMWE2NzFmMDZmZjM0MTlkNWY0ZjZkODdlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYzc0YzVlZTgxOGUyZmJhYmYxOTQ5NTQ4YmJlMzllNGVkNWVlZGI5MmY3N2ZmZGUyMmY5Yzk0MjY4MTZhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDJkZWNhNzBjZTdkMzc2ZTViNTExN2E4YTFjZmQ0ZWU2MThiNzMzMTA4YjA4Nzc4MmQ1M2RkMDAxNDBhOGJjNCJ9"
+          "resource": "repo://package.json#L21-L21",
+          "version": "repo-lines-v1:sha256:3d9dd5cb3fa9d598f87f0c73d0f6dd21c59eb211a671f06ff3419d5f4f6d87e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q5ZGQ1Y2IzZmE5ZDU5OGY4N2YwYzczZDBmNmRkMjFjNTllYjIxMWE2NzFmMDZmZjM0MTlkNWY0ZjZkODdlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q5ZGQ1Y2IzZmE5ZDU5OGY4N2YwYzczZDBmNmRkMjFjNTllYjIxMWE2NzFmMDZmZjM0MTlkNWY0ZjZkODdlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ1YzJhMTE4NWIwNDUwNzUwYWQ3YjRjZWQzYzU1NzQwMmQwNDgzOGFiNDJjZjUxYjhmNmE0YTczM2I4MWQ4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDJkZWNhNzBjZTdkMzc2ZTViNTExN2E4YTFjZmQ0ZWU2MThiNzMzMTA4YjA4Nzc4MmQ1M2RkMDAxNDBhOGJjNCJ9"
         }
       ]
     },
@@ -45,8 +45,8 @@
       "statement": "@bosco/api-client generates its types from apps/api/openapi.json with openapi-typescript into git-ignored src/gen and wraps openapi-fetch createClient typed with those paths.",
       "evidence": [
         {
-          "resource": "repo://.gitignore#L27-L28",
-          "version": "repo-lines-v1:sha256:f2845dc8749ec2128fcfcc76d48e3cb4a75e18b21685a49b72e034930fa226c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDkwMjc2MzEzYzkwOTI1NDMyZmUwZThlMmM4MDAxMjEzYmIxYTgyZDkxNDhhZDg1M2E1MWZiNDZhNWY5N2JjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQwMjMzNDU5N2MwZWZhZTQ5ZTQ4MDI0MTQ2NzBlMTMxZDMyNjJmOTA0MWViMzRkMTY0N2ZjYWM1NGEzOTRmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDRjYzVmZWU5NzIwNThhZDA0YjE4YjU4ODQzYjk1MjhlODRkY2NmNjZjNjgyM2NmYmE1YTMwYTljMDk5MGJiMCJ9"
+          "resource": "repo://.gitignore#L29-L30",
+          "version": "repo-lines-v1:sha256:90ba92056204e1cb62044ab67c6051b6af770374b31a0c922b4ab5260fa6a108:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDkwMjc2MzEzYzkwOTI1NDMyZmUwZThlMmM4MDAxMjEzYmIxYTgyZDkxNDhhZDg1M2E1MWZiNDZhNWY5N2JjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjExODkzYWEwN2I2YWViNmE4N2M2NTkwNGUyM2JjZTg4MzY2OTRlYjgxYzNhZjFmYjViZjgzNTEwODZhMjkzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTU0MDUzZTYyOTU5ZGE4ODA2N2U4YmI0OWQ0NWUyYjdkZGRmMzA5YjZkNDdlN2QzYmFjODA3YTNkZDc0OWRlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzJiYjNkNTBjZTYyMzc1YzRhNjc3NGRkNzY5YTBmMTk3YWU5ZjdiM2U3MzI5Mzg1ZGIzOWVlNTEyNWU4ZTM3YiJ9"
         },
         {
           "resource": "repo://packages/api-client/package.json#L17-L26",
@@ -63,14 +63,24 @@
       "statement": "Turborepo makes build, typecheck and test depend on the generate task, whose input is apps/api/openapi.json and output src/gen.",
       "evidence": [
         {
-          "resource": "repo://turbo.json#L1-L31",
-          "version": "repo-lines-v1:sha256:8018eb1bd357188be6807fd1a25f750402b99c7628a38d8f9404040bceb9fcc3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://turbo.json#L4-L19",
+          "version": "repo-lines-v1:sha256:f5d61bda38797e0f6020627b9aab5bf74d89256379e4d3b0937181a3415ed831:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllY2VlOTlmN2ExZTVlMGNkYzllODNiYTZlNWE4MGUwM2FiNDQ3ZWZiNjRkYmQ4ZTk0YWIwYTk0OTg5YTAyYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMDI2YjNhZjczNTcyMDQ5OTk3ZTM1ZTYwM2MyZjk2NzBjOTg1MGRmNmM3Y2JiZTc2YjkyYTc5ZWVmMTUyZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwNTJmZDMzNjI4YTE3NTMwMmY4NjgwOWFmYTJlOGY5ZGVkNmE4YTNhYmI0N2E5ZjNiYmZjYTU4YzkzMGE3N2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6e60f80f05f042ac944d24691cf1c482",
+      "statement": "The generator enables every registered module regardless of BOSCO_MODULES and boots on a placeholder DATABASE_URL, so the contract does not depend on configuration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L35-L49",
+          "version": "repo-lines-v1:sha256:b4bc8eacc4b5f086b7528f662e621d84d6a8b950aadede07301c1100ab0f8abf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMmM4NWU1N2FmYjIxOTg2YjdjNTlhYTAyNzYwNTI1Y2E5ODcyMDU4ZDY4NjEwNWIwYTQ0NThmYTQwYjdlOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZWExMjI0NjNhNTcyOTVhN2MxYjc1NGViODJkNmVhODMxMmEyN2E1YjQ3YWYwZjBiNTE4MWQxYzllYmE3YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxODg3MGE4MDQwOWY4YzRjOTk0ODA3YWY4MjU5Y2MwNGJkMGM1Y2EyZTlmMWMzYjEzZGVmMTBiMTYyNzg2ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ODVmYWEyOTY2YTc2YTZkZjhiM2RiOTJiZGY0YWZkYmYyZjc1YzJiOTIzMTYwM2Q1NDdjODA0ZjhkMzlmNzIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-11-26T19:14:34.660Z"
+    "at": "2026-11-30T19:39:39.673Z"
   }
 }

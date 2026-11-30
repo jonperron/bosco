@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e72780fc6945a6cbcf837cb8759355f83a75a68ec81408f60bf1538ee6ff60f1",
+  "pageVersion": "sha256:d768c9fcce68c2f9fb4a8da3e765fa7219d7f98c59a6497a90fb0e0f45b507ba",
   "claims": [
     {
       "id": "claim_b71b4b3639bb40e0b7fd890b2da9e940",
       "statement": "The organisation table has a boolean primary key constrained by the organisation_single_row CHECK, so it holds at most one row.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/schema.ts#L21-L29",
-          "version": "repo-lines-v1:sha256:d8b9a4821c449187a50b26c6287b7dccef7768fff8c3ba162a72ce843e0babf1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODhhZjQ3OGE0YjViMTNkYzlmMTZlYjY5MjAwNThmN2M1ZTgwNzc4ZTU4ZjJmMWQwZmYxMzY2MjQxYjIwMjc2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk5NjdlYzFlZDM4MzZmOGViMTdhZmYxNzJiNWJmZWY3ZGU2MDQ4NWE0MzljNmNhMTFjNTkxZTE3NTU3MzlhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY2ZDY3NjMxYTczMTEyMDFmYjk3MWM0OWQxY2ZkZmExZjM2ODBlMTA2ZmQ3YTdmMWY4NDNmMzIyY2I0OTYyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjc0NzYxYmM3NjYxYTE5OTVjMTc1NGVhYTZkMjI0ZTI5M2UzYWU1NWZmOGQ4ZDEyNWYyMWFlNzA1NmNhYTRlYSJ9"
+          "resource": "repo://packages/db/src/schema.ts#L30-L39",
+          "version": "repo-lines-v1:sha256:af23d4a32d4db8965df8783e7548726ce7345263560a1b62ff8f1e1b04fa62a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MWRiMzE3ODIxYTBmNWU5NzM3ZGE5OTYxNGJiNTEyOWVmNTc5ODJmZDBlNGEyYjA5MzNlOTcxM2FlZDY3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzYzYwNTVkN2EzZGI4YmE3YjdlMzAzMWVjMDQ2ZDU4NTE5NzVjMGFkOGQxNGE4ZGUzMDYwY2I1ZjM1Y2U4YjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiYzlkM2U4YzZiZDg4MzQ1ZmI5ODY2YjJiYTNlNDlhYTg1NjAxODI2NjQxOTkzNDc3MmE0MDJkMDEzMGZjZmIifQ"
         }
       ]
     },
@@ -17,8 +17,8 @@
       "statement": "Person emails are unique ignoring case through the person_email_lower_unique index on lower(email).",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/schema.ts#L32-L41",
-          "version": "repo-lines-v1:sha256:b574635d07611175e3188e2379099158eaf34fb4023f126055e338f048b91eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNzI3YWRhMzk0NWM4ZjFiYzk2MzRiMDZlMjkxMTZkN2U2OWJiZThhZTM5ZGYwNzUxNGJhMGIwZDhlNmIyN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5MGIxOTMxYzVhNGU5ZjUzOGNlOTAzM2M2OTYwNTg0NDAyNGQwNDRiY2RkZTNlZTg0M2U0N2Q3YmJhOWIyMDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMmVmNmZhOTVlMGI4MzIxZTA0NjZiZDRiYWYxMTg3ZTlkOThmNDc2M2JmNmEzZTBmMTZkZmI5ZTExMjRhOWMifQ"
+          "resource": "repo://packages/db/src/schema.ts#L42-L51",
+          "version": "repo-lines-v1:sha256:b574635d07611175e3188e2379099158eaf34fb4023f126055e338f048b91eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNzI3YWRhMzk0NWM4ZjFiYzk2MzRiMDZlMjkxMTZkN2U2OWJiZThhZTM5ZGYwNzUxNGJhMGIwZDhlNmIyN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMzUwMzU3MzZmNzAyYzI1YjAzMmQ0MTVhN2VkYTY4YTA0M2Q5YzBmMTUzM2NkNjc2ZDU4YWI2MTAwYjY4YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMmVmNmZhOTVlMGI4MzIxZTA0NjZiZDRiYWYxMTg3ZTlkOThmNDc2M2JmNmEzZTBmMTZkZmI5ZTExMjRhOWMifQ"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "Team membership and manager attachment foreign keys use ON DELETE RESTRICT.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/schema.ts#L50-L84",
-          "version": "repo-lines-v1:sha256:f494ff61f9942dd0da453aca93f0c83168b3a53b66610de5ac2af064bf756212:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYmZlN2FjMjNjMWE1NmYyMWYxYjFjYjNhYzc3NmQ4NmU5MGJhZDJjYjM3MTkxNDg1MTI4NjVhM2JkMjhkYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmZThjMTk2YmI1NWFiYzRkMzI3YThlODViNzE3NmQ5ODRlODBjZTFiNTA4ODA4Yzk2MjM5MGRkNjYxYTYyNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://packages/db/src/schema.ts#L66-L99",
+          "version": "repo-lines-v1:sha256:3652cb0fec241abfad02fd50b93f4e3820703a0ab17fdc9385be3fabb42db6bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmYTNlNzg1ZmM1ODY0ZTViNzU4YWNhMDBjZjUxYWNkMDM0YWFmYzNkMDRjMzFlNGY5YTk1ZGM4NGQ0ODFiYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNjI1YWMzMTAyZjEzZTJhZTI3ZmI4ZDMzZDVmZDEzMTAwMDVmMTIyNDkxNjVmYTc5Njg3NDI2NDVkNzI1OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNTg3M2RkYWJjNGEzZTJjYTNiYzBmN2NlZDc1YTEzMDc5ZWNlNjAwNDMxNmQ4NGZiY2MzMmM4ZGUyODdkNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkYTNmZDRlYzcxOWQ5YzkyOTJmNWNkMzU2NzQ3NTU3ZTg1OGU5ZDdhNDUxZTRhZDVmNjE3YzNmNzM5ZTZhYTUifQ"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "A manager attachment cannot name the person as their own manager and periods must end after they start.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/schema.ts#L80-L83",
-          "version": "repo-lines-v1:sha256:9ddf2b4a7864496942da422576c27bb14de5a035b5b905980bddbe1a86ae739c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVkZDRhMzY1ZDExYmM0NTNlNWI2YWRlZjZiZjcxOTZkODEyYjBlZTg5YzViMGE5YTUxYTY1ZGU0YjAwYzdhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY0ZDhjMDczNDI5ODkzMTAxNTc2ZDg4ZDk5MTI3ZTg5ZDY4OTFkM2IxN2U4OWRmMDJlYzlhZTcwNzA1ZDhiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE0ZGVmZjNmYzExOGZhNDBiMDg4YzRjOWQxMWZiNzFkODllOGJlY2YxMTkxYTMyZmM1NzhjNzc2MWNiYWEzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDk5NjdlYzFlZDM4MzZmOGViMTdhZmYxNzJiNWJmZWY3ZGU2MDQ4NWE0MzljNmNhMTFjNTkxZTE3NTU3MzlhZSJ9"
+          "resource": "repo://packages/db/src/schema.ts#L96-L99",
+          "version": "repo-lines-v1:sha256:6a507de833bd12921f1ea08a1230672bdfbed134ee22c4b9d24edea99553e4bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVkZDRhMzY1ZDExYmM0NTNlNWI2YWRlZjZiZjcxOTZkODEyYjBlZTg5YzViMGE5YTUxYTY1ZGU0YjAwYzdhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWE2MjVhYzMxMDJmMTNlMmFlMjdmYjhkMzNkNWZkMTMxMDAwNWYxMjI0OTE2NWZhNzk2ODc0MjY0NWQ3MjU5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE0ZGVmZjNmYzExOGZhNDBiMDg4YzRjOWQxMWZiNzFkODllOGJlY2YxMTkxYTMyZmM1NzhjNzc2MWNiYWEzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRhM2ZkNGVjNzE5ZDljOTI5MmY1Y2QzNTY3NDc1NTdlODU4ZTlkN2E0NTFlNGFkNWY2MTdjM2Y3MzllNmFhNSJ9"
         }
       ]
     },
@@ -57,8 +57,8 @@
       "statement": "The demo seed uses fixed ids with primary-key conflict targets and refuses when non-demo organisation, people or teams exist.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/seed.ts#L100-L141",
-          "version": "repo-lines-v1:sha256:f1cf0c589f36e0e052b118fb583d2848aacad41eeb53468cb0ae25cde5d2cd39:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://packages/db/src/seed.ts#L116-L165",
+          "version": "repo-lines-v1:sha256:f2a81aa1c481576d3c62761358fcad4980caeefd8b7548a132f20858be7b7748:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNGY0ODhhY2MyYTM3NDNhZDViZTNmZjg0OThjMzllODU3NTg2Yjc5NTdmZjdlODgwZWE1ZjRhZDc3MDU1MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4YTQyYWQxMTUxMTg2NjFiNjIyMTRhNGI3Y2U5ZGQ5YjUzNzQ1YmMxNGUwMzljNTIxOGZhZWEwZGEzM2QxMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2ODI5YjU4ZTRkNjYwZGM3MmM1NzI2YWYxMzRkMGU3ODlhOGMwNmQwNTQ5YmY3OTIyYWZkZWNhZTRhN2RjOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiOGI2MDBhNWI0NDhiMWU0ZDAyZGYwOTc0NmVkM2NhMzE3MmY3NWM0YWFiYjAxZGRlMDgwZTM2Y2FiMDc0YjQifQ"
         }
       ]
     },
@@ -97,8 +97,12 @@
       "statement": "importPeopleCsv runs in one transaction under pg_advisory_xact_lock(hashtext('bosco.people_import')) and dates manager changes with clock_timestamp() read after the lock is held.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/people-import.ts#L132-L152",
-          "version": "repo-lines-v1:sha256:25277dfafe1075f1e9b243e3230c6173f867097434f4ede745397d53e6db9c25:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjYmE5YWQ5YWNjMDM3N2M1YzUyNzNkMWI2YWRjMTE0MTExNzQ4MjUyM2VlOTg2MTA2MWFlMDMxNjk4NzFiZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiMmE3ODcyZjYyMTQ0ZjlhMTE4MWE5YjRmOGU2MTcyZDFjYjQ0MzUwZmM0MDlkZWY1MWM5YWU5YjcyNzc0MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOGJiNjBjN2M4OWI1MzBmNTBkMjVhMDZiOTFjZTk2NWI2ZjEwZTM2OWViMDFmMThmODRjNTQ3OWZiNGUzMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NmE5NWE4YjdiZTgwN2Q3YTg0NGY2MjQzYTVlYzdmZTc2Yjg3NTQ5ODhiYzdjMWQ4NjNlMmQ1M2I3ZTBkODQifQ"
+          "resource": "repo://packages/db/src/people-import.ts#L146-L155",
+          "version": "repo-lines-v1:sha256:4cf18b58b229e240e1be089759fb5c16873b2e31b9c5c58560187ec44cd781d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYjI3ZDkzMWJiYWZkNjI4MzY0MjI4MThmYWVmNmYyZDA2OWY4MDdjNGFkNWRhMGM5ZjE5ZDlkMWM3OTA0NTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiMmE3ODcyZjYyMTQ0ZjlhMTE4MWE5YjRmOGU2MTcyZDFjYjQ0MzUwZmM0MDlkZWY1MWM5YWU5YjcyNzc0MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3MzRmOTc5ODZkZjU1N2RkNjI3NWIxNjJjYmYwZjcxMWUxMjc4MzA1M2RhZjI1YWU4N2QwOTY5MjViZjM4NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NmE5NWE4YjdiZTgwN2Q3YTg0NGY2MjQzYTVlYzdmZTc2Yjg3NTQ5ODhiYzdjMWQ4NjNlMmQ1M2I3ZTBkODQifQ"
+        },
+        {
+          "resource": "repo://packages/db/src/people-lock.ts#L32-L36",
+          "version": "repo-lines-v1:sha256:7f50439eed5bde664b9ccc018f7b865223a933e7d2af79c89622477932e85111:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFlNzdmNzM0MDg1ZjE0OTAwZGY5YzNiNzRiZDNjOTZkN2JhZjBmNjY5MGQxNjcwZGFkNzc1ZjQ4MTAwMzI0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGVkYmY4Mzg3NTM2ODk2NmYzMTNhZTYzOTUzOWM0MDM3MDA0NWJhNTNlMmUyY2VlOTNiYjY3ZDVkYTE3Yjk4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBmOTg3MWVmN2YxZGY2NGUyYzlkY2U1ZTAzMjU2ZmFmOTljZjI3MWUyYWVmMTY2ZWUzYWFhYjQ2NGE5YzFkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBlNjIzZGIzZmU0YjYyMWVjYTllZjgxNGRiNWI2MmU1ZmY5YWQ4OWZkMTBjYjUxMGVhMzQ2MDVmZTY5ODYwYyJ9"
         }
       ]
     },
@@ -117,7 +121,7 @@
       "statement": "Postgres' 65535-parameter cap limits an import to about 20,000 rows because each step is one statement.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/people-import.ts#L135-L136",
+          "resource": "repo://packages/db/src/people-import.ts#L138-L139",
           "version": "repo-lines-v1:sha256:a6e482d0756221a67a86db1282087947bfc5fa3e5a7e4952a358408a9679cf5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg2MDc1ODdhZTQxNjhhMTJhZjkwYmYzODQ3MjYxZTQ5ZDQ1NmMxYzkyNGFkM2E2ZWQ4OWU5MGRjMmNlNjRkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTU0NDVmYzM2MjYwMDk3MWU0YTY0YWViYTU4MWE4NTc1MjI4NDAzMmJhNTFhMjkwY2FhNGY3NDc5YmYzYmM4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjZjZWI0OTE1ZGFmNWQ4NmU1NTFmYWEwMDRlMDA5NDU5OTM2YzY0NTg1OTBiNzU3OTBiMThjNGJmYzJlMWVlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmJiMTEwZDdmYTNjNWI1ODkyNmYxZDJjZjgwYjYxMmU4Yzg4NzhhZjg2MzkyZThmNjczMTEyYzk4ZDdiMDY1NCJ9"
         }
       ]
@@ -131,10 +135,30 @@
           "version": "repo-lines-v1:sha256:cedc5d5231ef901cef5eae678c0f1e48f90d7e08c82258a319d418953d3e6b1d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY5OWZlMzZhOGIyMDY5ZDJjZjUwMjc5YWIyMDlmMDkzYmZmODkxNzU3OWQyMzYyYjMzYzVhYWE5YjhlY2EwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDA5NWQ3YzBiMTIyNWZlMzA3YzE5Mzg5YzA1MjhhMzVhYjlkZWUxMTYzODZiMjM2OWRmMjA5MmFiYjdiZjY5ZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_211cbceb1d0a47b483e919a4d80f61c6",
+      "statement": "Migration 0007 deletes manager keys still in wrapped-key format v2 and drops the manager_key.recovery_key column.",
+      "evidence": [
+        {
+          "resource": "repo://packages/db/migrations/0007_drop_recovery_key.sql#L1-L4",
+          "version": "repo-lines-v1:sha256:bc2d68c334f84ef57c3c20ab64a5e2db4b4b0e02525b6dc0abf54258f4acc4f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI5MjNkYzkwYzM2Y2I1ZWNmNzg2NjU3ZTg0OTI5YzYyZDUzMmY1ZDNmMmY2ODcwNWQ2YmNiOGIxZDNlNzRmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFmZTIxOGFlNzM4MGIzNjA0MmEyOWRlNzM1MDc4MDhiOWJjOGMzMTVhYjE1MTA5MjhmZjRjMTM3MDRiYzRmYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_91b4ec5df02f4ef3b709aa27f464c35f",
+      "statement": "setUpModules creates or refreshes each enabled module's role and schema under the bosco.modules advisory lock, applies the module's migrations as that role, and never drops anything.",
+      "evidence": [
+        {
+          "resource": "repo://packages/db/src/modules.ts#L102-L128",
+          "version": "repo-lines-v1:sha256:5e7a7d0b5a9b22f7fc054331b762f5b25337036b5c3a011341172c922be2b3c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZDg2OWI4MTg5YjQ5NTc4ODUxYWNkMmI5ZDFmYzYwZTE0MDhjYWZmN2NiYjUwYzJmOWJhOGRlZmNhOTkzOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MjQ4NTkxY2YxM2YxMTdjNzlhOTQwMjg5NmI0Yjk5NWE5NDM4YzRiZTc5MjdhMjJhZjU0MDcxZjM0NGM2NmEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-11-27T19:49:50.532Z"
+    "at": "2026-11-30T19:39:39.673Z"
   }
 }

@@ -4,14 +4,14 @@ title: Monorepo architecture
 description: Layout of the Bosco pnpm + Turborepo monorepo, its four current workspaces, how they depend on each other at build and run time, and the Turborepo task graph.
 tags: [architecture, monorepo, pnpm, turborepo, typescript]
 sources:
-  - id: openwiki-source-8037e2358a2c4f9b2c722a11
-    resource: repo://CLAUDE.md
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
   - id: openwiki-source-99de51df25f29bfc72caf823
     resource: repo://apps/web/package.json
   - id: openwiki-source-03f6dd3375679341910a29c1
     resource: repo://apps/web/vite.config.ts
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
   - id: openwiki-source-2fda883e9b76745f69f487f7
     resource: repo://eslint.config.mjs
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -24,10 +24,10 @@ sources:
     resource: repo://tsconfig.base.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-11-26T19:14:34.660Z" }
+generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-26T19:14:34.660Z
+    at: 2026-11-30T19:39:39.673Z
 ---
 
 # Monorepo architecture
@@ -51,6 +51,7 @@ core contract API) are listed in `CLAUDE.md`.
 | `apps/web` | `@bosco/web` | React + Vite frontend, French and English | [Web application](web.md) |
 | `packages/api-client` | `@bosco/api-client` | Typed `openapi-fetch` client generated from the contract | [OpenAPI contract flow](openapi-contract.md) |
 | `packages/db` | `@bosco/db` | Drizzle schema of the `core` Postgres schema, migrations, demo seed, module roles and schemas | [Core data model](data-model.md) |
+| `packages/crypto` | `@bosco/crypto` | libsodium envelope encryption: per-manager data keys wrapped by the installation master key, rotation | [Encryption](encryption.md) |
 | `packages/module-sdk` | `@bosco/module-sdk` | Module manifest type and the core contract API a module receives | [Module framework](modules.md) |
 | `modules/fixture` | `@bosco/module-fixture` | Test-only module proving the framework; never registered in the app | [Module framework](modules.md) |
 
@@ -79,7 +80,8 @@ apps/api ──writes──▶ apps/api/openapi.json ──generate──▶ pac
 - Node.js 24 or newer (`engines`), pnpm pinned through `packageManager`.
 - Root scripts delegate to Turborepo: `build`, `lint`, `typecheck`, `test`,
   `test:e2e`, `test:integration`; `db:migrate` and `db:seed` target
-  `@bosco/db`; `format:check` runs Prettier on the whole tree;
+  `@bosco/db`; `crypto:rotate-master-key` builds the API and runs the master
+  key rotation command; `format:check` runs Prettier on the whole tree;
   `openapi:check` and `i18n:check` target one workspace each.
 - Every workspace provides `build`, `lint`, `test`, `typecheck`.
 - Shared TypeScript settings in `tsconfig.base.json`: strict mode,
@@ -98,7 +100,7 @@ From `turbo.json`:
 - `test:e2e` (never cached): depends on the workspace `build` and on
   `@bosco/api#build`, and passes `CI`, `E2E_PORT`, `WEB_DIST` through.
 - `test:integration` (never cached): depends on `^build` and passes
-  `DATABASE_URL` through; only `@bosco/db` defines it.
+  `DATABASE_URL` through; `@bosco/db` and `@bosco/api` define it.
 
 See [Development workflow](../workflows/development.md) for the gate built
 on top of these tasks.

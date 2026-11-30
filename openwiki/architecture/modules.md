@@ -15,6 +15,14 @@ sources:
   - resource: repo://modules/fixture/src/index.ts
   - resource: repo://docs/modules.en.md
   - resource: repo://packages/module-sdk/test/module-boundaries.test.ts
+  - id: openwiki-source-3a661c1b416d46c7fba40545
+    resource: repo://apps/api/test/modules/modules.integration.test.ts
+  - id: openwiki-source-14582e74b0accd3b7ff1070c
+    resource: repo://packages/db/test/modules.integration.test.ts
+generated: { by: "claude-code", at: "2026-11-30T19:48:13.148Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-11-30T19:48:13.148Z
 ---
 
 # Module framework
@@ -37,7 +45,8 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   `decrypt` (through `ManagerKeysService`, always for the session's manager,
   purpose prefixed `module:<name>:` by the core; the service's 501 and 409
   reach the module as `EncryptionNotConfiguredError` and
-  `NoManagerKeyError`). A call whose right the manifest omits throws.
+  `NoManagerKeyError`; see [Encryption](encryption.md)). A call whose right
+  the manifest omits throws.
 - `MODULE_DATABASE`: a Drizzle client connected as the module's own role.
 
 ## Events and jobs (pg-boss)
@@ -101,8 +110,9 @@ superuser.
 ## Activation and routes (API)
 
 `BOSCO_MODULES` is a comma list parsed by `validateEnv`; `createApp`
-resolves it against `REGISTERED_MODULES` (static, empty until the example
-module lands) and refuses to start on an unknown name. Each enabled module
+resolves it against `REGISTERED_MODULES` (`src/modules/registry.ts`, static
+so no module code is loaded from outside the build; still empty) and refuses
+to start on an unknown name. Each enabled module
 becomes its own Nest module, mounted by `RouterModule` under
 `/api/modules/<name>/`, with `ManagerRoute()` (session + manager guards)
 applied to every controller. A disabled module is not mounted: its routes
@@ -127,6 +137,17 @@ plain `pgTable`, never `pgSchema`; catch `EncryptionNotConfiguredError` and
 package other than `@bosco/module-sdk`, or a relative import leaving the
 module's folder.
 
+## Test fixture module
+
+`modules/fixture` (`@bosco/module-fixture`, private) is not a product module:
+it proves the framework in the API tests. Its manifest asks `people:read`,
+`events:subscribe` and `jobs`: its controller reads people through the
+contract and rows of its own table, created by its own migration, it
+handles the `person.handed-over` event and runs a `record` job. It is a dev dependency of
+`apps/api` and is never registered in `REGISTERED_MODULES`; the tests pass it
+in through `createApp`'s `registeredModules` option.
+
 ## Not wired yet
 
-- The example module comes in a later step.
+- The first product module (Carrière, see
+  [the career module](../modules/career.md)) comes in a later step.

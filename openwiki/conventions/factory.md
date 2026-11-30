@@ -3,19 +3,25 @@ type: convention
 title: "Conventions: factory loop, worktrees and merging"
 description: Summary of how changes are made in Bosco by humans and agents, with links to the authoritative files for subagents, the quality loop, worktrees, commit messages, reviewer routing and merge rules.
 tags: [conventions, workflow, agents, git, review]
+sources:
+  - id: openwiki-source-2e250fd31a430ca08d8c2020
+    resource: repo://.claude/factory/loop.md
+  - id: openwiki-source-3b8afd6a09547a6a87c1516c
+    resource: repo://.claude/factory/project.md
+  - id: openwiki-source-1d88e7cbe3ea4e10c8dd10c3
+    resource: repo://.claude/rules/commit-messages.md
+  - id: openwiki-source-f321617845759e679ff8cea7
+    resource: repo://.claude/rules/testing.md
+  - id: openwiki-source-a2f4abc06f837a45024baadd
+    resource: repo://.github/workflows/claude-review.yml
+  - id: openwiki-source-74470ca052367d6df236d301
+    resource: repo://.github/workflows/human-review.yml
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
+generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-26T19:08:05.094Z
-sources:
-  - id: openwiki-source-dec1f45c1688b7bbf05c2ef6
-    resource: repo://.claude/factory/loop.md
-  - id: openwiki-source-2a434185cb848d848729822b
-    resource: repo://.claude/factory/project.md
-  - id: openwiki-source-9f5904d84f31f0d95d244347
-    resource: repo://.claude/rules/commit-messages.md
-  - id: openwiki-source-8037e2358a2c4f9b2c722a11
-    resource: repo://CLAUDE.md
-generated: { by: "claude-code", at: "2026-11-26T18:56:03.534Z" }
+    at: 2026-11-30T19:39:39.673Z
 ---
 
 # Conventions: factory loop, worktrees and merging
@@ -111,7 +117,9 @@ edit its own gate (`project.md`, Human review gate).
 
 ## Behaviour baseline
 
-To prove what a change did, the factory compares the sorted OpenAPI
-contract (and, once a database exists, the replayed schema) between two
-refs, with the read-only `behaviour-differ` agent. See
+To prove what a change did, the factory compares, between two refs, the
+sorted OpenAPI contract and the schema of a database built by replaying every
+migration from empty (`pg_dump --schema-only`), and for later lots the GDPR
+export of the demo person, with the read-only `behaviour-differ` agent
+(`project.md`, Behaviour baseline). See
 [OpenAPI contract flow](../architecture/openapi-contract.md).

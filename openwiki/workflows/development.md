@@ -4,16 +4,24 @@ title: Development workflow, CI and releases
 description: The local quality gate, the three GitHub Actions CI jobs (quality checks, PostgreSQL integration tests and the Playwright end-to-end smoke test), coverage floors, and how release-please turns Conventional Commits into versions.
 tags: [workflow, ci, testing, e2e, release]
 sources:
+  - id: openwiki-source-3b8afd6a09547a6a87c1516c
+    resource: repo://.claude/factory/project.md
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-a2f4abc06f837a45024baadd
+    resource: repo://.github/workflows/claude-review.yml
+  - id: openwiki-source-74470ca052367d6df236d301
+    resource: repo://.github/workflows/human-review.yml
   - id: openwiki-source-46fa34397e41ebf7491c7359
     resource: repo://.github/workflows/release-please.yml
-  - id: openwiki-source-2a434185cb848d848729822b
-    resource: repo://.claude/factory/project.md
-  - id: openwiki-source-c686fe0cfe191d5316bf9e65
-    resource: repo://apps/api/vitest.config.ts
+  - id: openwiki-source-1ff8d6f905ce8f5f1277f4d6
+    resource: repo://apps/api/vitest.integration.config.ts
+  - id: openwiki-source-f469b7a642bc037994fc2b53
+    resource: repo://apps/web/e2e/fixtures.ts
   - id: openwiki-source-026e6bf45864745641babf67
     resource: repo://apps/web/e2e/home.spec.ts
+  - id: openwiki-source-897d42a279d6b2bbf5c1a60b
+    resource: repo://apps/web/e2e/teams.spec.ts
   - id: openwiki-source-b718d27c389d0cfab47c5b2a
     resource: repo://apps/web/playwright.config.ts
   - id: openwiki-source-6fe10cfb5ec054ca681eb262
@@ -24,10 +32,10 @@ sources:
     resource: repo://release-please-config.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-11-27T19:49:50.532Z" }
+generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-27T19:49:50.532Z
+    at: 2026-11-30T19:39:39.673Z
 ---
 
 # Development workflow, CI and releases
@@ -65,17 +73,18 @@ Run from the repository root; CI runs the same commands
 | `pnpm test:e2e` | Playwright smoke test in Chromium |
 | `pnpm test:integration` | DB, rights, crypto or module changes: migrations, seed and constraints against a real Postgres (`DATABASE_URL`) |
 
-Coverage: `apps/api` and `apps/web` enforce 80 % lines, functions, branches
-and statements in their `vitest.config.ts`. Floors are not edited inside an
-unrelated change. `@bosco/db` enforces the same floor in its integration run
-(`vitest.integration.config.ts`), since database code is never tested on a mock;
-that run includes its unit tests too, so it is the workspace's coverage gate.
+Coverage: every workspace enforces 80 % lines, functions, branches and
+statements. `apps/web` does it in its `vitest.config.ts`; `@bosco/db` and
+`apps/api` do it in their integration run (`vitest.integration.config.ts`),
+which includes their unit tests, since database and sign-in code is never
+tested on a mock. Floors are not edited inside an unrelated change.
 
 ## End-to-end smoke test
 
 `pnpm test:e2e` makes turbo build the web app and the API, then Playwright
 (`apps/web/playwright.config.ts`) starts two `node ../api/dist/main.js`
-servers on one database: local mode (the default) on `127.0.0.1:4310`
+servers on one database (`DATABASE_URL`, read from the root `.env`
+locally; the API migrates it at startup): local mode (the default) on `127.0.0.1:4310`
 (override with `E2E_PORT`) and Google mode, with placeholder credentials,
 on `localhost` at the next port. It waits for `/api/health` on both and
 drives Chromium against the app exactly as it ships: one process, real
@@ -86,6 +95,9 @@ security headers. Every spec runs against the local-mode server except
 - switching to English updates the page and survives a reload;
 - local mode shows the local manager, with no sign-in link;
 - a deep link (`/people/42`) is served by the SPA at its own URL;
+- in local mode the manager adds a person and sees them listed, and
+  creates a team, adds a person to it, then removes them
+  (`e2e/teams.spec.ts`);
 - Google mode, signed out, links to `/api/auth/login`, and a refused
   sign-in shows a short message and cleans the address bar.
 
@@ -105,9 +117,21 @@ and the pnpm version from `packageManager`.
 - **`integration`** (PostgreSQL): a `postgres:19` service container, frozen
   install, then `pnpm test:integration` with `DATABASE_URL` set
   ([core data model](../architecture/data-model.md)).
-- **`e2e`** (End-to-end smoke): frozen install, Chromium with system deps,
+- **`e2e`** (End-to-end smoke): a `postgres:19` service container, frozen
+  install, Chromium with system deps,
   `pnpm test:e2e`; on failure it uploads the Playwright report and traces
   for seven days.
+
+## Pull request reviews
+
+- **`claude-review.yml`** (Claude review): runs the Claude Code action on a
+  PR opened, reopened or marked ready (not drafts, forks or Dependabot),
+  and again when someone comments `@claude review`. It posts as
+  `github-actions[bot]` and may add the `needs-human-review` label.
+- **`human-review.yml`** (Human review gate): runs from `main`
+  (`pull_request_target`, `workflow_run`), so a PR cannot edit its own
+  gate. Its status fails while a PR needs a human and lacks the
+  `human-approved` label. See [Conventions](../conventions/factory.md#automated-review).
 
 ## Releases
 
