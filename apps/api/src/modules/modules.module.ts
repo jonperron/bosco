@@ -83,11 +83,17 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
   }
   Object.defineProperty(ModuleHost, 'name', { value: `BoscoModule(${manifest.name})` });
   guardControllers(manifest);
-  // Event and job handlers are module providers too, so they can inject MODULE_DATABASE.
-  const handlers = [
+  // Event and job handlers and GDPR hooks are module providers too, so they can inject
+  // MODULE_DATABASE.
+  const declared: (Type<unknown> | undefined)[] = [
     ...Object.values(manifest.events ?? {}),
     ...Object.values(manifest.jobs ?? {}),
-  ].filter((handler) => handler !== undefined && !(manifest.providers ?? []).includes(handler));
+    manifest.gdpr,
+  ];
+  const handlers = declared.filter(
+    (handler): handler is Type<unknown> =>
+      handler !== undefined && !(manifest.providers ?? []).includes(handler),
+  );
   return {
     module: ModuleHost,
     imports: [coreContractModule(manifest)],
