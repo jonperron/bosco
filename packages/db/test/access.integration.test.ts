@@ -210,6 +210,46 @@ describe('handOverPerson', () => {
     expect(opened?.endedAt).toBeNull();
   });
 
+  it('runs the hook in the transaction, after the writes, with the ids it changed', async () => {
+    const from = await manager('from');
+    const to = await manager('to');
+    const moved = await createManagedPerson(db, from, {
+      displayName: 'Moved',
+      email: 'moved@example.com',
+    });
+    const seen: unknown[] = [];
+    await handOverPerson(
+      db,
+      { personId: moved.id, fromManagerId: from, toManagerEmail: 'to@example.com' },
+      async (tx, handedOver) => {
+        // Same transaction: the new attachment is visible before the commit.
+        const [open] = await tx
+          .select({ managerId: managerAttachment.managerId })
+          .from(managerAttachment)
+          .where(and(eq(managerAttachment.personId, moved.id), isNull(managerAttachment.endedAt)));
+        seen.push(open?.managerId, handedOver);
+      },
+    );
+    expect(seen).toEqual([to, { personId: moved.id, previousManagerId: from, newManagerId: to }]);
+  });
+
+  it('rolls the handover back when the hook fails', async () => {
+    const from = await manager('from');
+    await manager('to');
+    const kept = await createManagedPerson(db, from, {
+      displayName: 'Kept',
+      email: 'kept@example.com',
+    });
+    await expect(
+      handOverPerson(
+        db,
+        { personId: kept.id, fromManagerId: from, toManagerEmail: 'to@example.com' },
+        () => Promise.reject(new Error('hook failed')),
+      ),
+    ).rejects.toThrow('hook failed');
+    expect(await isManagedBy(db, kept.id, from)).toBe(true);
+  });
+
   it('refuses a claim by the new manager: only the current manager hands over', async () => {
     const from = await manager('from');
     const to = await manager('to');

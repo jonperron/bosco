@@ -11,7 +11,7 @@ import {
 } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { violatedConstraint } from './pg-errors.js';
-import { lockPeopleWrites } from './people-lock.js';
+import { lockPeopleWrites, type Transaction } from './people-lock.js';
 import { account, managerAttachment, person, team, teamMembership } from './schema.js';
 
 // The data behind the rights of lot 5. Every id is a core.person id: a manager is the person their
@@ -33,6 +33,13 @@ export class PersonEmailConflictError extends Error {
     super('This email already belongs to another person.');
     this.name = 'PersonEmailConflictError';
   }
+}
+
+/** The ids a committed handover changed. */
+export interface PersonHandedOver {
+  readonly personId: string;
+  readonly previousManagerId: string;
+  readonly newManagerId: string;
 }
 
 export type HandoverRefusal = 'not_current_manager' | 'new_manager_not_eligible';
@@ -207,6 +214,8 @@ export async function createManagedPerson(
  * previous manager owns end at that instant too; the rows stay, as history. The row lock on the
  * open attachment makes a concurrent handover of the same person find it ended and fail with
  * not_current_manager; the cycle trigger refuses a new manager who reports to the person.
+ * `inTransaction` runs last, in the same transaction: what it writes (the core's event jobs)
+ * commits or rolls back with the handover.
  */
 export async function handOverPerson(
   db: Database,
@@ -215,6 +224,7 @@ export async function handOverPerson(
     readonly fromManagerId: string;
     readonly toManagerEmail: string;
   },
+  inTransaction?: (tx: Transaction, handedOver: PersonHandedOver) => Promise<void>,
 ): Promise<void> {
   const { personId, fromManagerId, toManagerEmail } = handover;
   await db
@@ -258,6 +268,11 @@ export async function handOverPerson(
             ),
           ),
         );
+      await inTransaction?.(tx, {
+        personId: personId.toLowerCase(),
+        previousManagerId: fromManagerId.toLowerCase(),
+        newManagerId: toManagerId,
+      });
     })
     .catch(rethrowManagerCycle);
 }
