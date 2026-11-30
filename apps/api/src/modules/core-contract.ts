@@ -1,6 +1,7 @@
 import { findManagedPerson, listManagedPersons, type Database, type Person } from '@bosco/db';
 import {
   EncryptionNotConfiguredError,
+  type JobData,
   NoManagerKeyError,
   type ContractPerson,
   type CoreContract,
@@ -12,6 +13,11 @@ import { ConflictException, NotImplementedException } from '@nestjs/common';
 import type { ManagerKeysService } from '../crypto/manager-keys.service.js';
 
 export type ManagerKeys = Pick<ManagerKeysService, 'encryptFor' | 'decryptFor'>;
+
+/** Queues a module's job for a manager (ModuleJobs). */
+export interface ModuleJobQueue {
+  enqueue(moduleName: string, managerId: string, name: string, data: JobData): Promise<void>;
+}
 
 /** The key service speaks HTTP (501, 409); a module gets typed errors and picks its answer. */
 async function keyCall<T>(call: () => Promise<T>): Promise<T> {
@@ -30,7 +36,11 @@ export interface CoreContractDeps {
   readonly module: Pick<ModuleManifest, 'name' | 'rights'>;
   readonly db: Database;
   readonly keys: ManagerKeys;
-  /** The manager of the current request; read on each call, once the guards have run. */
+  readonly jobs: ModuleJobQueue;
+  /**
+   * The manager the contract answers for, read on each call: the request's, once the guards have
+   * run, or the one the core recorded for an event or a job.
+   */
   readonly managerId: () => string;
 }
 
@@ -41,7 +51,13 @@ const toContractPerson = ({ id, displayName }: Person): ContractPerson => ({ id,
  * same access functions as the core's own routes, scoped to the request's manager, and a call the
  * manifest did not declare fails instead of widening the module's reach.
  */
-export function buildCoreContract({ module, db, keys, managerId }: CoreContractDeps): CoreContract {
+export function buildCoreContract({
+  module,
+  db,
+  keys,
+  jobs,
+  managerId,
+}: CoreContractDeps): CoreContract {
   const needs = (right: ModuleRight): void => {
     if (!module.rights.includes(right)) {
       throw new Error(`Module "${module.name}" did not declare the right "${right}".`);
@@ -73,6 +89,13 @@ export function buildCoreContract({ module, db, keys, managerId }: CoreContractD
     decrypt: async (ciphertext, purpose) => {
       needs('crypto');
       return keyCall(() => keys.decryptFor(managerId(), ciphertext, purposeOf(purpose)));
+    },
+    jobs: {
+      enqueue: async (name, data = {}) => {
+        needs('jobs');
+        // The contract's manager, never one the module names: its handler gets this contract.
+        await jobs.enqueue(module.name, managerId(), name, data);
+      },
     },
   };
 }

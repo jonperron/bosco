@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '@/app.factory.js';
 import { EnvValidationError } from '@/config/env.js';
-import { migrateEnabledModules } from '@/modules/modules.module.js';
+import { startEnabledModules } from '@/modules/modules.module.js';
 import { buildOpenapiDocument } from '@/openapi.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
@@ -47,7 +47,7 @@ const apps: INestApplication[] = [];
 async function startApp(enabledModules: readonly string[]): Promise<INestApplication> {
   const app = await createApp({ registeredModules: [fixtureModule], enabledModules });
   apps.push(app);
-  await migrateEnabledModules(app);
+  await startEnabledModules(app);
   return app;
 }
 

@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 // Nor the Nest container (@nestjs/core: ModuleRef reaches every core provider), the app's
 // configuration (@nestjs/config, process.env: the app's database credentials), or a raw driver.
 // Modules are first-party code compiled into the image; this guards against mistakes, not malice.
-const FORBIDDEN_PACKAGES = ['@nestjs/core', '@nestjs/config', 'pg', 'postgres'];
+const FORBIDDEN_PACKAGES = ['@nestjs/core', '@nestjs/config', 'pg', 'postgres', 'pg-boss'];
 
 const MODULES_DIR = fileURLToPath(new URL('../../../modules', import.meta.url));
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;

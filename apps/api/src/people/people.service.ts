@@ -24,6 +24,7 @@ import {
 } from '@bosco/db';
 
 import { DATABASE } from '../database/database.module.js';
+import { ModuleJobs } from '../modules/module-jobs.js';
 import { invalidPeopleCsv, readPeopleCsv } from './people-csv.js';
 import type { PeopleImportResponse, PersonResponse } from './people.dto.js';
 
@@ -53,7 +54,10 @@ function rethrowEmailConflict(error: unknown): never {
 /** The people of the signed-in manager: only those whose current attachment names them. */
 @Injectable()
 export class PeopleService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly moduleJobs: ModuleJobs,
+  ) {}
 
   async list(managerId: string): Promise<PersonResponse[]> {
     return (await listManagedPersons(this.db, managerId)).map(toResponse);
@@ -112,7 +116,12 @@ export class PeopleService {
       throw new NotFoundException(NOT_MANAGED);
     }
     try {
-      await handOverPerson(this.db, { personId, fromManagerId: managerId, toManagerEmail });
+      // The event joins the handover's transaction: a rolled back handover publishes nothing.
+      await handOverPerson(
+        this.db,
+        { personId, fromManagerId: managerId, toManagerEmail },
+        (tx, ids) => this.moduleJobs.publish(tx, 'person.handed-over', ids),
+      );
     } catch (error) {
       if (error instanceof HandoverRefusedError) {
         // A concurrent handover ended the attachment since the check above.
