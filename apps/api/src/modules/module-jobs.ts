@@ -28,6 +28,9 @@ import { buildCoreContract } from './core-contract.js';
 /** Injection token of the manifests BOSCO_MODULES enabled. */
 export const ENABLED_MODULES = Symbol('ENABLED_MODULES');
 
+/** Injection token of every manifest compiled into the image, enabled or not (GDPR erasure). */
+export const ALL_MODULES = Symbol('ALL_MODULES');
+
 /** pg-boss's schema: the app user creates it at startup; module roles get no access to it. */
 export const JOBS_SCHEMA = 'pgboss';
 

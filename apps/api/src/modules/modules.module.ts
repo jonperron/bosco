@@ -28,10 +28,10 @@ import { ManagerGuard, ManagerRoute } from '../rights/manager.guard.js';
 import { CryptoModule } from '../crypto/crypto.module.js';
 import { RightsModule } from '../rights/rights.module.js';
 import { coreContractModule } from './core-contract.module.js';
-import { ENABLED_MODULES, ModuleJobs } from './module-jobs.js';
+import { ALL_MODULES, ENABLED_MODULES, ModuleJobs } from './module-jobs.js';
 import { ModulesController } from './modules.controller.js';
 
-export { ENABLED_MODULES } from './module-jobs.js';
+export { ALL_MODULES, ENABLED_MODULES } from './module-jobs.js';
 
 /** The core's jobs service, global so the core's own services can publish events. */
 @Module({})
@@ -120,7 +120,10 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
  */
 @Module({})
 export class ModulesModule {
-  static register(enabled: readonly ModuleManifest[]): DynamicModule {
+  static register(
+    enabled: readonly ModuleManifest[],
+    registered: readonly ModuleManifest[] = enabled,
+  ): DynamicModule {
     const hosts = enabled.map((manifest) => ({ name: manifest.name, host: hostModule(manifest) }));
     return {
       module: ModulesModule,
@@ -130,8 +133,12 @@ export class ModulesModule {
           module: ModuleJobsModule,
           global: true,
           imports: [CryptoModule, RightsModule],
-          providers: [{ provide: ENABLED_MODULES, useValue: enabled }, ModuleJobs],
-          exports: [ENABLED_MODULES, ModuleJobs],
+          providers: [
+            { provide: ENABLED_MODULES, useValue: enabled },
+            { provide: ALL_MODULES, useValue: registered },
+            ModuleJobs,
+          ],
+          exports: [ENABLED_MODULES, ALL_MODULES, ModuleJobs],
         },
         ...hosts.map(({ host }) => host),
         RouterModule.register(

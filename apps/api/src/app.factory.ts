@@ -38,14 +38,13 @@ export interface CreateAppOptions {
  * Testable entry point shared by main.ts and the OpenAPI generation script.
  */
 export async function createApp(options: CreateAppOptions = {}): Promise<INestApplication> {
+  const registered = options.registeredModules ?? REGISTERED_MODULES;
   const app = await NestFactory.create<NestExpressApplication>(
     registerAppModule(
       options.version ?? '0.0.0',
       options.oidcIssuer,
-      resolveEnabledModules(
-        options.registeredModules ?? REGISTERED_MODULES,
-        options.enabledModules ?? [],
-      ),
+      resolveEnabledModules(registered, options.enabledModules ?? []),
+      registered,
     ),
     {
       logger: ['error', 'warn', 'log'],
