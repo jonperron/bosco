@@ -90,7 +90,8 @@ the database backup: a password manager or a sealed offline copy, readable
 by as few people as possible. A database backup alone cannot be read without
 it, and the key alone reads nothing without the database; keeping them apart
 keeps it so. Back it up again after every master key rotation. If the file
-is lost with no backup, every encrypted note is lost for good.
+is lost with no backup, every encrypted note is lost for good. For the
+database dumps, see the [backup and restore guide](backup.en.md).
 
 ## Rotating the master key
 

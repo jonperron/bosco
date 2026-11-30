@@ -40,7 +40,9 @@ dans le
 [guide d'authentification](docs/authentication.fr.md)
 ([english version](docs/authentication.en.md)), et les clés de chiffrement des
 managers dans le [guide du chiffrement](docs/crypto-envelope.fr.md)
-([english version](docs/crypto-envelope.en.md)).
+([english version](docs/crypto-envelope.en.md)), et la sauvegarde et la
+restauration de la base dans le [guide de sauvegarde](docs/backup.fr.md)
+([english version](docs/backup.en.md)).
 
 Voir [le guide du contributeur](CONTRIBUTING.md) et la
 [charte de collecte des données](docs/data-collection-charter.fr.md)
