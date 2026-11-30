@@ -1,7 +1,28 @@
 import { findManagedPerson, listManagedPersons, type Database, type Person } from '@bosco/db';
-import type { ContractPerson, CoreContract, ModuleManifest, ModuleRight } from '@bosco/module-sdk';
+import {
+  EncryptionNotConfiguredError,
+  NoManagerKeyError,
+  type ContractPerson,
+  type CoreContract,
+  type ModuleManifest,
+  type ModuleRight,
+} from '@bosco/module-sdk';
+import { ConflictException, NotImplementedException } from '@nestjs/common';
 
-import type { ManagerKeys } from './manager-keys.js';
+import type { ManagerKeysService } from '../crypto/manager-keys.service.js';
+
+export type ManagerKeys = Pick<ManagerKeysService, 'encryptFor' | 'decryptFor'>;
+
+/** The key service speaks HTTP (501, 409); a module gets typed errors and picks its answer. */
+async function keyCall<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (error instanceof NotImplementedException) throw new EncryptionNotConfiguredError();
+    if (error instanceof ConflictException) throw new NoManagerKeyError();
+    throw error;
+  }
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -46,11 +67,12 @@ export function buildCoreContract({ module, db, keys, managerId }: CoreContractD
     },
     encrypt: async (plaintext, purpose) => {
       needs('crypto');
-      return keys.encryptFor(managerId(), plaintext, purposeOf(purpose));
+      // The session's manager, never an id the module passes: a module encrypts for no one else.
+      return keyCall(() => keys.encryptFor(managerId(), plaintext, purposeOf(purpose)));
     },
     decrypt: async (ciphertext, purpose) => {
       needs('crypto');
-      return keys.decryptFor(managerId(), ciphertext, purposeOf(purpose));
+      return keyCall(() => keys.decryptFor(managerId(), ciphertext, purposeOf(purpose)));
     },
   };
 }

@@ -9,7 +9,7 @@ sources:
   - resource: repo://apps/api/src/modules/modules.module.ts
   - resource: repo://apps/api/src/modules/core-contract.ts
   - resource: repo://apps/api/src/modules/registry.ts
-  - resource: repo://apps/api/src/modules/manager-keys.ts
+  - resource: repo://apps/api/src/crypto/manager-keys.service.ts
   - resource: repo://modules/fixture/src/index.ts
   - resource: repo://packages/module-sdk/test/module-boundaries.test.ts
 ---
@@ -31,8 +31,10 @@ Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
 - `CORE_CONTRACT`: request-scoped `CoreContract` for the signed-in manager:
   `people.list()`, `people.find(id)` (id and display name only, through the
   same `@bosco/db` access functions as the core's routes), `encrypt` and
-  `decrypt` (purpose prefixed `module:<name>:` by the core). A call whose
-  right the manifest omits throws.
+  `decrypt` (through `ManagerKeysService`, always for the session's manager,
+  purpose prefixed `module:<name>:` by the core; the service's 501 and 409
+  reach the module as `EncryptionNotConfiguredError` and
+  `NoManagerKeyError`). A call whose right the manifest omits throws.
 - `MODULE_DATABASE`: a Drizzle client connected as the module's own role.
 
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
@@ -80,6 +82,4 @@ module's folder.
 
 ## Not wired yet
 
-- `MANAGER_KEYS` is bound to `UnwiredManagerKeys` (501) until the
-  manager-key service lands.
 - Events and jobs (pg-boss) and the example module come in later steps.

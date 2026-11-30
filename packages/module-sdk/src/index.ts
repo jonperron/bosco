@@ -40,11 +40,28 @@ export interface CoreContract {
   };
   /**
    * Encrypts with the manager's key. `purpose` names the record, for example `note:<id>`; the
-   * core binds it to the module, so another module cannot decrypt it. Needs `crypto`.
+   * core binds it to the module, so another module cannot decrypt it. Needs `crypto`. Rejects
+   * with EncryptionNotConfiguredError or NoManagerKeyError when it cannot encrypt.
    */
   encrypt(plaintext: string | Uint8Array, purpose: string): Promise<Uint8Array>;
   /** The caller owns the returned plaintext: zero it with `fill(0)` once used. Needs `crypto`. */
   decrypt(ciphertext: Uint8Array, purpose: string): Promise<Uint8Array>;
+}
+
+/** encrypt/decrypt: the install has no master key configured (BOSCO_MASTER_KEY_FILE). */
+export class EncryptionNotConfiguredError extends Error {
+  constructor() {
+    super('Encryption is not configured on this install.');
+    this.name = 'EncryptionNotConfiguredError';
+  }
+}
+
+/** encrypt/decrypt: the manager has not created their encryption key yet. */
+export class NoManagerKeyError extends Error {
+  constructor() {
+    super('This manager has no encryption key yet.');
+    this.name = 'NoManagerKeyError';
+  }
 }
 
 /** Injection token of the request's CoreContract (request-scoped). */
