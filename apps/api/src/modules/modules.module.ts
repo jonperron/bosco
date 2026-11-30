@@ -1,7 +1,6 @@
 import {
   Inject,
   Module,
-  Scope,
   type DynamicModule,
   type INestApplication,
   type OnApplicationShutdown,
@@ -9,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants.js';
 import { ConfigService } from '@nestjs/config';
-import { REQUEST, RouterModule } from '@nestjs/core';
+import { RouterModule } from '@nestjs/core';
 import { ApiTags } from '@nestjs/swagger';
 
 import {
@@ -19,15 +18,14 @@ import {
   type Database,
   type ModuleDatabase,
 } from '@bosco/db';
-import { CORE_CONTRACT, MODULE_DATABASE, type ModuleManifest } from '@bosco/module-sdk';
+import { MODULE_DATABASE, type ModuleManifest } from '@bosco/module-sdk';
 
 import type { Env } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
 import { SessionGuard } from '../auth/session.guard.js';
-import { ManagerGuard, ManagerRoute, type ManagerRequest } from '../rights/manager.guard.js';
+import { ManagerGuard, ManagerRoute } from '../rights/manager.guard.js';
 import { CryptoModule } from '../crypto/crypto.module.js';
-import { ManagerKeysService } from '../crypto/manager-keys.service.js';
-import { buildCoreContract } from './core-contract.js';
+import { coreContractModule } from './core-contract.module.js';
 import { ENABLED_MODULES, ModuleJobs } from './module-jobs.js';
 
 export { ENABLED_MODULES } from './module-jobs.js';
@@ -73,7 +71,7 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
   ].filter((handler) => handler !== undefined && !(manifest.providers ?? []).includes(handler));
   return {
     module: ModuleHost,
-    imports: [CryptoModule],
+    imports: [coreContractModule(manifest)],
     controllers: [...manifest.controllers],
     providers: [
       ...(manifest.providers ?? []),
@@ -86,30 +84,6 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
           createModuleDatabase(
             moduleRole(config.get('DATABASE_URL', { infer: true }), manifest.name).connectionString,
           ),
-      },
-      {
-        provide: CORE_CONTRACT,
-        scope: Scope.REQUEST,
-        inject: [REQUEST, DATABASE, ManagerKeysService, ModuleJobs],
-        useFactory: (
-          request: ManagerRequest,
-          db: Database,
-          keys: ManagerKeysService,
-          jobs: ModuleJobs,
-        ) =>
-          buildCoreContract({
-            module: manifest,
-            db,
-            keys,
-            jobs,
-            // Request-scoped providers are built before the guards run: read the id on each call.
-            managerId: () => {
-              if (typeof request.managerId !== 'string') {
-                throw new Error('The core contract is only available behind the manager guard.');
-              }
-              return request.managerId;
-            },
-          }),
       },
     ],
   };
