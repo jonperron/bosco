@@ -2,8 +2,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { decrypt, generateMasterKey, recoverManagerKey } from '@bosco/crypto';
-import { findManagerKey, managerKey, type Database } from '@bosco/db';
+import { decrypt, generateMasterKey, masterKeyFingerprint, recoverManagerKey } from '@bosco/crypto';
+import {
+  findManagerKey,
+  finishMasterKeyRotation,
+  managerKey,
+  switchMasterKey,
+  type Database,
+} from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -100,6 +106,23 @@ describe('manager key routes', () => {
       201, 409, 409, 409, 409, 409,
     ]);
     expect(await db.$count(managerKey)).toBe(1);
+  });
+
+  it('answers 503 and stores nothing once the install moved to another master key', async () => {
+    await as('other').post();
+    const current = await masterKeyFingerprint(masterKey);
+    const rotated = await masterKeyFingerprint(await generateMasterKey());
+    await switchMasterKey(db, current, rotated);
+    try {
+      const response = await as('current').post();
+      expect(response.status).toBe(503);
+      expect(response.headers['retry-after']).toBe('5');
+      expect(response.body).toMatchObject({ code: 'master_key_mismatch' });
+      expect(await findManagerKey(db, personId('current'))).toBeNull();
+    } finally {
+      await switchMasterKey(db, rotated, current);
+      await finishMasterKeyRotation(db, current);
+    }
   });
 });
 

@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, NotImplementedException } from '@nestjs/common';
 
-import { decrypt, encrypt, generateManagerKey } from '@bosco/crypto';
+import { decrypt, encrypt, generateManagerKey, masterKeyFingerprint } from '@bosco/crypto';
 import { findManagerKey, insertManagerKey, type Database } from '@bosco/db';
 
 import { DATABASE } from '../database/database.module.js';
@@ -35,7 +35,8 @@ export class ManagerKeysService {
   /**
    * Creates the manager's key and returns their recovery private key, base64: the only time it
    * exists outside the manager's hands. 409 when they already have a key, also for every loser of
-   * concurrent first requests (the primary key keeps one row).
+   * concurrent first requests (the primary key keeps one row). Refused (MasterKeyMismatchError)
+   * when the database moved to another master key: this process must restart with the new file.
    */
   async create(managerPersonId: string): Promise<string> {
     const masterKey = this.requireMasterKey();
@@ -47,7 +48,9 @@ export class ManagerKeysService {
       managerPersonId,
     );
     try {
-      if (!(await insertManagerKey(this.db, managerPersonId, { wrappedKey, recoveryKey }))) {
+      const fingerprint = await masterKeyFingerprint(masterKey);
+      const key = { wrappedKey, recoveryKey };
+      if (!(await insertManagerKey(this.db, managerPersonId, key, fingerprint))) {
         throw new ConflictException(KEY_EXISTS);
       }
       return Buffer.from(recoveryPrivateKey).toString('base64');

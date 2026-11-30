@@ -31,7 +31,7 @@ export {
   type HandoverRefusal,
   type Person,
 } from './access.js';
-export { PeopleWritesBusyError } from './people-lock.js';
+export { PeopleWritesBusyError, type Transaction } from './people-lock.js';
 export {
   addTeamMember,
   createOwnedTeam,
@@ -52,7 +52,19 @@ export {
   type ManagedImportResult,
   type ManagedPersonInput,
 } from './managed-people-import.js';
-export { findManagerKey, insertManagerKey, type StoredManagerKey } from './manager-keys.js';
+export {
+  findManagerKey,
+  finishMasterKeyRotation,
+  inManagerKeyTransaction,
+  insertManagerKey,
+  listManagerKeysAfter,
+  MasterKeyBusyError,
+  MasterKeyMismatchError,
+  replaceWrappedKey,
+  switchMasterKey,
+  type StoredManagerKey,
+  type WrappedManagerKey,
+} from './manager-keys.js';
 export { migrationsFolder, runMigrations } from './migrate.js';
 export { demoData, seedDemoData } from './seed.js';
 export { CsvSyntaxError, parseCsv, type CsvRecord } from './csv.js';

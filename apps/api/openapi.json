@@ -518,6 +518,17 @@
           },
           "501": {
             "description": "Encryption is not configured: set BOSCO_MASTER_KEY_FILE."
+          },
+          "503": {
+            "description": "A master key rotation is running, or the API runs with a rotated master key; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [
