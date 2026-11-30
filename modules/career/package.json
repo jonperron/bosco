@@ -21,12 +21,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bosco/module-sdk": "workspace:^"
+    "@bosco/module-sdk": "workspace:^",
+    "@nestjs/common": "^11",
+    "@nestjs/swagger": "^11",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@nestjs/common": "^11",
     "@types/node": "^24",
-    "drizzle-orm": "^0.45.4",
     "typescript": "^5.7.2"
   }
 }

@@ -2,15 +2,19 @@ import { fileURLToPath } from 'node:url';
 
 import type { ModuleManifest } from '@bosco/module-sdk';
 
+import { CareerPathsController } from './career-paths.controller.js';
+import { CareerPathsService } from './career-paths.service.js';
+
 /**
  * Carrière: 1:1s, objectives, career paths and training plans (openwiki/modules/career.md).
- * Skeleton: no table and no route yet; each delivery slice adds its own.
+ * Each delivery slice adds its own tables and routes; this one has the shared career paths.
  */
 export const careerModule: ModuleManifest = {
   name: 'career',
   version: '0.0.1',
   rights: [],
-  controllers: [],
+  controllers: [CareerPathsController],
+  providers: [CareerPathsService],
   // Same relative path from src/ and dist/.
   migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)),
 };
