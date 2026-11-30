@@ -10,10 +10,18 @@ export const MASTER_KEY_RETRY_AFTER_SECONDS = 5;
 @Catch(MasterKeyBusyError, MasterKeyMismatchError)
 export class MasterKeyStateFilter implements ExceptionFilter {
   private readonly logger = new Logger(MasterKeyStateFilter.name);
+  private mismatchReported = false;
 
   catch(error: MasterKeyBusyError | MasterKeyMismatchError, host: ArgumentsHost): void {
     if (error instanceof MasterKeyMismatchError) {
-      this.logger.error('The master key was rotated: restart the API with the new key file');
+      const message = 'The master key was rotated: restart the API with the new key file';
+      // Error once per process; every later request is the same condition, so warn only.
+      if (this.mismatchReported) {
+        this.logger.warn(message);
+      } else {
+        this.logger.error(message);
+      }
+      this.mismatchReported = true;
     } else {
       this.logger.warn('Master key state busy: answered 503');
     }
