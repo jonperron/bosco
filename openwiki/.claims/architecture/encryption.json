@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f97bf667da219e7490080bfb1b85ad7197e7b8b7af4f3284641e219e019edcdc",
+  "claims": [
+    {
+      "id": "claim_822bd906bd8a4f91a1502ea8c2cbf90c",
+      "statement": "Stored wrapped keys and ciphertexts use format version 3: version byte, nonce, then XChaCha20-Poly1305 output, with the manager key sealed under the master key and bound to the owner id.",
+      "evidence": [
+        {
+          "resource": "repo://packages/crypto/src/format.ts#L112-L120",
+          "version": "repo-lines-v1:sha256:2666247ada0315350f30bf8977095d79e88a673322ada89b5c8c0c47378ae927:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmYxMTM5N2Y5ZDdjNDdlMDBiMjI5NzMyYzRiMzU5MTgxMWZlYWYzNTM3ODM0ZmNkNTI2ZTgyMThhNDhjZWJhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://packages/crypto/src/format.ts#L3-L6",
+          "version": "repo-lines-v1:sha256:31e8045a5257d4444a56d5a0efa8b44d4ac19892ac5bf356b8e69cb3d07f7948:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2UyM2RjOGVkYjc1ZTQxZTBjOTIzMjg5MDA4Mzg5MTFkMTZjZTlkZGIyMTU5OWQ0Y2E0OGNhMWZlNjVjYTk2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhmNjcwZDRhM2U0OTU4OWUwY2Y0N2NhZDBmYzVmMjU0MmY3ZTkwMzRmOWIxNTc2NjM5MjFhYzgyZGY3NTIyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQ3NTg3NDYxM2I1YTY0YWRiYTM3NTdkNzMwNWIzMWRkM2YxMTM3YTIzODU5ODMwMmIyZTQ3ZWY2MjgwNGE2OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzk4MjdkMjQzNWIwODdjMjA2ZDE3ZjA5Yjc4YTViZDE1NWVhZTQyNGVjYzQ0NjdmNzczOTlmM2E5ZTVlMmJiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c7aa9e7bbcb544f4806fe1c6e57e6a91",
+      "statement": "There is no per-manager recovery key: migration 0007 deletes v2 wrapped keys and drops the recovery_key column.",
+      "evidence": [
+        {
+          "resource": "repo://docs/crypto-envelope.en.md",
+          "version": "repo-file-v1:sha256:fd0e9b8045ee618b6483de89d03384c76e02b1dd29a6f4437e78298982e500e0"
+        },
+        {
+          "resource": "repo://packages/db/migrations/0007_drop_recovery_key.sql#L1-L4",
+          "version": "repo-lines-v1:sha256:bc2d68c334f84ef57c3c20ab64a5e2db4b4b0e02525b6dc0abf54258f4acc4f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI5MjNkYzkwYzM2Y2I1ZWNmNzg2NjU3ZTg0OTI5YzYyZDUzMmY1ZDNmMmY2ODcwNWQ2YmNiOGIxZDNlNzRmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFmZTIxOGFlNzM4MGIzNjA0MmEyOWRlNzM1MDc4MDhiOWJjOGMzMTVhYjE1MTA5MjhmZjRjMTM3MDRiYzRmYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a19616756224d2aa7ace26c49af7c57",
+      "statement": "The master key is identified in the database by a BLAKE2b MAC of a fixed label keyed by the master key, never by the key itself.",
+      "evidence": [
+        {
+          "resource": "repo://packages/crypto/src/envelope.ts#L35-L43",
+          "version": "repo-lines-v1:sha256:e767a8eda234c7d36f766b41a702212c56c4c20f41d1d544aec7681668a57591:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODM0MjFjZGNjM2I4MzJmNmViOGE0ZGRkZWEyMzZkNzVhYmExZTU0YjUyOWQwMDU3NjhkNTA0ODY0YzhmOThlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2VlYTlkNjViMTkxYTY5MTQ4Y2Y2N2IwZmIzYTgzYzNlMjM5ODViNWU3NTQxOTVkODI0OWZkMzNiNTk2NjQyMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a94d80ecae24544a95cad0faa5ec523",
+      "statement": "At startup the API refuses to run when the configured master key's fingerprint differs from the stored one, and accepts any key while no state is stored.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/crypto/master-key.ts#L23-L36",
+          "version": "repo-lines-v1:sha256:9582ff0eaf01e4ca29eadfd851370702f915634255a09b407e824385cfb01001:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MjhiNDMwOWYyOGU0YTAwMmZlMzZkZmZlM2UwNDg4MjY1ZDJiMTRiYWY5ODQ0YWE1OWU4M2IyZWE2MGU4ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmZWIxZjAzNzhlNjhiZmU0MmNhMDQ4OTMyYzBjOWE2YjllMTY5YzcxYzg2NjUyYmM5OGRiODcxOTYyMWE1OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://apps/api/src/main.ts#L35-L38",
+          "version": "repo-lines-v1:sha256:9174f8ff2a1d66eab2656e561afce8f88acf4561e70cc630cc0ee7d517cf24fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFmNWRkZjgxOThkOWVmMDQ5N2IxNzAwODFhMDEwNGNjN2RmOTE3NWUwMjUwZDdmOTU1ZjFjMmY0NTljNmYxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmIyOTEzZDcyZmE3MjYxZTZlNGMxNjQ1OGU5YjNlOWU4MGM4ZDIyNGU3YTZkODQ4MzljYjZmZTc0ZmY4YzE2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRiYWYzOGQ0MzRjOWYwZGQyMDdlMzUyOGJmY2FhNDYzNzA0MmUyOGIyZWUwMmUwNDkyMDVjMjMwMWM3NTM0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2U0YTIyMTVlMDhlYzY2M2NjN2MxYWIzMGY2YjVjZWQ1NTYxYzEyYmU5NGM4NTVjM2VkNTk4Mzk5NDY5NmU3ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2eeb12a5396444c3aa04cda08c7db46d",
+      "statement": "Creating a manager key is refused with MasterKeyMismatchError under another master key and MasterKeyBusyError while a rotation is flagged.",
+      "evidence": [
+        {
+          "resource": "repo://packages/db/src/manager-keys.ts#L96-L113",
+          "version": "repo-lines-v1:sha256:9810b4ff22c3384fa62771c1a41d052a538438259eefadb3fe24db6c5ff3774e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZTczMmFmNjZhMmExM2M3MjViYWZmZTM4ODM3ZjNmMzhlOGY4ODUxMDlhMDk4ODkxYjg5ZWQzNTAyODI4YjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMzQ5YjNkMDc5ZjYzYTQ0ODc0ZmU4MzUzMTg5MGI0N2UxMGFkNzg2NmI5ZTMzMjI3ZWI4ZWNkNmI3NjkzMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlZmUxNDQ4MjM4MjI4MTcxZTYyMDBhNThlNzdlNDQ3YzQ2MzMzNGZkZDYyODdhMTRiZGU0YmIxZmEyN2ZkZjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9529085c18e44796815a0d688be437ad",
+      "statement": "Modules encrypt and decrypt only through the core contract, which needs the crypto right, always uses the session's manager, and prefixes the purpose with module:<name>: so one module cannot decrypt another's data.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/modules/core-contract.ts#L60-L93",
+          "version": "repo-lines-v1:sha256:f1325e4227555f3bf722280e9563bcb3b34d11a7f362ed395d605c660320988f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ODM5NTkzMWVlODRlYjk3ZDI4YmQzZGI1NmI1YzJiZjIyOGFlNWQ5MjE2MDdjZGM3YmY1OTNhM2M5ZDk4MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwZGY0MDNhYjYyOGQzNjA1OGUzZmViNjczYzM4ODBhZDJhZmVhYjk0ZTM3NDUzYWNjY2RjMmM5ZTg3MTI3MTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2OWU5MGYwOTUxOWYzNjcyNThmMWFmZDA0OWYyYzdhYzJhZGI3ZjQwOWYwZmVkNzI3MDYwMzRjZDI2NzcwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3ZjkxNDAwMDE3NjNjZjQxNDNmMjllYjBiNWVkNGZmMTBkMjRkNTlkNjUxY2Y0MzFhYjc3NzllMDA4Nzk0YWMifQ"
+        },
+        {
+          "resource": "repo://apps/api/test/modules/core-contract.test.ts#L69-L87",
+          "version": "repo-lines-v1:sha256:b3840c27b2c08e7f8f0822c14390189640ce46124b46f295a2c44c38bf1f1f88:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlODk0YTdkYmZkMGNlY2NhYjBhNTQwNDFkMTdiYjliZGQ0ZDFlYzAwMGY1OGExZjVhZDM2NjQ2YjA3MjBmZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiZGJmMmE1NDcxNDIzNWI1N2ViNjg2YjI4NDhjYTk0MjU0YjhmZmE1ZjhkZDIzMjUwZTcyYzIxOTc0ZjE3ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZWI4ZDQ4NzIxNmZiM2YxMGIzZjEyZDQ1ZTM3ZjA4MmMwODhlMmRlODc3NDA1OGJiMzU1NDJlZDQ5YjhkMWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b74fbc4a8aca4691aa784cd8af7287a0",
+      "statement": "Master key rotation checks a stored key against the old key, switches the stored fingerprint, rewraps manager keys in batches (100 by default) in manager order with one transaction per batch, and resumes by skipping keys already under the new key.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/crypto/master-key-rotation.ts#L14-L14",
+          "version": "repo-lines-v1:sha256:b6546f696bb1e64580b903387e1f17f166afec737562daaf4de75068bc1ba1ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1NDZmNjk2YmIxZTY0NTgwYjkwMzM4N2UxZjE3ZjE2NmFmZWM3Mzc1NjJkYWFmNGRlNzUwNjhiYzFiYTFjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1NDZmNjk2YmIxZTY0NTgwYjkwMzM4N2UxZjE3ZjE2NmFmZWM3Mzc1NjJkYWFmNGRlNzUwNjhiYzFiYTFjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjljM2YxM2EyYjJlYjg3M2M3ZDdiNjA5ZjQ1MzRiZmNlZThhYmU1MmVkMzRlMDlkZDE0MmI4YjA4NjE1MmJmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y0MjJkYTZhMDM5ZmU1ZGU2Mjc1MjIwN2E1ZTVmOGYwYjQwMDQ3NTA0YjNiYzc0MmQ2ZDExMWFiYjk3M2YwZiJ9"
+        },
+        {
+          "resource": "repo://apps/api/src/crypto/master-key-rotation.ts#L70-L108",
+          "version": "repo-lines-v1:sha256:d655644fe593726cd9a1cdf35a6b90d5662d297efa7fffe88740710aea84eea8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNWU1ZWNmZGY3ZTcxNmRiODNjNDkwOGJhZjFjMzllZTJmZTFiM2FlZGVhN2U3ZmNmYzQ0YWJjNDExN2MzYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4YzZlM2NlYzFmNWUwMzM1M2I4NzJjMzQyNmNlYjMxMmJkYmNmM2JiYWYwNDBkNDU2ODBiNjQxZTYzYWZmMDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c57b1a56f13401e9207c0d1547fbadf",
+      "statement": "The master key is read from the file named by BOSCO_MASTER_KEY_FILE, and a missing variable or unreadable file is a CryptoError.",
+      "evidence": [
+        {
+          "resource": "repo://packages/crypto/src/master-key-file.ts#L25-L42",
+          "version": "repo-lines-v1:sha256:4153a9eb6b79157a55e527eb8eafe81e2dac4a470e7f5154e27adc1da068e63d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Njc1NDM5OGJmMDI1NjY0NmI2ODNmNmRjMTY3ODU3ZjlhODEzYWViYThhNzA5ZWRjMWYyNWJmYTM4M2ZiOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMzRhN2NlNTdlN2ZkM2Y4NWRkYmU5Y2I1YzZlZWE3NzE3ZmVlZjgxMDI0M2FhZjVlYWNkMzZmOWIxNmY2N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NTE4YjQyNTJlOTYzMjc5ZDA4YjIyZmUzMTQyYzk1ZmY4MGJkMjlkN2Q4NTZhMTRjZjQ4ZmQ5NTljMjE2MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5YjE2YWM3NGM0ZWFjYjQ4MTlhNDgwMjliNTNjYzUxY2MwZDEzZmFiMTMyZTg3YTQ4ZDA0YTlmNDRkNDNiYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c90c06c535d40069f48762e815053d9",
+      "statement": "Without a master key the API starts, reports encryption unavailable and answers 501 to key creation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/test/crypto/no-master-key.integration.test.ts#L41-L62",
+          "version": "repo-lines-v1:sha256:ee111bfa1a0db9849aea2558dac9e9be030d46c0693220be214869a4b553dea9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOTAzNmNhZjkwNTBmZTMwODVkZTJlYTE5MzJjNTg2YzM5MzEwNTIzZjZkMTIyMGRiM2Y3OGZlOWNjOTE3ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhMDc4Zjc1N2U2ZDBmZWM0NjI3NzZhZTg2YWE3ZGUxMDczZTJmMDFiZGI2MDBmZWJhNjQ2MWIyNGIyMDVhNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0ODMzNGMwNWY2Y2M2YTY1OTgyNjM4YWFiMDkwYWI0MDQ0ZWRjMTBiN2M3YzQyNGMwOTJjOTIwNTU3OTA2NzkifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-11-30T19:48:13.148Z"
+  }
+}

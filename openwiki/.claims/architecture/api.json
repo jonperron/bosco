@@ -1,42 +1,46 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1e2f4a9419bdf46404f56d8be589c8e37c735aaaac8dfdec1d627783c19f4a0c",
+  "pageVersion": "sha256:c7bef019d0304769174ca03c6bcceef4d1dedf8ab468cf6f33a4d2058df7136f",
   "claims": [
     {
       "id": "claim_722e54231e9447698d5e98aed1888206",
       "statement": "createApp builds the fully wired NestJS application without listening and is shared by main.ts and the OpenAPI generation script.",
       "evidence": [
         {
-          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L45-L48",
-          "version": "repo-lines-v1:sha256:b88aae475741d1bb811c8925a3d775cbcfd3262d23236c6fd823aeb8007b1dae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxODQ0NjU1OThkZTI4ZTU3ZTVmMmFhNjNhYTg2YzYwZDVlMWZmZTFjZDAzMDY3ZDlhMTE5YzYzZTBiYmIwOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxODg3MGE4MDQwOWY4YzRjOTk0ODA3YWY4MjU5Y2MwNGJkMGM1Y2EyZTlmMWMzYjEzZGVmMTBiMTYyNzg2ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0NTg0Mzc5MjlhMDhkZDNjYzRmYjRjYWQwODZhYzQxOTdhZDAwYTg5Y2QyNDExNzA1ODg5NjA4MjE3ZGZmOTkifQ"
+          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L45-L50",
+          "version": "repo-lines-v1:sha256:381adef7b3a52cac469b8b5cce603470d13d68d8c46c4fdbf72a3d66af52b33c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTExYmQzMTRhOTU3NzI3OTUzMmFkYzlhNjk4N2QwMzgwODNiNDMzN2ZlNmYwMDg1Yzc4ZDRhOTAwOWU1NzJmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZjYjdmMDE5NGQ2MjE5NjRmYWUyY2MxMDk4MmY0YWM5NjI0MTRjODQyZjM1YzM1Nzc4OTBiZDgyOWY3NjAxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk0Y2EwY2E1YWY3OWQxOGNjYWIzNjNjYWNkZTQyY2IzY2RhMTk4Yzk5Mzc5M2IyYmFlOGJmMzcwNTRlYzMyMiJ9"
         },
         {
-          "resource": "repo://apps/api/src/app.factory.ts#L26-L64",
-          "version": "repo-lines-v1:sha256:b76162809a1fd9faffae1d0d37375f8eb064be73b55cb5d628ce08f416558d59:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ZGVhNWI3NmNjNmU2YWVlODBmZjAwNjIwMzg2YWIxYjc5OWQ0N2E4MmVlOGU1MGI5MTdjNDUzMjVkOThjYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjZTNkNTU0MGMwZDNiYmUyYTY2OGY4OTcyMjliMzYwNWQ3OTljNWU3NDExNjVlOWVlMjVmOTQ4YjA3MjY2MWMifQ"
+          "resource": "repo://apps/api/src/app.factory.ts#L40-L82",
+          "version": "repo-lines-v1:sha256:c6b8620e67f08f2d42e91ebcc5932bde4847cc2137eb7cecaa07c8dd1755d29e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MTJmYjY3YTU5NzE1NjNjMDc4M2E4N2NjZTU4M2MzMGYyMTk2YTMzZjJlMjcxZmYwYTdiZmM0ZWUxZjhmYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0MTU4YjE2YWVhOGRhN2YxNmJkYWM0ZjQ0MzRiY2I3MWQ5OTE0ZWUyNjFhN2NhYmQ2YTU1MWE4YjRiMzY1NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjZTNkNTU0MGMwZDNiYmUyYTY2OGY4OTcyMjliMzYwNWQ3OTljNWU3NDExNjVlOWVlMjVmOTQ4YjA3MjY2MWMifQ"
         }
       ]
     },
     {
       "id": "claim_6352487a628b47ce84c09be67c548a13",
-      "statement": "main.ts loads the optional .env next to package.json once, validates the environment, reads the package version and listens on the validated PORT, setting exit code 1 on startup failure.",
+      "statement": "main.ts loads the optional .env next to package.json once, builds the app, applies the core migrations, checks the master key against the stored state, then starts the enabled modules (their migrations and job workers), ensures the local account in local mode, then listens on PORT (and HOST when set), setting exit code 1 on startup failure.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/main.ts#L13-L39",
-          "version": "repo-lines-v1:sha256:d3e8b636bfdbfbad5bc7738c4bfc6c12af05875ab6e99eb597dad2bbb8d8be8d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMzViYzRjMTM1MTdjYmZiNTdiNTBmZDJhZmZhZGNlMTlmZWU3NmE1MzQ3MzM0MTg0MzdiZGExY2RkODFhMmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMmRkZTU5ZDg5YzA5YWFmZDY4ZjkyNTZjOWJkMzUxZmRhOTEwZTkwN2Y3OTU3NTJhZjYzNzY1MWUzNWY5MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/api/src/main.ts#L19-L70",
+          "version": "repo-lines-v1:sha256:5f149c14b0d9a9407fcbbffbabcbed198d1bc97c2c97a92ee36848b7fc91b2b6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNmNjMTBiZGY4MzdiZjk3ZDg5ZmM0YjRjNWZiMWY2OGMxNzQzZDM2ZjIyOTdiODkyZGJjMDhmNTM4ODExZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkMDM5MDgyOTZjNTQyMDg0NTYyMTViNjQ2MTY2N2I4YmEwNmE3NDMwODIyNTFhMWVmNmFiNjA2YjYwNzhiNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://apps/api/src/modules/modules.module.ts#L150-L155",
+          "version": "repo-lines-v1:sha256:325a6449eb6a5af0ee83b0b1d8a0abb4d67a3c391bc9c2d632c605456c57effb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJmNjlkZTY2ZWEwNmRiMDE1NjhjNGM4YjI2YjEzMzE4MGQ5NjhjMTgzOGM3ZjkzZmVhOTdhNGY3NjBjYjBhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmRhNzc3YTc5NmQ5ZjA4OWI3YjU2MDBhMDNjZDFhYmM0MTdiNmZiMGNmM2U0YWMyOTQ1YTgzOTFkZGMyYzQ0MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_0d7f2f69322b4381ae6482e1c4f391b2",
-      "statement": "The API declares only PORT (default 3000, 1-65535), WEB_DIST and API_DOCS_ENABLED (default false); malformed values throw EnvValidationError and unknown variables are ignored.",
+      "statement": "The API declares its environment in ENV_KEYS (PORT, HOST, WEB_DIST, API_DOCS_ENABLED, ONE_ON_ONE_SHARING, DATABASE_URL, the Google sign-in keys, BOSCO_MASTER_KEY_FILE, BOSCO_MODULES); malformed values throw EnvValidationError and unknown variables are ignored.",
       "evidence": [
         {
-          "resource": "repo://apps/api/.env.example#L1-L12",
-          "version": "repo-lines-v1:sha256:f2e35c5f74bc890f7931a893ab60415b4a842a187237155dd8362b93b3ab5d43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlODYwOTZjM2Y4ZGU2Y2QyZDI1NzZmMjU3NmVmYzA0ZmUyOTQ5OGIxNjY1NTlhYjUzODIzNzlhMzc2ZGIxZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OGZlMDhlMjJiZTFkODJhNWJjNTQ2MGJmYjg0NDY0YTdkYWQ3MTExNjZmMzRmY2VlZTllZWJkMmI0NGE2ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/api/src/config/env.ts#L170-L182",
+          "version": "repo-lines-v1:sha256:a90c62ca4103e11a301d1a303da59fff7e3b5d1194df58ce1804f5a0acea42bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyOGYwMGI5Y2FiMzVjNTQ0NDczYjBiNGZkMjA3NjY3NmFiNGY1MWVkNjBmZGI0MDk5NjUxODM1NTA2NmIwZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiZmJkN2ZjMTY3NDE2NzY0ZTU4NTJiMjQ3ZWJiZDE2Y2RlN2UxNmQxY2FlMzRmYjU4MDlhZDk3YjIwZjQzZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMzE1NmZhNmE3ZTY1NjU0MjVhZmEwZDQxMjkwNGQ2NDZlYjAzMWQ4YWY1M2M5ZmQwYWI5NTFlNjNlMTUzNzMifQ"
         },
         {
-          "resource": "repo://apps/api/src/config/env.ts#L5-L77",
-          "version": "repo-lines-v1:sha256:9f82e5e8cc32a8904463f9e24a4144c3dff9a4f0d112d878d48fc40f2828cd49:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3OGIzYWFiOWZmZmEwMjQyMWQ1NmI0MjI2MjYyMDVmNWNhOWZjNzAxN2MxOTBiYjM5MTc2NjUwYTA4ZjMwMTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkNmY1OWZhZDQwOTFhYjZmMDQ4OWY3NDBiOGRhZWMzYjhiZmM0Nzg2ZTgxNjdkNWVjMTE2NGU3ZmFlZjU0MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZDlmOTU4YmQ2Y2NhNDZmODE4OWJjYTEzNzQ5YTU1NjMyMmJlZmI0OTRmNjhiY2ZmM2VkN2MxYjdjZjQxNmMifQ"
+          "resource": "repo://apps/api/src/config/env.ts#L7-L29",
+          "version": "repo-lines-v1:sha256:d32d42e2e8a8258eb0c1a0d418519bcd229d62129d004644c405f319d2a44c65:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNzIzNmRhMTViY2EyODMyNGNlZDEwZTE0ZmEyNTRhNmY5NmQzZGM5ZjFjZWUyNGI5MTAwYjZmNTVlZjI2YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZGM3NmQxMmU1MzA0ZDMwNzllZGI1Zjg5MDAwN2VhMDVmMjI2ZTRkOTNiNjk1Njg0NjBjYWZhZjgwMDc0NGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMDdhYmQ2ZmE5Y2MwNGVjMzQ3ZGU1NmZjYWM2MjJlZGFmMjlhOGEyMjhjMWI3ZDczNjhlYTRjZDFhMTA1YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4NjVhOTkzZjE2NmE3YTI0OTIwNTZjNDc5YmNiMjk1Y2E1YzA3MTRiZjdlMGJkOGQ1NGQ2MzRkNzEwNWQ2YTYifQ"
         }
       ]
     },
@@ -45,7 +49,7 @@
       "statement": "A missing .env file is tolerated, but any other read error is fatal.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/config/env.ts#L79-L92",
+          "resource": "repo://apps/api/src/config/env.ts#L232-L245",
           "version": "repo-lines-v1:sha256:20040ff2bc53cfc8af6e2364c608b76b03e1cec80d09fdb9bab20ab3ecd6da1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -55,8 +59,8 @@
       "statement": "Helmet is applied with its default CSP minus upgrade-insecure-requests and with HSTS includeSubDomains disabled.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/app.factory.ts#L38-L47",
-          "version": "repo-lines-v1:sha256:a8cf080153e84ba762b1baf6a26dea1ac38a4a05adf3f59aedd5ddc21a842e3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YTJlY2UzMzhhMWY2MjU2NzA1Mzc5NjFmOGE5OTUzMGUyMzcwNjhiOGRiOWNiODU4YmYwODQ4Mjg1NWI3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMGM1OGE5MTcwNWFhODYzZTdmZDIzOTJkZGE0ZGNhYzM0YjQwODQ0ZjQ2NzgxZGNjOWI2M2VlYTM3ZmRjMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1ZGY2NGQ4NTRlNzU5YTZiMGQzMDhlMjRmNmYxOGFkODM0MzBhM2I1MTcyNmY3MzRjZGYzMDhjNThmODNkNWIifQ"
+          "resource": "repo://apps/api/src/app.factory.ts#L55-L64",
+          "version": "repo-lines-v1:sha256:a8cf080153e84ba762b1baf6a26dea1ac38a4a05adf3f59aedd5ddc21a842e3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YTJlY2UzMzhhMWY2MjU2NzA1Mzc5NjFmOGE5OTUzMGUyMzcwNjhiOGRiOWNiODU4YmYwODQ4Mjg1NWI3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMGM1OGE5MTcwNWFhODYzZTdmZDIzOTJkZGE0ZGNhYzM0YjQwODQ0ZjQ2NzgxZGNjOWI2M2VlYTM3ZmRjMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NzU2MmVjNDFiMmY0YjE0NThhMjU2MDE0ZjgzNGFmM2QxOTY5NGYyNzFiYWI2M2E2OTA0ZjVkYWIxY2ZjYTcifQ"
         }
       ]
     },
@@ -65,7 +69,7 @@
       "statement": "A global ValidationPipe with whitelist and forbidNonWhitelisted rejects unknown body fields with 400, and all routes live under the /api prefix.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/app.factory.ts#L52-L56",
+          "resource": "repo://apps/api/src/app.factory.ts#L70-L74",
           "version": "repo-lines-v1:sha256:444d8cefb148dabff073879efba55c1a3fba4e07cc513bf8bfa9f62c6b108bf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjhjMWFmZDg1YmNmNDNkMzQ2OWJhZTgyZGVjMzRkZjExZTllZWFhNjIxYmUzNmMxNDllZDYwOWFiMzA3NmE0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTVlZjAxYmMwOGRiYzNiNjNlNGU3NWVhM2QyNmE1Yjk0MTg5MTg3N2UyN2FkODkxMzI5Yzg0MTFkN2Q4ZGM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWZiNWY0ODg0NjQxMWI4YzhlNTczNjNlNzNlYTk4N2Y3YTU0NDY2ZTkyNGUxNjMzOThmOWVhNGM4NzBlNWQ5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTY0ODBjYmViN2YyNDQ5YWI3MWQxOTRkN2M4MWE4YTM4NTQyMjcwMDU3YzBhZWRjMWFhZmEwNjEzOWEwYjhlZCJ9"
         },
         {
@@ -79,7 +83,7 @@
       "statement": "Swagger UI is mounted at /api/docs only when the apiDocs option is true.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/app.factory.ts#L57-L59",
+          "resource": "repo://apps/api/src/app.factory.ts#L75-L77",
           "version": "repo-lines-v1:sha256:a6480cbeb7f2449ab71d194d7c81a8a38542270057c0aedc1aafa06139a0b8ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDAzMzM4OWFkMzI4ZWYyNmMwZTYwNDg3YmQ4MjcwODc0MDJkMGE4ZmNiNWVjYmUyNzM1MWMzNGE4NGE3OGY4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzEyZGExZDVjMzNiZDcwNzExNmY0OTNmNDZiNGEzZmFjY2JjNjk3NjAwNTY2YThmOGY0MDY5MmM2MmRmMWY2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE4OGU5MDViZmJmOTY2NjQ4YWM3YzUxZTMwNzljNzRhNzRjMjA2MGNhZmNhNWMyZTA2MzE0MTVlMTE2ODRmNiJ9"
         },
         {
@@ -93,7 +97,7 @@
       "statement": "When a web distribution resolves, the API serves its static files and falls back to index.html for GET/HEAD requests outside /api, using sendFile with root so dot segments above the distribution do not break deep links.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/app.factory.ts#L66-L85",
+          "resource": "repo://apps/api/src/app.factory.ts#L84-L103",
           "version": "repo-lines-v1:sha256:d85057aca4898096d5adad60c2a506b73e1aa93ba88d2b7798debdaf53df2beb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZDgzMDdkYjAyZDMzMTUyZGFmYTdmNDhkOTBmMTk1ZTZjYzUxY2EyODljM2FlMzVjNWM0MTZkYTQ1Y2JkMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkMzY5MGI1ZjYwMzg5NjliY2Q1MGIzZjFkZjg0ZDUzNmUzYjUxYjI0OGZhNWIwNGFiMGYwOWIzNDc5NGNhM2IifQ"
         },
         {
@@ -108,7 +112,7 @@
       "evidence": [
         {
           "resource": "repo://apps/api/src/config/web-dist.ts#L4-L25",
-          "version": "repo-lines-v1:sha256:048745bcba6f7e8aa457c5714b9826a741cbdc0e086c3227ea2b3c0de8527c12:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmY2YxOGRlNmIyNjVmZDkxMGY0ODExNDUwNGZlZDcyMTU0MTNiMWUwMjRmMTQ0M2ZmZDNjMWUwMGM2OGEyNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:0742de04767b46923577350faee71e5332c83a839fae2cb42e7149ad3f6e3dbe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmY2YxOGRlNmIyNjVmZDkxMGY0ODExNDUwNGZlZDcyMTU0MTNiMWUwMjRmMTQ0M2ZmZDNjMWUwMGM2OGEyNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -132,17 +136,61 @@
     },
     {
       "id": "claim_11b8ff4a182c474cba7de29501375136",
-      "statement": "API tests run on Vitest with the SWC plugin for decorator metadata and an 80% coverage floor on src excluding main.ts.",
+      "statement": "API unit tests run on Vitest with the SWC plugin for decorator metadata and without a database; the integration run against a real Postgres is the coverage gate, with an 80% floor on src excluding main.ts and rotate-master-key.ts.",
       "evidence": [
         {
-          "resource": "repo://apps/api/vitest.config.ts#L1-L34",
-          "version": "repo-lines-v1:sha256:ccc3d7a462a05109947e10c39a0b16285560689eb71e721dd95d3e783bc0a255:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMGNiYzM0OTk3ODNmMjJiM2Q5YmI5YTBkZDljNjAzZTczY2Y4MDkxZmRiNzVhMjgzZDllZWY4YzAxNzkyMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/api/vitest.config.ts#L18-L36",
+          "version": "repo-lines-v1:sha256:f8d10b9fa3994fe9c61c8f0e53111ffd6b8d056576ffc0837e792f637a3e56f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxOTRkZTdmMTM1MzhhZjFhMjcxNTU3NzZiMjU5OGY0ZWYzOWNjZWYyNmU2NGI4ODQwYmQwNDAzNTQ5NDRiNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiYzJhMGZjYzFiMDY3ZjI1YTZiMmI0NWRhZDhjYzA4Mjc3YmRkMzZjOWVjMTRlOGIzMGRiNTQ3YzllYmFkNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://apps/api/vitest.integration.config.ts#L14-L37",
+          "version": "repo-lines-v1:sha256:fcb15dca95473b1fd23cdab3ee4a366e7af0545382adc037ba2f0ffba7fc260c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyY2VjYjE0NGE0NmY1ZGNmMTJhNjE2OWZjZWVkNzY5NWU4Mjk0YjA5MGRlNzZmMzY2MWNkZDAyNDkzMDAxNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYWI5ZjY0NGNkYTI0ZmY0ODkxMmU2MjZjYmI4M2Q1ZWVjMzkwNDIwMGM4NTlhMzc3YTAyODBiNDJiYjY3YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1f8f69a032e46efa8df1caf8cdf3b44",
+      "statement": "BOSCO_MODULES is a comma-separated list of module names; a name that is not lowercase words joined by hyphens is a startup error and duplicates are dropped.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/config/env.ts#L158-L169",
+          "version": "repo-lines-v1:sha256:772b97980df53ae72309346e1e6f63df34dc9cdc23240d10809d6a14286dc348:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMzc3ODZjMmQ4MzE1OTQ0NTA1NGE5ZjViMzhkMDk3NTFkYmU0NjExYWVkYmM4ZGMyMTFhMzMzNjVjM2MzYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3NDUwNTgxZjM0NmMwYmI3OGMxMzA5NWEyYjY4ODM0ZGQ2MmY4YWQ0YjhiYTdkYjQzMWM4YjYwNWM3NzY3ZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MmMzYTYyNTRlZWFlNDQwMjRlMTA2M2RiYjkyZDU0YWE3MTVmYjlhYjI0MTgyYjgzNDA2NjcxOWNlYmU0ZTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_02abd9fdc0524a589e4459fe1fd2f2d1",
+      "statement": "The root module registers CryptoModule and ModulesModule.register(enabledModules) next to the database, health, auth, rights, people and teams modules.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/app.module.ts#L18-L41",
+          "version": "repo-lines-v1:sha256:55703047c6045091f6bf7726595535a51149e38ab07548aedd7f717b15101eb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjOGQ4ODZmOTFlMGI1OTgyNWZiMjZlZmJjZDcyMjZiMjk0YThmMzdmNjgxMmVkZDk4NWJlYTZlNzVmNjdiODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmNTg3Y2E1MTQ4YmM2NWE5MzQ5YTUyYzUxMjgzODZlZjk2OTBmMzZkZWM2NDcwZWI5ZmYzYTRlNWE3ZDZlMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNWRhNjczYThhMGQxNDdhY2IwMmI2ZTE3MzIyNDRjOTA0ZTVlZTU2NzVjODdlZTI1YWMwZDdlMWRkYWQ3NWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f20d7c0ce3548f78b0bd60fe0d94a49",
+      "statement": "Every enabled module's controllers are forced behind ManagerRoute with the core SessionGuard and ManagerGuard ahead of the module's own guards, tagged by module in OpenAPI, and given a database pool connected as the module's own Postgres role.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/modules/modules.module.ts#L40-L90",
+          "version": "repo-lines-v1:sha256:61a508d86fad4191a63e98908e7df00865cc045049bed8a6d8d61c14358927de:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYzNhNGFlNzhjYzU1NDg3ZGFiNjI3ZWU5YmUzZDFjYzE5ZTM0MjdjNTFiNGQ1YWU4ZDFkYjQzOWI2Y2UzNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlZTZiM2Y4NDQ2YjY4YjNiZWEzNWQ1ZjAxOGY3YTMxMWU1M2U4NzM4ZWM3MDllODEyMmZkNzhiOGZiOWM1YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0Y2UzZjJlMWMwMDI0ZDY5MjJlMWIyNTQ2Yjc4NWQxY2I3YWViNDQ5ZTZlODQ4NTRkMGQyYTkwZGJmNDc3ZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b181a6ba34c4854a8f68a8585e83556",
+      "statement": "A disabled module answers 404 on its routes and serves its kept rows again once re-enabled, and an unregistered BOSCO_MODULES name refuses startup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/test/modules/modules.integration.test.ts#L134-L158",
+          "version": "repo-lines-v1:sha256:0de8834135cf90a85e065d430193e1d4dfe99a807230fe6179ac109ba8c2544f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YjQ5MjQ4NGQ0N2VlN2NhZTRlNGY1Y2QxM2RkMmIwYWY2NGNhNGIxYTEyOWZhMmM3ZmE0MmU5MTdmZmE5MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3NzlkMTE4ZDZlM2NiZjQ1MDUzOTc0OGRlZTdhNDMwN2FjYmU2NDQ2Y2JhMjk3ZjI3NjBmYTVkMGJiYTFiYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2Mzk0NGFjMjc4YmRmYWY0ODg0NTgxZTI1YmNjODdjYjhhOWE3YjQwYWQ1MGJjNDYyNGZhOTZkMGU4OWVkNjIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-11-26T18:56:03.534Z"
+    "at": "2026-11-30T19:48:13.148Z"
   }
 }

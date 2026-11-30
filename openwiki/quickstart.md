@@ -6,26 +6,36 @@ tags: [quickstart, onboarding, overview]
 sources:
   - id: openwiki-source-80276df55c8da3940ca5955f
     resource: repo://apps/api/package.json
+  - id: openwiki-source-1ac92a537541dc012895d5ce
+    resource: repo://apps/api/src/app.module.ts
+  - id: openwiki-source-7c7a4c4b81e392d6121624b8
+    resource: repo://apps/api/src/config/env.ts
+  - id: openwiki-source-ac07cae48b06bdae0960d54e
+    resource: repo://apps/api/src/main.ts
+  - id: openwiki-source-b5585a6d1c1418e2030da2e0
+    resource: repo://apps/api/src/modules/registry.ts
   - id: openwiki-source-99de51df25f29bfc72caf823
     resource: repo://apps/web/package.json
   - id: openwiki-source-f317ee207e1653d2033c81a4
     resource: repo://CONTRIBUTING.md
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
-generated: { by: "claude-code", at: "2026-11-26T19:14:34.660Z" }
+generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-26T19:14:34.660Z
+    at: 2026-11-30T19:48:13.148Z
 ---
 
 # Quickstart
 
 Bosco is a self-hosted, open-source (Apache-2.0) tool that gathers an
 engineering manager's daily work: people, tasks, projects, team metrics.
-The code on `main` is the socle v0 application skeleton: a NestJS API with
-a typed health route and a CI-checked OpenAPI contract, a typed HTTP client
-generated from that contract, and a bilingual (French / English) React +
-Vite interface served by the API. There is no management feature yet.
+The code on `main` is the socle v0 in progress (lots 1 to 7): a NestJS API
+with sign-in (local mode by default, Google Workspace opt-in), rights
+derived from manager attachments, people and team routes, per-manager
+encryption keys under an installation master key, and the module framework;
+a CI-checked OpenAPI contract and the typed client generated from it; and a
+bilingual (French / English) React + Vite interface served by the API. No
+product module is enabled yet. The README's status section still describes
+lot 2.
 
 ## Get running
 
@@ -34,14 +44,16 @@ corepack pnpm install
 pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
 ```
 
-Then, in two separate terminals (each command stays in the foreground):
+The API needs Postgres: it applies migrations at startup and refuses to
+start without `DATABASE_URL`. Start the local database first (below), then,
+in two separate terminals (each command stays in the foreground):
 
 ```bash
 pnpm --filter @bosco/api dev     # API on http://localhost:3000/api
 pnpm --filter @bosco/web dev     # Vite dev server, proxies /api
 ```
 
-Local database (Docker), for database work and `pnpm test:integration`:
+Local database (Docker), needed by the API and by `pnpm test:integration`:
 
 ```bash
 docker compose up -d postgres && cp .env.example .env
@@ -59,6 +71,9 @@ Full gate, CI jobs and the browser smoke test:
 | --- | --- |
 | Understand the repository layout and how the workspaces fit | [Monorepo architecture](architecture/overview.md) |
 | Change server behaviour, env variables, security headers, SPA serving | [API application](architecture/api.md) |
+| Change the core tables, migrations or the demo seed | [Core data model](architecture/data-model.md) |
+| Encrypt private data, or handle the master key and its rotation | [Encryption](architecture/encryption.md) |
+| Write or enable a module | [Module framework](architecture/modules.md) |
 | Add or change an endpoint and keep the client in sync | [OpenAPI contract flow](architecture/openapi-contract.md) |
 | Change the UI or add a translated string | [Web application and i18n](architecture/web.md) |
 | Know which checks must pass and what CI runs | [Development workflow](workflows/development.md) |

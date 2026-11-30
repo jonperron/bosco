@@ -10,4 +10,5 @@ okf_version: "0.2"
 
 - [architecture](architecture/)
 - [conventions](conventions/)
+- [modules](modules/)
 - [workflows](workflows/)

@@ -1,18 +1,18 @@
 ---
 type: application
 title: API application (NestJS)
-description: How apps/api boots, validates its environment, exposes the typed health route, applies security headers and request validation, and serves the built web app on the same port.
-tags: [api, nestjs, configuration, security, health]
+description: How apps/api boots, validates its environment, migrates the core and module schemas, signs managers in, enforces rights on the people, team and manager-key routes, hosts enabled modules, and serves the built web app on the same port.
+tags: [api, nestjs, configuration, security, health, modules, encryption]
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-26T18:56:03.534Z
+    at: 2026-11-30T19:48:13.148Z
 sources:
-  - id: openwiki-source-5df10578b47a3ab545818aba
-    resource: repo://apps/api/.env.example
-  - id: openwiki-source-5d05d44cb0a8351599c0ff1c
+  - id: openwiki-source-ec46bf0d04d6926ce46b7842
     resource: repo://apps/api/scripts/generate-openapi.mjs
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
+  - id: openwiki-source-1ac92a537541dc012895d5ce
+    resource: repo://apps/api/src/app.module.ts
   - id: openwiki-source-7c7a4c4b81e392d6121624b8
     resource: repo://apps/api/src/config/env.ts
   - id: openwiki-source-86aee1903912632eae66cff3
@@ -25,28 +25,37 @@ sources:
     resource: repo://apps/api/src/health/health.service.ts
   - id: openwiki-source-ac07cae48b06bdae0960d54e
     resource: repo://apps/api/src/main.ts
+  - id: openwiki-source-dcfa03fd0cea392abf30ad3d
+    resource: repo://apps/api/src/modules/modules.module.ts
   - id: openwiki-source-bfa9a5acb3a076cd937f5f4b
     resource: repo://apps/api/test/health.e2e.test.ts
+  - id: openwiki-source-3a661c1b416d46c7fba40545
+    resource: repo://apps/api/test/modules/modules.integration.test.ts
   - id: openwiki-source-141b10f6874921bf0f5db7d7
     resource: repo://apps/api/test/validation.e2e.test.ts
   - id: openwiki-source-b5c0c54a3f3a3b608c18533d
     resource: repo://apps/api/test/web-serving.e2e.test.ts
   - id: openwiki-source-c686fe0cfe191d5316bf9e65
     resource: repo://apps/api/vitest.config.ts
-generated: { by: "claude-code", at: "2026-11-26T18:56:03.534Z" }
+  - id: openwiki-source-1ff8d6f905ce8f5f1277f4d6
+    resource: repo://apps/api/vitest.integration.config.ts
+generated: { by: "claude-code", at: "2026-11-30T19:48:13.148Z" }
 ---
 
 # API application (NestJS)
 
-`apps/api` (`@bosco/api`) is the NestJS backend of the socle v0. Today it
-carries no management feature: one typed health route, sign-in (`src/auth`,
+`apps/api` (`@bosco/api`) is the NestJS backend of the socle v0. It
+carries no management feature of its own: one typed health route, sign-in (`src/auth`,
 see `docs/authentication.en.md`: local mode by default, Google Workspace
 opt-in; in Google mode `POST /api/auth/logout` ends the current session and
 `POST /api/auth/logout-everywhere` every session of the signed-in account,
 both behind the `Origin` check and 404 in local mode; Google sessions last
 1 hour, and `GET /api/auth/login?silent=1` adds `prompt=none`), the rights layer, the
-person routes and the team routes (lot 5), the OpenAPI
-contract, and the serving of the built frontend. See
+person routes and the team routes (lot 5), the manager-key routes and
+master key rotation (see [Encryption](encryption.md)), the hosting of the
+modules enabled by `BOSCO_MODULES` under `/api/modules/<name>` (see
+[Module framework](modules.md)), the OpenAPI contract, and the serving of the
+built frontend. See
 [OpenAPI contract flow](openapi-contract.md) for how the routes become the
 committed contract, and [Web application](web.md) for the client side.
 
@@ -54,9 +63,10 @@ committed contract, and [Web application](web.md) for the client side.
 
 | File | Role |
 | --- | --- |
-| `src/main.ts` | Composition root: loads `.env`, reads the package version, calls `createApp`, applies pending migrations, listens on `PORT`. |
+| `src/main.ts` | Composition root: loads `.env`, reads the package version, calls `createApp`, applies the core migrations, checks the master key, starts the enabled modules (their migrations and job workers), listens on `PORT`. |
 | `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts`, the tests and the OpenAPI generator. |
-| `src/app.module.ts` | `registerAppModule(version)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `PeopleModule`, `TeamsModule`). |
+| `src/app.module.ts` | `registerAppModule(version, oidcIssuer, enabledModules)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `CryptoModule`, `PeopleModule`, `TeamsModule`, `ModulesModule.register(enabledModules)`). |
+| `src/rotate-master-key.ts` | Entry of the master key rotation command (no HTTP route). |
 | `scripts/generate-openapi.mjs` | Regenerates `openapi.json` from a `createApp` instance. |
 
 Scripts (`apps/api/package.json`): `dev` (tsc watch plus `node --watch dist`), `build` (tsc),
@@ -71,9 +81,14 @@ Scripts (`apps/api/package.json`): `dev` (tsc watch plus `node --watch dist`), `
 3. `readPackageVersion` reads the version once; it is injected into the
    health feature through the `APP_VERSION` DI token, so nothing else
    depends on `package.json`.
-4. `createApp` wires middleware and pipes; `runMigrations` (advisory-locked)
-   applies pending migrations, closing the app if it fails; then
-   `app.listen(env.PORT)`.
+4. `createApp` resolves the enabled modules from `BOSCO_MODULES` and wires
+   middleware and pipes. Then, closing the app if any step fails:
+   `runMigrations` (advisory-locked) applies the core migrations, the
+   master key (if configured) must match `core.master_key_state`, then
+   `startEnabledModules` creates each enabled module's role and schema,
+   applies its migrations and starts the pg-boss job workers (after the key
+   check, since a worker may encrypt as soon as it starts), and in local
+   mode the implicit local account is ensured. Then `app.listen(env.PORT[, env.HOST])`.
 5. Any startup failure logs each `EnvValidationError` issue (or the stack)
    and sets `process.exitCode = 1`.
 
@@ -96,6 +111,7 @@ interface. Optional:
 | `ONE_ON_ONE_SHARING` | `false` | same; see Rights below |
 | `WEB_DIST` | sibling `apps/web/dist` if it exists | blank means unset |
 | `BOSCO_MASTER_KEY_FILE` | unset: no encryption | path of a file holding the base64 32-byte master key; a missing or malformed file stops startup |
+| `BOSCO_MODULES` | empty: no module | comma-separated module names (lowercase words joined by hyphens), duplicates dropped; a malformed or unregistered name stops startup |
 
 Malformed values stop the app with an `EnvValidationError` naming the
 variable; unknown host variables are ignored. `ConfigModule` is registered
@@ -264,6 +280,16 @@ failed and resumable, 2 bad usage). Run it with every API instance stopped;
 it rewraps the stored manager keys in batches and tracks progress in
 `core.master_key_state`.
 
+## Modules
+
+`ModulesModule.register(manifests)` (`src/modules/modules.module.ts`) mounts
+one Nest module per enabled manifest: its controllers, its providers, a
+`MODULE_DATABASE` pool connected as the module's own Postgres role, and the
+`CORE_CONTRACT` (`core-contract.ts`). Every module controller is forced
+behind `ManagerRoute()`, with the core guards placed before the module's
+own, and tagged `module: <name>` in OpenAPI. A module that is not enabled has
+no route at all (404). Details in [Module framework](modules.md).
+
 ## Teams feature
 
 `TeamsModule` (`src/teams/`), all under `ManagerRoute()`. A team belongs to
@@ -298,10 +324,13 @@ person in a team (`team_membership_no_overlap`), which becomes the 409.
 
 ## Tests
 
-Vitest with the SWC plugin (NestJS needs decorator metadata), coverage on
-`src/**` except `main.ts`, 80 % floor on lines, functions, branches and
-statements (`apps/api/vitest.config.ts`). Representative suites in
-`apps/api/test/`:
+Vitest with the SWC plugin (NestJS needs decorator metadata). Two runs:
+`vitest.config.ts` runs the unit tests only, without a database, in Google
+mode with placeholder values; `vitest.integration.config.ts` runs unit and
+integration tests against a real Postgres (`DATABASE_URL`, read from the
+root `.env` when present) and is the workspace's coverage gate: `src/**`
+except `main.ts` and `rotate-master-key.ts`, 80 % floor on lines, functions,
+branches and statements. Representative suites in `apps/api/test/`:
 
 - `config/env.test.ts`, `config/resolve-web-dist.test.ts`: env parsing and
   web-dist resolution.
@@ -325,3 +354,10 @@ statements (`apps/api/vitest.config.ts`). Representative suites in
   503 on a held attachment).
 - `people/people-import.integration.test.ts`: the CSV import route (scope,
   line codes, size and row bounds, 415, Origin, busy lock).
+- `crypto/*.integration.test.ts`: key creation (once, no key material
+  returned, 501 without a master key, 503 after a master key change),
+  startup refusal under a mismatched master key, rotation and its resume.
+- `modules/modules.integration.test.ts`: an enabled module's routes behind
+  the session, its own schema, a database client Postgres refuses core reads,
+  404 once disabled with its rows kept, and startup refused for an
+  unregistered name.
