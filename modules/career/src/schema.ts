@@ -1,4 +1,4 @@
-import { customType, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { customType, date, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 // Unqualified: the module role's search_path resolves every table to module_career.
 
@@ -45,3 +45,42 @@ export const actionItem = pgTable('one_on_one_action_item', {
 });
 
 export type OneOnOneRow = typeof oneOnOne.$inferSelect;
+
+export const OBJECTIVE_STATUSES = ['on_track', 'at_risk', 'done', 'carried_over'] as const;
+export type ObjectiveStatus = (typeof OBJECTIVE_STATUSES)[number];
+
+const day = (name: string) => date(name, { mode: 'string' });
+
+/** Follows the person, whoever manages them: no manager column, nothing encrypted. */
+export const objective = pgTable('objective', {
+  id: uuid('id').primaryKey(),
+  personId: uuid('person_id').notNull(),
+  year: integer('year').notNull(),
+  title: text('title').notNull(),
+  dueOn: day('due_on'),
+  status: text('status', { enum: OBJECTIVE_STATUSES }).notNull().default('on_track'),
+  progress: integer('progress').notNull().default(0),
+  setOn: day('set_on').notNull().defaultNow(),
+  closedOn: day('closed_on'),
+  createdAt: at('created_at').notNull().defaultNow(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+});
+
+export const keyResult = pgTable('objective_key_result', {
+  id: uuid('id').primaryKey(),
+  objectiveId: uuid('objective_id').notNull(),
+  position: integer('position').notNull(),
+  text: text('text').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+});
+
+export const objectiveOneOnOne = pgTable('objective_one_on_one', {
+  id: uuid('id').primaryKey(),
+  objectiveId: uuid('objective_id').notNull(),
+  oneOnOneId: uuid('one_on_one_id').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+});
+
+export type ObjectiveRow = typeof objective.$inferSelect;
