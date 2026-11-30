@@ -8,7 +8,6 @@ import {
   generateManagerKey,
   generateMasterKey,
   masterKeyFingerprint,
-  recoverManagerKey,
   rewrapManagerKey,
   rotateManagerKey,
 } from '../src/index.js';
@@ -150,22 +149,18 @@ describe('encrypt / decrypt', () => {
     const memzero = vi.spyOn(sodium, 'memzero');
     await decrypt(ciphertext, wrappedKey, masterKey, NOTE);
     expect(memzero).toHaveBeenCalledTimes(1);
-    expect(memzero.mock.calls[0]?.[0]).toEqual(new Uint8Array(64));
+    expect(memzero.mock.calls[0]?.[0]).toEqual(new Uint8Array(32));
   });
 });
 
 describe('key validation', () => {
-  it('zeroes the new recovery private key when generation fails', async () => {
-    const masterKey = await generateMasterKey();
-    const pair = sodium.crypto_box_keypair();
-    vi.spyOn(sodium, 'crypto_box_keypair').mockImplementation(
-      () => pair as unknown as ReturnType<typeof sodium.crypto_box_keypair>,
-    );
-    vi.spyOn(sodium, 'crypto_box_seal').mockImplementation(() => {
-      throw new Error('seal failed');
-    });
-    await expect(generateManagerKey(masterKey, OWNER)).rejects.toThrow('seal failed');
-    expect(pair.privateKey).toEqual(new Uint8Array(32));
+  it('stores only the data key wrapped by the master key, in format v3', async () => {
+    const key = await generateManagerKey(await generateMasterKey(), OWNER);
+    expect(FORMAT_VERSION).toBe(3);
+    expect(Object.keys(key)).toEqual(['wrappedKey']);
+    // version || nonce || data key || tag: no recovery public key bound in.
+    expect(key.wrappedKey).toHaveLength(1 + 24 + 32 + 16);
+    expect(key.wrappedKey[0]).toBe(3);
   });
 
   it('rejects a master key of the wrong length', async () => {
@@ -233,7 +228,7 @@ describe('master key fingerprint', () => {
 
 describe('manager key rotation', () => {
   it('re-encrypts the given ciphertexts under a new manager key', async () => {
-    const { masterKey, wrappedKey, recoveryKey, recoveryPrivateKey } = await setup();
+    const { masterKey, wrappedKey } = await setup();
     const goal = { ...NOTE, purpose: 'goal' };
     const first = await encrypt('first', wrappedKey, masterKey, NOTE);
     const second = await encrypt('second', wrappedKey, masterKey, goal);
@@ -244,22 +239,11 @@ describe('manager key rotation', () => {
     ]);
 
     expect(rotated.wrappedKey).not.toEqual(wrappedKey);
-    expect(rotated.recoveryKey).not.toEqual(recoveryKey);
+    expect(Object.keys(rotated).sort()).toEqual(['ciphertexts', 'wrappedKey']);
     const [newFirst, newSecond] = rotated.ciphertexts;
     if (!newFirst || !newSecond) throw new Error('missing rotated ciphertexts');
     expect(text(await decrypt(newFirst, rotated.wrappedKey, masterKey, NOTE))).toBe('first');
     expect(text(await decrypt(newSecond, rotated.wrappedKey, masterKey, goal))).toBe('second');
-    const recovered = await recoverManagerKey(
-      rotated.recoveryKey,
-      OWNER,
-      recoveryPrivateKey,
-      masterKey,
-      {
-        ciphertext: newFirst,
-        purpose: NOTE.purpose,
-      },
-    );
-    expect(text(await decrypt(newFirst, recovered, masterKey, NOTE))).toBe('first');
     await expect(decrypt(newFirst, wrappedKey, masterKey, NOTE)).rejects.toThrow(CryptoError);
     await expect(decrypt(first, rotated.wrappedKey, masterKey, NOTE)).rejects.toThrow(CryptoError);
   });

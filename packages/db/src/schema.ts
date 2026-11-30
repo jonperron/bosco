@@ -147,17 +147,14 @@ const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
   toDriver: (value) => Buffer.from(value),
 });
 
-// One current encryption key per manager (lot 6 envelope, format v2): the primary key makes a
-// second concurrent creation fail at the database. Both columns are opaque @bosco/crypto output;
-// the plain data key and the recovery private key are never stored.
+// One current encryption key per manager (lot 6 envelope, format v3): the primary key makes a
+// second concurrent creation fail at the database. The plain data key is never stored.
 export const managerKey = core.table('manager_key', {
   managerPersonId: uuid('manager_person_id')
     .primaryKey()
     .references(() => person.id, { onDelete: 'restrict' }),
-  // The data key and recovery public key, wrapped by the installation master key.
+  // The data key, wrapped by the installation master key: opaque @bosco/crypto output.
   wrappedKey: bytea('wrapped_key').notNull(),
-  // The same data key, sealed to the manager's own recovery public key.
-  recoveryKey: bytea('recovery_key').notNull(),
   ...timestamps,
 });
 

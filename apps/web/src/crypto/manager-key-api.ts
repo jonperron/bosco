@@ -21,15 +21,12 @@ export async function loadManagerKey(): Promise<ManagerKeyState> {
   }
 }
 
-/** Creates my key; on success, the recovery private key the API returns this one time only. */
-export async function createManagerKey(): Promise<
-  { kind: 'created'; recoveryKey: string } | { kind: 'failed'; problem: Problem }
-> {
+/** Creates my key: null on success, else the problem. */
+export async function createManagerKey(): Promise<Problem | null> {
   try {
-    const { data, response } = await apiClient.POST('/api/manager-key');
-    if (data !== undefined) return { kind: 'created', recoveryKey: data.recoveryKey };
-    return { kind: 'failed', problem: problemFor(response.status) };
+    const { response } = await apiClient.POST('/api/manager-key');
+    return response.ok ? null : problemFor(response.status);
   } catch {
-    return { kind: 'failed', problem: 'failed' };
+    return 'failed';
   }
 }

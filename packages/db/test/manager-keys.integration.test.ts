@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { upsertAccountFromOidc } from '../src/accounts.js';
 import { createDatabase, type Database } from '../src/client.js';
@@ -55,23 +56,31 @@ describe('manager keys', () => {
   it('stores the key bytes and reads them back; none before', async () => {
     const owner = await manager('key-owner');
     expect(await findManagerKey(db, owner)).toBeNull();
-    const stored = { wrappedKey: bytes(1), recoveryKey: bytes(50) };
+    const stored = { wrappedKey: bytes(1) };
     expect(await insertManagerKey(db, owner, stored, FINGERPRINT)).toBe(true);
     const found = await findManagerKey(db, owner);
     expect(found && Uint8Array.from(found.wrappedKey)).toEqual(stored.wrappedKey);
-    expect(found && Uint8Array.from(found.recoveryKey)).toEqual(stored.recoveryKey);
+    expect(found && Object.keys(found)).toEqual(['wrappedKey']);
+  });
+
+  it('keeps only the wrapped key: the recovery key column is gone', async () => {
+    const result = await db.execute(
+      sql`select column_name from information_schema.columns
+        where table_schema = 'core' and table_name = 'manager_key' order by column_name`,
+    );
+    expect(result.rows.map((row) => row.column_name)).toEqual([
+      'created_at',
+      'manager_person_id',
+      'updated_at',
+      'wrapped_key',
+    ]);
   });
 
   it('keeps the first key when concurrent inserts race: one current key per manager', async () => {
     const owner = await manager('key-race');
     const results = await Promise.all(
       Array.from({ length: 8 }, (_, index) =>
-        insertManagerKey(
-          db,
-          owner,
-          { wrappedKey: bytes(index), recoveryKey: bytes(index) },
-          FINGERPRINT,
-        ),
+        insertManagerKey(db, owner, { wrappedKey: bytes(index) }, FINGERPRINT),
       ),
     );
     expect(results.filter(Boolean)).toHaveLength(1);
@@ -82,7 +91,7 @@ describe('manager keys', () => {
 
   it('refuses at the database a second row for the same manager', async () => {
     const owner = await manager('key-unique');
-    const row = { managerPersonId: owner, wrappedKey: bytes(1), recoveryKey: bytes(1) };
+    const row = { managerPersonId: owner, wrappedKey: bytes(1) };
     await db.insert(managerKey).values(row);
     await expect(db.insert(managerKey).values(row)).rejects.toThrow();
   });
@@ -92,10 +101,7 @@ describe('manager keys', () => {
       insertManagerKey(
         db,
         '00000000-0000-4000-8000-000000000000',
-        {
-          wrappedKey: bytes(1),
-          recoveryKey: bytes(1),
-        },
+        { wrappedKey: bytes(1) },
         FINGERPRINT,
       ),
     ).rejects.toThrow();
@@ -105,17 +111,12 @@ describe('manager keys', () => {
 describe('master key state', () => {
   it('records the first fingerprint, then refuses a writer under another master key', async () => {
     const first = await manager('fingerprint-first');
-    await insertManagerKey(db, first, { wrappedKey: bytes(1), recoveryKey: bytes(1) }, FINGERPRINT);
+    await insertManagerKey(db, first, { wrappedKey: bytes(1) }, FINGERPRINT);
     expect(await storedFingerprint()).toEqual(FINGERPRINT);
 
     const stale = await manager('fingerprint-stale');
     await expect(
-      insertManagerKey(
-        db,
-        stale,
-        { wrappedKey: bytes(2), recoveryKey: bytes(2) },
-        OTHER_FINGERPRINT,
-      ),
+      insertManagerKey(db, stale, { wrappedKey: bytes(2) }, OTHER_FINGERPRINT),
     ).rejects.toThrow(MasterKeyMismatchError);
     expect(await findManagerKey(db, stale)).toBeNull();
   });
@@ -138,7 +139,7 @@ describe('master key state', () => {
 
   it('refuses key creation from the switch until the rotation finishes', async () => {
     const owner = await manager('key-mid-rotation');
-    const key = { wrappedKey: bytes(1), recoveryKey: bytes(1) };
+    const key = { wrappedKey: bytes(1) };
     await switchMasterKey(db, FINGERPRINT, OTHER_FINGERPRINT);
     await expect(insertManagerKey(db, owner, key, OTHER_FINGERPRINT)).rejects.toThrow(
       MasterKeyBusyError,
@@ -165,7 +166,7 @@ describe('master key state', () => {
 
   it('replaces a wrapped key only while it holds the bytes read (compare-and-swap)', async () => {
     const owner = await manager('key-cas');
-    await insertManagerKey(db, owner, { wrappedKey: bytes(1), recoveryKey: bytes(1) }, FINGERPRINT);
+    await insertManagerKey(db, owner, { wrappedKey: bytes(1) }, FINGERPRINT);
 
     expect(await replaceWrappedKey(db, owner, bytes(3), bytes(4))).toBe(false);
     expect(await replaceWrappedKey(db, owner, bytes(1), bytes(2))).toBe(true);
@@ -188,7 +189,7 @@ describe('master key state', () => {
     try {
       await isLocked;
       await expect(
-        insertManagerKey(db, owner, { wrappedKey: bytes(1), recoveryKey: bytes(1) }, FINGERPRINT),
+        insertManagerKey(db, owner, { wrappedKey: bytes(1) }, FINGERPRINT),
       ).rejects.toThrow(MasterKeyBusyError);
     } finally {
       release();

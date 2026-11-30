@@ -1,7 +1,7 @@
-import { Controller, Get, Header, Inject, Post, UseFilters } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Post, UseFilters } from '@nestjs/common';
 import {
   ApiConflictResponse,
-  ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiNotImplementedResponse,
   ApiServiceUnavailableResponse,
@@ -10,7 +10,7 @@ import {
 
 import { RETRY_AFTER_HEADER, TOO_MANY_WRITES } from '../auth/session.guard.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
-import { CreatedManagerKeyResponse, ManagerKeyStatusResponse } from './manager-keys.dto.js';
+import { ManagerKeyStatusResponse } from './manager-keys.dto.js';
 import { KEY_EXISTS, ManagerKeysService, NO_MASTER_KEY } from './manager-keys.service.js';
 import { MasterKeyStateFilter } from './master-key-state.filter.js';
 
@@ -28,9 +28,8 @@ export class ManagerKeysController {
   }
 
   @Post()
-  // The body is a secret: no cache may keep it.
-  @Header('Cache-Control', 'no-store')
-  @ApiCreatedResponse({ type: CreatedManagerKeyResponse, description: 'Your key was created.' })
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: 'Your key was created.' })
   @ApiConflictResponse({ description: KEY_EXISTS })
   @ApiNotImplementedResponse({ description: NO_MASTER_KEY })
   @ApiTooManyRequestsResponse(TOO_MANY_WRITES)
@@ -40,7 +39,7 @@ export class ManagerKeysController {
       'Retry-After seconds.',
     headers: RETRY_AFTER_HEADER,
   })
-  async create(@ManagerId() managerId: string): Promise<CreatedManagerKeyResponse> {
-    return { recoveryKey: await this.keys.create(managerId) };
+  create(@ManagerId() managerId: string): Promise<void> {
+    return this.keys.create(managerId);
   }
 }

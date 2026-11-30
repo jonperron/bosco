@@ -3,10 +3,9 @@ import type { Database } from './client.js';
 import { isLockTimeout, type Transaction } from './people-lock.js';
 import { managerKey, masterKeyState } from './schema.js';
 
-/** A manager's key as stored: opaque, versioned @bosco/crypto byte strings. */
+/** A manager's key as stored: an opaque, versioned @bosco/crypto byte string. */
 export interface StoredManagerKey {
   readonly wrappedKey: Uint8Array;
-  readonly recoveryKey: Uint8Array;
 }
 
 export interface WrappedManagerKey {
@@ -106,7 +105,7 @@ export async function insertManagerKey(
     if (state.rotating) throw new MasterKeyBusyError();
     const rows = await tx
       .insert(managerKey)
-      .values({ managerPersonId, wrappedKey: key.wrappedKey, recoveryKey: key.recoveryKey })
+      .values({ managerPersonId, wrappedKey: key.wrappedKey })
       .onConflictDoNothing({ target: managerKey.managerPersonId })
       .returning({ managerPersonId: managerKey.managerPersonId });
     return rows.length === 1;
@@ -118,7 +117,7 @@ export async function findManagerKey(
   managerPersonId: string,
 ): Promise<StoredManagerKey | null> {
   const [row] = await db
-    .select({ wrappedKey: managerKey.wrappedKey, recoveryKey: managerKey.recoveryKey })
+    .select({ wrappedKey: managerKey.wrappedKey })
     .from(managerKey)
     .where(eq(managerKey.managerPersonId, managerPersonId));
   return row ?? null;

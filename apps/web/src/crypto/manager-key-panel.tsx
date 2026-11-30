@@ -6,14 +6,10 @@ import ProblemMessage from '../people/problem-message';
 import { createManagerKey, loadManagerKey } from './manager-key-api';
 import type { ManagerKeyState } from './manager-key-api';
 
-/**
- * "Encryption key": creates the signed-in manager's key and shows their recovery key once. The
- * recovery key lives only in this component's state, gone once dismissed or unmounted.
- */
+/** "Encryption key": whether the signed-in manager has a key, and its creation. */
 export default function ManagerKeyPanel() {
   const { t } = useTranslation();
   const [state, setState] = useState<ManagerKeyState | null>(null);
-  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [creating, setCreating] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -36,13 +32,12 @@ export default function ManagerKeyPanel() {
   const create = async () => {
     setProblem(null);
     setCreating(true);
-    const created = await createManagerKey();
+    const failed = await createManagerKey();
     setCreating(false);
-    if (created.kind === 'created') {
-      setRecoveryKey(created.recoveryKey);
+    if (failed === null) {
       setState({ kind: 'loaded', status: { hasKey: true, encryptionAvailable: true } });
     } else {
-      setProblem(created.problem);
+      setProblem(failed);
       await reload();
     }
   };
@@ -71,21 +66,7 @@ export default function ManagerKeyPanel() {
         </>
       )}
       {problem !== null && <ProblemMessage scope="managerKey" action="create" problem={problem} />}
-      {recoveryKey !== null && (
-        <div>
-          {/* Only the warning is announced: a screen reader does not read the secret aloud. */}
-          <p role="alert">
-            <strong>{t('managerKey.recovery.saveNow')}</strong>
-          </p>
-          <p>
-            <code className="recovery-key">{recoveryKey}</code>
-          </p>
-          <button type="button" onClick={() => setRecoveryKey(null)}>
-            {t('managerKey.recovery.saved')}
-          </button>
-        </div>
-      )}
-      {status !== null && recoveryKey === null && status.hasKey && <p>{t('managerKey.ready')}</p>}
+      {status !== null && status.hasKey && <p>{t('managerKey.ready')}</p>}
       {status !== null && !status.hasKey && !status.encryptionAvailable && (
         <p>{t('managerKey.unavailable')}</p>
       )}

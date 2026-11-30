@@ -33,29 +33,19 @@ export class ManagerKeysService {
   }
 
   /**
-   * Creates the manager's key and returns their recovery private key, base64: the only time it
-   * exists outside the manager's hands. 409 when they already have a key, also for every loser of
-   * concurrent first requests (the primary key keeps one row). Refused (MasterKeyMismatchError)
-   * when the database moved to another master key: this process must restart with the new file.
+   * Creates the manager's key. 409 when they already have one, also for every loser of concurrent
+   * first requests (the primary key keeps one row). Refused (MasterKeyMismatchError) when the
+   * database moved to another master key: this process must restart with the new file.
    */
-  async create(managerPersonId: string): Promise<string> {
+  async create(managerPersonId: string): Promise<void> {
     const masterKey = this.requireMasterKey();
     if ((await findManagerKey(this.db, managerPersonId)) !== null) {
       throw new ConflictException(KEY_EXISTS);
     }
-    const { wrappedKey, recoveryKey, recoveryPrivateKey } = await generateManagerKey(
-      masterKey,
-      managerPersonId,
-    );
-    try {
-      const fingerprint = await masterKeyFingerprint(masterKey);
-      const key = { wrappedKey, recoveryKey };
-      if (!(await insertManagerKey(this.db, managerPersonId, key, fingerprint))) {
-        throw new ConflictException(KEY_EXISTS);
-      }
-      return Buffer.from(recoveryPrivateKey).toString('base64');
-    } finally {
-      recoveryPrivateKey.fill(0);
+    const key = await generateManagerKey(masterKey, managerPersonId);
+    const fingerprint = await masterKeyFingerprint(masterKey);
+    if (!(await insertManagerKey(this.db, managerPersonId, key, fingerprint))) {
+      throw new ConflictException(KEY_EXISTS);
     }
   }
 
