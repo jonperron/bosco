@@ -459,6 +459,29 @@ describe('career paths', () => {
     20_000,
   );
 
+  it("puts a manager's edit traces in their GDPR export", async () => {
+    const seeded = await seed('current');
+    const [level, nextLevel] = seeded.levelIds;
+    const [competency] = seeded.competencyIds;
+    await as(app, 'other').patch(`/career-paths/${seeded.pathId}/levels/${nextLevel}`, {
+      name: 'Lead',
+    });
+    const exported = await request(app.getHttpServer())
+      .get(`/api/people/${idOf('current')}/export`)
+      .set('Cookie', fixture.cookies.current);
+    expect(exported.status).toBe(200);
+    const traces = (exported.body as { modules: { career: Record<string, { id: string }[]> } })
+      .modules.career;
+    expect(traces['levels']?.map((row) => row.id)).toContain(level);
+    expect(traces['levels']?.map((row) => row.id)).not.toContain(nextLevel);
+    expect(traces['competencies']?.map((row) => row.id)).toContain(competency);
+    expect(traces['cells']).toContainEqual(
+      expect.objectContaining({ levelId: level, description: 'Learns the codebase.' }),
+    );
+    // The path itself was last edited by other.
+    expect(traces['paths']?.map((row) => row.id)).not.toContain(seeded.pathId);
+  });
+
   it('counts writes against the per-account write limit', async () => {
     const seeded = await seed('current');
     const client = as(app, 'other');
