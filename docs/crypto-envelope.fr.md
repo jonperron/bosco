@@ -148,7 +148,12 @@ Tant que le drapeau est levé (exécution en cours ou interrompue), la
 création de clé répond 503 `master_key_busy`. Une API encore lancée avec
 l'ancienne clé répond 503 `master_key_mismatch` à la création de clé, et
 son chiffrement et déchiffrement échouent une fois les clés
-ré-enveloppées : d'où l'arrêt préalable de toutes les instances. Lancer la
+ré-enveloppées : d'où l'arrêt préalable de toutes les instances. Au démarrage, après les
+migrations, l'API compare l'empreinte de sa clé à `core.master_key_state` et
+refuse de démarrer en cas de différence (« The master key file does not
+match the database ... »). Sans état stocké, toute clé est acceptée. Le 503
+relatif à une clé tournée est journalisé en erreur une fois par processus,
+puis en avertissement. Lancer la
 commande avec l'ancien et le nouveau fichier échangés annule la rotation.
 Les attentes de verrou sont bornées à 5 s et les requêtes à 30 s. Aucune
 nouvelle variable `.env`, aucune route HTTP (pas d'administrateur en v0).

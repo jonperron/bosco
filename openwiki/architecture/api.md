@@ -242,7 +242,9 @@ goes on.
 ## Manager keys (`src/crypto/`)
 
 `CryptoModule` loads the master key from `BOSCO_MASTER_KEY_FILE` at startup.
-Unset, the API runs without encryption. Routes, under `ManagerRoute()`:
+Unset, the API runs without encryption. After migrations, `main.ts` refuses
+to start if the key's fingerprint differs from `core.master_key_state` (no
+stored state accepts any key). Routes, under `ManagerRoute()`:
 
 | Route | Does | Errors |
 | --- | --- | --- |

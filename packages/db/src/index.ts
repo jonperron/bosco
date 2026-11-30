@@ -54,6 +54,7 @@ export {
 } from './managed-people-import.js';
 export {
   findManagerKey,
+  findMasterKeyFingerprint,
   finishMasterKeyRotation,
   inManagerKeyTransaction,
   insertManagerKey,

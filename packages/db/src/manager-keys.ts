@@ -124,6 +124,12 @@ export async function findManagerKey(
   return row ?? null;
 }
 
+/** The fingerprint of the master key the database is under, or null before any key was written. */
+export async function findMasterKeyFingerprint(db: Database): Promise<Uint8Array | null> {
+  const [row] = await db.select({ fingerprint: masterKeyState.fingerprint }).from(masterKeyState);
+  return row?.fingerprint ?? null;
+}
+
 /**
  * First step of a master key rotation: the state moves from the old fingerprint to the new one,
  * after every key write in flight under the old key has committed. A state already on the new
