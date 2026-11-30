@@ -3,6 +3,12 @@ export { createDatabase, type Database } from './client.js';
 export { appendAuditEntry, type AuditAction, type AuditEntry } from './audit-log.js';
 export { readPersonCoreExport, type PersonCoreExport } from './person-export.js';
 export {
+  erasePerson,
+  ErasureRefusedError,
+  type ErasureRefusal,
+  type PersonErasure,
+} from './person-erase.js';
+export {
   AccountEmailConflictError,
   AccountPersonLinkedError,
   upsertAccountFromOidc,
@@ -87,6 +93,7 @@ export {
   isModuleName,
   type ModuleDatabase,
   moduleRole,
+  isModuleSetUp,
   setUpModules,
   type ModuleRole,
   type ModuleSetup,

@@ -99,6 +99,15 @@ export function createModuleDatabase(connectionString: string) {
 
 export type ModuleDatabase = ReturnType<typeof createModuleDatabase>;
 
+/** Whether the module's role and schema exist: false for a module never enabled on this install. */
+export async function isModuleSetUp(db: Database, { role, schema }: ModuleRole): Promise<boolean> {
+  const { rows } = await db.execute(
+    sql`select 1 from pg_roles r join pg_namespace n on n.nspname = ${schema}
+      where r.rolname = ${role}`,
+  );
+  return rows.length > 0;
+}
+
 /**
  * Creates or refreshes each module's role and schema, then applies its pending migrations as
  * that role. Needs an app user with CREATEROLE and CREATE on the database. Instances starting
