@@ -1,22 +1,50 @@
 import { fileURLToPath } from 'node:url';
 
-import type { ModuleManifest } from '@bosco/module-sdk';
+import {
+  MODULE_DATABASE,
+  type CoreEvents,
+  type EventHandler,
+  type ModuleDatabase,
+  type ModuleManifest,
+} from '@bosco/module-sdk';
+import { Inject, Injectable } from '@nestjs/common';
 
 import { CareerPathsController } from './career-paths.controller.js';
-import { CareerGdpr } from './career-paths.gdpr.js';
+import { CareerPathsGdpr } from './career-paths.gdpr.js';
 import { CareerPathsService } from './career-paths.service.js';
+import { CareerGdpr } from './gdpr.js';
+import { OneOnOnesController } from './one-on-ones.controller.js';
+import { OneOnOnesGdpr } from './one-on-ones.gdpr.js';
+import { archiveHandedOver, OneOnOnesService, PURPOSES } from './one-on-ones.service.js';
+
+export { PURPOSES };
 
 /**
- * Carrière: 1:1s, objectives, career paths and training plans (openwiki/modules/career.md).
- * Each delivery slice adds its own tables and routes; this one has the shared career paths.
+ * A manager change stamps archived_at on the 1:1s the previous manager wrote: they are not
+ * transferred. Read-only follows from the core's attachment even before this runs; the stamp
+ * dates the archive and makes the row lock refuse any later write.
+ */
+@Injectable()
+export class ArchiveOnHandover implements EventHandler<'person.handed-over'> {
+  constructor(@Inject(MODULE_DATABASE) private readonly db: ModuleDatabase) {}
+
+  handle(event: CoreEvents['person.handed-over']): Promise<void> {
+    return archiveHandedOver(this.db, event.personId, event.previousManagerId);
+  }
+}
+
+/**
+ * Carrière: 1:1s and shared career paths (openwiki/modules/career.md); objectives and training
+ * plans come next. One GDPR hook exports both slices (CareerGdpr).
  */
 export const careerModule: ModuleManifest = {
   name: 'career',
-  version: '0.0.1',
-  rights: [],
-  controllers: [CareerPathsController],
-  providers: [CareerPathsService],
+  version: '0.1.0',
+  rights: ['people:read', 'crypto', 'events:subscribe'],
+  controllers: [CareerPathsController, OneOnOnesController],
+  providers: [CareerPathsService, OneOnOnesService, CareerPathsGdpr, OneOnOnesGdpr, CareerGdpr],
   gdpr: CareerGdpr,
+  events: { 'person.handed-over': ArchiveOnHandover },
   // Same relative path from src/ and dist/.
   migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)),
 };
