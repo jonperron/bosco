@@ -1,6 +1,8 @@
 name: Release Please
 
 on:
+  # The sign-off merge starts it: a merge made with the job token does not.
+  workflow_dispatch:
   push:
     branches: [main]
 

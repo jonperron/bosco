@@ -10,6 +10,12 @@ name: Human review
 # the PR. A push makes a new commit with no approval; the label is then
 # removed so it can be re-added.
 #
+# Once signed off, the merge job rebases the PR onto main and merges it as
+# soon as every check on the signed-off head is green. When it cannot
+# (conflicts, red checks, a lockfile change behind main, a refused merge)
+# it posts one `auto-merge blocked` comment per head and reason for the
+# agent: see `.claude/factory/project.md`, Human review gate.
+#
 # pull_request_target and workflow_run run this file as it is on main, so a
 # PR cannot edit the gate that judges it. Never check out or run PR code
 # here: the job holds a write token, fork PRs included.
@@ -17,9 +23,10 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   # Labels the Claude review adds with the job token start no workflow:
-  # judge the PR again once that review is done.
+  # judge the PR again once that review is done, and once CI is done so a
+  # signed-off PR merges when its checks turn green.
   workflow_run:
-    workflows: [Claude review]
+    workflows: [Claude review, CI]
     types: [completed]
 
 permissions:
@@ -41,6 +48,9 @@ jobs:
       contents: read
       pull-requests: write
       statuses: write
+    outputs:
+      approved: ${{ steps.check.outputs.approved }}
+      head_sha: ${{ steps.check.outputs.head_sha }}
     env:
       GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
@@ -68,6 +78,7 @@ jobs:
             -f state="$state" -f context="Human approved" -f description="$description" >/dev/null
 
       - name: Check the PR against the human-review rules
+        id: check
         shell: bash
         run: |
           set -euo pipefail
@@ -152,3 +163,134 @@ jobs:
             -f state="$state" -f context="Human review" -f description="$description" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
           echo "Human review status on $head_sha: $state"
+          echo "approved=$([ "$approved" -gt 0 ] && echo true || echo false)" >>"$GITHUB_OUTPUT"
+          echo "head_sha=$head_sha" >>"$GITHUB_OUTPUT"
+
+  # Merges a signed-off PR with GitHub's rebase merge (the ruleset wants a
+  # linear history) once every check on the signed-off head is green. It
+  # never checks out PR code either.
+  merge:
+    name: Merge on sign-off
+    needs: gate
+    if: needs.gate.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ${{ github.workflow }}-merge-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+      issues: read
+      pull-requests: write
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ needs.gate.outputs.head_sha }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Rebase and merge, or tell the agent why not
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=$GITHUB_REPOSITORY
+          # Check names and gh errors are writable by others: keep plain text.
+          clean() { tr -c 'A-Za-z0-9 ._:/(),-' ' ' | cut -c1-300; }
+          # One comment per head and reason, so CI reruns do not repeat it.
+          block() {
+            local marker="<!-- auto-merge-blocked $HEAD_SHA $1 -->"
+            echo "Blocked ($1): $2"
+            if gh api --paginate "repos/$repo/issues/$PR_NUMBER/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]") | .body' \
+              | grep -qF "$marker"; then
+              return
+            fi
+            printf '%s\n' "$marker" \
+              "**Auto-merge blocked** at ${HEAD_SHA:0:7}: $2" "" \
+              "For the agent: $3" "" \
+              "A push drops the sign-off: the owner reads the new commits and adds" \
+              "\`human-approved\` again, which retries the merge." \
+              | gh pr comment "$PR_NUMBER" -R "$repo" --body-file -
+          }
+
+          # Labels added with a job token carry no owner: only the owner's own
+          # click may merge, even if a status says otherwise.
+          labeler=$(gh api --paginate "repos/$repo/issues/$PR_NUMBER/events" \
+            --jq '.[] | select(.event == "labeled" and .label.name == "human-approved")
+              | .actor.login' | tail -n 1)
+          if [ "$labeler" != "$OWNER" ]; then
+            echo "human-approved was last added by '$labeler', not the owner: no merge."
+            exit 0
+          fi
+
+          # GitHub computes mergeability lazily: UNKNOWN means ask again.
+          for attempt in 1 2 3 4 5 6; do
+            pr=$(gh pr view "$PR_NUMBER" -R "$repo" \
+              --json state,isDraft,headRefOid,baseRefName,mergeable,statusCheckRollup,files)
+            [ "$(jq -r .mergeable <<<"$pr")" != UNKNOWN ] && break
+            sleep 10
+          done
+          if [ "$(jq -r .state <<<"$pr")" != OPEN ] || [ "$(jq -r .isDraft <<<"$pr")" = true ]; then
+            echo "Not an open, ready PR: nothing to merge."
+            exit 0
+          fi
+          if [ "$(jq -r .headRefOid <<<"$pr")" != "$HEAD_SHA" ]; then
+            echo "The head moved since the sign-off was checked: the next run judges it."
+            exit 0
+          fi
+          base=$(jq -r .baseRefName <<<"$pr")
+
+          if [ "$(jq -r .mergeable <<<"$pr")" = CONFLICTING ]; then
+            block conflict "the PR conflicts with \`$base\`." \
+              "run \`pr-rebaser\` on #$PR_NUMBER: rebase onto \`origin/$base\`, resolve the conflicts keeping both sides' behaviour, run the quality loop, push with lease."
+            exit 0
+          fi
+
+          # This workflow's own jobs are left out: they are the ones running.
+          checks=$(jq '[.statusCheckRollup[] | select(.workflowName != "Human review")
+            | {name: (.name // .context), result: (if .__typename == "CheckRun"
+                then (if .status == "COMPLETED" then .conclusion else "PENDING" end)
+                else .state end)}]' <<<"$pr")
+          if jq -e 'length == 0 or any(.[]; .result == "PENDING" or .result == "EXPECTED")' \
+            <<<"$checks" >/dev/null; then
+            echo "Checks still running: this job runs again when CI or the Claude review ends."
+            exit 0
+          fi
+          failed=$(jq -r '[.[] | select(.result | IN("SUCCESS", "SKIPPED", "NEUTRAL") | not)
+            | "\(.name) (\(.result))"] | join(", ")' <<<"$checks" | clean)
+          if [ -n "$failed" ]; then
+            block checks "checks did not pass: $failed." \
+              "fix the failures as in \`loop.md\`, After the push, step 1, and push; rerun a check you cannot link to the diff once."
+            exit 0
+          fi
+
+          # pnpm-lock.yaml merges can be wrong without a conflict: such a PR
+          # merges only on CI that already includes the base.
+          behind=$(gh api "repos/$repo/compare/$base...$HEAD_SHA" --jq .behind_by)
+          if [ "$behind" -gt 0 ] \
+            && jq -e 'any(.files[]; .path == "pnpm-lock.yaml")' <<<"$pr" >/dev/null; then
+            block lockfile "the PR changes \`pnpm-lock.yaml\` and is $behind commit(s) behind \`$base\`." \
+              "run \`pr-rebaser\` on #$PR_NUMBER so CI runs on the rebased lockfile."
+            exit 0
+          fi
+
+          if ! out=$(gh pr merge "$PR_NUMBER" -R "$repo" --rebase --match-head-commit "$HEAD_SHA" 2>&1); then
+            if [ "$(gh pr view "$PR_NUMBER" -R "$repo" --json state --jq .state)" = MERGED ]; then
+              echo "Already merged by another run."
+              exit 0
+            fi
+            block refused "GitHub refused the merge: \`$(clean <<<"$out")\`" \
+              "read the error. A rebase conflict: run \`pr-rebaser\` on #$PR_NUMBER. Open review threads: answer and resolve them (no push needed). Anything else: report it to the owner."
+            exit 0
+          fi
+          echo "Merged #$PR_NUMBER at $HEAD_SHA into $base."
+
+          # A merge made with the job token starts no push workflow.
+          gh workflow run ci.yml -R "$repo" --ref "$base" \
+            || echo "::warning::Could not start CI on $base"
+          if [ "$base" = main ]; then
+            gh workflow run release-please.yml -R "$repo" --ref main \
+              || echo "::warning::Could not start Release Please"
+          fi
