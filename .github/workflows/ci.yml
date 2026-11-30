@@ -134,3 +134,48 @@ jobs:
             apps/web/playwright-report/
             apps/web/test-results/
           retention-days: 7
+
+  docker:
+    name: Docker image and compose smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Throwaway env and master key
+        run: |
+          openssl rand -base64 32 > master-key
+          # The container user (uid 1000) is not the runner's.
+          chmod 644 master-key
+          cat > .env <<'ENV'
+          POSTGRES_PASSWORD=throwaway
+          PORT=3001
+          PUBLIC_URL=http://localhost:3000
+          GOOGLE_CLIENT_ID=smoke.apps.googleusercontent.com
+          GOOGLE_CLIENT_SECRET=smoke
+          GOOGLE_WORKSPACE_DOMAIN=example.com
+          BOSCO_MODULES=example-notes
+          ENV
+
+      - name: Google mode starts healthy (build, migrations, served app)
+        run: |
+          docker compose up -d --build --wait --wait-timeout 180
+          curl -fsS http://127.0.0.1:3000/api/health
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
+
+      - name: Local mode starts healthy on the loopback only
+        run: |
+          docker compose stop bosco
+          sed -i '/^GOOGLE_\|^PUBLIC_URL/d' .env
+          docker compose up -d --wait --wait-timeout 180 bosco-local
+          curl -fsS http://127.0.0.1:3001/api/health
+          ss -ltnH 'sport = :3001' | awk '{print $4}' | grep -qx '127.0.0.1:3001'
+
+      - name: Container logs
+        if: failure()
+        run: docker compose --profile local logs
+
+      - name: Tear down
+        if: always()
+        run: docker compose --profile local down -v

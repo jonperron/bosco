@@ -1,4 +1,37 @@
-# Local development database. `docker compose up -d postgres`, then see .env.example.
+# Bosco: Postgres plus the one bosco image. Values come from .env (see .env.example).
+#
+#   docker compose up -d postgres   development database only, as before
+#   docker compose up -d            shared install with Google sign-in: postgres + bosco
+#   docker compose up -d bosco-local
+#                                   local mode, no sign-in: postgres + bosco-local
+#
+# The API migrates the database at startup. The master key is a file on the host
+# (BOSCO_MASTER_KEY_PATH), mounted read-only; the image carries no secret.
+
+x-bosco: &bosco
+  build: .
+  image: bosco:local
+  restart: unless-stopped
+  init: true
+  depends_on:
+    postgres:
+      condition: service_healthy
+  env_file:
+    - path: .env
+      required: false
+  # Nothing in the container writes to disk, and nothing needs a capability.
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  volumes:
+    - type: bind
+      source: ${BOSCO_MASTER_KEY_PATH:-./master-key}
+      target: /run/secrets/bosco-master-key
+      read_only: true
+      # A missing file stops `up` rather than mounting an empty directory.
+      bind:
+        create_host_path: false
+
 services:
   postgres:
     image: postgres:19
@@ -6,7 +39,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-bosco}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bosco}
       POSTGRES_DB: ${POSTGRES_DB:-bosco}
-    # Loopback only: the development database is never reachable from the network.
+    # Loopback only: the database is never reachable from the network.
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
@@ -16,6 +49,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Google mode: managers of GOOGLE_WORKSPACE_DOMAIN sign in. The Google variables
+  # and PUBLIC_URL come from .env; put a TLS reverse proxy in front of the port.
+  bosco:
+    <<: *bosco
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-bosco}:${POSTGRES_PASSWORD:-bosco}@postgres:5432/${POSTGRES_DB:-bosco}
+      GOOGLE_AUTH_ENABLED: 'true'
+      # Inside the container; BOSCO_PUBLISH picks the host side.
+      PORT: '3000'
+      BOSCO_MASTER_KEY_FILE: /run/secrets/bosco-master-key
+    ports:
+      - '${BOSCO_PUBLISH:-127.0.0.1:3000}:3000'
+
+  # Local mode: one implicit manager and no sign-in, so the API binds 127.0.0.1 only.
+  # Host networking keeps that loopback the machine's own: Linux only (Docker Desktop
+  # on macOS or Windows would bind inside its VM). Listens on PORT (3000), reaches
+  # Postgres on its published loopback port. Every user of this machine reaches the
+  # implicit manager: use it on a single-user machine. Run one mode at a time: both
+  # default to port 3000.
+  bosco-local:
+    <<: *bosco
+    profiles: [local]
+    network_mode: host
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-bosco}:${POSTGRES_PASSWORD:-bosco}@127.0.0.1:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-bosco}
+      GOOGLE_AUTH_ENABLED: 'false'
+      BOSCO_MASTER_KEY_FILE: /run/secrets/bosco-master-key
 
 volumes:
   postgres-data:

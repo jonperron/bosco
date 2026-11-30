@@ -44,8 +44,8 @@ async function bootstrap(): Promise<void> {
     await app.close();
     throw error;
   }
-  // shortcut: local mode forces a loopback HOST, so it cannot be reached from outside a container;
-  // running it in the lot 9 Docker image needs its own answer (Google mode, or a published port).
+  // Local mode forces a loopback HOST; its container (compose profile `local`) shares the
+  // host's network, so that loopback is the machine's own and nothing else reaches it.
   if (env.HOST === null) {
     await app.listen(env.PORT);
   } else {
