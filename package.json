@@ -17,6 +17,7 @@
     "test:integration": "turbo run test:integration",
     "db:migrate": "pnpm --filter @bosco/db db:migrate",
     "db:seed": "pnpm --filter @bosco/db db:seed",
+    "crypto:rotate-master-key": "pnpm --filter @bosco/api... build && pnpm --filter @bosco/api rotate-master-key",
     "openapi:check": "pnpm --filter @bosco/api generate:openapi && git diff --exit-code -- apps/api/openapi.json",
     "i18n:check": "pnpm --filter @bosco/web i18n:check",
     "openspec": "openspec",

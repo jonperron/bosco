@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "start": "node dist/main.js"
+    "start": "node dist/main.js",
+    "rotate-master-key": "node --env-file-if-exists=../../.env dist/rotate-master-key.js"
   },
   "dependencies": {
     "@bosco/crypto": "workspace:^",
