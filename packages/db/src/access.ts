@@ -72,7 +72,7 @@ export async function listManagedPersons(db: Database, managerId: string): Promi
 
 /** Whether the person's current attachment names this manager. */
 export async function isManagedBy(
-  db: Database,
+  db: Database | Transaction,
   personId: string,
   managerId: string,
 ): Promise<boolean> {
