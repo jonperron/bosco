@@ -13,7 +13,8 @@ generated: { by: "claude-code", at: "2026-11-30T00:00:00.000Z" }
 
 # Career module (Carrière)
 
-Status: specification, nothing implemented. Source: the UI design drawn by the
+Status: specification; slice 3 (shared career paths, API only, no UI) is
+implemented, see `docs/career-paths.en.md`. Source: the UI design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
 slice starts after lot 7 (module framework) is merged.
