@@ -86,7 +86,8 @@ export interface CoreContract {
   /**
    * Encrypts with the manager's key. `purpose` names the record, for example `note:<id>`; the
    * core binds it to the module, so another module cannot decrypt it. Needs `crypto`. Rejects
-   * with EncryptionNotConfiguredError or NoManagerKeyError when it cannot encrypt.
+   * with EncryptionNotConfiguredError or NoManagerKeyError when it cannot encrypt, and with
+   * PurposeTooLongError past MAX_PURPOSE_LENGTH characters.
    */
   encrypt(plaintext: string | Uint8Array, purpose: string): Promise<Uint8Array>;
   /** The caller owns the returned plaintext: zero it with `fill(0)` once used. Needs `crypto`. */
@@ -98,6 +99,20 @@ export interface CoreContract {
      */
     enqueue(name: string, data?: JobData): Promise<void>;
   };
+}
+
+/**
+ * Longest `purpose` encrypt and decrypt accept, in characters (UTF-16 code units). The core keeps
+ * the purpose in the audit log, past a person's erasure, so it stays short; `note:<uuid>` fits.
+ */
+export const MAX_PURPOSE_LENGTH = 200;
+
+/** encrypt/decrypt: the purpose is longer than MAX_PURPOSE_LENGTH; nothing was encrypted. */
+export class PurposeTooLongError extends Error {
+  constructor() {
+    super(`An encryption purpose is at most ${MAX_PURPOSE_LENGTH} characters.`);
+    this.name = 'PurposeTooLongError';
+  }
 }
 
 /** encrypt/decrypt: the install has no master key configured (BOSCO_MASTER_KEY_FILE). */
