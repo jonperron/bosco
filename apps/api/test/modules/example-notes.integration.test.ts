@@ -299,3 +299,41 @@ describe('example-notes disabled', () => {
     await as(again, 'current').add(lee, 'too late').expect(404);
   }, 40_000);
 });
+
+describe('example-notes tenures', () => {
+  const textsByState = (body: { text: string; archived: boolean }[]) =>
+    body.map((entry) => [entry.text, entry.archived]);
+
+  it('archives a first-tenure note after a return A to B to A, whatever the events did', async () => {
+    const app = await startApp(['example-notes']);
+    const ana = await personOf('current', 'Ona');
+    const first = (await as(app, 'current').add(ana, 'First tenure').expect(201)).body.id;
+    await as(app, 'current').handOver(ana, 'other');
+    await waitArchived(first);
+    await as(app, 'other').handOver(ana, 'current');
+    // The handover window and a missed event: the row says active, the core's tenure says not.
+    await db.execute(sql`update module_example_notes.note set archived_at = null
+      where id = ${first}`);
+    const second = await as(app, 'current').add(ana, 'Second tenure').expect(201);
+    expect(second.body.archived).toBe(false);
+    const listed = await as(app, 'current').list(ana).expect(200);
+    expect(textsByState(listed.body)).toEqual([
+      ['First tenure', true],
+      ['Second tenure', false],
+    ]);
+  }, 60_000);
+
+  it('archives notes handed over twice while the module is disabled', async () => {
+    const enabled = await startApp(['example-notes']);
+    const ben = await personOf('current', 'Ben');
+    await as(enabled, 'current').add(ben, 'Before').expect(201);
+    await closeApp(enabled);
+    const disabled = await startApp([]);
+    await as(disabled, 'current').handOver(ben, 'other');
+    await as(disabled, 'other').handOver(ben, 'current');
+    await closeApp(disabled);
+    const again = await startApp(['example-notes']);
+    const listed = await as(again, 'current').list(ben).expect(200);
+    expect(textsByState(listed.body)).toEqual([['Before', true]]);
+  }, 60_000);
+});

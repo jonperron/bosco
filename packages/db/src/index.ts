@@ -19,6 +19,7 @@ export {
 export {
   createManagedPerson,
   findManagedPerson,
+  managedSince,
   handOverPerson,
   HandoverRefusedError,
   isManagedBy,

@@ -71,6 +71,11 @@ export interface ContractPerson {
   readonly displayName: string;
 }
 
+/** A person the manager manages now, with the start of that attachment (the current tenure). */
+export interface ManagedContractPerson extends ContractPerson {
+  readonly managedSince: Date;
+}
+
 /** A stored 1:1 note, as CoreContract.oneOnOne.encrypt sealed it, for oneOnOne.decrypt. */
 export interface OneOnOneNote {
   readonly personId: string;
@@ -90,8 +95,11 @@ export interface CoreContract {
   readonly people: {
     /** The people the manager manages directly, by name. Needs `people:read`. */
     list(): Promise<ContractPerson[]>;
-    /** The person if the manager manages them, else null (whether or not they exist). */
-    find(personId: string): Promise<ContractPerson | null>;
+    /**
+     * The person if the manager manages them, else null (whether or not they exist), with the
+     * start of the current attachment: what the manager wrote before it belongs to an earlier one.
+     */
+    find(personId: string): Promise<ManagedContractPerson | null>;
   };
   /**
    * Encrypts with the manager's key. `purpose` names the record, for example `note:<id>`; the

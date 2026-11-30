@@ -115,6 +115,20 @@ const managedBy = (db: Database, managerId: string, personId: string) =>
     ),
   );
 
+/** The manager's current attachment to the person: when it started, null if there is none. */
+export async function managedSince(
+  db: Database,
+  managerId: string,
+  personId: string,
+): Promise<Date | null> {
+  const [row] = await db
+    .select({ startedAt: managerAttachment.startedAt })
+    .from(managerAttachment)
+    .where(and(eq(managerAttachment.personId, personId), currentlyManagedBy(managerId)))
+    .limit(1);
+  return row?.startedAt ?? null;
+}
+
 /** The person, if the manager currently manages them; null otherwise, whether or not it exists. */
 export async function findManagedPerson(
   db: Database,

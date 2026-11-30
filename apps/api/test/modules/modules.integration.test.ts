@@ -88,7 +88,11 @@ describe('module enabled', () => {
     expect(response.status).toBe(outcome);
     if (outcome === 200) {
       // No email, no attachment history: only what the contract promises.
-      expect(response.body).toEqual({ id: fixture.targetId, displayName: 'Target' });
+      expect(response.body).toEqual({
+        id: fixture.targetId,
+        displayName: 'Target',
+        managedSince: expect.any(String),
+      });
     }
   });
 
