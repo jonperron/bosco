@@ -160,5 +160,35 @@
       "busy": "Bosco est occupé. Réessayez dans un instant.",
       "failed": "Une erreur est survenue. Réessayez."
     }
+  },
+  "notes": {
+    "button": "Notes",
+    "open": "Notes de 1:1 sur {{name}}",
+    "title": "Notes de 1:1 sur {{name}}",
+    "list": {
+      "loading": "Chargement des notes…",
+      "empty": "Aucune note pour l’instant.",
+      "retry": "Réessayer"
+    },
+    "archived": "Archivée, en lecture seule",
+    "byPrevious": "par un manager précédent",
+    "add": {
+      "label": "Nouvelle note",
+      "submit": "Ajouter la note",
+      "problem": {
+        "invalid": "Écrivez une note de 10 000 caractères au plus.",
+        "notFound": "Vous ne gérez plus cette personne."
+      }
+    },
+    "problem": {
+      "invalid": "Vérifiez la note.",
+      "signedOut": "Connectez-vous pour voir vos notes.",
+      "notLinked": "Votre compte n’est pas encore lié à une personne. Reconnectez-vous.",
+      "notFound": "Le module de notes n’est pas activé sur cette installation.",
+      "conflict": "Créez d’abord votre clé de chiffrement : les notes sont stockées chiffrées.",
+      "notEligible": "Cette action n’est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez."
+    }
   }
 }
