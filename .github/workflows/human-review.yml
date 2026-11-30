@@ -1,0 +1,144 @@
+name: Human review
+
+# Sets the `Human review` status on a PR's head commit: failure while the PR
+# needs a human and nobody has signed it off. A PR needs a human when it
+# touches a risky path below, changes many files, comes from a fork, or
+# carries the `needs-human-review` label (set by the Claude review, or by
+# anyone). The user signs off by adding the `human-approved` label: that
+# records a `Human approved` status on the commit the PR had at that moment,
+# and the gate trusts that status, never the label. A push makes a new
+# commit with no approval; the label is then removed so it can be re-added.
+#
+# pull_request_target and workflow_run run this file as it is on main, so a
+# PR cannot edit the gate that judges it. Never check out or run PR code
+# here: the job holds a write token, fork PRs included.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  # Labels the Claude review adds with the job token start no workflow:
+  # judge the PR again once that review is done.
+  workflow_run:
+    workflows: [Claude review]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Human review gate
+    if: github.event_name == 'pull_request_target' || github.event.workflow_run.pull_requests[0].number
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Queue, never cancel: a cancelled synchronize run would keep a stale
+    # sign-off.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      EVENT_ACTION: ${{ github.event.action }}
+      EVENT_NAME: ${{ github.event_name }}
+    steps:
+      # Event snapshot of the head, not the live one: a push between the
+      # click and this run must not inherit the approval.
+      - name: Record the owner's sign-off on this commit
+        if: >-
+          github.event_name == 'pull_request_target'
+          && (github.event.action == 'labeled' || github.event.action == 'unlabeled')
+          && github.event.label.name == 'human-approved'
+          && github.event.sender.login == github.repository_owner
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          state=success
+          description="Signed off by the owner"
+          if [ "$EVENT_ACTION" = unlabeled ]; then
+            state=failure
+            description="Sign-off withdrawn"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f state="$state" -f context="Human approved" -f description="$description" >/dev/null
+
+      - name: Check the PR against the human-review rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          pr=$(gh pr view "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --json headRefOid,labels,isCrossRepository)
+          head_sha=$(jq -r .headRefOid <<<"$pr")
+          labels=$(jq -r '.labels[].name' <<<"$pr")
+          # Old names too: moving a file out of a risky path still counts.
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+
+          reasons=()
+          rule() {
+            local matched
+            matched=$(grep -E "$2" <<<"$files" || [ $? -eq 1 ])
+            if [ -n "$matched" ]; then
+              reasons+=("$1: $(tr '\n' ' ' <<<"$matched")")
+            fi
+          }
+          rule "Database schema, migrations or access" '^packages/db/|^apps/api/src/database/|\.sql$'
+          rule "Encryption and keys" '^packages/crypto/'
+          rule "Authentication and sessions" '^apps/api/src/auth/'
+          rule "Rights and access control" '^apps/api/src/rights/'
+          rule "App bootstrap: security headers, origin checks, binding" '^apps/api/src/(app\.factory|main)\.ts$'
+          rule "Configuration and secrets" '^apps/api/src/config/|(^|/)\.env|(^|/)\.npmrc$'
+          rule "Public API contract and client" '^apps/api/(openapi\.json|src/openapi\.ts)$|^packages/api-client/'
+          rule "Modules and the core contract" '^modules/'
+          rule "Dependencies" '(^|/)package\.json$|^pnpm-(lock|workspace)\.yaml$'
+          rule "CI, release and agent rules" '^\.github/|^\.claude/|^CLAUDE\.md$|^\.husky/|^release-please-config\.json$|^\.release-please-manifest\.json$'
+          rule "Build, scripts and deployment" '(^|/)Dockerfile|^docker-compose|(^|/)scripts/|^turbo\.json$|^tsconfig\.base\.json$'
+          rule "Quality gates" '(^|/)vitest\.[a-z.]*config\.|^eslint\.config\.|(^|/)biome\.json'
+          rule "Licence" '^LICENSE'
+          count=$(grep -c . <<<"$files" || [ $? -eq 1 ])
+          if [ "$count" -gt 50 ]; then
+            reasons+=("Large change: $count files")
+          fi
+          if [ "$(jq -r .isCrossRepository <<<"$pr")" = true ]; then
+            reasons+=("From a fork: the Claude review does not run on forks")
+          fi
+          if grep -qx needs-human-review <<<"$labels"; then
+            reasons+=("Flagged with the needs-human-review label: see the review comments")
+          fi
+
+          # Visual cue only, so the label can be added again for the new
+          # head; the decision below reads the commit status.
+          if grep -qx human-approved <<<"$labels" \
+            && [ "$EVENT_NAME" = pull_request_target ] && [ "$EVENT_ACTION" = synchronize ]; then
+            gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --remove-label human-approved
+            echo "New commits since the sign-off: human-approved removed."
+          fi
+          approved=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head_sha/status" \
+            --jq '[.statuses[] | select(.context == "Human approved" and .state == "success")] | length')
+
+          {
+            echo "## Human review for #$PR_NUMBER at ${head_sha:0:7}"
+            if [ ${#reasons[@]} -eq 0 ]; then
+              echo "Not needed: no risky path or flag."
+            else
+              echo "Needed because:"
+              printf -- '- %s\n' "${reasons[@]}"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          state=success
+          description="No human review needed"
+          if [ ${#reasons[@]} -gt 0 ]; then
+            if [ "$approved" -gt 0 ]; then
+              description="Signed off by the owner on this commit"
+            else
+              state=failure
+              description="A human must review, then add human-approved"
+            fi
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$head_sha" \
+            -f state="$state" -f context="Human review" -f description="$description" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          echo "Human review status on $head_sha: $state"
