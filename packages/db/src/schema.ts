@@ -175,7 +175,7 @@ export const masterKeyState = core.table(
 );
 
 /** Closed set of audited actions: add one here, then `pnpm db:generate` redefines the check. */
-export const AUDIT_ACTIONS = ['decrypt'] as const;
+export const AUDIT_ACTIONS = ['decrypt', 'export'] as const;
 
 // Who reached private data, when, and through which module (lot 8). Append-only. The person ids
 // carry no foreign key on purpose: a row outlives the erasure of the person it names, and only
