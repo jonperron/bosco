@@ -199,16 +199,25 @@ importers:
       '@bosco/module-sdk':
         specifier: workspace:^
         version: link:../../packages/module-sdk
-    devDependencies:
       '@nestjs/common':
         specifier: ^11
         version: 11.2.11(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@types/node':
-        specifier: ^24
-        version: 24.19.4
+      '@nestjs/swagger':
+        specifier: ^11
+        version: 11.4.8(@nestjs/common@11.2.11(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.11)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      class-transformer:
+        specifier: ^0.5.1
+        version: 0.5.1
+      class-validator:
+        specifier: ^0.14.1
+        version: 0.14.4
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(pg@8.23.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.4
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
