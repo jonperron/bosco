@@ -1,4 +1,5 @@
 export {
+  CiphertextNotOpenedError,
   CryptoError,
   FORMAT_VERSION,
   type EncryptionContext,

@@ -1,6 +1,7 @@
 import sodium from 'libsodium-wrappers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  CiphertextNotOpenedError,
   CryptoError,
   FORMAT_VERSION,
   decrypt,
@@ -64,6 +65,20 @@ describe('encrypt / decrypt', () => {
     await expect(decrypt(ciphertext, other.wrappedKey, masterKey, NOTE)).rejects.toThrow(
       CryptoError,
     );
+  });
+
+  it('tells a ciphertext the manager key cannot open from a key that does not unwrap', async () => {
+    const { masterKey, wrappedKey } = await setup();
+    const ciphertext = await encrypt('x', wrappedKey, masterKey, NOTE);
+    const other = await generateManagerKey(masterKey, OWNER);
+    await expect(decrypt(ciphertext, other.wrappedKey, masterKey, NOTE)).rejects.toThrow(
+      CiphertextNotOpenedError,
+    );
+    const failure = await decrypt(ciphertext, wrappedKey, await generateMasterKey(), NOTE).catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(CryptoError);
+    expect(failure).not.toBeInstanceOf(CiphertextNotOpenedError);
   });
 
   it.each([
