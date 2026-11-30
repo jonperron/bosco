@@ -91,6 +91,33 @@ async function closeAll(): Promise<void> {
   for (const db of databases.splice(0)) await db.$client.end();
 }
 
+/**
+ * pool.end() and app.close() return before their sockets close, and dropdb refuses a database
+ * that still has a backend: wait until the last one is gone, as an operator stops the app.
+ */
+async function waitForNoClients(): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  const query =
+    'select count(*) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()';
+  for (;;) {
+    const sessions = mustRun('docker', [
+      'compose',
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '--username=bosco',
+      '--dbname=bosco',
+      '--tuples-only',
+      '--no-align',
+      `--command=${query}`,
+    ]).trim();
+    if (sessions === '0') return;
+    if (Date.now() > deadline) throw new Error(`${sessions} clients still connected`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
 /** Exact row count of every table outside the system schemas, keyed by `schema.table`. */
 async function rowCounts(db: Database): Promise<Record<string, number>> {
   const tables = await db.execute<{ name: string }>(
@@ -195,15 +222,19 @@ describe('backup and restore scripts', () => {
       const refused = run('sh', ['scripts/restore.sh', dumpFile]);
       expect(refused.status).toBe(1);
       expect(refused.stderr).toMatch(/not empty/);
+      expect(await rowCounts(connect(restoredUrl))).toEqual(withMarker);
+      await closeAll();
       // A damaged dump is caught before --force drops anything.
       const truncated = path.join(workDir, 'truncated.dump');
       const bytes = readFileSync(dumpFile);
-      writeFileSync(truncated, bytes.subarray(0, bytes.length / 2), { mode: 0o600 });
+      writeFileSync(truncated, bytes.subarray(0, Math.floor(bytes.length / 2)), { mode: 0o600 });
+      await waitForNoClients();
       const damaged = run('sh', ['scripts/restore.sh', '--force', truncated]);
       expect(damaged.status).not.toBe(0);
       expect(await rowCounts(connect(restoredUrl))).toEqual(withMarker);
       await closeAll();
       // Forced, a good dump replaces the database: the marker is gone.
+      await waitForNoClients();
       const forced = run('sh', ['scripts/restore.sh', '--force', dumpFile]);
       expect(forced.status, forced.stderr).toBe(0);
       const restored = connect(restoredUrl);
