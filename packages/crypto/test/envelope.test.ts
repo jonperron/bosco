@@ -7,6 +7,7 @@ import {
   encrypt,
   generateManagerKey,
   generateMasterKey,
+  masterKeyFingerprint,
   recoverManagerKey,
   rewrapManagerKey,
   rotateManagerKey,
@@ -211,6 +212,22 @@ describe('master key rotation', () => {
     await expect(rewrapManagerKey(wrappedKey, OWNER, wrongOld, newMaster)).rejects.toThrow(
       CryptoError,
     );
+  });
+});
+
+describe('master key fingerprint', () => {
+  it('is stable for one key, differs between keys and never contains the key', async () => {
+    const masterKey = await generateMasterKey();
+    const fingerprint = await masterKeyFingerprint(masterKey);
+
+    expect(fingerprint).toHaveLength(32);
+    expect(await masterKeyFingerprint(Uint8Array.from(masterKey))).toEqual(fingerprint);
+    expect(await masterKeyFingerprint(await generateMasterKey())).not.toEqual(fingerprint);
+    expect(Buffer.from(fingerprint).equals(Buffer.from(masterKey))).toBe(false);
+  });
+
+  it('refuses a key of the wrong length', async () => {
+    await expect(masterKeyFingerprint(new Uint8Array(16))).rejects.toThrow(CryptoError);
   });
 });
 

@@ -9,6 +9,7 @@ export {
   encrypt,
   generateManagerKey,
   generateMasterKey,
+  masterKeyFingerprint,
   rewrapManagerKey,
   rotateManagerKey,
   type ManagerKey,

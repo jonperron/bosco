@@ -16,6 +16,8 @@ import {
 } from './format.js';
 import { sealForRecovery } from './recovery.js';
 
+const MASTER_KEY_FINGERPRINT_LABEL = JSON.stringify(['bosco', 'master-key-fingerprint']);
+
 /** What to store for a manager: both are opaque, versioned byte strings. */
 export interface ManagerKey {
   /**
@@ -43,6 +45,16 @@ export interface RotatedManagerKey extends ManagerKey {
 export async function generateMasterKey(): Promise<Uint8Array> {
   await sodiumReady();
   return sodium.crypto_aead_xchacha20poly1305_ietf_keygen();
+}
+
+/**
+ * Names a master key without revealing it: a BLAKE2b MAC of a fixed label, keyed by the master
+ * key. Stored so key writers can tell which master key the database is under (rotation lock).
+ */
+export async function masterKeyFingerprint(masterKey: Uint8Array): Promise<Uint8Array> {
+  await sodiumReady();
+  requireLength(masterKey, KEY_BYTES, 'master key');
+  return sodium.crypto_generichash(KEY_BYTES, MASTER_KEY_FINGERPRINT_LABEL, masterKey);
 }
 
 function seal(
