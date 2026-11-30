@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { ModuleManifest } from '@bosco/module-sdk';
 
 import { CareerPathsController } from './career-paths.controller.js';
+import { CareerGdpr } from './career-paths.gdpr.js';
 import { CareerPathsService } from './career-paths.service.js';
 
 /**
@@ -15,6 +16,7 @@ export const careerModule: ModuleManifest = {
   rights: [],
   controllers: [CareerPathsController],
   providers: [CareerPathsService],
+  gdpr: CareerGdpr,
   // Same relative path from src/ and dist/.
   migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)),
 };
