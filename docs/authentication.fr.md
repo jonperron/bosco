@@ -46,9 +46,10 @@ Limites :
   sur une machine partagée, utiliser le mode Google.
 - Le mode se choisit une fois par installation : en changer rend
   inaccessibles les comptes de l'autre mode, et leurs données.
-- Faire tourner le mode local dans un conteneur (l'image Docker du lot 9)
-  n'est pas encore pris en charge. Ne jamais publier le port au-delà de
-  `127.0.0.1`.
+- Dans un conteneur, le mode local se lance avec
+  `docker compose up -d bosco-local` (Linux uniquement : réseau de l'hôte,
+  le port est donc celui de la machine). À réserver à une machine
+  mono-utilisateur ; ne jamais exposer le port au-delà de `127.0.0.1`.
 - Ne jamais placer un reverse proxy, ni un serveur de dev exposé sur le
   réseau local, devant le mode local : quiconque le joindrait serait le
   manager.
