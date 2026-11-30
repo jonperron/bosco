@@ -15,10 +15,9 @@ generated: { by: "claude-code", at: "2026-11-30T00:00:00.000Z" }
 
 Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
 `modules/career` and its web screen (the 1:1s toggle of "My people", shown when `GET /api/modules`
-lists `career`). Slice 3
-(shared career paths, API only, no UI) is implemented, see
-`docs/career-paths.en.md`. Every
-other slice is not started. Source: the UI design drawn by the
+lists `career`). Slice 2 (objectives) has its backend (API) implemented; its web screens are a
+follow-up. Slice 3 (shared career paths, API only, no UI) is implemented, see
+`docs/career-paths.en.md`. Every other slice is not started. Source: the UI design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
 slice starts after lot 7 (module framework) is merged.
@@ -149,7 +148,7 @@ has `id`, `created_at`, `updated_at`.
 | `one_on_one_action_item` | `one_on_one_id`, `text` (enc), `done_at` |
 | `objective` | `person_id`, `year`, `title`, `due_on`, `status` (`on_track`, `at_risk`, `done`, `carried_over`), `progress` (0-100), `set_on`, `closed_on` |
 | `objective_key_result` | `objective_id`, `position`, `text` |
-| `objective_one_on_one` | `objective_id`, `one_on_one_id` (the 1:1s where it was discussed or updated) |
+| `objective_one_on_one` | `objective_id`, `one_on_one_id` (the 1:1s where it was discussed or updated); a link needs an active 1:1 of the caller, with the same person, written during the current attachment, else `one_on_one_not_linkable`; migration `0003_objectives` |
 | `career_path` | `name`, `edited_by`, `edited_at` |
 | `career_level` | `path_id`, `position`, `name`, `edited_by`, `edited_at` |
 | `career_competency` | `path_id`, `position`, `name`, `hint`, `edited_by`, `edited_at` |
@@ -223,7 +222,8 @@ field or row.
   never rolls into team metrics. The budget shows team totals; there is no
   per-person spend league.
 - **GDPR**: the core's export and delete (lot 8) cover every row of the
-  module for a person (1:1s decrypted for the export, objectives,
+  module for a person (1:1s decrypted for the export, objectives of all years in plaintext under the
+  key `objectives`,
   assessments, skills, training items, placement) and, for a manager, their
   `edited_by` traces. Done (slice 1 erase hook): erasing a person deletes
   the 1:1s about them and the 1:1s they wrote as a manager (agenda and action

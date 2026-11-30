@@ -1,7 +1,8 @@
 # Module Carrière
 
 Le module Carrière garde vos 1:1 avec les personnes que vous managez. La
-tranche 1 couvre les 1:1, par l'API et l'écran « Mes personnes ».
+tranche 1 couvre les 1:1, par l'API et l'écran « Mes personnes ». La tranche 2
+(objectifs) est l'API seule ; ses écrans web viennent ensuite.
 
 ## Activation
 
@@ -42,6 +43,24 @@ one-on-ones/:id`, ordre du jour (`POST one-on-ones/:id/agenda`, `PUT
 .../action-items`, `PATCH .../action-items/:itemId`). La référence générée est
 `apps/api/openapi.json`.
 
+Par personne et par année, des objectifs : titre, échéance, statut (`on_track`,
+`at_risk`, `done`, `carried_over`), avancement et jusqu'à 20 résultats clés
+ordonnés. Ils ne sont pas chiffrés et suivent la personne quand le manager
+change ; seul le manager actuel y accède (404 sinon). `closed_on` est posé
+quand le statut devient `done` ou `carried_over`, conservé tant qu'il reste
+clos, et effacé sinon. Un objectif peut être lié à un 1:1, seulement
+s'il est actif, le vôtre, avec la même personne et écrit pendant votre
+rattachement actuel à elle. Un 1:1 archivé, celui d'une autre personne ou d'un
+rattachement antérieur est refusé avec `one_on_one_not_linkable` ; la
+suppression du lien marche aussi sur un 1:1 archivé. Les tables viennent de la
+migration `0003_objectives`.
+
+Routes : `GET people/:personId/objectives?year=` (année obligatoire,
+2000-2100), `POST people/:personId/objectives`, `PATCH objectives/:id`,
+résultats clés (`POST objectives/:id/key-results`, `PATCH`/`DELETE
+.../key-results/:resultId`) et liens (`PUT`/`DELETE
+objectives/:id/one-on-ones/:oneOnOneId`).
+
 ## Transfert
 
 Quand une personne est transférée, les 1:1 du manager précédent sont archivés
@@ -58,7 +77,9 @@ socle à chaque lecture ; l'événement `person.handed-over` ne fait qu'inscrire
 ## Export RGPD
 
 L'export d'une personne contient les 1:1 que le manager qui exporte peut
-ouvrir, déchiffrés. Les autres sont laissés de côté.
+ouvrir, déchiffrés. Les autres sont laissés de côté. Il liste aussi les
+objectifs de la personne, toutes années, en clair, sous la clé `objectives`, à
+côté des 1:1 et des traces d'édition des parcours.
 
 ## Effacement RGPD
 
@@ -78,9 +99,10 @@ concernée par ces notes n'a pas de manager actuel. Ce n'est pas encore fait.
 
 Codes stables, non traduits, dans le champ `code` de la réponse :
 
-- `person_not_managed`, `one_on_one_not_found`, `item_not_found` (404) ;
+- `person_not_managed`, `one_on_one_not_found`, `item_not_found`,
+  `objective_not_found` (404) ;
 - `one_on_one_read_only` (archivé, ou pas le vôtre), `agenda_changed` (l'ordre
-  doit lister chaque élément une fois), `too_many_items`, `no_manager_key`,
-  `one_on_one_unreadable` (données stockées qui ne s'ouvrent pas : déplacées
+  doit lister chaque élément une fois), `too_many_items`, `one_on_one_not_linkable`,
+  `no_manager_key`, `one_on_one_unreadable` (données stockées qui ne s'ouvrent pas : déplacées
   ou altérées) (409) ;
 - `encryption_not_configured` (501).
