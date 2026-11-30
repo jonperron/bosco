@@ -49,7 +49,8 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    module depends on no `@bosco/*` package other than `@bosco/module-sdk`;
    a test enforces it.
 2. Contract. Services inject `CORE_CONTRACT` (people of the current manager,
-   id and display name only; `managerId()`; `encrypt` and `decrypt` with the
+   id and display name only, plus, from `people.find`, `managedSince`, the
+   start of the manager's current attachment; `managerId()`; `encrypt` and `decrypt` with the
    manager's key; `oneOnOne`, below) and `MODULE_DATABASE` (a Drizzle client as the module's own role). A call
    whose right the manifest omits throws. A module never reads core tables.
 3. Tables. Declare them with a plain `pgTable('item', ...)`, and never with
@@ -120,7 +121,8 @@ For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
   `core.oneOnOne`, and maps `NoManagerKeyError` to 409 and
   `EncryptionNotConfiguredError` to 501.
 - Event handler (`src/handed-over.handler.ts`): on `person.handed-over`, it
-  archives the previous manager's notes on that person.
+  archives the previous manager's notes on that person. It is a
+  convenience: the archived state does not depend on it (see below).
 - Routes: `GET` and `POST /api/modules/example-notes/people/{personId}/notes`.
   An archived note is read-only: there is no edit route.
 
@@ -130,9 +132,14 @@ Behaviour:
   handover (shown archived). The person's current manager also gets
   previous managers' notes the core lets them read; a previous author whose
   key is gone is skipped.
+- A note is active only if its author is the person's current manager and
+  it was created at or after `managedSince`; otherwise it is archived and
+  read-only. The service derives this on each read from the manager's
+  current attachment, whether or not `person.handed-over` ran.
 - While the module is disabled its routes answer 404 and its data stays. A
-  handover then queues no event for it, but the notes still read as archived,
-  because the author no longer manages the person.
+  handover then queues no event for it, a handover window may pass before
+  the event runs, and A to B to A returns the person to A: in all three
+  cases the older notes still read as archived.
 - The web app calls `GET /api/modules` (manager session), which answers
   `{enabled: string[]}`, and shows the 1:1 notes panel (French and English)
   on each managed person only when `example-notes` runs.

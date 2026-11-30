@@ -49,7 +49,8 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    connectés uniquement. Un module ne dépend d'aucun paquet `@bosco/*`
    hormis `@bosco/module-sdk` ; un test le vérifie.
 2. Contrat. Les services injectent `CORE_CONTRACT` (les personnes du manager
-   courant, identifiant et nom affiché seulement ; `managerId()` ; `encrypt`
+   courant, identifiant et nom affiché seulement, plus, avec `people.find`,
+   `managedSince`, le début du rattachement actuel du manager ; `managerId()` ; `encrypt`
    et `decrypt` avec la clé du manager ; `oneOnOne`, plus bas) et `MODULE_DATABASE` (un client Drizzle sous le
    rôle propre du module). Un appel dont le droit manque au manifeste lève
    une erreur. Un module ne lit jamais les tables du socle.
@@ -131,7 +132,8 @@ par `one-on-one:`.
   `EncryptionNotConfiguredError` en 501.
 - Gestionnaire d'événement (`src/handed-over.handler.ts`) : sur
   `person.handed-over`, il archive les notes du manager précédent sur cette
-  personne.
+  personne. C'est un confort : l'état archivé n'en dépend pas (voir
+  ci-dessous).
 - Routes : `GET` et `POST /api/modules/example-notes/people/{personId}/notes`.
   Une note archivée est en lecture seule : aucune route de modification.
 
@@ -141,9 +143,16 @@ Comportement :
   transfert (affichées archivées). Le manager actuel reçoit aussi les notes
   des managers précédents que le socle l'autorise à lire ; un ancien auteur
   dont la clé a disparu est ignoré.
+- Une note est active seulement si son auteur est le manager actuel de la
+  personne et qu'elle a été créée à ou après `managedSince` ; sinon elle
+  est archivée et en lecture seule. Le service le déduit à chaque lecture
+  du rattachement actuel du manager, que `person.handed-over` ait tourné
+  ou non.
 - Module désactivé : ses routes répondent 404 et ses données restent. Un
-  transfert ne met alors aucun événement en file pour lui, mais les notes se
-  lisent quand même comme archivées, car l'auteur ne gère plus la personne.
+  transfert ne met alors aucun événement en file pour lui, une fenêtre de
+  transfert peut passer avant l'exécution de l'événement, et un retour
+  A puis B puis A rend la personne à A : dans les trois cas, les notes
+  plus anciennes se lisent quand même comme archivées.
 - L'application web appelle `GET /api/modules` (session de manager), qui
   répond `{enabled: string[]}`, et n'affiche le panneau de notes de 1:1
   (français et anglais) sur chaque personne gérée que si `example-notes`
