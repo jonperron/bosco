@@ -160,3 +160,19 @@ export const managerKey = core.table('manager_key', {
   recoveryKey: bytea('recovery_key').notNull(),
   ...timestamps,
 });
+
+// Which master key wraps every manager key: a keyed fingerprint, never the key (one row). Key
+// writers read it FOR SHARE and check it against their own key; a master key rotation switches it
+// FOR UPDATE first. That row lock is the rotation write lock: a writer holding a stale master key
+// is refused instead of storing a key the new master key cannot open.
+export const masterKeyState = core.table(
+  'master_key_state',
+  {
+    id: boolean('id').primaryKey().default(true),
+    fingerprint: bytea('fingerprint').notNull(),
+    // Set by the switch, cleared once every key is rewrapped: key creation waits for it.
+    rotating: boolean('rotating').notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [check('master_key_state_single_row', sql`${table.id}`)],
+);

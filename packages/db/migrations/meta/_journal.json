@@ -43,6 +43,13 @@
       "when": 1795984879653,
       "tag": "0005_manager_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796021288622,
+      "tag": "0006_master_key_state",
+      "breakpoints": true
     }
   ]
 }
