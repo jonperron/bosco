@@ -33,9 +33,10 @@ function sortDeep(value) {
 }
 
 // The contract does not depend on configuration (both auth modes declare the same routes):
-// a placeholder lets the app boot without a .env. Nothing connects to it: the pool is lazy.
+// a placeholder lets the app boot without a .env. Nothing connects to it: the pools are lazy.
+// Its password only feeds the module roles' derived passwords, which modules require.
 const PLACEHOLDER_ENV = {
-  DATABASE_URL: 'postgres://openapi@db.invalid/openapi',
+  DATABASE_URL: 'postgres://openapi:openapi@db.invalid/openapi',
 };
 
 async function main() {

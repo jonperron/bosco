@@ -22,6 +22,7 @@ import type {
 import type { Env } from '../config/env.js';
 import { ManagerKeysService } from '../crypto/manager-keys.service.js';
 import { DATABASE } from '../database/database.module.js';
+import { RightsService } from '../rights/rights.service.js';
 import { buildCoreContract } from './core-contract.js';
 
 /** Injection token of the manifests BOSCO_MODULES enabled. */
@@ -135,6 +136,7 @@ export class ModuleJobs implements BeforeApplicationShutdown {
     @Inject(DATABASE) private readonly db: Database,
     private readonly config: ConfigService<Env, true>,
     private readonly keys: ManagerKeysService,
+    private readonly rights: RightsService,
     private readonly moduleRef: ModuleRef,
   ) {
     for (const manifest of enabled) assertBackgroundManifest(manifest);
@@ -264,6 +266,7 @@ export class ModuleJobs implements BeforeApplicationShutdown {
       db: this.db,
       keys: this.keys,
       jobs: this,
+      rights: this.rights,
       // Recorded by the core when it queued the work; nothing in the module's data counts.
       managerId: () => work.managerId,
     });

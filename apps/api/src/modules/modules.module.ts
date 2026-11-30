@@ -1,15 +1,16 @@
 import {
   Inject,
   Module,
+  RequestMethod,
   type DynamicModule,
   type INestApplication,
   type OnApplicationShutdown,
   type Type,
 } from '@nestjs/common';
-import { GUARDS_METADATA } from '@nestjs/common/constants.js';
+import { GUARDS_METADATA, METHOD_METADATA } from '@nestjs/common/constants.js';
 import { ConfigService } from '@nestjs/config';
 import { RouterModule } from '@nestjs/core';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 
 import {
   createModuleDatabase,
@@ -22,11 +23,13 @@ import { MODULE_DATABASE, type ModuleManifest } from '@bosco/module-sdk';
 
 import type { Env } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
-import { SessionGuard } from '../auth/session.guard.js';
+import { SessionGuard, TOO_MANY_WRITES } from '../auth/session.guard.js';
 import { ManagerGuard, ManagerRoute } from '../rights/manager.guard.js';
 import { CryptoModule } from '../crypto/crypto.module.js';
+import { RightsModule } from '../rights/rights.module.js';
 import { coreContractModule } from './core-contract.module.js';
 import { ENABLED_MODULES, ModuleJobs } from './module-jobs.js';
+import { ModulesController } from './modules.controller.js';
 
 export { ENABLED_MODULES } from './module-jobs.js';
 
@@ -48,7 +51,23 @@ function guardControllers(manifest: ModuleManifest): void {
     const own = guards.filter((guard) => !core.includes(guard));
     Reflect.defineMetadata(GUARDS_METADATA, [...core, ...own], controller);
     ApiTags(`module: ${manifest.name}`)(controller);
+    documentWriteLimit(controller);
     guarded.add(controller);
+  }
+}
+
+/** SessionGuard limits every write: document its 429 on the module's write handlers. */
+function documentWriteLimit(controller: Type<unknown>): void {
+  const prototype = controller.prototype as Record<string, unknown>;
+  for (const key of Object.getOwnPropertyNames(prototype)) {
+    const handler = prototype[key];
+    if (key === 'constructor' || typeof handler !== 'function') continue;
+    const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
+    if (method === undefined || method === RequestMethod.GET) continue;
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, key);
+    if (descriptor !== undefined) {
+      ApiTooManyRequestsResponse(TOO_MANY_WRITES)(prototype, key, descriptor);
+    }
   }
 }
 
@@ -99,11 +118,12 @@ export class ModulesModule {
     const hosts = enabled.map((manifest) => ({ name: manifest.name, host: hostModule(manifest) }));
     return {
       module: ModulesModule,
+      controllers: [ModulesController],
       imports: [
         {
           module: ModuleJobsModule,
           global: true,
-          imports: [CryptoModule],
+          imports: [CryptoModule, RightsModule],
           providers: [{ provide: ENABLED_MODULES, useValue: enabled }, ModuleJobs],
           exports: [ENABLED_MODULES, ModuleJobs],
         },

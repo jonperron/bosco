@@ -1,3 +1,4 @@
+import { exampleNotesModule } from '@bosco/module-example-notes';
 import type { ModuleManifest } from '@bosco/module-sdk';
 
 import { EnvValidationError } from '../config/env.js';
@@ -6,7 +7,7 @@ import { EnvValidationError } from '../config/env.js';
  * Every module compiled into this image; BOSCO_MODULES picks among them. Static on purpose: no
  * module code is ever loaded from outside the build.
  */
-export const REGISTERED_MODULES: readonly ModuleManifest[] = [];
+export const REGISTERED_MODULES: readonly ModuleManifest[] = [exampleNotesModule];
 
 /** The manifests BOSCO_MODULES names, in its order; an unknown name stops the application. */
 export function resolveEnabledModules(

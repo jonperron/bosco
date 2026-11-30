@@ -71,12 +71,22 @@ export interface ContractPerson {
   readonly displayName: string;
 }
 
+/** A stored 1:1 note, as CoreContract.oneOnOne.encrypt sealed it, for oneOnOne.decrypt. */
+export interface OneOnOneNote {
+  readonly personId: string;
+  readonly authorManagerId: string;
+  readonly ciphertext: Uint8Array;
+  readonly purpose: string;
+}
+
 /**
  * The only way a module reaches core data, always for one manager: the current request's, or the
- * one the core recorded for an event or a job. The
- * core enforces the rights: a module never sees anything that manager could not.
+ * one the core recorded for an event or a job. The core enforces the rights: a module never sees
+ * anything that manager could not.
  */
 export interface CoreContract {
+  /** The id of the manager this contract answers for, to record who wrote what. No right. */
+  managerId(): string;
   readonly people: {
     /** The people the manager manages directly, by name. Needs `people:read`. */
     list(): Promise<ContractPerson[]>;
@@ -92,6 +102,28 @@ export interface CoreContract {
   encrypt(plaintext: string | Uint8Array, purpose: string): Promise<Uint8Array>;
   /** The caller owns the returned plaintext: zero it with `fill(0)` once used. Needs `crypto`. */
   decrypt(ciphertext: Uint8Array, purpose: string): Promise<Uint8Array>;
+  /**
+   * 1:1 notes on a person. The core binds the person id into the ciphertext, so the person it
+   * checks the rights on is the note's own. Needs `crypto`; rejects like `encrypt` and `decrypt`.
+   */
+  readonly oneOnOne: {
+    /**
+     * Encrypts a note on a person this manager manages, for this manager; null when they do not
+     * manage the person. `purpose` names the record, for example `note:<id>`.
+     */
+    encrypt(note: {
+      readonly personId: string;
+      readonly plaintext: string | Uint8Array;
+      readonly purpose: string;
+    }): Promise<Uint8Array | null>;
+    /**
+     * Opens a stored note when the core lets this manager read it: its author, always; with
+     * ONE_ON_ONE_SHARING on, also the person's current manager, for notes of the person's previous
+     * managers. Null when refused. The core picks the key (the author's); the caller zeroes the
+     * plaintext.
+     */
+    decrypt(note: OneOnOneNote): Promise<Uint8Array | null>;
+  };
   readonly jobs: {
     /**
      * Queues one of the module's declared jobs for this manager: its handler gets this manager's
