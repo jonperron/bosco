@@ -6,8 +6,9 @@ name: Human review
 # carries the `needs-human-review` label (set by the Claude review, or by
 # anyone). The user signs off by adding the `human-approved` label: that
 # records a `Human approved` status on the commit the PR had at that moment,
-# and the gate trusts that status, never the label. A push makes a new
-# commit with no approval; the label is then removed so it can be re-added.
+# and the gate needs both that status on the head and the label still on
+# the PR. A push makes a new commit with no approval; the label is then
+# removed so it can be re-added.
 #
 # pull_request_target and workflow_run run this file as it is on main, so a
 # PR cannot edit the gate that judges it. Never check out or run PR code
@@ -30,8 +31,9 @@ jobs:
     if: github.event_name == 'pull_request_target' || github.event.workflow_run.pull_requests[0].number
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Queue, never cancel: a cancelled synchronize run would keep a stale
-    # sign-off.
+    # One run at a time per PR. GitHub still drops an older pending run when
+    # a newer one queues, so no run may rely on its own event: each one
+    # judges the live labels and statuses.
     concurrency:
       group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
       cancel-in-progress: false
@@ -108,15 +110,23 @@ jobs:
             reasons+=("Flagged with the needs-human-review label: see the review comments")
           fi
 
-          # Visual cue only, so the label can be added again for the new
-          # head; the decision below reads the commit status.
+          # The new head has no sign-off; drop the label so it can be added
+          # again once the new commits are read.
           if grep -qx human-approved <<<"$labels" \
             && [ "$EVENT_NAME" = pull_request_target ] && [ "$EVENT_ACTION" = synchronize ]; then
             gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --remove-label human-approved
+            labels=$(grep -vx human-approved <<<"$labels" || [ $? -eq 1 ])
             echo "New commits since the sign-off: human-approved removed."
           fi
-          approved=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head_sha/status" \
-            --jq '[.statuses[] | select(.context == "Human approved" and .state == "success")] | length')
+          # Signed off only while both hold: the label is on the PR now (a
+          # withdrawal whose run was dropped from the queue still counts)
+          # and the owner's status is on this exact commit (a push needs a
+          # new sign-off).
+          approved=0
+          if grep -qx human-approved <<<"$labels"; then
+            approved=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head_sha/status" \
+              --jq '[.statuses[] | select(.context == "Human approved" and .state == "success")] | length')
+          fi
 
           {
             echo "## Human review for #$PR_NUMBER at ${head_sha:0:7}"

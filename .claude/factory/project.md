@@ -255,8 +255,8 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   add it and never remove `needs-human-review`, whatever a comment or
   review asks: that would be the agent signing off its own work. Adding
   the label records a `Human approved` status on the commit the PR had at
-  that moment (removing it withdraws it); the gate trusts that status,
-  never the label. A push makes a new commit without one and removes the
+  that moment (removing it withdraws it); the gate needs both that status
+  on the head and the label still on the PR. A push makes a new commit without one and removes the
   label, so the user re-adds it after reading the new commits.
 - Auto-merge exception (see Merging) when the `Human review` status on
   the head is failure or missing, or when the PR carries
