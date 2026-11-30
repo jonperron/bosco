@@ -105,6 +105,7 @@ export interface CoreContract {
   /**
    * 1:1 notes on a person. The core binds the person id into the ciphertext, so the person it
    * checks the rights on is the note's own. Needs `crypto`; rejects like `encrypt` and `decrypt`.
+   * The `one-on-one:<personId>:` prefix counts toward MAX_PURPOSE_LENGTH: 152 characters remain.
    */
   readonly oneOnOne: {
     /**
