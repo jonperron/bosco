@@ -56,7 +56,7 @@ const view = (row: NoteRow, text: string, mine: boolean, archived: boolean): Not
 
 /**
  * 1:1 notes, encrypted for their author through the core. A note is active while its author
- * manages the person, archived (read-only) once they handed the person over.
+ * manages the person and wrote it in the current attachment, archived (read-only) otherwise.
  */
 @Injectable()
 export class NotesService {
@@ -72,7 +72,8 @@ export class NotesService {
    */
   async list(personId: string): Promise<NoteResponse[]> {
     const me = this.core.managerId();
-    const managed = (await this.core.people.find(personId)) !== null;
+    const managedSince = (await this.core.people.find(personId))?.managedSince ?? null;
+    const managed = managedSince !== null;
     const rows = await this.db
       .select()
       .from(note)
@@ -87,9 +88,11 @@ export class NotesService {
       const mine = row.authorManagerId === me;
       const plaintext = await this.open(row, mine);
       if (plaintext === null) continue;
-      // Not managed: handed over, even when the archiving event has not run yet. Another
-      // author's note is a previous manager's, so archived.
-      const archived = !mine || !managed || row.archivedAt !== null;
+      // Derived from the core's attachment, not from archived_at (the event may never run, and a
+      // return A to B to A would revive a first-tenure note): active only if the author manages
+      // the person now and wrote the note during this attachment.
+      const archived =
+        !mine || managedSince === null || row.createdAt < managedSince || row.archivedAt !== null;
       notes.push(view(row, textOf(plaintext), mine, archived));
     }
     return notes;

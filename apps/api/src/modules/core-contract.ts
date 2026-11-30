@@ -2,6 +2,7 @@ import {
   appendAuditEntry,
   findManagedPerson,
   listManagedPersons,
+  managedSince,
   type Database,
   type Person,
 } from '@bosco/db';
@@ -131,7 +132,10 @@ export function buildCoreContract({
         needs('people:read');
         if (!UUID.test(personId)) return null;
         const found = await findManagedPerson(db, managerId(), personId);
-        return found === null ? null : toContractPerson(found);
+        if (found === null) return null;
+        const since = await managedSince(db, managerId(), personId);
+        // Handed over between the two reads: not managed any more.
+        return since === null ? null : { ...toContractPerson(found), managedSince: since };
       },
     },
     encrypt: async (plaintext, purpose) => {
