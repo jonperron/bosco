@@ -28,13 +28,11 @@ individualisé ou à un score.
 Les notes privées prises pendant les entretiens sont **chiffrées**, avec une
 clé par manager, protégée par une clé maître propre à l'installation. Elles
 sont illisibles en clair en base de données et visibles uniquement de leur
-propriétaire, dans les conditions de partage choisies. Chaque manager
-reçoit sa propre clé de secours, qui sert à récupérer ses notes si la clé
-maître est perdue ou remplacée ; cette clé ne donne accès à ses notes à
-personne d'autre. Au quotidien, le serveur ouvre la clé du manager avec la
-clé maître : perdre la clé de secours ne change rien. Les notes ne sont
-perdues définitivement que si la clé maître est perdue aussi et que le
-manager a perdu sa clé de secours (voir
+propriétaire, dans les conditions de partage choisies. Il n'y a pas de
+clé de secours par manager : qui détient le fichier de clé maître peut lire
+les notes de tous les managers, et si le fichier est perdu, toutes les notes
+sont perdues définitivement. Le seul recours est une sauvegarde du fichier
+de clé maître, conservée à part des sauvegardes de la base (voir
 [chiffrement par enveloppe](crypto-envelope.fr.md)).
 Quand une personne change de manager, ses notes de 1:1 sont archivées : ni
 transférées au nouveau manager, ni laissées actives.

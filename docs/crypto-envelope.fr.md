@@ -22,20 +22,18 @@ le schéma et l'API qu'un module utilise.
   l'usage, par exemple `one-on-one-note:<id>` : un chiffré déplacé vers une
   autre ligne, ou vers un autre manager, ne se déchiffre plus.
 - Chaque valeur stockée commence par un **octet de version** (actuellement
-  `2`), pour que les formats futurs restent lisibles :
-  - clé enveloppée : `version || nonce || XChaCha20-Poly1305(clé de données ||
-clé publique de recouvrement)`, liée à l'identifiant du propriétaire ;
-  - clé de recouvrement : `version || crypto_box_seal(clé de données || ownerId)` ;
+  `3`), pour que les formats futurs restent lisibles. Aucun lecteur n'existe
+  pour les versions précédentes :
+  - clé enveloppée : `version || nonce || XChaCha20-Poly1305(clé de
+données)`, avec l'identifiant du propriétaire et la version comme
+    données associées ;
   - chiffré : `version || nonce || XChaCha20-Poly1305(texte clair)`.
 
 ## L'API
 
 - `generateMasterKey()` renvoie une nouvelle clé maître de 32 octets.
-- `generateManagerKey(masterKey, ownerId)` crée une paire de clés de
-  recouvrement pour le manager et renvoie
-  `{ wrappedKey, recoveryKey, recoveryPrivateKey }`. Stockez `wrappedKey` et
-  `recoveryKey`. `recoveryPrivateKey` est remise au manager une seule fois,
-  puis effacée : ne la stockez ni ne la journalisez jamais.
+- `generateManagerKey(masterKey, ownerId)` crée la clé de données du manager
+  et renvoie la `wrappedKey` à stocker.
 - `encrypt(plaintext, wrappedKey, masterKey, { ownerId, purpose })` et
   `decrypt(ciphertext, wrappedKey, masterKey, { ownerId, purpose })`. Le
   texte clair renvoyé par `decrypt` appartient à l'appelant : effacez-le avec
@@ -47,13 +45,10 @@ clé publique de recouvrement)`, liée à l'identifiant du propriétaire ;
   relançant sur tous les managers. Gardez l'ancien fichier de clé maître
   jusqu'à ce que cette passe ait réussi.
 - `rotateManagerKey(wrappedKey, masterKey, ownerId, items)` fait tourner la
-  clé d'un manager : chaque `{ ciphertext, purpose }` fourni
-  est déchiffré puis rechiffré sous une nouvelle clé de données, tout ou
-  rien. La nouvelle clé de données est scellée pour la clé publique liée dans
-  `wrappedKey` : la clé de recouvrement du manager reste valable. Stockez la nouvelle clé enveloppée, la clé de recouvrement et tous
-  les chiffrés renvoyés dans **une seule transaction**.
-- `recoverManagerKey(recoveryKey, ownerId, recoveryPrivateKey, masterKey,
-verify)` : voir plus bas. L'appelant efface ensuite la clé privée.
+  clé d'un manager : chaque `{ ciphertext, purpose }` fourni est déchiffré
+  puis rechiffré sous une nouvelle clé de données, tout ou rien. Stockez la
+  nouvelle clé enveloppée et tous les chiffrés renvoyés dans **une seule
+  transaction**.
 - `loadMasterKeyFromFile()` lit la clé maître dans le fichier désigné par
   `BOSCO_MASTER_KEY_FILE` ; un fichier de plus de 256 octets est refusé.
 - Toute erreur lève une `CryptoError`, dont le message ne contient jamais de
@@ -64,24 +59,13 @@ verify)` : voir plus bas. L'appelant efface ensuite la clé privée.
 - **La clé maître est un fichier monté dans le conteneur**, désigné par
   `BOSCO_MASTER_KEY_FILE`. Il contient les 32 octets en base64 standard, par
   exemple la sortie de `openssl rand -base64 32`.
-- **Chaque manager a sa propre clé de secours.** `generateManagerKey` crée
-  une paire de clés par manager. La clé publique est stockée dans
-  `wrappedKey`, sous la clé maître : qui peut écrire en base ne peut pas la
-  remplacer avant une rotation. La clé privée n'est remise qu'au manager,
-  une seule fois. Personne d'autre que le manager ne peut recouvrer sa clé,
-  et sa clé de secours ne donne accès à ses notes à personne d'autre. Si le
-  fichier de clé maître est perdu, chaque manager recouvre avec sa propre
-  clé ; un manager qui a perdu la sienne perd ses notes définitivement. Qui
-  détient la clé maître peut toujours tout lire via `wrappedKey`. Une boîte
-  scellée ne prouve pas qui l'a scellée : `recoverManagerKey` exige donc un
-  chiffré existant du propriétaire en `verify`, afin qu'une clé de
-  recouvrement implantée soit refusée. Choisissez-en un écrit avant la
-  falsification supposée (le plus ancien, par exemple) : qui peut écrire en
-  base pourrait implanter un chiffré assorti à côté d'une clé de
-  recouvrement implantée. Un propriétaire sans chiffré n'a rien à recouvrer :
-  générez-lui plutôt une nouvelle clé de manager. L'API et l'application
-  web remettent la clé privée au manager une seule fois, en base64 (voir
-  plus bas).
+- **Il n'y a pas de clé de secours.** Chaque manager a une clé de données,
+  enveloppée par la clé maître. Supprimer cette clé enveloppée efface les
+  données chiffrées du manager (suppression RGPD). La conséquence est
+  claire : **qui détient le fichier de clé maître peut lire les notes de tous
+  les managers, et perdre le fichier fait perdre toutes les notes.** Le seul
+  recours est une sauvegarde du fichier de clé maître, conservée à part des
+  sauvegardes de la base (voir « Sauvegarder la clé maître »).
 - **Quand une personne change de manager, les notes d'entretien sont
   archivées, pas transférées.** Aucune fonction de transfert n'existe.
 
@@ -89,9 +73,8 @@ verify)` : voir plus bas. L'appelant efface ensuite la clé privée.
 
 - **Stockage.** `core.manager_key` contient une ligne courante par personne
   manager (clé primaire `manager_person_id`, clé étrangère vers
-  `core.person`, `ON DELETE RESTRICT`) : la `wrappedKey` et la `recoveryKey`
-  (format version 2). La clé de données en clair et la clé privée de
-  recouvrement ne sont jamais stockées.
+  `core.person`, `ON DELETE RESTRICT`) : la `wrappedKey` (format version 3). La clé de données en clair n'est
+  jamais stockée.
 - **Clé maître.** `BOSCO_MASTER_KEY_FILE` est facultative. Non définie,
   l'API démarre sans chiffrement : `POST /api/manager-key` répond 501 et le
   chiffrement ou déchiffrement en processus échoue avec une erreur claire.
@@ -99,21 +82,28 @@ verify)` : voir plus bas. L'appelant efface ensuite la clé privée.
   développement local : `openssl rand -base64 32 > ~/.config/bosco/master-key`,
   hors du dépôt.
 - **Routes.** `GET /api/manager-key` renvoie `{ hasKey, encryptionAvailable }`
-  pour le manager connecté. `POST /api/manager-key` crée sa clé et renvoie la
-  clé privée de recouvrement (base64) dans cette seule réponse, avec
-  `Cache-Control: no-store` ; elle répond 409 dès qu'une clé existe, y
-  compris pour les perdants de premières requêtes concurrentes. Une clé n'est
-  créée que sur demande explicite du manager, jamais à la connexion ni
-  paresseusement dans le chiffrement, car la clé privée doit lui parvenir
-  par une réponse qu'il voit. Aucune route HTTP ne chiffre ni ne déchiffre.
+  pour le manager connecté. `POST /api/manager-key` crée sa clé et répond 204
+  sans corps ; elle répond 409 dès qu'une clé existe, y compris pour les
+  perdants de premières requêtes concurrentes. Une clé n'est créée que sur
+  demande explicite du manager, jamais à la connexion ni paresseusement dans
+  le chiffrement. Aucune route HTTP ne chiffre ni ne déchiffre.
 - **En processus.** `ManagerKeysService` (`apps/api/src/crypto`) propose
   `encryptFor` et `decryptFor(managerPersonId, data, purpose)` : ce que le
   contrat de module exposera aux modules comme chiffrement et déchiffrement
   pour le manager courant. Un manager sans clé reçoit un 409 « no encryption
   key yet ».
 - **Web.** La page d'accueil affiche aux managers connectés un panneau
-  « Clé de chiffrement » : créer la clé, puis voir la clé de recouvrement une
-  seule fois, avec un message « enregistrez-la maintenant ».
+  « Clé de chiffrement » : créer la clé.
+
+## Sauvegarder la clé maître
+
+Copiez le fichier désigné par `BOSCO_MASTER_KEY_FILE` à un endroit sûr qui
+n'est pas la sauvegarde de la base : un gestionnaire de mots de passe ou une
+copie hors ligne scellée, lisible par le moins de personnes possible. Une
+sauvegarde de la base seule ne se lit pas sans lui, et la clé seule ne lit
+rien sans la base : les garder séparés préserve cela. Sauvegardez-la à
+nouveau après chaque rotation de la clé maître. Si le fichier est perdu sans
+sauvegarde, toutes les notes chiffrées sont perdues définitivement.
 
 ## Faire tourner la clé maître
 

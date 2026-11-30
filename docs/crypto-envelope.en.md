@@ -16,20 +16,18 @@ manager. This guide explains the scheme and the API a module uses.
 - The associated data binds the **owner id** and the **purpose**. Put the
   record id in the purpose, for example `one-on-one-note:<id>`: a ciphertext
   moved to another row, or to another manager, then fails to decrypt.
-- Every stored value starts with a **format version byte** (currently `2`),
-  so later format changes stay readable:
-  - wrapped key: `version || nonce || XChaCha20-Poly1305(data key ||
-recovery public key)`, bound to the owner id;
-  - recovery key: `version || crypto_box_seal(data key || ownerId)`;
+- Every stored value starts with a **format version byte** (currently `3`),
+  so later format changes stay readable. There is no reader for older
+  versions:
+  - wrapped key: `version || nonce || XChaCha20-Poly1305(data key)`, with the
+    owner id and the version as associated data;
   - ciphertext: `version || nonce || XChaCha20-Poly1305(plaintext)`.
 
 ## The API
 
 - `generateMasterKey()` returns a fresh 32-byte master key.
-- `generateManagerKey(masterKey, ownerId)` creates a recovery key pair for
-  the manager and returns `{ wrappedKey, recoveryKey, recoveryPrivateKey }`.
-  Store `wrappedKey` and `recoveryKey`. `recoveryPrivateKey` is handed to the
-  manager once, then zeroed: never store or log it.
+- `generateManagerKey(masterKey, ownerId)` creates the manager's data key and
+  returns the `wrappedKey` to store.
 - `encrypt(plaintext, wrappedKey, masterKey, { ownerId, purpose })` and
   `decrypt(ciphertext, wrappedKey, masterKey, { ownerId, purpose })`. The
   caller owns the plaintext `decrypt` returns: zero it with `fill(0)` once
@@ -40,14 +38,9 @@ recovery public key)`, bound to the owner id;
   interrupted rotation is resumed by running it again over every manager.
   Keep the old master key file until that run has succeeded.
 - `rotateManagerKey(wrappedKey, masterKey, ownerId, items)` rotates a manager
-  key: every given `{ ciphertext, purpose }` is decrypted
-  and encrypted again under a fresh data key, all or nothing. The new data key is sealed to
-  the recovery public key bound in `wrappedKey`, so the manager's recovery
-  key keeps working. Store the new
-  wrapped key, recovery key and every returned ciphertext in **one
-  transaction**.
-- `recoverManagerKey(recoveryKey, ownerId, recoveryPrivateKey, masterKey,
-verify)`: see below. The caller zeroes the private key afterwards.
+  key: every given `{ ciphertext, purpose }` is decrypted and encrypted again
+  under a fresh data key, all or nothing. Store the new wrapped key and every
+  returned ciphertext in **one transaction**.
 - `loadMasterKeyFromFile()` reads the master key from the file named by
   `BOSCO_MASTER_KEY_FILE`; a file larger than 256 bytes is refused.
 - Every failure throws a `CryptoError`; its message never contains a key.
@@ -57,22 +50,12 @@ verify)`: see below. The caller zeroes the private key afterwards.
 - **The master key lives in a file mounted in the container**, named by
   `BOSCO_MASTER_KEY_FILE`. It holds the 32 bytes in standard base64, for
   example the output of `openssl rand -base64 32`.
-- **Each manager has their own recovery key.** `generateManagerKey` creates
-  a key pair per manager. The public key is stored inside `wrappedKey`,
-  under the master key, so a database writer cannot swap it before a
-  rotation. The private key goes to the manager alone, once. Nobody but the
-  manager can recover that manager's key, and the recovery key gives no one
-  else access to their notes. If the master key file is lost, each manager
-  recovers with their own key; a manager who lost theirs loses their notes
-  for good. The master key holder can still read everything through
-  `wrappedKey`. A sealed box does not prove who sealed it, so
-  `recoverManagerKey` requires one of the owner's existing ciphertexts as
-  `verify`: a planted recovery key is then refused. Pick one written before
-  the suspected tampering (the oldest, say), because a database writer could
-  plant a matching ciphertext next to a planted recovery key. An owner with
-  no ciphertext has nothing to recover: generate a fresh manager key instead.
-  The API and the web app hand the private key to the manager once, as
-  base64 (see below).
+- **There is no recovery key.** Each manager has one data key, wrapped by the
+  master key. Deleting that wrapped key erases the manager's encrypted data
+  (GDPR deletion). The consequence is plain: **whoever holds the master key
+  file can read every manager's notes, and losing the file loses every
+  note.** The only recovery is a backup of the master key file, kept apart
+  from the database backups (see "Backing up the master key").
 - **On a change of manager, one-on-one notes are archived, not
   transferred.** No transfer function exists.
 
@@ -80,8 +63,8 @@ verify)`: see below. The caller zeroes the private key afterwards.
 
 - **Storage.** `core.manager_key` holds one current row per manager person
   (primary key `manager_person_id`, foreign key to `core.person`, `ON DELETE
-RESTRICT`): the `wrappedKey` and the `recoveryKey` (format version 2). The
-  plain data key and the recovery private key are never stored.
+RESTRICT`): the `wrappedKey` (format version 3). The
+  plain data key is never stored.
 - **Master key.** `BOSCO_MASTER_KEY_FILE` is optional. Unset, the API starts
   without encryption: `POST /api/manager-key` answers 501 and in-process
   encrypt/decrypt fail with a clear error. Set to a missing or malformed
@@ -89,19 +72,25 @@ RESTRICT`): the `wrappedKey` and the `recoveryKey` (format version 2). The
   `openssl rand -base64 32 > ~/.config/bosco/master-key`, outside the repo.
 - **Routes.** `GET /api/manager-key` returns `{ hasKey, encryptionAvailable }`
   for the signed-in manager. `POST /api/manager-key` creates their key and
-  returns the recovery private key (base64) in that response only, with
-  `Cache-Control: no-store`; it answers 409 once a key exists, including for
+  answers 204 with no body; it answers 409 once a key exists, including for
   the losers of concurrent first requests. A key is created only on the
   manager's explicit request, never at sign-in and never lazily inside
-  encrypt, because the private key must reach the manager through a response
-  they see. No HTTP route encrypts or decrypts.
+  encrypt. No HTTP route encrypts or decrypts.
 - **In process.** `ManagerKeysService` (`apps/api/src/crypto`) offers
   `encryptFor` and `decryptFor(managerPersonId, data, purpose)`: what the
   module contract will expose to modules as encrypt/decrypt for the current
   manager. A manager with no key yet gets a 409 "no encryption key yet".
 - **Web.** The home page shows an "Encryption key" panel to signed-in
-  managers: create the key, then see the recovery key once, with a "save it
-  now" message.
+  managers: create the key.
+
+## Backing up the master key
+
+Copy the file named by `BOSCO_MASTER_KEY_FILE` to a safe place that is not
+the database backup: a password manager or a sealed offline copy, readable
+by as few people as possible. A database backup alone cannot be read without
+it, and the key alone reads nothing without the database; keeping them apart
+keeps it so. Back it up again after every master key rotation. If the file
+is lost with no backup, every encrypted note is lost for good.
 
 ## Rotating the master key
 

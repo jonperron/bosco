@@ -71,8 +71,8 @@ their turn. There is no wait limit yet.
 - `session`: an open session of an account;
 - `manager_key`: one current encryption key per manager person
   (`manager_person_id` is the primary key, referencing `person`): the wrapped
-  data key and the recovery key, in the `@bosco/crypto` v2 format. The plain
-  data key and the recovery private key are never stored (see
+  data key, in the `@bosco/crypto` v3 format. The plain
+  data key is never stored (see
   `crypto-envelope.en.md`);
 - `master_key_state`: a single row (migration `0006`) naming the master key
   the stored manager keys are wrapped under: `fingerprint` (a keyed BLAKE2b
