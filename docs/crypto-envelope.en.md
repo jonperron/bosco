@@ -134,6 +134,11 @@ While the flag is set (a run in progress or interrupted), key creation
 answers 503 `master_key_busy`. An API still running with the old key
 answers 503 `master_key_mismatch` on key creation, and its encrypt and
 decrypt fail once keys are rewrapped: hence stop every instance first.
+At startup, after migrations, the API compares its key's fingerprint with
+`core.master_key_state` and refuses to start on a difference ("The master
+key file does not match the database ..."). With no stored state, any key
+is accepted. A rotated-key 503 is logged at error level once per process,
+then as a warning.
 Running the command with the old and new files swapped reverts. Lock waits
 are bounded to 5 s and statements to 30 s. There is no new `.env` variable
 and no HTTP route (no administrator in v0).

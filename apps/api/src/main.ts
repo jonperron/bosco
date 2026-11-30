@@ -6,6 +6,7 @@ import 'reflect-metadata';
 import { runMigrations, type Database } from '@bosco/db';
 import { Logger } from '@nestjs/common';
 
+import { assertMasterKeyMatchesState, MASTER_KEY } from './crypto/master-key.js';
 import { createApp, readPackageVersion } from './app.factory.js';
 import { EnvValidationError, loadEnv } from './config/env.js';
 import { AuthService } from './auth/auth.service.js';
@@ -32,6 +33,10 @@ async function bootstrap(): Promise<void> {
   try {
     await runMigrations(app.get<Database>(DATABASE));
     await migrateEnabledModules(app);
+    // After the migrations: the state table may not exist before them.
+    const masterKey = app.get<Uint8Array | null>(MASTER_KEY);
+    if (masterKey !== null)
+      await assertMasterKeyMatchesState(app.get<Database>(DATABASE), masterKey);
     if (!env.GOOGLE_AUTH_ENABLED) await app.get(AuthService).localAccount();
   } catch (error) {
     // Close the pool, or the failed process lingers until its idle connections time out.
