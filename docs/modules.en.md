@@ -19,9 +19,10 @@ outside bosco cannot connect to its database.
 
 Set `BOSCO_MODULES` to a comma-separated list of module names (for example
 `BOSCO_MODULES=career`). Empty or unset means no module. An unknown
-name stops the API at startup. The image ships one module, `career`: a
-skeleton for now (no table, no route yet), whose features arrive slice by
-slice (spec: `openwiki/modules/career.md`). Enabling it gives it the schema
+name stops the API at startup. The image ships two modules: `example-notes`
+(the worked example below) and `career`, a skeleton for now (no table, no
+route yet) whose features arrive slice by slice (spec:
+`openwiki/modules/career.md`). Enabling `career` gives it the schema
 `module_career` and its role. A disabled module is not mounted: its routes
 answer 404, and its schema and rows stay in place.
 

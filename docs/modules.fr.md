@@ -19,10 +19,11 @@ rôles extérieurs à bosco ne puissent pas se connecter à sa base.
 
 Renseignez `BOSCO_MODULES` avec une liste de noms séparés par des virgules
 (par exemple `BOSCO_MODULES=career`). Vide ou absent : aucun module.
-Un nom inconnu arrête l'API au démarrage. L'image embarque un seul module,
-`career` : pour l'instant un squelette (ni table ni route), dont les
-fonctions arrivent tranche par tranche (spécification :
-`openwiki/modules/career.md`). L'activer lui donne le schéma `module_career`
+Un nom inconnu arrête l'API au démarrage. L'image embarque deux modules :
+`example-notes` (l'exemple détaillé plus bas) et `career`, pour l'instant un
+squelette (ni table ni route) dont les fonctions arrivent tranche par tranche
+(spécification : `openwiki/modules/career.md`). Activer `career` lui donne le
+schéma `module_career`
 et son rôle. Un module désactivé n'est pas
 monté : ses routes répondent 404, son schéma et ses lignes restent.
 
