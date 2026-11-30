@@ -103,6 +103,45 @@ RESTRICT`): the `wrappedKey` and the `recoveryKey` (format version 2). The
   managers: create the key, then see the recovery key once, with a "save it
   now" message.
 
+## Rotating the master key
+
+Operator procedure, with the API stopped:
+
+1. Generate the new key file: `openssl rand -base64 32 > <new>`.
+2. Stop every API instance.
+3. Run `pnpm crypto:rotate-master-key --old-key-file <old> --new-key-file
+<new> [--batch-size <n>]`. It builds the API, then runs
+   `node apps/api/dist/rotate-master-key.js`, and reads `DATABASE_URL` from
+   the root `.env`. Exit codes: 0 done, 1 failed (rerun with the same files
+   to resume), 2 bad usage. It prints counts only, never key material.
+4. Point `BOSCO_MASTER_KEY_FILE` at the new file and restart.
+
+Recommended default: keep the old key file until the run succeeded, and for
+as long as you keep database backups taken before the rotation: they only
+open with the old key.
+
+What the run does:
+
+- It first checks that one stored key opens under the old key (or the new
+  one, when resuming).
+- It switches the stored fingerprint (`core.master_key_state`) to the new
+  key and sets the `rotating` flag.
+- It rewraps the keys in batches, one transaction per batch, with a
+  compare-and-swap per row; keys already rewrapped are skipped.
+- It clears the flag.
+
+While the flag is set (a run in progress or interrupted), key creation
+answers 503 `master_key_busy`. An API still running with the old key
+answers 503 `master_key_mismatch` on key creation, and its encrypt and
+decrypt fail once keys are rewrapped: hence stop every instance first.
+Running the command with the old and new files swapped reverts. Lock waits
+are bounded to 5 s and statements to 30 s. There is no new `.env` variable
+and no HTTP route (no administrator in v0).
+
+Manager key rotation (a new data key per manager, `rotateManagerKey`) is
+not wired to any command: it needs the modules' ciphertexts, which come
+later.
+
 ## Limits
 
 - Zeroing is best effort in JavaScript: strings and the copies in the WASM

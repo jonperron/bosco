@@ -47,6 +47,7 @@ demo seed. The API uses its accounts, sessions and manager keys; the rest is not
 | `account` | a manager's login: `oidc_subject`, email, display name, `person_id` | subject unique (`account_oidc_subject_unique`); email unique ignoring case (`account_email_lower_unique`); `person_id` unique (`account_person_id_unique`), nullable only until the next sign-in of an account created before lot 5 |
 | `session` | `token_hash` (SHA-256 of the token), account, `expires_at` | `expires_at > created_at`; `token_hash` is 64 lowercase hex chars (`session_token_hash_format`), so a raw token cannot be stored; indexes on `account_id` and `expires_at` |
 | `manager_key` | the manager's current encryption key: `manager_person_id` (primary key, references `person`), `wrapped_key`, `recovery_key` (`@bosco/crypto` format v2) | one row per manager person; the plain data key and the recovery private key are never stored; helpers in `packages/db/src/manager-keys.ts` |
+| `master_key_state` | single row naming the master key the manager keys are wrapped under: `fingerprint` (keyed BLAKE2b of a fixed label under the master key, never the key), `rotating` flag | single-row check (`master_key_state_single_row`); the flag is set while a master key rotation runs or was interrupted |
 
 An open period has `ended_at` null. Every foreign key is `ON DELETE
 RESTRICT`: a person or team still referenced cannot be deleted. The one
@@ -149,7 +150,7 @@ drizzle-kit cannot express them, so they live in the hand-written migration
   `0002_accounts_sessions.sql` (generated) only adds tables;
   `0003_access_rights.sql` (generated) only adds nullable columns, their
   foreign keys, a unique constraint and an index; `0004_manager_cycle.sql`
-  adds the trigger; `0005_manager_keys.sql` adds the `manager_key` table.
+  adds the trigger; `0005_manager_keys.sql` adds the `manager_key` table; `0006_master_key_state.sql` adds the `master_key_state` table.
 Existing rows are untouched.
 - `pnpm db:seed` inserts fictitious demo data (names on `example.com`) with
   fixed ids, so a rerun inserts nothing. A `Local manager` person with the

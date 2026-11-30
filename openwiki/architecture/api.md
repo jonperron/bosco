@@ -247,13 +247,20 @@ Unset, the API runs without encryption. Routes, under `ManagerRoute()`:
 | Route | Does | Errors |
 | --- | --- | --- |
 | `GET /api/manager-key` | `{ hasKey, encryptionAvailable }` for the caller | |
-| `POST /api/manager-key` | creates the caller's key and returns the recovery private key (base64) once, `Cache-Control: no-store` | 409 a key exists (also the losers of concurrent first requests), 501 no master key |
+| `POST /api/manager-key` | creates the caller's key and returns the recovery private key (base64) once, `Cache-Control: no-store` | 409 a key exists (also the losers of concurrent first requests), 501 no master key, 503 `master_key_busy` (a master key rotation is running or was interrupted), 503 `master_key_mismatch` (the API's master key is not the stored one) |
 
 Keys are created only on this explicit request, not at sign-in and not
 lazily inside encrypt. `ManagerKeysService` has `encryptFor` and
 `decryptFor(managerPersonId, data, purpose)` for in-process use (the future
 module contract); a manager without a key gets 409 "no encryption key yet".
 No HTTP route encrypts. See `docs/crypto-envelope.en.md`.
+
+Master key rotation is a command, not a route: `pnpm crypto:rotate-master-key
+--old-key-file <old> --new-key-file <new> [--batch-size <n>]` (runs
+`apps/api/dist/rotate-master-key.js`, reads `DATABASE_URL`; exit 0 done, 1
+failed and resumable, 2 bad usage). Run it with every API instance stopped;
+it rewraps the stored manager keys in batches and tracks progress in
+`core.master_key_state`.
 
 ## Teams feature
 

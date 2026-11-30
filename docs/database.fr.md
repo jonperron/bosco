@@ -79,6 +79,14 @@ limite d'attente.
   données enveloppée et la clé de recouvrement, au format v2 de
   `@bosco/crypto`. La clé de données en clair et la clé privée de
   recouvrement ne sont jamais stockées (voir `crypto-envelope.fr.md`) ;
+- `master_key_state` : une ligne unique (migration `0006`) qui désigne la clé
+  maître sous laquelle les clés des managers stockées sont enveloppées :
+  `fingerprint` (un BLAKE2b à clé d'une étiquette fixe, sous la clé maître,
+  jamais la clé elle-même) et un drapeau `rotating`, levé pendant une
+  rotation de la clé maître, en cours ou interrompue.
+  `POST /api/manager-key` répond 503 `master_key_busy` tant que le drapeau
+  est levé, et 503 `master_key_mismatch` quand la clé maître de l'API ne
+  correspond pas à l'empreinte (voir `crypto-envelope.fr.md`) ;
 - les clés étrangères restreignent les suppressions : une personne ou une
   équipe encore référencée ne peut pas être supprimée. Les sessions font
   exception : elles sont supprimées avec leur compte.
