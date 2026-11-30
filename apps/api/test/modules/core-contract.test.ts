@@ -68,9 +68,11 @@ describe('buildCoreContract', () => {
 
   it('encrypts for the request manager, under a purpose bound to the module', async () => {
     const calls: unknown[][] = [];
+    // Only the audit insert reaches it; the audit itself is covered by the integration suite.
+    const auditOnly = { insert: () => ({ values: async () => undefined }) } as unknown as Database;
     const contract = buildCoreContract({
       module: { name: 'notes', rights: ['crypto'] },
-      db: NO_DATABASE,
+      db: auditOnly,
       keys: recordingKeys(calls),
       jobs: recordingJobs([]),
       managerId: () => 'manager-1',
