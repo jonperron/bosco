@@ -18,6 +18,7 @@
   "dependencies": {
     "@bosco/crypto": "workspace:^",
     "@bosco/db": "workspace:^",
+    "@bosco/module-career": "workspace:^",
     "@bosco/module-example-notes": "workspace:^",
     "@bosco/module-sdk": "workspace:^",
     "@nestjs/common": "^11",

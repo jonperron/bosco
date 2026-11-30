@@ -1,0 +1,32 @@
+{
+  "name": "@bosco/module-career",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Career module: 1:1s, objectives, career paths and training plans",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "migrations/"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@bosco/module-sdk": "workspace:^"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^11",
+    "@types/node": "^24",
+    "drizzle-orm": "^0.45.4",
+    "typescript": "^5.7.2"
+  }
+}
