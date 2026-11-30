@@ -81,6 +81,12 @@ their turn. There is no wait limit yet.
   `POST /api/manager-key` answers 503 `master_key_busy` while the flag is
   set, and 503 `master_key_mismatch` when the API's master key does not
   match the fingerprint (see `crypto-envelope.en.md`);
+- `audit_log`: append-only record of access to private data (migration
+  `0008`), one row per module `decrypt`: the actor (manager person id;
+  null for a system action such as the retention purge), the action, the
+  module name, the purpose and the time. It has no foreign key to `person`,
+  so rows survive an erasure. `appendAuditEntry` in `@bosco/db` writes it;
+  no HTTP route reads it yet;
 - foreign keys restrict deletes: a person or team still referenced cannot be
   deleted. Sessions are the exception: they are deleted with their account.
 

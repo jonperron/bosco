@@ -78,6 +78,13 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    `(input, core)`, where `core` is a `CoreContract` bound to one manager.
    The manifest is checked at startup: an unknown event, a bad job name or a
    missing right stops the API.
+8. Audit. Every `decrypt` writes one row to the core audit log (manager,
+   module name, purpose) before it returns the plaintext. The purpose is
+   stored as given and kept after the person is erased, so it must never
+   carry personal data: name the record by its id, such as `note:<id>`,
+   never by a name or content. If the write fails, `decrypt` throws a
+   503 `ServiceUnavailableException` and returns nothing; let it
+   propagate or tell the manager to retry. No route reads the log yet.
 
 ## Retries and shutdown
 
