@@ -103,7 +103,8 @@ copie hors ligne scellée, lisible par le moins de personnes possible. Une
 sauvegarde de la base seule ne se lit pas sans lui, et la clé seule ne lit
 rien sans la base : les garder séparés préserve cela. Sauvegardez-la à
 nouveau après chaque rotation de la clé maître. Si le fichier est perdu sans
-sauvegarde, toutes les notes chiffrées sont perdues définitivement.
+sauvegarde, toutes les notes chiffrées sont perdues définitivement. Pour les
+exports de la base, voir le [guide de sauvegarde et restauration](backup.fr.md).
 
 ## Faire tourner la clé maître
 
