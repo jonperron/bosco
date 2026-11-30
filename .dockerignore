@@ -1,0 +1,25 @@
+# Never in the build context: secrets, local state, build outputs.
+.git
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.key
+*.pem
+master-key
+**/master-key
+local/
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/test-results
+**/playwright-report
+packages/api-client/src/gen/
+.claude/
+.openspec/
+openwiki/
+docs/
+specs/

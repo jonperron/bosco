@@ -80,6 +80,9 @@ importers:
       dotenv:
         specifier: ^16
         version: 16.6.1
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(pg@8.23.1)
       helmet:
         specifier: ^8
         version: 8.3.0
@@ -120,9 +123,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.1
         version: 5.1.1(vitest@5.1.1)
-      drizzle-orm:
-        specifier: ^0.45.4
-        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(better-sqlite3@12.11.1)(pg@8.23.1)
       jose:
         specifier: ^6.2.18
         version: 6.2.18

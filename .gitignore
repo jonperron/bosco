@@ -36,3 +36,6 @@ playwright-report/
 # Claude Code: agent worktrees and personal settings
 .claude/worktrees/
 .claude/settings.local.json
+
+# bosco master key for docker compose (BOSCO_MASTER_KEY_PATH default)
+/master-key
