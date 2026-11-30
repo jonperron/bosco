@@ -81,8 +81,33 @@ jobs:
             4. Post each finding as an inline comment on the line it concerns
                (mcp__github_inline_comment__create_inline_comment), saying
                what breaks and in which case, and how to fix it.
-            5. Finish with one `gh pr comment ${{ env.PR_NUMBER }} --body "..."` that summarises the change in
-               a few lines and lists the findings by severity, or says that
-               you found none.
+            5. Decide whether the PR needs a human reviewer. The Human
+               review status already flags risky paths (database, crypto,
+               auth, rights, config, dependencies, CI, deployment). Flag
+               what paths cannot show, anywhere in the code:
+               - deleting, overwriting or bulk-changing stored data, or
+                 GDPR export and deletion;
+               - personal data leaving its owner: logs, error messages,
+                 responses, exports, another manager's view;
+               - a security control weakened or removed: validation,
+                 rights checks, CSRF, rate limits, cookie flags, session
+                 lifetime;
+               - a change that breaks existing installs or clients: a new,
+                 renamed or removed `.env` variable, a migration needed at
+                 upgrade, a breaking API change, a `!` commit;
+               - concurrency: locks, transactions, retries, two writes that
+                 can half-fail;
+               - a module reading another module's tables, a change to the
+                 core contract API, or anything that ranks an individual;
+               - tests, assertions or coverage removed or weakened;
+               - a design choice the PR settles that a human should own, or
+                 code you could not judge with confidence.
+               If any applies, run
+               `gh pr edit ${{ env.PR_NUMBER }} --add-label needs-human-review`.
+               Never remove a label.
+            6. Finish with one `gh pr comment ${{ env.PR_NUMBER }} --body "..."`
+               that summarises the change in a few lines, lists the findings
+               by severity (or says you found none), and ends with a
+               "Human review" line: needed or not, and why.
           claude_args: |
-            --allowedTools "Read(./**),Grep(./**),Glob(./**),mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment ${{ env.PR_NUMBER }} --body:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "Read(./**),Grep(./**),Glob(./**),mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment ${{ env.PR_NUMBER }} --body:*),Bash(gh pr edit ${{ env.PR_NUMBER }} --add-label needs-human-review),Bash(gh pr diff:*),Bash(gh pr view:*)"

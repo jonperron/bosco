@@ -86,6 +86,14 @@ within minutes; comment `@claude review` to re-request. Every
 comment is verified against the code, real findings are fixed in one pass,
 and each comment gets a reply (`project.md`, Automated PR reviewer).
 
+The `Human review` status fails while a PR needs a human and lacks the
+`human-approved` label, which only the user adds. Risky paths (database,
+crypto, auth, rights, config, API contract, dependencies, CI and agent
+rules, deployment, quality gates), more than 50 files, a fork, or the
+`needs-human-review` label set by the Claude review make a PR need one; a
+push removes the sign-off. The gate runs as `main` has it, so a PR cannot
+edit its own gate (`project.md`, Human review gate).
+
 ## Merging
 
 - Merge only when every check on the head finished with SUCCESS, SKIPPED or
