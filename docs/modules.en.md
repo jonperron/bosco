@@ -49,8 +49,8 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    module depends on no `@bosco/*` package other than `@bosco/module-sdk`;
    a test enforces it.
 2. Contract. Services inject `CORE_CONTRACT` (people of the current manager,
-   id and display name only; `encrypt` and `decrypt` with the manager's key)
-   and `MODULE_DATABASE` (a Drizzle client as the module's own role). A call
+   id and display name only; `managerId()`; `encrypt` and `decrypt` with the
+   manager's key; `oneOnOne`, below) and `MODULE_DATABASE` (a Drizzle client as the module's own role). A call
    whose right the manifest omits throws. A module never reads core tables.
 3. Tables. Declare them with a plain `pgTable('item', ...)`, and never with
    `pgSchema`: the framework creates the schema `module_<name>` and sets the
@@ -90,6 +90,52 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    never by a name or content. If the write fails, `decrypt` throws a
    503 `ServiceUnavailableException` and returns nothing; let it
    propagate or tell the manager to retry. No route reads the log yet.
+
+## 1:1 notes: `oneOnOne`
+
+For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
+`decrypt`; plain calls refuse a purpose starting with `one-on-one:`.
+
+- `oneOnOne.encrypt({personId, plaintext, purpose})` returns `null` unless
+  the manager manages the person. The core binds the person id into the
+  ciphertext.
+- `oneOnOne.decrypt({personId, authorManagerId, ciphertext, purpose})`
+  returns `null` unless the core allows the read: the author always; with
+  `ONE_ON_ONE_SHARING` on, also the person's current manager, for previous
+  managers' notes. The core picks the author's key. It is audited like
+  `decrypt`: actor, person, and purpose `one-on-one:author:<authorId>:<purpose>`.
+- The 200-character purpose cap counts the `one-on-one:<personId>:` prefix,
+  so a 1:1 purpose is at most 152 characters.
+
+## Worked example: `example-notes`
+
+`modules/example-notes` is a small module to copy. Enable it with
+`BOSCO_MODULES=example-notes`.
+
+- Manifest (`src/index.ts`): rights `people:read`, `crypto`,
+  `events:subscribe`; one controller, one service, one event handler.
+- Table (`src/note.table.ts`): a plain `pgTable` holding the person id, the
+  author manager id, the ciphertext and an `archivedAt`.
+- Service (`src/notes.service.ts`): encrypts and decrypts through
+  `core.oneOnOne`, and maps `NoManagerKeyError` to 409 and
+  `EncryptionNotConfiguredError` to 501.
+- Event handler (`src/handed-over.handler.ts`): on `person.handed-over`, it
+  archives the previous manager's notes on that person.
+- Routes: `GET` and `POST /api/modules/example-notes/people/{personId}/notes`.
+  An archived note is read-only: there is no edit route.
+
+Behaviour:
+
+- The author always lists their own notes on a person, even after the
+  handover (shown archived). The person's current manager also gets
+  previous managers' notes the core lets them read; a previous author whose
+  key is gone is skipped.
+- While the module is disabled its routes answer 404 and its data stays. A
+  handover then queues no event for it, but the notes still read as archived,
+  because the author no longer manages the person.
+- The web app calls `GET /api/modules` (manager session), which answers
+  `{enabled: string[]}`, and shows the 1:1 notes panel (French and English)
+  on each managed person only when `example-notes` runs.
 
 ## Retries and shutdown
 

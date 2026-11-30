@@ -49,8 +49,8 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    connectés uniquement. Un module ne dépend d'aucun paquet `@bosco/*`
    hormis `@bosco/module-sdk` ; un test le vérifie.
 2. Contrat. Les services injectent `CORE_CONTRACT` (les personnes du manager
-   courant, identifiant et nom affiché seulement ; `encrypt` et `decrypt`
-   avec la clé du manager) et `MODULE_DATABASE` (un client Drizzle sous le
+   courant, identifiant et nom affiché seulement ; `managerId()` ; `encrypt`
+   et `decrypt` avec la clé du manager ; `oneOnOne`, plus bas) et `MODULE_DATABASE` (un client Drizzle sous le
    rôle propre du module). Un appel dont le droit manque au manifeste lève
    une erreur. Un module ne lit jamais les tables du socle.
 3. Tables. Déclarez-les avec un simple `pgTable('item', ...)`, jamais avec
@@ -96,6 +96,58 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    l'écriture échoue, `decrypt` lève une `ServiceUnavailableException` 503
    et ne rend rien ; laissez-la remonter ou invitez le manager à réessayer.
    Aucune route ne lit encore ce journal.
+
+## Notes de 1:1 : `oneOnOne`
+
+Pour une note sur une personne, utilisez `core.oneOnOne` plutôt que
+`encrypt` et `decrypt` simples ; ceux-ci refusent une finalité qui commence
+par `one-on-one:`.
+
+- `oneOnOne.encrypt({personId, plaintext, purpose})` rend `null` si le
+  manager ne gère pas la personne. Le socle lie l'identifiant de la personne
+  au chiffré.
+- `oneOnOne.decrypt({personId, authorManagerId, ciphertext, purpose})` rend
+  `null` sauf si le socle autorise la lecture : l'auteur toujours ; avec
+  `ONE_ON_ONE_SHARING` activé, aussi le manager actuel de la personne, pour
+  les notes des managers précédents. Le socle choisit la clé de l'auteur.
+  L'appel est audité comme `decrypt` : acteur, personne, et finalité
+  `one-on-one:author:<idAuteur>:<finalité>`.
+- Le plafond de 200 caractères de la finalité compte le préfixe
+  `one-on-one:<personId>:` : une finalité de 1:1 fait donc 152 caractères au
+  plus.
+
+## Exemple complet : `example-notes`
+
+`modules/example-notes` est un petit module à copier. Activez-le avec
+`BOSCO_MODULES=example-notes`.
+
+- Manifeste (`src/index.ts`) : droits `people:read`, `crypto`,
+  `events:subscribe` ; un contrôleur, un service, un gestionnaire
+  d'événement.
+- Table (`src/note.table.ts`) : un simple `pgTable` avec l'identifiant de la
+  personne, celui du manager auteur, le chiffré et un `archivedAt`.
+- Service (`src/notes.service.ts`) : chiffre et déchiffre via
+  `core.oneOnOne`, et traduit `NoManagerKeyError` en 409 et
+  `EncryptionNotConfiguredError` en 501.
+- Gestionnaire d'événement (`src/handed-over.handler.ts`) : sur
+  `person.handed-over`, il archive les notes du manager précédent sur cette
+  personne.
+- Routes : `GET` et `POST /api/modules/example-notes/people/{personId}/notes`.
+  Une note archivée est en lecture seule : aucune route de modification.
+
+Comportement :
+
+- L'auteur liste toujours ses propres notes sur une personne, même après le
+  transfert (affichées archivées). Le manager actuel reçoit aussi les notes
+  des managers précédents que le socle l'autorise à lire ; un ancien auteur
+  dont la clé a disparu est ignoré.
+- Module désactivé : ses routes répondent 404 et ses données restent. Un
+  transfert ne met alors aucun événement en file pour lui, mais les notes se
+  lisent quand même comme archivées, car l'auteur ne gère plus la personne.
+- L'application web appelle `GET /api/modules` (session de manager), qui
+  répond `{enabled: string[]}`, et n'affiche le panneau de notes de 1:1
+  (français et anglais) sur chaque personne gérée que si `example-notes`
+  tourne.
 
 ## Reprises et arrêt
 

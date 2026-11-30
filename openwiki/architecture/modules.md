@@ -40,7 +40,7 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
 (below), and the absolute path of its Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
 
 - `CORE_CONTRACT`: request-scoped `CoreContract` for the signed-in manager:
-  `people.list()`, `people.find(id)` (id and display name only, through the
+  `people.list()`, `managerId()`, `people.find(id)` (id and display name only, through the
   same `@bosco/db` access functions as the core's routes), `encrypt` and
   `decrypt` (through `ManagerKeysService`, always for the session's manager,
   purpose prefixed `module:<name>:` by the core; the service's 501 and 409
@@ -48,6 +48,17 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   `NoManagerKeyError`; see [Encryption](encryption.md)). A call whose right
   the manifest omits throws.
 - `MODULE_DATABASE`: a Drizzle client connected as the module's own role.
+
+- `oneOnOne` (right `crypto`): `encrypt({personId, plaintext, purpose})` is
+  null unless the manager manages the person, and the core binds the person
+  id into the ciphertext; `decrypt({personId, authorManagerId, ciphertext,
+  purpose})` is null unless `canReadArchivedOneOnOne` allows (author always;
+  with `ONE_ON_ONE_SHARING` on, also the current manager for previous
+  managers' notes), the core picks the author's key and audits it (actor,
+  person, purpose `one-on-one:author:<authorId>:<purpose>`). Plain
+  `encrypt`/`decrypt` refuse purposes starting with `one-on-one:`. The
+  200-character purpose cap counts the `one-on-one:<personId>:` prefix, so
+  a 1:1 purpose is at most 152 characters.
 
 ## Events and jobs (pg-boss)
 
@@ -111,12 +122,14 @@ superuser.
 
 `BOSCO_MODULES` is a comma list parsed by `validateEnv`; `createApp`
 resolves it against `REGISTERED_MODULES` (`src/modules/registry.ts`, static
-so no module code is loaded from outside the build; still empty) and refuses
+so no module code is loaded from outside the build; holds `example-notes`) and refuses
 to start on an unknown name. Each enabled module
 becomes its own Nest module, mounted by `RouterModule` under
 `/api/modules/<name>/`, with `ManagerRoute()` (session + manager guards)
 applied to every controller. A disabled module is not mounted: its routes
-answer 404 and its schema and rows stay. The OpenAPI contract is generated
+answer 404 and its schema and rows stay. `GET /api/modules` (manager
+session) answers `{enabled: string[]}`, so the web app shows a module's UI
+only when it runs. The OpenAPI contract is generated
 with every registered module enabled, so it does not depend on the env.
 
 ## Threat model (user decision, 2026-11-30)
@@ -146,6 +159,20 @@ contract and rows of its own table, created by its own migration, it
 handles the `person.handed-over` event and runs a `record` job. It is a dev dependency of
 `apps/api` and is never registered in `REGISTERED_MODULES`; the tests pass it
 in through `createApp`'s `registeredModules` option.
+
+## Example module `example-notes`
+
+`modules/example-notes`, enabled with `BOSCO_MODULES=example-notes`, is the
+worked example of `docs/modules.en.md`: encrypted 1:1 notes through
+`core.oneOnOne`, a table of ciphertext with `archivedAt`, routes `GET` and
+`POST /api/modules/example-notes/people/{personId}/notes`, and a
+`person.handed-over` handler that archives the previous manager's notes.
+Archived notes are read-only. The author always lists their own notes, even
+after the handover (shown archived); a previous author whose key is gone is
+skipped for the reader. While the module is disabled its routes answer 404,
+its data stays, and a handover queues no event for it (the notes still read
+as archived: the author no longer manages the person). The web app shows a
+fr/en 1:1 notes panel on each managed person when the module runs.
 
 ## Not wired yet
 
