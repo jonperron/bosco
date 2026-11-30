@@ -9,6 +9,7 @@ import { DATABASE } from '../database/database.module.js';
 import { buildCoreContract } from '../modules/core-contract.js';
 import { ENABLED_MODULES, ModuleJobs } from '../modules/module-jobs.js';
 import { NOT_MANAGED } from '../people/people.service.js';
+import { RightsService } from '../rights/rights.service.js';
 import type { PersonExportResponse } from './person-export.dto.js';
 
 /** GDPR export of one person (lot 8): the core rows and each enabled module's part. */
@@ -19,6 +20,7 @@ export class PersonExportService {
     @Inject(ENABLED_MODULES) private readonly enabled: readonly ModuleManifest[],
     private readonly keys: ManagerKeysService,
     private readonly jobs: ModuleJobs,
+    private readonly rights: RightsService,
     private readonly moduleRef: ModuleRef,
   ) {}
 
@@ -36,6 +38,7 @@ export class PersonExportService {
         db: this.db,
         keys: this.keys,
         jobs: this.jobs,
+        rights: this.rights,
         managerId: () => managerId,
       });
       modules.push([manifest.name, await hooks.export(personId, contract)]);
