@@ -45,6 +45,20 @@ export interface JobHandler {
 }
 
 /**
+ * A module's GDPR hooks (lot 8), called by the core outside any request with `core` bound to the
+ * manager acting: a module provider, so it may inject MODULE_DATABASE, never CORE_CONTRACT.
+ */
+export interface GdprHooks {
+  /**
+   * Everything the module holds about the person that `core`'s manager can read in clear, as
+   * JSON. The core has checked that the manager is the person or manages them now. Leave out
+   * entirely what `core.decrypt` refuses (NotDecryptableError, NoManagerKeyError,
+   * EncryptionNotConfiguredError): no ciphertext, no count, no metadata.
+   */
+  export(personId: string, core: CoreContract): Promise<unknown>;
+}
+
+/**
  * How a module declares itself to the core. The core mounts its controllers under
  * `/api/modules/<name>/`, behind the manager guard, and applies its migrations into its own
  * schema `module_<name>` (hyphens become underscores), as its own Postgres role.
@@ -63,6 +77,8 @@ export interface ModuleManifest {
   readonly events?: { readonly [E in CoreEventName]?: Type<EventHandler<E>> };
   /** The module's jobs, by name (lowercase words joined by hyphens). Needs `jobs`. */
   readonly jobs?: Readonly<Record<string, Type<JobHandler>>>;
+  /** The module's GDPR hooks; a module holding data about people should declare them. */
+  readonly gdpr?: Type<GdprHooks>;
 }
 
 /** A person as the core shows them to a module: no email, no attachment history. */
@@ -169,6 +185,17 @@ export class NoManagerKeyError extends Error {
   constructor() {
     super('This manager has no encryption key yet.');
     this.name = 'NoManagerKeyError';
+  }
+}
+
+/**
+ * decrypt: the ciphertext does not open with this manager's key (another manager's note, a
+ * different purpose, or tampered data). A GDPR export omits such a record.
+ */
+export class NotDecryptableError extends Error {
+  constructor() {
+    super("This ciphertext does not open with this manager's key.");
+    this.name = 'NotDecryptableError';
   }
 }
 

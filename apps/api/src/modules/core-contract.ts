@@ -1,3 +1,4 @@
+import { CiphertextNotOpenedError } from '@bosco/crypto';
 import {
   appendAuditEntry,
   findManagedPerson,
@@ -11,6 +12,7 @@ import {
   type JobData,
   MAX_PURPOSE_LENGTH,
   NoManagerKeyError,
+  NotDecryptableError,
   PurposeTooLongError,
   type ContractPerson,
   type CoreContract,
@@ -147,7 +149,11 @@ export function buildCoreContract({
       needs('crypto');
       const actorPersonId = managerId();
       const plaintext = await keyCall(() =>
-        keys.decryptFor(actorPersonId, ciphertext, purposeOf(purpose)),
+        keys.decryptFor(actorPersonId, ciphertext, purposeOf(purpose)).catch((error: unknown) => {
+          // Wrong key, purpose or tampered data: the module can tell it from an outage and omit.
+          if (error instanceof CiphertextNotOpenedError) throw new NotDecryptableError();
+          throw error;
+        }),
       );
       return audited(plaintext, { actorPersonId, purpose });
     },

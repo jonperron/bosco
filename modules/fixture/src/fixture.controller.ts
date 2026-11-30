@@ -1,4 +1,8 @@
+import { randomUUID } from 'node:crypto';
+
 import {
+  BadRequestException,
+  Body,
   Controller,
   ForbiddenException,
   Get,
@@ -22,6 +26,8 @@ import {
   type CoreContract,
   type ModuleDatabase,
 } from '@bosco/module-sdk';
+
+import { note } from './fixture.notes.js';
 
 // Unqualified: the module role's search_path resolves it to module_fixture.item.
 const item = pgTable('item', { id: serial('id').primaryKey(), label: text('label').notNull() });
@@ -63,6 +69,17 @@ export class FixtureController {
     @Query('claim') claim?: string,
   ): Promise<void> {
     await this.core.jobs.enqueue('record', { personId, managerId: claim ?? null });
+  }
+
+  /** Encrypts a note about a person the manager manages, with the manager's key. */
+  @Post('notes/:personId')
+  async addNote(@Param('personId') personId: string, @Body() body: unknown): Promise<void> {
+    const text = (body as { text?: unknown } | null)?.text;
+    if (typeof text !== 'string') throw new BadRequestException();
+    if ((await this.core.people.find(personId)) === null) throw new NotFoundException();
+    const purpose = `note:${randomUUID()}`;
+    const ciphertext = await this.core.encrypt(text, purpose);
+    await this.db.insert(note).values({ personId, purpose, ciphertext });
   }
 
   @Get('items')
