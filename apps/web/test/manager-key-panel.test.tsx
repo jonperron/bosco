@@ -10,8 +10,6 @@ interface Result {
   response: { status: number; ok: boolean };
 }
 
-const RECOVERY_KEY = 'q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJAAA=';
-
 function ok(data: unknown, status = 200): Result {
   return { data, response: { status, ok: true } };
 }
@@ -39,22 +37,19 @@ describe('ManagerKeyPanel', () => {
     cleanup();
   });
 
-  it('shows the recovery key once after creating the key, then forgets it', async () => {
+  it('creates the key and says it is set up; no key material is shown', async () => {
     const user = userEvent.setup();
     status(false);
-    mocks.post.mockResolvedValue(ok({ recoveryKey: RECOVERY_KEY }, 201));
+    mocks.post.mockResolvedValue(ok(undefined, 204));
     render(<ManagerKeyPanel />);
 
     expect(screen.getByText('Loading your encryption key…')).toBeDefined();
     await user.click(await screen.findByRole('button', { name: 'Create my encryption key' }));
 
     expect(mocks.post).toHaveBeenCalledWith('/api/manager-key');
-    expect(screen.getByText(RECOVERY_KEY)).toBeDefined();
-    expect(screen.getByText(/Save it now/)).toBeDefined();
-    await user.click(screen.getByRole('button', { name: 'I have saved it' }));
-
-    expect(screen.queryByText(RECOVERY_KEY)).toBeNull();
-    expect(screen.getByText('Your encryption key is set up.')).toBeDefined();
+    expect(await screen.findByText('Your encryption key is set up.')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create my encryption key' })).toBeNull();
   });
 
   it('offers no creation once a key exists', async () => {
@@ -73,7 +68,7 @@ describe('ManagerKeyPanel', () => {
     expect(screen.queryByRole('button', { name: 'Create my encryption key' })).toBeNull();
   });
 
-  it('a creation answered 409 says the key exists and shows no recovery key', async () => {
+  it('a creation answered 409 says the key exists', async () => {
     const user = userEvent.setup();
     status(false);
     mocks.post.mockResolvedValue(failed(409));

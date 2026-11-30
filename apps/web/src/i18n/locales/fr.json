@@ -146,20 +146,16 @@
     "title": "Clé de chiffrement",
     "loading": "Chargement de votre clé de chiffrement…",
     "retry": "Réessayer",
-    "explain": "Vos notes privées sont chiffrées avec une clé qui vous est propre. Créez-la une fois ; vous recevez alors une clé de secours que vous êtes seul à détenir.",
+    "explain": "Vos notes privées sont chiffrées avec une clé qui vous est propre. Créez-la une fois.",
     "create": "Créer ma clé de chiffrement",
     "ready": "Votre clé de chiffrement est en place.",
     "unavailable": "Le chiffrement n’est pas configuré sur cette installation : demandez à la personne qui a déployé Bosco de poser la clé maître.",
-    "recovery": {
-      "saveNow": "Enregistrez-la maintenant : cette clé de secours n’est affichée qu’une fois et Bosco ne la conserve pas. C’est le seul moyen de récupérer vos notes chiffrées si la clé de l’installation est perdue.",
-      "saved": "Je l’ai enregistrée"
-    },
     "problem": {
       "invalid": "Cette demande a été refusée.",
       "signedOut": "Connectez-vous pour mettre en place votre clé de chiffrement.",
       "notLinked": "Votre compte n'est pas encore relié à une personne. Reconnectez-vous.",
       "notFound": "Introuvable.",
-      "conflict": "Vous avez déjà une clé de chiffrement ; sa clé de secours a été affichée à sa création.",
+      "conflict": "Vous avez déjà une clé de chiffrement.",
       "notEligible": "Cette action n'est pas autorisée.",
       "busy": "Bosco est occupé. Réessayez dans un instant.",
       "failed": "Une erreur est survenue. Réessayez."

@@ -64,12 +64,11 @@ async function newManager(): Promise<string> {
 /** A manager with a key under `masterKey`, created as the API does, and one ciphertext of theirs. */
 async function managerWithKey(masterKey: Uint8Array) {
   const id = await newManager();
-  const { wrappedKey, recoveryKey, recoveryPrivateKey } = await generateManagerKey(masterKey, id);
-  recoveryPrivateKey.fill(0);
+  const { wrappedKey } = await generateManagerKey(masterKey, id);
   const stored = await insertManagerKey(
     db,
     id,
-    { wrappedKey, recoveryKey },
+    { wrappedKey },
     await masterKeyFingerprint(masterKey),
   );
   if (!stored) throw new Error('key not stored');
@@ -122,7 +121,6 @@ describe('master key rotation over the stored keys', () => {
     const brokenId = ids[3] ?? '';
     const original = await findManagerKey(db, brokenId);
     const stranger = await generateManagerKey(await generateMasterKey(), brokenId);
-    stranger.recoveryPrivateKey.fill(0);
     if (!original) throw new Error('fixture');
     expect(await replaceWrappedKey(db, brokenId, original.wrappedKey, stranger.wrappedKey)).toBe(
       true,
@@ -145,7 +143,6 @@ describe('master key rotation over the stored keys', () => {
     // Until a run finishes, no key can be created, not even under the new key.
     const waiting = await newManager();
     const late = await generateManagerKey(newKey, waiting);
-    late.recoveryPrivateKey.fill(0);
     await expect(
       insertManagerKey(db, waiting, late, await masterKeyFingerprint(newKey)),
     ).rejects.toThrow(MasterKeyBusyError);
@@ -202,7 +199,6 @@ describe('master key rotation under concurrent key writes', () => {
 
       const create = async (id: string, masterKey: Uint8Array) => {
         const key = await generateManagerKey(masterKey, id);
-        key.recoveryPrivateKey.fill(0);
         const fingerprint = await masterKeyFingerprint(masterKey);
         try {
           await insertManagerKey(db, id, key, fingerprint);

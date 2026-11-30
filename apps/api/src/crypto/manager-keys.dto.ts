@@ -10,14 +10,3 @@ export class ManagerKeyStatusResponse {
   })
   encryptionAvailable!: boolean;
 }
-
-export class CreatedManagerKeyResponse {
-  @ApiProperty({
-    type: String,
-    format: 'byte',
-    description:
-      'Your recovery private key, base64. Shown only in this response and never stored: ' +
-      'save it now, it is the only way to recover your encrypted data.',
-  })
-  recoveryKey!: string;
-}

@@ -42,19 +42,6 @@
         ],
         "type": "object"
       },
-      "CreatedManagerKeyResponse": {
-        "properties": {
-          "recoveryKey": {
-            "description": "Your recovery private key, base64. Shown only in this response and never stored: save it now, it is the only way to recover your encrypted data.",
-            "format": "byte",
-            "type": "string"
-          }
-        },
-        "required": [
-          "recoveryKey"
-        ],
-        "type": "object"
-      },
       "HandoverBody": {
         "properties": {
           "toManagerEmail": {
@@ -486,14 +473,7 @@
         "operationId": "ManagerKeysController_create",
         "parameters": [],
         "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreatedManagerKeyResponse"
-                }
-              }
-            },
+          "204": {
             "description": "Your key was created."
           },
           "401": {

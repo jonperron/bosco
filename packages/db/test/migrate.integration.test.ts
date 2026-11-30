@@ -1,13 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterEach, describe, expect, it } from 'vitest';
+import { upsertAccountFromOidc } from '../src/accounts.js';
 import { createDatabase, type Database } from '../src/client.js';
 import { migrationsFolder, runMigrations } from '../src/migrate.js';
+import { managerKey } from '../src/schema.js';
 import { closeDatabase, createThrowawayDatabase } from './throwaway-database.js';
 
 const journal = JSON.parse(readFileSync(join(migrationsFolder, 'meta/_journal.json'), 'utf8')) as {
-  entries: unknown[];
+  entries: { tag: string }[];
 };
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -55,5 +59,39 @@ describe('runMigrations', () => {
 
     await db.execute(sql`drop schema core cascade`);
     await expect(runMigrations(db)).resolves.toBeUndefined();
+  });
+
+  it('drops the recovery key and the format v2 keys nothing can open any more', async () => {
+    const db = connect(await emptyDatabase());
+    // The migrations up to 0006: a database from before the recovery key was dropped.
+    const before = mkdtempSync(join(tmpdir(), 'bosco-migrations-'));
+    cleanups.push(async () => rmSync(before, { recursive: true }));
+    cpSync(migrationsFolder, before, { recursive: true });
+    const upTo = journal.entries.findIndex((entry) => entry.tag === '0006_master_key_state') + 1;
+    writeFileSync(
+      join(before, 'meta/_journal.json'),
+      JSON.stringify({ ...journal, entries: journal.entries.slice(0, upTo) }),
+    );
+    await migrate(db, { migrationsFolder: before });
+    const owners: string[] = [];
+    for (const name of ['v2-owner', 'v3-owner']) {
+      const { personId } = await upsertAccountFromOidc(db, {
+        subject: `sub-${name}`,
+        email: `${name}@example.com`,
+        displayName: name,
+      });
+      if (!personId) throw new Error('sign-in linked no person');
+      owners.push(personId);
+    }
+    for (const [index, version] of [2, 3].entries()) {
+      await db.execute(sql`insert into core.manager_key
+        (manager_person_id, wrapped_key, recovery_key)
+        values (${owners[index]}, ${Buffer.from([version, 1, 2])}, ${Buffer.from([2, 9])})`);
+    }
+
+    await runMigrations(db);
+
+    const rows = await db.select().from(managerKey);
+    expect(rows.map((row) => [row.managerPersonId, row.wrappedKey[0]])).toEqual([[owners[1], 3]]);
   });
 });

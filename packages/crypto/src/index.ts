@@ -13,8 +13,6 @@ export {
   rewrapManagerKey,
   rotateManagerKey,
   type ManagerKey,
-  type NewManagerKey,
   type RotatedManagerKey,
 } from './envelope.js';
-export { recoverManagerKey } from './recovery.js';
 export { MASTER_KEY_FILE_ENV, loadMasterKeyFromFile } from './master-key-file.js';
