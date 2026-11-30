@@ -249,7 +249,7 @@ stored state accepts any key). Routes, under `ManagerRoute()`:
 | Route | Does | Errors |
 | --- | --- | --- |
 | `GET /api/manager-key` | `{ hasKey, encryptionAvailable }` for the caller | |
-| `POST /api/manager-key` | creates the caller's key and returns the recovery private key (base64) once, `Cache-Control: no-store` | 409 a key exists (also the losers of concurrent first requests), 501 no master key, 503 `master_key_busy` (a master key rotation is running or was interrupted), 503 `master_key_mismatch` (the API's master key is not the stored one) |
+| `POST /api/manager-key` | creates the caller's key and answers 204 with no body | 409 a key exists (also the losers of concurrent first requests), 501 no master key, 503 `master_key_busy` (a master key rotation is running or was interrupted), 503 `master_key_mismatch` (the API's master key is not the stored one) |
 
 Keys are created only on this explicit request, not at sign-in and not
 lazily inside encrypt. `ManagerKeysService` has `encryptFor` and

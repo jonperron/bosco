@@ -76,9 +76,8 @@ limite d'attente.
 - `session` : une session ouverte d'un compte ;
 - `manager_key` : une clé de chiffrement courante par personne manager
   (`manager_person_id` est la clé primaire, vers `person`) : la clé de
-  données enveloppée et la clé de recouvrement, au format v2 de
-  `@bosco/crypto`. La clé de données en clair et la clé privée de
-  recouvrement ne sont jamais stockées (voir `crypto-envelope.fr.md`) ;
+  données enveloppée, au format v3 de `@bosco/crypto`. La clé de données en
+  clair n'est jamais stockée (voir `crypto-envelope.fr.md`) ;
 - `master_key_state` : une ligne unique (migration `0006`) qui désigne la clé
   maître sous laquelle les clés des managers stockées sont enveloppées :
   `fingerprint` (un BLAKE2b à clé d'une étiquette fixe, sous la clé maître,

@@ -108,8 +108,8 @@ authentication guide, `docs/authentication.en.md`):
 
 `src/crypto/manager-key-panel.tsx` (calls in `manager-key-api.ts`), shown by
 `HomePage` to a signed-in manager: it reads `GET /api/manager-key`, offers to
-create the key (`POST /api/manager-key`), then shows the recovery key once
-with a "save it now" message. When the API reports encryption unavailable,
+create the key (`POST /api/manager-key`, which answers 204 with no body).
+When the API reports encryption unavailable,
 the panel says so instead of offering creation.
 
 ## My people
