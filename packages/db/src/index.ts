@@ -29,6 +29,7 @@ export {
   updateManagedPerson,
   wasManagerOf,
   type HandoverRefusal,
+  type PersonHandedOver,
   type Person,
 } from './access.js';
 export { PeopleWritesBusyError, type Transaction } from './people-lock.js';
