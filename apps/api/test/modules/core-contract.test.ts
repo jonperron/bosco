@@ -1,9 +1,9 @@
 import type { Database } from '@bosco/db';
-import { NotImplementedException } from '@nestjs/common';
+import { EncryptionNotConfiguredError, NoManagerKeyError } from '@bosco/module-sdk';
+import { ConflictException, NotImplementedException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 
-import { buildCoreContract } from '@/modules/core-contract.js';
-import { UnwiredManagerKeys, type ManagerKeys } from '@/modules/manager-keys.js';
+import { buildCoreContract, type ManagerKeys } from '@/modules/core-contract.js';
 
 // The database is never reached in these cases: each one stops before the first query.
 const NO_DATABASE = {} as Database;
@@ -64,10 +64,31 @@ describe('buildCoreContract', () => {
   });
 });
 
-describe('UnwiredManagerKeys', () => {
-  it('answers 501 until the manager-key service is bound', async () => {
-    const keys = new UnwiredManagerKeys();
-    await expect(keys.encryptFor()).rejects.toBeInstanceOf(NotImplementedException);
-    await expect(keys.decryptFor()).rejects.toBeInstanceOf(NotImplementedException);
+describe('core contract encryption errors', () => {
+  const failingWith = (error: Error): ManagerKeys => ({
+    encryptFor: () => Promise.reject(error),
+    decryptFor: () => Promise.reject(error),
+  });
+  const contractWith = (keys: ManagerKeys) =>
+    buildCoreContract({
+      module: { name: 'notes', rights: ['crypto'] },
+      db: NO_DATABASE,
+      keys,
+      managerId: () => 'manager-1',
+    });
+
+  it('turns the key service HTTP answers into typed errors a module can handle', async () => {
+    const unconfigured = contractWith(failingWith(new NotImplementedException()));
+    await expect(unconfigured.encrypt('x', 'note:1')).rejects.toBeInstanceOf(
+      EncryptionNotConfiguredError,
+    );
+    const noKey = contractWith(failingWith(new ConflictException()));
+    await expect(noKey.decrypt(new Uint8Array(), 'note:1')).rejects.toBeInstanceOf(
+      NoManagerKeyError,
+    );
+    const other = new Error('tampered');
+    await expect(contractWith(failingWith(other)).decrypt(new Uint8Array(), 'n')).rejects.toBe(
+      other,
+    );
   });
 });

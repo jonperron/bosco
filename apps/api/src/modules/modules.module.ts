@@ -25,8 +25,9 @@ import type { Env } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { ManagerGuard, ManagerRoute, type ManagerRequest } from '../rights/manager.guard.js';
+import { CryptoModule } from '../crypto/crypto.module.js';
+import { ManagerKeysService } from '../crypto/manager-keys.service.js';
 import { buildCoreContract } from './core-contract.js';
-import { MANAGER_KEYS, ManagerKeysModule, type ManagerKeys } from './manager-keys.js';
 
 /** Injection token of the manifests BOSCO_MODULES enabled. */
 export const ENABLED_MODULES = Symbol('ENABLED_MODULES');
@@ -63,6 +64,7 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
   guardControllers(manifest);
   return {
     module: ModuleHost,
+    imports: [CryptoModule],
     controllers: [...manifest.controllers],
     providers: [
       ...(manifest.providers ?? []),
@@ -78,8 +80,8 @@ function hostModule(manifest: ModuleManifest): DynamicModule {
       {
         provide: CORE_CONTRACT,
         scope: Scope.REQUEST,
-        inject: [REQUEST, DATABASE, MANAGER_KEYS],
-        useFactory: (request: ManagerRequest, db: Database, keys: ManagerKeys) =>
+        inject: [REQUEST, DATABASE, ManagerKeysService],
+        useFactory: (request: ManagerRequest, db: Database, keys: ManagerKeysService) =>
           buildCoreContract({
             module: manifest,
             db,
@@ -108,7 +110,6 @@ export class ModulesModule {
     return {
       module: ModulesModule,
       imports: [
-        ManagerKeysModule,
         ...hosts.map(({ host }) => host),
         RouterModule.register(
           hosts.map(({ name, host }) => ({ path: `modules/${name}`, module: host.module })),
