@@ -2,7 +2,9 @@ import { findManagedPerson, listManagedPersons, type Database, type Person } fro
 import {
   EncryptionNotConfiguredError,
   type JobData,
+  MAX_PURPOSE_LENGTH,
   NoManagerKeyError,
+  PurposeTooLongError,
   type ContractPerson,
   type CoreContract,
   type ModuleManifest,
@@ -66,6 +68,8 @@ export function buildCoreContract({
   // Prefixed by the core: a module cannot pick another module's purpose, so cannot decrypt it.
   const purposeOf = (purpose: string): string => {
     if (purpose.trim() === '') throw new Error('An encryption purpose is required.');
+    // Checked here, before any key call: the module cannot reach the key service another way.
+    if (purpose.length > MAX_PURPOSE_LENGTH) throw new PurposeTooLongError();
     return `module:${module.name}:${purpose}`;
   };
   return {

@@ -1,5 +1,10 @@
 import type { Database } from '@bosco/db';
-import { EncryptionNotConfiguredError, NoManagerKeyError } from '@bosco/module-sdk';
+import {
+  EncryptionNotConfiguredError,
+  MAX_PURPOSE_LENGTH,
+  NoManagerKeyError,
+  PurposeTooLongError,
+} from '@bosco/module-sdk';
 import { ConflictException, NotImplementedException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 
@@ -83,6 +88,32 @@ describe('buildCoreContract', () => {
       ['decrypt', 'manager-1', sealed, 'module:notes:note:1'],
     ]);
     await expect(contract.encrypt('secret', ' ')).rejects.toThrow(/purpose is required/);
+  });
+
+  it('caps the purpose length before any key call, for encrypt and decrypt', async () => {
+    const calls: unknown[][] = [];
+    const contract = buildCoreContract({
+      module: { name: 'notes', rights: ['crypto'] },
+      db: NO_DATABASE,
+      keys: recordingKeys(calls),
+      jobs: recordingJobs([]),
+      managerId: () => 'manager-1',
+    });
+    const atLimit = 'n'.repeat(MAX_PURPOSE_LENGTH);
+    const overLimit = 'n'.repeat(MAX_PURPOSE_LENGTH + 1);
+    const sealed = new Uint8Array([9]);
+    await contract.encrypt('secret', atLimit);
+    await contract.decrypt(sealed, atLimit);
+    await contract.encrypt('secret', 'note:3f1c2a4e-8b7d-4c6a-9e5f-0a1b2c3d4e5f');
+    await contract.decrypt(sealed, 'note:3f1c2a4e-8b7d-4c6a-9e5f-0a1b2c3d4e5f');
+    await expect(contract.encrypt('secret', overLimit)).rejects.toBeInstanceOf(PurposeTooLongError);
+    await expect(contract.decrypt(sealed, overLimit)).rejects.toBeInstanceOf(PurposeTooLongError);
+    expect(calls.map((call) => call[3])).toEqual([
+      `module:notes:${atLimit}`,
+      `module:notes:${atLimit}`,
+      'module:notes:note:3f1c2a4e-8b7d-4c6a-9e5f-0a1b2c3d4e5f',
+      'module:notes:note:3f1c2a4e-8b7d-4c6a-9e5f-0a1b2c3d4e5f',
+    ]);
   });
 
   it('answers null for a person id that is not a uuid, without a query', async () => {

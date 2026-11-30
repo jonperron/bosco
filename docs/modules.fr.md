@@ -58,9 +58,14 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    `search_path` du rôle, donc la même table et la même migration atterrissent
    dans le bon schéma.
 4. Erreurs de chiffrement. `encrypt` et `decrypt` peuvent rejeter avec
-   `EncryptionNotConfiguredError` (l'installation n'a pas de clé maîtresse)
-   ou `NoManagerKeyError` (le manager n'a pas encore créé sa clé).
-   Attrapez les deux et répondez au manager par un message clair.
+   `EncryptionNotConfiguredError` (l'installation n'a pas de clé maîtresse),
+   `NoManagerKeyError` (le manager n'a pas encore créé sa clé), ou
+   `PurposeTooLongError` quand votre `purpose` dépasse `MAX_PURPOSE_LENGTH`
+   (200 caractères, tous deux exportés par `@bosco/module-sdk`). L'usage
+   désigne un enregistrement et sert à être conservé dans le journal
+   d'audit : il reste court, `note:<uuid>` convient. Attrapez les deux
+   premières et répondez au manager par un message clair ; la troisième est
+   un bogue du module.
 5. Événements. Le champ `events` du manifeste associe un nom d'événement du
    socle à une classe de gestionnaire, et exige le droit `events:subscribe`.
    La v0 n'a qu'un événement, `person.handed-over` (`personId`,

@@ -58,8 +58,13 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    right schema.
 4. Encryption errors. `encrypt` and `decrypt` can reject with
    `EncryptionNotConfiguredError` (the install has no master key) or
-   `NoManagerKeyError` (the manager has not created their key yet). Catch
-   both and answer the manager with a clear message.
+   `NoManagerKeyError` (the manager has not created their key yet), or with
+   `PurposeTooLongError` when your `purpose` is longer than
+   `MAX_PURPOSE_LENGTH` (200 characters, both exported by
+   `@bosco/module-sdk`). The purpose names a record and is meant to be kept
+   in the audit log, so it stays short: `note:<uuid>` is fine. Catch the
+   first two and answer the manager with a clear message; the third is a
+   bug in the module.
 5. Events. The manifest `events` maps a core event name to a handler class,
    and needs the right `events:subscribe`. v0 has one event,
    `person.handed-over` (`personId`, `previousManagerId`, `newManagerId`, ids
