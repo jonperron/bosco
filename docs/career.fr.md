@@ -1,7 +1,7 @@
 # Module Carrière
 
 Le module Carrière garde vos 1:1 avec les personnes que vous managez. La
-tranche 1 est l'API seule ; les écrans web viennent ensuite.
+tranche 1 couvre les 1:1, par l'API et l'écran « Mes personnes ».
 
 ## Activation
 
@@ -9,6 +9,24 @@ Définissez `BOSCO_MODULES=career` (voir [modules](modules.fr.md)). Les routes
 sont sous `/api/modules/career/`, pour les managers connectés. L'installation
 doit avoir une clé maîtresse et chaque manager sa propre clé, car les notes
 sont chiffrées.
+
+## L'écran des 1:1
+
+Quand le module est activé, chaque ligne de « Mes personnes » a un bouton
+« 1:1 » (aucun si le module est désactivé). Il affiche :
+
+- « Démarrer un 1:1 », qui crée un 1:1 quand aucun n'est prévu à partir
+  d'aujourd'hui ;
+- le 1:1 en cours : ordre du jour (ajout, déplacement vers le haut ou le bas,
+  suppression), notes privées et résumé partagé (enregistrés avec
+  Enregistrer), et actions (ajout, case à cocher) ;
+- les 1:1 passés, ouverts en lecture seule. Les 1:1 archivés d'un manager
+  précédent n'apparaissent que si l'API les renvoie (partage des 1:1, voir
+  Transfert).
+
+Les codes d'erreur de l'API sont affichés en messages traduits. Le
+chiffrement exige la clé maîtresse et votre propre clé (section Clé de
+chiffrement).
 
 ## Ce qui est stocké
 
