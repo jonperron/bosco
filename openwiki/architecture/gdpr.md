@@ -1,0 +1,88 @@
+---
+type: architecture
+title: GDPR and audit (lot 8)
+description: The core audit log of access to private data (core.audit_log), how the core contract writes it on every module decryption, and the lot 8 decisions on GDPR export, erasure and retention that later subtasks implement.
+tags: [architecture, gdpr, audit, privacy, postgres, modules]
+sources:
+  - resource: repo://packages/db/src/schema.ts
+  - resource: repo://packages/db/src/audit-log.ts
+  - resource: repo://packages/db/migrations/0008_audit_log.sql
+  - resource: repo://apps/api/src/modules/core-contract.ts
+  - resource: repo://packages/db/test/audit-log.integration.test.ts
+  - resource: repo://apps/api/test/modules/core-contract-audit.integration.test.ts
+---
+
+# GDPR and audit (lot 8)
+
+Lot 8 of the socle v0 delivers the GDPR export of one person, cascade
+erasure, configurable retention and the audit log of access to private data.
+It is built in subtasks; this page records what exists and the decisions the
+later subtasks must follow.
+
+## Audit log (`core.audit_log`)
+
+One row per access to private data. Columns:
+
+| Column | Meaning |
+| --- | --- |
+| `id` | uuid, generated |
+| `occurred_at` | timestamp with time zone, stamped by the database (`now()`) |
+| `actor_person_id` | the manager who acted; null for a system action (the daily retention purge). A decrypt entry always names the session manager |
+| `action` | closed set held by the CHECK `audit_log_action_known` |
+| `subject_person_id` | the person the data is about, when known (nullable) |
+| `module` | the module that asked, when the access went through a module (nullable) |
+| `purpose` | the purpose the module gave, without the core's `module:<name>:` prefix (nullable) |
+
+- Closed set of actions: `AUDIT_ACTIONS` in `packages/db/src/schema.ts`
+  builds the CHECK. Today it holds `decrypt`; later subtasks add `export`,
+  `erase` and `purge` by adding the value to the array and running
+  `pnpm db:generate`, which writes a plain migration redefining the CHECK.
+- No foreign key on either person id, on purpose: an audit row outlives the
+  erasure of the person it names. Only the retention purge removes rows.
+- Index `audit_log_occurred_at_index` on `occurred_at` serves that purge.
+- Append-only: `appendAuditEntry(db, entry)` in `@bosco/db` is the only
+  writer. There is no update or delete function, and no HTTP route reads the
+  log (audit dashboards are out of scope in v0).
+
+## Decrypt audit in the core contract
+
+`buildCoreContract` (`apps/api/src/modules/core-contract.ts`) is the only way
+a module decrypts. Its `decrypt`:
+
+1. decrypts for the session manager under the module-bound purpose;
+2. appends `{ actor: session manager, action: 'decrypt', module: <name>,
+   purpose: <module's purpose> }`;
+3. only then returns the plaintext.
+
+In an event or job handler, the contract's manager is the one the core
+recorded when it queued the work, so that manager is the actor.
+
+The core writes the row, so a module cannot skip it. If the write fails, the
+plaintext is zeroed, only the driver error code is logged, and the module gets
+a `ServiceUnavailableException` (503) with a fixed message: no access without
+a trace. A decryption that fails writes nothing. `subject_person_id` stays
+null for decrypt rows: the contract does not know whom a ciphertext is about.
+
+Tests: `packages/db/test/audit-log.integration.test.ts` (append, closed set,
+rows kept after the person is deleted) and
+`apps/api/test/modules/core-contract-audit.integration.test.ts` (row on
+decrypt, none on a failed decrypt, decrypt refused when the insert fails).
+
+## Lot 8 decisions (settled 30 Nov 2026)
+
+- Export: started by the person's current manager. It contains what that
+  manager can read in clear, core and modules. Encrypted notes the manager
+  cannot decrypt are left out.
+- Erasure: a manager erases the people they manage, and themselves ("delete
+  my account and my data"), refused while they still manage someone (hand
+  over first). Attachment history rows naming them as manager are deleted.
+  Erasure also reaches disabled modules. The `core.manager_key` row
+  (foreign key in RESTRICT, kept on purpose) is deleted explicitly.
+- Erasing a manager does not delete their 1:1s: they are re-encrypted for the
+  person's current manager and stay archived.
+- Retention, in `.env`, applied by a daily purge: audit log (365 days by
+  default); people with neither manager nor account, erased whole after N
+  days (off by default); a `purge` hook per module with one setting per
+  module (off by default).
+- Disabling a module keeps its schema and data; deleting that data belongs to
+  lot 8 erasure.

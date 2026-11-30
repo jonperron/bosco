@@ -86,6 +86,13 @@ limite d'attente.
   `POST /api/manager-key` répond 503 `master_key_busy` tant que le drapeau
   est levé, et 503 `master_key_mismatch` quand la clé maître de l'API ne
   correspond pas à l'empreinte (voir `crypto-envelope.fr.md`) ;
+- `audit_log` : journal en ajout seul des accès aux données privées
+  (migration `0008`), une ligne par `decrypt` d'un module : l'acteur
+  (identifiant de la personne manager ; nul pour une action du système comme
+  la purge de conservation), l'action, le nom du module, la finalité et l'heure. Il n'a
+  aucune clé étrangère vers `person`, donc les lignes survivent à un
+  effacement. `appendAuditEntry` de `@bosco/db` l'écrit ; aucune route HTTP
+  ne le lit encore ;
 - les clés étrangères restreignent les suppressions : une personne ou une
   équipe encore référencée ne peut pas être supprimée. Les sessions font
   exception : elles sont supprimées avec leur compte.

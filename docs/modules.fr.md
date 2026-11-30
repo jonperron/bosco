@@ -87,6 +87,15 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    `core` est un `CoreContract` lié à un seul manager. Le manifeste est
    vérifié au démarrage : un événement inconnu, un nom de tâche invalide ou
    un droit manquant arrête l'API.
+8. Audit. Chaque `decrypt` écrit une ligne dans le journal d'audit du socle
+   (manager, nom du module, finalité) avant de rendre le clair. La finalité
+   est stockée telle quelle et conservée après l'effacement de la personne :
+   elle ne doit jamais contenir de donnée personnelle. Nommez
+   l'enregistrement par son identifiant, comme `note:<id>`, jamais par un
+   nom ou un contenu. Si
+   l'écriture échoue, `decrypt` lève une `ServiceUnavailableException` 503
+   et ne rend rien ; laissez-la remonter ou invitez le manager à réessayer.
+   Aucune route ne lit encore ce journal.
 
 ## Reprises et arrêt
 
