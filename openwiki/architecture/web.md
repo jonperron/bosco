@@ -146,6 +146,13 @@ the panel says so instead of offering creation.
   While a write is pending, Cancel and the row's Edit and Hand over buttons
   are disabled; a create keeps a draft typed meanwhile. Only the latest list
   load sets the list, so a stale answer is dropped.
+- Each row has an "Export data" button (`export-file.ts`, `exportPerson` in
+  `people-api.ts`): it calls `GET /api/people/{id}/export` through the typed
+  client and downloads the answer as
+  `bosco-export-<name>-<date>.json`. A failure shows the shared
+  `people.problem.*` message; a 404 also reloads the list. No self-export
+  button yet (`/api/auth/me` does not return the linked person id) and no
+  erase UI.
 - The hand-over asks for the new manager's email: the API offers no
   directory of managers, so the manager types it. A 422
   `new_manager_not_eligible` is translated into one message.
