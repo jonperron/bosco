@@ -55,7 +55,7 @@ describe('career module upgrade', () => {
       journalPath,
       JSON.stringify({
         ...journal,
-        entries: journal.entries.filter((entry) => entry.tag !== '0002_one_on_ones'),
+        entries: journal.entries.filter((entry) => entry.tag === '0001_career_paths'),
       }),
     );
 

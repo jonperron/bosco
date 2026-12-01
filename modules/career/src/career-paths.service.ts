@@ -67,7 +67,7 @@ const COMPETENCIES = {
 
 const NOW = sql`now()`;
 
-const traced = (row: { editedBy: string; editedAt: Date }) => ({
+const traced = (row: { editedBy: string | null; editedAt: Date }) => ({
   editedBy: row.editedBy,
   editedAt: row.editedAt.toISOString(),
 });

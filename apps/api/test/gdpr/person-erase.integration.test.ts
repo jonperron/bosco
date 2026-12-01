@@ -18,6 +18,7 @@ import {
   teamMembership,
   type Database,
 } from '@bosco/db';
+import { careerModule } from '@bosco/module-career';
 import { exampleNotesModule } from '@bosco/module-example-notes';
 import { fixtureModule } from '@bosco/module-fixture';
 import type { ModuleManifest } from '@bosco/module-sdk';
@@ -36,7 +37,7 @@ import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/ri
 
 // GDPR erasure of one person (lot 8): their current manager, or the person themselves once they
 // manage no one, deletes every row naming them, in the core and in every registered module,
-// enabled or not; an erase audit entry stays.
+// enabled or not; an erase audit entry stays. Career is registered but disabled, like the fixture.
 
 const ORIGIN = 'http://localhost:3000';
 
@@ -145,7 +146,7 @@ async function startApp(sharing: boolean): Promise<INestApplication> {
   process.env['ONE_ON_ONE_SHARING'] = String(sharing);
   try {
     const app = await createApp({
-      registeredModules: [exampleNotesModule, disabledFixture, neverSetUp],
+      registeredModules: [exampleNotesModule, disabledFixture, careerModule, neverSetUp],
       enabledModules: ['example-notes'],
     });
     await startEnabledModules(app);
@@ -162,7 +163,7 @@ beforeAll(async () => {
   const keyFile = path.join(keyDir, 'master-key');
   writeFileSync(keyFile, Buffer.from(await generateMasterKey()).toString('base64'));
   process.env['BOSCO_MASTER_KEY_FILE'] = keyFile;
-  await setUpModules(db, url, [fixtureModule]);
+  await setUpModules(db, url, [fixtureModule, careerModule]);
   off = await startApp(false);
   on = await startApp(true);
 });
@@ -178,6 +179,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await asModule('example-notes', 'delete from note');
   await asModule('fixture', 'delete from note');
+  await asModule('career', 'delete from career_path');
+  await asModule('career', 'delete from one_on_one');
   fixture = await buildRightsFixture(db);
   await db.delete(auditLog);
   const keys = off.get(ManagerKeysService);
@@ -282,6 +285,74 @@ describe('DELETE /api/people/:id', () => {
     expect(samRows).toMatchObject([{ managerId: personOf('current'), endedAt: null }]);
     const audit = await db.select().from(auditLog).where(eq(auditLog.action, 'erase'));
     expect(audit).toMatchObject([{ actorPersonId: other, subjectPersonId: other }]);
+  });
+
+  it('keeps the career paths an erased manager edited, with no editor named', async () => {
+    const other = personOf('other');
+    const current = personOf('current');
+    const paths = ['00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a2'];
+    await asModule(
+      'career',
+      `insert into career_path (id, name, edited_by, edited_at)
+       values ($1, 'Engineering', $3, now()), ($2, 'Product', $4, now())`,
+      [...paths, other, current],
+    );
+    await asModule(
+      'career',
+      `insert into career_level (id, path_id, position, name, edited_by, edited_at)
+       values ('00000000-0000-4000-8000-0000000000b1', $1, 0, 'Senior', $2, now())`,
+      [paths[1], other],
+    );
+    await asModule(
+      'career',
+      `insert into career_competency (id, path_id, position, name, edited_by, edited_at)
+       values ('00000000-0000-4000-8000-0000000000c1', $1, 0, 'Testing', $2, now())`,
+      [paths[1], other],
+    );
+    await asModule(
+      'career',
+      `insert into career_expectation
+         (id, level_id, competency_id, expected_level, description, edited_by, edited_at)
+       values ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000b1',
+         '00000000-0000-4000-8000-0000000000c1', 3, 'Writes tests', $1, now())`,
+      [other],
+    );
+
+    expect((await eraseAs('other', other)).status).toBe(204);
+
+    const editors = (table: string) =>
+      asModule('career', `select edited_by as "editedBy" from ${table} order by id`);
+    expect(await editors('career_path')).toEqual([{ editedBy: null }, { editedBy: current }]);
+    for (const table of ['career_level', 'career_competency', 'career_expectation']) {
+      expect(await editors(table)).toEqual([{ editedBy: null }]);
+    }
+  });
+
+  it('deletes the career 1:1s about the person and the ones they wrote', async () => {
+    const other = personOf('other');
+    const current = personOf('current');
+    const [byOther, aboutOther, unrelated] = [
+      '00000000-0000-4000-8000-0000000000e1',
+      '00000000-0000-4000-8000-0000000000e2',
+      '00000000-0000-4000-8000-0000000000e3',
+    ];
+    await asModule(
+      'career',
+      `insert into one_on_one (id, person_id, manager_id, scheduled_at)
+       values ($1, $4, $5, now()), ($2, $5, $6, now()), ($3, $4, $6, now())`,
+      [byOther, aboutOther, unrelated, fixture.targetId, other, current],
+    );
+    await asModule(
+      'career',
+      `insert into one_on_one_agenda_item (id, one_on_one_id, position, text)
+       values ('00000000-0000-4000-8000-0000000000f1', $1, 0, $2)`,
+      [byOther, Buffer.from('opaque')],
+    );
+
+    expect((await eraseAs('other', other)).status).toBe(204);
+
+    expect(await asModule('career', 'select id from one_on_one')).toEqual([{ id: unrelated }]);
+    expect(await asModule('career', 'select id from one_on_one_agenda_item')).toEqual([]);
   });
 
   it('completes on retry after a module failed, and the core waits for it', async () => {
