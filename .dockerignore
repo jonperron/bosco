@@ -23,3 +23,7 @@ packages/api-client/src/gen/
 openwiki/
 docs/
 specs/
+
+# database dumps (scripts/backup.sh)
+*.dump
+*.dump.partial

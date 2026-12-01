@@ -39,3 +39,7 @@ playwright-report/
 
 # bosco master key for docker compose (BOSCO_MASTER_KEY_PATH default)
 /master-key
+
+# database dumps (scripts/backup.sh)
+*.dump
+*.dump.partial
