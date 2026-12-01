@@ -3,6 +3,8 @@ import {
   appendAuditEntry,
   findManagedPerson,
   listManagedPersons,
+  listMemberTeams,
+  listOwnedTeams,
   managedSince,
   type Database,
   type Person,
@@ -72,6 +74,8 @@ export interface CoreContractDeps {
    * run, or the one the core recorded for an event or a job.
    */
   readonly managerId: () => string;
+  /** BOSCO_CURRENCY, as the core validated it. */
+  readonly currency: string;
 }
 
 const toContractPerson = ({ id, displayName }: Person): ContractPerson => ({ id, displayName });
@@ -88,6 +92,7 @@ export function buildCoreContract({
   jobs,
   rights,
   managerId,
+  currency,
 }: CoreContractDeps): CoreContract {
   const needs = (right: ModuleRight): void => {
     if (!module.rights.includes(right)) {
@@ -129,6 +134,7 @@ export function buildCoreContract({
   };
   return {
     managerId,
+    currency: () => currency,
     people: {
       list: async () => {
         needs('people:read');
@@ -142,6 +148,20 @@ export function buildCoreContract({
         const since = await managedSince(db, managerId(), personId);
         // Handed over between the two reads: not managed any more.
         return since === null ? null : { ...toContractPerson(found), managedSince: since };
+      },
+    },
+    teams: {
+      list: async () => {
+        needs('people:read');
+        return (await listOwnedTeams(db, managerId())).map(({ id, name }) => ({ id, name }));
+      },
+      ofPerson: async (personId) => {
+        needs('people:read');
+        if (!UUID.test(personId)) return [];
+        return (await listMemberTeams(db, managerId(), personId)).map(({ id, name }) => ({
+          id,
+          name,
+        }));
       },
     },
     encrypt: async (plaintext, purpose) => {

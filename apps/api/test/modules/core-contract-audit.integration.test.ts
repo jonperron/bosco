@@ -27,6 +27,7 @@ const contract = () =>
     jobs,
     rights: { canReadArchivedOneOnOne: async () => false },
     managerId: () => managerId,
+    currency: 'EUR',
   });
 
 beforeAll(async () => {
@@ -79,6 +80,7 @@ describe('core contract decrypt audit', () => {
       managerId: () => {
         throw new Error('no session manager');
       },
+      currency: 'EUR',
     });
     await expect(noManager.decrypt(sealed, 'note:1')).rejects.toThrow('no session manager');
     await contract().decrypt(sealed, 'note:1');

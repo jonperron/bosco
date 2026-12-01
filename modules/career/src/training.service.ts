@@ -1,0 +1,227 @@
+import { randomUUID } from 'node:crypto';
+
+import {
+  CORE_CONTRACT,
+  MODULE_DATABASE,
+  type CoreContract,
+  type ModuleDatabase,
+} from '@bosco/module-sdk';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, asc, count, desc, eq, sql, sum } from 'drizzle-orm';
+
+import { competencyNotFound } from './career-paths.errors.js';
+import { careerCompetency } from './career-paths.schema.js';
+import { personNotManaged } from './one-on-ones.errors.js';
+import {
+  TRAINING_ITEMS_MAX,
+  type TeamBudgetResponse,
+  type TrainingItemBody,
+  type TrainingItemResponse,
+} from './training-plan.dto.js';
+import {
+  budgetTeamRequired,
+  isForeignKeyViolation,
+  teamNotFound,
+  tooManyTrainingItems,
+  trainingItemNotFound,
+} from './training-plan.errors.js';
+import { teamBudget, trainingItem } from './training-plan.schema.js';
+
+const NOW = sql`now()`;
+
+const toItem = (row: typeof trainingItem.$inferSelect): TrainingItemResponse => ({
+  id: row.id,
+  year: row.year,
+  title: row.title,
+  type: row.type,
+  competencyId: row.competencyId,
+  whenText: row.whenText,
+  costCents: row.costCents,
+  budgetTeamId: row.budgetTeamId,
+  status: row.status,
+  draft: row.draft,
+});
+
+/**
+ * Training items, which follow the person (their current manager only, 404 otherwise), and the
+ * team pools they are charged to, which only the team's manager reads or sets. Spent and planned
+ * are computed from the confirmed items on each read, never stored, and only as team totals.
+ */
+@Injectable()
+export class TrainingService {
+  constructor(
+    @Inject(CORE_CONTRACT) private readonly core: CoreContract,
+    @Inject(MODULE_DATABASE) private readonly db: ModuleDatabase,
+  ) {}
+
+  async listItems(personId: string): Promise<TrainingItemResponse[]> {
+    await this.managed(personId);
+    const rows = await this.db
+      .select()
+      .from(trainingItem)
+      .where(eq(trainingItem.personId, personId))
+      .orderBy(desc(trainingItem.year), asc(trainingItem.createdAt), asc(trainingItem.id));
+    return rows.map(toItem);
+  }
+
+  async createItem(personId: string, body: TrainingItemBody): Promise<TrainingItemResponse> {
+    await this.managed(personId);
+    const values = await this.values(personId, body, null);
+    // shortcut: concurrent creates can pass the cap by a few rows; lock a counter if it matters.
+    const [items] = await this.db
+      .select({ n: count() })
+      .from(trainingItem)
+      .where(eq(trainingItem.personId, personId));
+    if ((items?.n ?? 0) >= TRAINING_ITEMS_MAX) throw tooManyTrainingItems();
+    const [row] = await this.write(() =>
+      this.db
+        .insert(trainingItem)
+        .values({ id: randomUUID(), personId, ...values })
+        .returning(),
+    );
+    if (row === undefined) throw new Error('The training item insert returned no row.');
+    return toItem(row);
+  }
+
+  async updateItem(
+    personId: string,
+    id: string,
+    body: TrainingItemBody,
+  ): Promise<TrainingItemResponse> {
+    await this.managed(personId);
+    const [stored] = await this.db
+      .select({ budgetTeamId: trainingItem.budgetTeamId })
+      .from(trainingItem)
+      .where(and(eq(trainingItem.id, id), eq(trainingItem.personId, personId)));
+    if (stored === undefined) throw trainingItemNotFound();
+    const values = await this.values(personId, body, stored.budgetTeamId);
+    const [row] = await this.write(() =>
+      this.db
+        .update(trainingItem)
+        .set({ ...values, updatedAt: NOW })
+        .where(and(eq(trainingItem.id, id), eq(trainingItem.personId, personId)))
+        .returning(),
+    );
+    if (row === undefined) throw trainingItemNotFound();
+    return toItem(row);
+  }
+
+  async removeItem(personId: string, id: string): Promise<void> {
+    await this.managed(personId);
+    const removed = await this.db
+      .delete(trainingItem)
+      .where(and(eq(trainingItem.id, id), eq(trainingItem.personId, personId)))
+      .returning({ id: trainingItem.id });
+    if (removed.length === 0) throw trainingItemNotFound();
+  }
+
+  async readBudget(teamId: string, year: number): Promise<TeamBudgetResponse> {
+    await this.owned(teamId);
+    const [budget] = await this.db
+      .select({ allocatedCents: teamBudget.allocatedCents })
+      .from(teamBudget)
+      .where(and(eq(teamBudget.teamId, teamId), eq(teamBudget.year, year)));
+    return this.withTotals(teamId, year, budget?.allocatedCents ?? null);
+  }
+
+  async setBudget(
+    teamId: string,
+    year: number,
+    allocatedCents: number,
+  ): Promise<TeamBudgetResponse> {
+    await this.owned(teamId);
+    await this.db
+      .insert(teamBudget)
+      .values({ id: randomUUID(), teamId, year, allocatedCents })
+      .onConflictDoUpdate({
+        target: [teamBudget.teamId, teamBudget.year],
+        set: { allocatedCents, updatedAt: NOW },
+      });
+    return this.withTotals(teamId, year, allocatedCents);
+  }
+
+  private async withTotals(
+    teamId: string,
+    year: number,
+    allocatedCents: number | null,
+  ): Promise<TeamBudgetResponse> {
+    const rows = await this.db
+      .select({ status: trainingItem.status, total: sum(trainingItem.costCents) })
+      .from(trainingItem)
+      .where(
+        and(
+          eq(trainingItem.budgetTeamId, teamId),
+          eq(trainingItem.year, year),
+          eq(trainingItem.draft, false),
+        ),
+      )
+      .groupBy(trainingItem.status);
+    const total = (status: string) => Number(rows.find((row) => row.status === status)?.total ?? 0);
+    return {
+      teamId,
+      year,
+      currency: this.core.currency(),
+      allocatedCents,
+      spentCents: total('done') + total('in_progress'),
+      plannedCents: total('planned'),
+    };
+  }
+
+  /**
+   * The row values of a write, checked: the skill exists, and a cost is charged to a team pool
+   * of this manager (the stored one may stay, so a new manager can edit an item charged before).
+   */
+  private async values(personId: string, body: TrainingItemBody, storedTeamId: string | null) {
+    if (body.competencyId !== null) {
+      const [competency] = await this.db
+        .select({ id: careerCompetency.id })
+        .from(careerCompetency)
+        .where(eq(careerCompetency.id, body.competencyId));
+      if (competency === undefined) throw competencyNotFound();
+    }
+    // No cost, no charge: an item without a cost counts in no team pool.
+    let budgetTeamId: string | null = null;
+    if (body.costCents !== null) {
+      budgetTeamId = body.budgetTeamId === undefined ? storedTeamId : body.budgetTeamId;
+      if (body.budgetTeamId === undefined && storedTeamId === null) {
+        const teams = await this.core.teams.ofPerson(personId);
+        budgetTeamId = teams.length === 1 ? (teams[0]?.id ?? null) : null;
+      } else if (budgetTeamId !== null && budgetTeamId !== storedTeamId) {
+        await this.owned(budgetTeamId);
+      }
+      if (budgetTeamId === null) throw budgetTeamRequired();
+    }
+    return {
+      year: body.year,
+      title: body.title,
+      type: body.type,
+      competencyId: body.competencyId,
+      whenText: body.whenText,
+      costCents: body.costCents,
+      budgetTeamId,
+      status: body.status,
+      draft: body.draft,
+    };
+  }
+
+  /** 404 unless the manager manages the person now, as the core person routes answer. */
+  private async managed(personId: string): Promise<void> {
+    if ((await this.core.people.find(personId)) === null) throw personNotManaged();
+  }
+
+  /** 404 unless the team is the manager's own. */
+  private async owned(teamId: string): Promise<void> {
+    const teams = await this.core.teams.list();
+    if (!teams.some((team) => team.id === teamId)) throw teamNotFound();
+  }
+
+  /** A skill removed between the check and the write answers as missing. */
+  private async write<T>(run: () => Promise<T>): Promise<T> {
+    try {
+      return await run();
+    } catch (error) {
+      if (isForeignKeyViolation(error)) throw competencyNotFound();
+      throw error;
+    }
+  }
+}

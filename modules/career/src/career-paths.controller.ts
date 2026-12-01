@@ -116,6 +116,10 @@ export class CareerPathsController {
   @ApiNoContentResponse({ description: 'Removed, with its levels, competencies and cells.' })
   @ApiBadRequestResponse(INVALID)
   @ApiNotFoundResponse(PATH_NOT_FOUND)
+  @ApiConflictResponse({
+    description:
+      'path_in_use: people are placed on it, or assessed or training on its competencies.',
+  })
   @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiServiceUnavailableResponse(BUSY)
   async remove(@Param('pathId', ParseUUIDPipe) pathId: string): Promise<void> {
@@ -181,6 +185,7 @@ export class CareerPathsController {
   @ApiNoContentResponse({ description: 'Removed, with its cells.' })
   @ApiBadRequestResponse(INVALID)
   @ApiNotFoundResponse(LEVEL_NOT_FOUND)
+  @ApiConflictResponse({ description: 'level_in_use: people are placed at it or aim for it.' })
   @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiServiceUnavailableResponse(BUSY)
   async removeLevel(
@@ -248,6 +253,9 @@ export class CareerPathsController {
   @ApiNoContentResponse({ description: 'Removed, with its cells.' })
   @ApiBadRequestResponse(INVALID)
   @ApiNotFoundResponse(COMPETENCY_NOT_FOUND)
+  @ApiConflictResponse({
+    description: 'competency_in_use: assessments, skills to grow or training items name it.',
+  })
   @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiServiceUnavailableResponse(BUSY)
   async removeCompetency(

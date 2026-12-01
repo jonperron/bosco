@@ -24,6 +24,15 @@ export const competencyNotFound = () =>
 export const cellNotFound = () =>
   notFound('cell_not_found', 'This cell of the matrix is not filled in yet.');
 
+export const pathInUse = () =>
+  conflict('path_in_use', 'People are placed on this path, assessed or training on it.');
+
+export const levelInUse = () =>
+  conflict('level_in_use', 'People are placed at this level, or aim for it.');
+
+export const competencyInUse = () =>
+  conflict('competency_in_use', 'Assessments, skills to grow or training items name it.');
+
 export const orderChanged = () =>
   conflict('order_changed', 'The order must list every item of the path once; reload it.');
 

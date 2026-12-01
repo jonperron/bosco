@@ -48,6 +48,7 @@ export {
   createOwnedTeam,
   endTeamMembership,
   findOwnedTeam,
+  listMemberTeams,
   listOwnedTeams,
   listVisibleMembers,
   renameOwnedTeam,

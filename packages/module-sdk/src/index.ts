@@ -143,6 +143,12 @@ export interface ManagedContractPerson extends ContractPerson {
   readonly managedSince: Date;
 }
 
+/** A team as the core shows it to a module: the manager's own, by name. No members. */
+export interface ContractTeam {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** A stored 1:1 note, as CoreContract.oneOnOne.encrypt sealed it, for oneOnOne.decrypt. */
 export interface OneOnOneNote {
   readonly personId: string;
@@ -159,6 +165,8 @@ export interface OneOnOneNote {
 export interface CoreContract {
   /** The id of the manager this contract answers for, to record who wrote what. No right. */
   managerId(): string;
+  /** The install's one currency for amounts, an ISO 4217 code (BOSCO_CURRENCY). No right. */
+  currency(): string;
   readonly people: {
     /** The people the manager manages directly, by name. Needs `people:read`. */
     list(): Promise<ContractPerson[]>;
@@ -167,6 +175,15 @@ export interface CoreContract {
      * start of the current attachment: what the manager wrote before it belongs to an earlier one.
      */
     find(personId: string): Promise<ManagedContractPerson | null>;
+  };
+  readonly teams: {
+    /** The teams the manager owns, by name. Needs `people:read`. */
+    list(): Promise<ContractTeam[]>;
+    /**
+     * The manager's teams the person is an open member of, by name; empty when the manager does
+     * not manage the person now (whether or not they exist). Needs `people:read`.
+     */
+    ofPerson(personId: string): Promise<ContractTeam[]>;
   };
   /**
    * Encrypts with the manager's key. `purpose` names the record, for example `note:<id>`; the
