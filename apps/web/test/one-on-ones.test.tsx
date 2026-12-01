@@ -189,6 +189,16 @@ describe('OneOnOnesTab', () => {
     );
   });
 
+  it('does not send a whitespace-only agenda item', async () => {
+    const user = await renderCurrent();
+
+    const agendaForm = screen.getByRole('form', { name: 'Add to the agenda' });
+    await user.type(within(agendaForm).getByLabelText('Agenda item'), '   ');
+    await user.click(within(agendaForm).getByRole('button', { name: 'Add to the agenda' }));
+
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
   it('moves an agenda item down, keeping focus on it, and removes one', async () => {
     const user = await renderCurrent();
 

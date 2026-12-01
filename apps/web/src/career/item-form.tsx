@@ -23,8 +23,9 @@ export default function ItemForm({ list, disabled, onSubmit }: ItemFormProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSending(true);
     const sent = text;
+    if (sent.trim() === '') return; // `required` lets spaces through; the API would answer 400
+    setSending(true);
     const outcome = await onSubmit(sent.trim());
     setSending(false);
     setProblem(outcome);
