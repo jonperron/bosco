@@ -131,6 +131,15 @@ at once (new ciphertexts, new owner as author, still archived), idempotently.
 it or deletes its record. The core drives it and refuses the erasure when a subject has no current
 manager or the new owner no key (409 `notes_owner_no_key`: they create it, then retry); see [GDPR](gdpr.md#erasure-of-one-person).
 
+Optional manifest field `purge?: ModulePurge`, with `type ModulePurge =
+(olderThan: Date, db: ModuleDatabase) => Promise<number>`: deletes the
+module's rows older than `olderThan` and answers the count. Like `gdprErase`
+it is a plain function run as the module's own role. The daily purge runs it
+only for a module named in `MODULE_RETENTION_DAYS`; the API refuses to start
+if a named module has no hook. `example-notes` and `career` declare none (1:1
+notes and career paths are not time-bounded). See
+[GDPR](gdpr.md#retention-daily-purge).
+
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
 
 At startup, after the core migrations, `startEnabledModules` (API, formerly `migrateEnabledModules`) calls

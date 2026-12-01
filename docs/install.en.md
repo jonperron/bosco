@@ -64,6 +64,26 @@ Then edit `.env`:
   to start on anything else.
 - `BOSCO_MODULES`: modules to enable (see
   [Enabling modules](#enabling-modules)).
+- Retention, applied by a daily purge at 03:00 UTC (one run per install).
+  Days are whole numbers from 1 to 9999. Each category writes one `purge`
+  entry to the audit log (no actor, counts only):
+  - `AUDIT_LOG_RETENTION_DAYS`: audit entries older than this are deleted.
+    365 by default, `off` keeps them.
+  - `DEPARTED_PEOPLE_RETENTION_DAYS`: off by default. A person created
+    before the cutoff, with no account, no current report, no owned team and
+    no manager attachment current or ended since the cutoff, is erased whole
+    (core and every module, enabled or not, as a GDPR erasure). Skipped
+    people are counted by reason in the audit entry.
+  - `MODULE_RETENTION_DAYS`: `<module>:<days>,...`, none by default. Runs the
+    module's `purge` hook (see [the module guide](modules.en.md)). The API
+    refuses to start if a named module has no hook; `example-notes` and
+    `career` have none, because their 1:1 notes and career paths are not
+    time-bounded.
+  - `JOB_RETENTION_DAYS`: days the job queue keeps finished jobs, 7 by
+    default, cannot be `off` (job payloads name people by id).
+
+Upgrading: an existing install starts deleting audit entries older than 365
+days at the next purge. Set `AUDIT_LOG_RETENTION_DAYS=off` to keep them.
 
 Other notes:
 

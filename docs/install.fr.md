@@ -69,6 +69,29 @@ Puis éditez `.env` :
   L'API refuse de démarrer avec autre chose.
 - `BOSCO_MODULES` : modules à activer (voir
   [Activer des modules](#activer-des-modules)).
+- Rétention, appliquée par une purge quotidienne à 03:00 UTC (une exécution
+  par installation). Les durées sont des nombres entiers de jours de 1 à 9999. Chaque catégorie écrit une entrée `purge` dans le journal d'audit
+  (sans acteur, avec des comptes seulement) :
+  - `AUDIT_LOG_RETENTION_DAYS` : les entrées d'audit plus anciennes sont
+    supprimées. 365 par défaut, `off` les conserve.
+  - `DEPARTED_PEOPLE_RETENTION_DAYS` : désactivée par défaut. Une personne
+    créée avant la date limite, sans compte, sans rapport direct actuel, sans
+    équipe possédée et sans rattachement à un manager en cours ou terminé
+    depuis la date limite, est effacée entièrement (socle et tous les
+    modules, activés ou non, comme un effacement RGPD). Les personnes
+    ignorées sont comptées par motif dans l'entrée d'audit.
+  - `MODULE_RETENTION_DAYS` : `<module>:<jours>,...`, aucune par défaut.
+    Lance le hook `purge` du module (voir [le guide des
+    modules](modules.fr.md)). L'API refuse de démarrer si un module nommé n'a
+    pas de hook ; `example-notes` et `career` n'en ont pas, car leurs notes
+    de 1:1 et parcours de carrière ne sont pas bornés dans le temps.
+  - `JOB_RETENTION_DAYS` : jours de conservation des jobs terminés dans la
+    file, 7 par défaut, ne peut pas être `off` (les données des jobs
+    désignent des personnes par identifiant).
+
+Mise à jour : une installation existante commence à supprimer les entrées
+d'audit de plus de 365 jours à la prochaine purge. Définissez
+`AUDIT_LOG_RETENTION_DAYS=off` pour les garder.
 
 Autres remarques :
 
