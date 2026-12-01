@@ -78,14 +78,18 @@ socle à chaque lecture ; l'événement `person.handed-over` ne fait qu'inscrire
 
 L'export d'une personne contient les 1:1 que le manager qui exporte peut
 ouvrir, déchiffrés. Les autres sont laissés de côté. Il liste aussi les
-objectifs de la personne, toutes années, en clair, sous la clé `objectives`, à
-côté des 1:1 et des traces d'édition des parcours.
+objectifs de la personne, toutes années, en clair, sous la clé `objectives`, et
+contient `placement`, `assessments`, `skillsToGrow` et `trainingItems` de la
+personne (voir [plan de formation](training-plan.fr.md)), à côté des 1:1 et des
+traces d'édition des parcours.
 
 ## Effacement RGPD
 
 Quand une personne est effacée (`DELETE /api/people/:id`), le module supprime
-ses objectifs (avec leurs résultats clés et leurs liens) et les 1:1 qui la
-concernent, avec leur ordre du jour et leurs actions. Les 1:1 qu'elle a
+ses objectifs (avec leurs résultats clés et leurs liens), les 1:1 qui la
+concernent, avec leur ordre du jour et leurs actions, ainsi que son placement,
+ses évaluations, ses compétences à développer et ses formations. Les budgets
+d'équipe ne sont pas des données personnelles et restent. Les 1:1 qu'elle a
 écrits comme manager ne sont pas supprimés : voir ci-dessous. Les parcours
 restent : pour les parcours,
 niveaux, compétences et cellules qu'elle a modifiés en dernier, `edited_by`

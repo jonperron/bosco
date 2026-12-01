@@ -17,7 +17,9 @@ Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
 `modules/career` and its web screen (the 1:1s toggle of "My people", shown when `GET /api/modules`
 lists `career`). Slice 2 (objectives) has its backend (API) implemented; its web screens are a
 follow-up. Slice 3 (shared career paths, API only, no UI) is implemented, see
-`docs/career-paths.en.md`. Every other slice is not started. Source: the UI design drawn by the
+`docs/career-paths.en.md`. Slice 4 (training plan and team budgets, API only, screens later) is
+implemented, see `docs/training-plan.en.md`. Every other slice is not started. Source: the UI
+design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
 slice starts after lot 7 (module framework) is merged.
@@ -257,6 +259,10 @@ field or row.
 | "Import framework" | Deferred | Paths are filled in inside the tool in v1. |
 | Mid-year review card and checklist | Deferred | Review workflow is beyond v1; objectives are its input when it comes. |
 | Top nav entries Today, Team metrics, Tasks, Surveys, Projects | Not this module | Other modules or core screens. |
+| `training_item` has no budget year | Added a `year` column (budget year) | Per-year team totals need it; the spec had none. |
+| Assessment history | One assessment per person and competency; the latest replaces the previous, no history | Slice 4 keeps it simple; a history can come with the plan builder. |
+| A new manager must own the item's team pool | After a handover a new manager may keep an item's stored team pool | The records follow the person; naming a different team still needs one of the manager's own. |
+| Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |
 
 ## 6. Delivery slices
 

@@ -23,7 +23,7 @@ Set `BOSCO_MODULES` to a comma-separated list of module names (for example
 `BOSCO_MODULES=career`). Empty or unset means no module. An unknown
 name stops the API at startup. The image ships two modules: `example-notes`
 (the worked example below) and `career`, whose features arrive slice by slice (spec:
-`openwiki/modules/career.md`; shared career paths: `docs/career-paths.en.md`). Enabling `career` gives it the schema
+`openwiki/modules/career.md`; shared career paths: `docs/career-paths.en.md`; training plan: `docs/training-plan.en.md`). Enabling `career` gives it the schema
 `module_career` and its role. A disabled module is not mounted: its routes
 answer 404, and its schema and rows stay in place. If it was set up once
 (its role and schema exist), the API still refreshes its role and applies its
@@ -60,7 +60,7 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
 2. Contract. Services inject `CORE_CONTRACT` (people of the current manager,
    id and display name only, plus, from `people.find`, `managedSince`, the
    start of the manager's current attachment; `managerId()`; `encrypt` and `decrypt` with the
-   manager's key; `oneOnOne`, below) and `MODULE_DATABASE` (a Drizzle client as the module's own role). A call
+   manager's key; `teams.list()`, the manager's own teams, id and name, right `people:read`; `teams.ofPerson(personId)`, the manager's teams the person is an open member of, empty when the person is not managed now, `people:read`; `currency()`, the install's `BOSCO_CURRENCY`, no right; `oneOnOne`, below) and `MODULE_DATABASE` (a Drizzle client as the module's own role). A call
    whose right the manifest omits throws. A module never reads core tables.
 3. Tables. Declare them with a plain `pgTable('item', ...)`, and never with
    `pgSchema`: the framework creates the schema `module_<name>` and sets the

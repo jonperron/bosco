@@ -30,6 +30,12 @@ codes: `path_not_found`, `level_not_found`, `competency_not_found`,
 `too_many_levels`, `too_many_competencies`, and `path_busy` (503 with a
 `Retry-After` header: another edit of the path is running, retry).
 
+## Deleting what is in use
+
+A path, level or competency that people still use cannot be removed (409):
+`path_in_use`, `level_in_use`, `competency_in_use`. See
+[training plan](training-plan.en.md).
+
 ## GDPR
 
 The module's export hook lists the rows a person last edited
