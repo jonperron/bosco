@@ -98,7 +98,8 @@ async function closeAll(): Promise<void> {
 async function waitForNoClients(): Promise<void> {
   const deadline = Date.now() + 10_000;
   const query =
-    'select count(*) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()';
+    'select count(*) from pg_stat_activity' +
+    ' where datname = current_database() and pid <> pg_backend_pid()';
   for (;;) {
     const sessions = mustRun('docker', [
       'compose',
@@ -231,6 +232,7 @@ describe('backup and restore scripts', () => {
       await waitForNoClients();
       const damaged = run('sh', ['scripts/restore.sh', '--force', truncated]);
       expect(damaged.status).not.toBe(0);
+      expect(damaged.stderr).toMatch(/pg_restore: error/);
       expect(await rowCounts(connect(restoredUrl))).toEqual(withMarker);
       await closeAll();
       // Forced, a good dump replaces the database: the marker is gone.
@@ -242,11 +244,15 @@ describe('backup and restore scripts', () => {
 
       // The API starts on it, gives the module role its login back, and decrypts the note with
       // the same master key: the module reads its own tables as its own role.
+      const loginOf = async () =>
+        (
+          await restored.execute<{ rolcanlogin: boolean }>(
+            sql`select rolcanlogin from pg_roles where rolname = ${role}`,
+          )
+        ).rows;
+      expect(await loginOf()).toEqual([{ rolcanlogin: false }]);
       const reopened = await startApp(restoredUrl);
-      const roles = await restored.execute<{ rolcanlogin: boolean }>(
-        sql`select rolcanlogin from pg_roles where rolname = ${role}`,
-      );
-      expect(roles.rows).toEqual([{ rolcanlogin: true }]);
+      expect(await loginOf()).toEqual([{ rolcanlogin: true }]);
       const listed = await request(reopened.getHttpServer())
         .get(notesOf(report.id))
         .set('Cookie', cookie)
