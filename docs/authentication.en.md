@@ -158,8 +158,9 @@ The home page's Account panel asks `GET /api/auth/me` who is signed in:
   and a failure alert otherwise;
 - when `personId` is set: "Export my data" (both modes) and, in Google mode
   only, "Delete my account and data", behind a confirm step; success signs
-  the manager out. In local mode the API refuses it too: `DELETE /api/people/{id}` on the implicit
-  manager's own person answers 409 `local_self_erasure` and deletes nothing;
+  the manager out. In local mode the API refuses it too:
+  `DELETE /api/people/{id}` on the implicit manager's own person answers
+  409 `local_self_erasure` and deletes nothing;
 - after a refused sign-in, `?auth_error=denied` shows "This account is not
   allowed to sign in to this install." and `?auth_error=failed` shows
   "Sign-in failed. Please try again."; the parameter is then removed from
