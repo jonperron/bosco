@@ -86,10 +86,16 @@ export const handOverNotes: GdprNoteHandover = {
       const { ownerId, ciphertexts } = await reseal({ personId: row.personId, fields });
       const [ciphertext] = ciphertexts;
       if (ciphertext === undefined) throw new Error('The core returned no ciphertext.');
+      const stillTheErased = and(eq(note.id, row.id), eq(note.authorManagerId, authorManagerId));
+      // The note is its one field: one that no longer opens goes with its row.
+      if (ciphertext === null) {
+        await db.delete(note).where(stillTheErased);
+        continue;
+      }
       await db
         .update(note)
         .set({ authorManagerId: ownerId, ciphertext, archivedAt: row.archivedAt ?? new Date() })
-        .where(and(eq(note.id, row.id), eq(note.authorManagerId, authorManagerId)));
+        .where(stillTheErased);
     }
   },
 };

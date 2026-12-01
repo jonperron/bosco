@@ -1,5 +1,5 @@
 {
-  "id": "9cb3dd5a-0f78-4f8a-b057-6e7abeb55d4e",
+  "id": "a07f85e1-73cb-43aa-a304-963f380e22d0",
   "prevId": "02db65aa-6345-414c-9a5d-166c23814a83",
   "version": "7",
   "dialect": "postgresql",
@@ -181,7 +181,7 @@
       "checkConstraints": {
         "audit_log_action_known": {
           "name": "audit_log_action_known",
-          "value": "\"core\".\"audit_log\".\"action\" in ('decrypt', 'export', 'erase', 'reencrypt')"
+          "value": "\"core\".\"audit_log\".\"action\" in ('decrypt', 'export', 'erase', 'reencrypt', 'discard')"
         }
       },
       "isRLSEnabled": false

@@ -78,11 +78,14 @@ export interface SealedOneOnOne {
 /**
  * Opens each field the erased manager wrote and seals it again for the person's current manager,
  * same person and purpose. The module stores `ciphertexts` (in the order of `fields`) with
- * `ownerId` as the note's author.
+ * `ownerId` as the note's author. A null entry is a field that no longer opens (tampered, or
+ * sealed under another purpose): the core audited it, and the module deletes it, clearing a
+ * nullable column or deleting the row that holds it. Any other failure rejects.
  */
-export type ResealOneOnOne = (
-  note: SealedOneOnOne,
-) => Promise<{ readonly ownerId: string; readonly ciphertexts: readonly Uint8Array[] }>;
+export type ResealOneOnOne = (note: SealedOneOnOne) => Promise<{
+  readonly ownerId: string;
+  readonly ciphertexts: readonly (Uint8Array | null)[];
+}>;
 
 /**
  * Hands over the 1:1 notes of an erased manager (lot 8, "Suppression d'un manager"): the core

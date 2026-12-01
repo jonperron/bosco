@@ -96,14 +96,18 @@ async function handOverOneOnOne(
     ...agenda.map((item) => ({
       ciphertext: item.text,
       purpose: PURPOSES.agendaItem(id, item.id),
-      store: (text: Uint8Array) =>
-        tx.update(agendaItem).set({ text }).where(eq(agendaItem.id, item.id)),
+      store: (text: Uint8Array | null) =>
+        text === null
+          ? tx.delete(agendaItem).where(eq(agendaItem.id, item.id))
+          : tx.update(agendaItem).set({ text }).where(eq(agendaItem.id, item.id)),
     })),
     ...actions.map((item) => ({
       ciphertext: item.text,
       purpose: PURPOSES.actionItem(id, item.id),
-      store: (text: Uint8Array) =>
-        tx.update(actionItem).set({ text }).where(eq(actionItem.id, item.id)),
+      store: (text: Uint8Array | null) =>
+        text === null
+          ? tx.delete(actionItem).where(eq(actionItem.id, item.id))
+          : tx.update(actionItem).set({ text }).where(eq(actionItem.id, item.id)),
     })),
   ];
   if (row.privateNotes !== null) {
@@ -133,7 +137,8 @@ async function handOverOneOnOne(
     .where(eq(oneOnOne.id, id));
 }
 
-type Store = (ciphertext: Uint8Array) => PromiseLike<unknown>;
+/** Writes a field's new ciphertext; null (a field that no longer opens) deletes it. */
+type Store = (ciphertext: Uint8Array | null) => PromiseLike<unknown>;
 
 /**
  * Erasure: the 1:1s about the person, and any 1:1 they wrote as a manager still left (one written

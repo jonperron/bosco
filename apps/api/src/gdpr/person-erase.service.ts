@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { CiphertextNotOpenedError } from '@bosco/crypto';
 import {
   appendAuditEntry,
   createModuleDatabase,
@@ -60,8 +61,10 @@ class OwnerKeyGoneError extends Error {
  * current manager, re-encrypted by the core (plan, "Suppression d'un manager"); the erased key
  * goes with the core rows, so only once every note has moved. A failure after some notes moved
  * leaves them moved (readable by their new owner, archived) and the person not erased, until a
- * retry moves the rest and erases. Audit rows are written on their own connection: they stay
- * even when the write that follows rolls back (more trace, never less).
+ * retry moves the rest and erases. A field that no longer opens is dropped, with a `discard`
+ * audit row that holds no content (plan, 1 Dec 2026); a key failure still fails. Audit rows are
+ * written on their own connection: they stay even when the write that follows rolls back (more
+ * trace, never less).
  */
 @Injectable()
 export class PersonEraseService {
@@ -144,10 +147,28 @@ export class PersonEraseService {
       const ownerId = owners.get(personId);
       // Written since the check (an accepted limit): this attempt fails, a retry checks it again.
       if (ownerId === undefined) throw new Error('A 1:1 note names a person not checked.');
-      const ciphertexts: Uint8Array[] = [];
+      const ciphertexts: (Uint8Array | null)[] = [];
       for (const { ciphertext, purpose } of fields) {
         const sealedAs = oneOnOnePurpose(moduleName, personId, purpose);
-        const plaintext = await this.keys.decryptFor(authorId, ciphertext, sealedAs);
+        const plaintext = await this.keys
+          .decryptFor(authorId, ciphertext, sealedAs)
+          .catch((error: unknown) => {
+            // Only a field that does not open is dropped; a key or setup failure fails the erasure.
+            if (error instanceof CiphertextNotOpenedError) return null;
+            throw error;
+          });
+        if (plaintext === null) {
+          // Nobody can read it any more: dropped, with a trace that holds no content.
+          await appendAuditEntry(this.db, {
+            actorPersonId: actorId,
+            action: 'discard',
+            subjectPersonId: personId,
+            module: moduleName,
+            purpose: `one-on-one:author:${authorId}:${purpose}`,
+          });
+          ciphertexts.push(null);
+          continue;
+        }
         try {
           await appendAuditEntry(this.db, {
             actorPersonId: actorId,

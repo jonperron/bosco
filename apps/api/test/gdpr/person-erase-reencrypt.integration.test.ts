@@ -340,3 +340,73 @@ describe('erasing a manager re-encrypts their 1:1 notes', () => {
     expect((await storedOneOnOne())?.managerId).toBe(personOf('other'));
   });
 });
+
+// Flips the last byte: the authentication tag no longer matches.
+const tampered = (column: string) =>
+  `set_byte(${column}, length(${column}) - 1, get_byte(${column}, length(${column}) - 1) # 1)`;
+
+describe('a field that no longer opens', () => {
+  it('is dropped with a content-free audit row, and the erasure completes', async () => {
+    await asModule('example-notes', `update note set ciphertext = ${tampered('ciphertext')}`);
+    await asModule('career', `update one_on_one_agenda_item set text = ${tampered('text')}`);
+    const [note] = await storedNotes();
+    const other = personOf('other');
+
+    expect((await eraseAs('other', other)).status).toBe(204);
+
+    expect(await db.select().from(person).where(eq(person.id, other))).toHaveLength(0);
+    expect(await storedNotes()).toEqual([]);
+    expect(await asModule('career', 'select id from one_on_one_agenda_item')).toEqual([]);
+    // The field that still opens moved as usual.
+    const [moved] = (await asModule(
+      'career',
+      'select manager_id as "managerId", private_notes as "privateNotes" from one_on_one',
+    )) as unknown as { managerId: string; privateNotes: Buffer }[];
+    expect(moved?.managerId).toBe(personOf('current'));
+    const privatePurpose = bound('career', sam, PURPOSES.privateNotes(CAREER_1ON1));
+    expect(
+      await opened(personOf('current'), moved?.privateNotes ?? Buffer.alloc(0), privatePurpose),
+    ).toBe('private by other');
+
+    // Content-free: who, about whom, which module and which record; no ciphertext, no text.
+    const discarded = await db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'discard'))
+      .orderBy(auditLog.module);
+    expect(discarded.map(({ module, purpose }) => ({ module, purpose }))).toEqual([
+      {
+        module: 'career',
+        purpose: `one-on-one:author:${other}:${PURPOSES.agendaItem(CAREER_1ON1, AGENDA_ITEM)}`,
+      },
+      { module: 'example-notes', purpose: `one-on-one:author:${other}:note:${note?.id}` },
+    ]);
+    for (const entry of discarded) {
+      expect(entry).toMatchObject({ actorPersonId: other, subjectPersonId: sam });
+    }
+    expect(await db.select().from(auditLog).where(eq(auditLog.action, 'reencrypt'))).toHaveLength(
+      1,
+    );
+  });
+
+  it('is not what a broken key is: the erasure fails and drops nothing', async () => {
+    const other = personOf('other');
+    const [key] = await db.select().from(managerKey).where(eq(managerKey.managerPersonId, other));
+    const broken = Uint8Array.from(key?.wrappedKey ?? []);
+    broken[broken.length - 1] = (broken[broken.length - 1] ?? 0) ^ 1;
+    await db
+      .update(managerKey)
+      .set({ wrappedKey: broken })
+      .where(eq(managerKey.managerPersonId, other));
+    const before = await storedNotes();
+
+    const response = await eraseAs('other', other);
+    expect(response.status).toBe(503);
+    expect(response.body).toMatchObject({ code: 'erasure_incomplete' });
+
+    expect(await db.select().from(person).where(eq(person.id, other))).toHaveLength(1);
+    expect(await storedNotes()).toEqual(before);
+    expect((await storedOneOnOne())?.managerId).toBe(other);
+    expect(await db.select().from(auditLog).where(eq(auditLog.action, 'discard'))).toEqual([]);
+  });
+});
