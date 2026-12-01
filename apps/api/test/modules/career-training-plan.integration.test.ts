@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
-import { addTeamMember, createOwnedTeam, type Database } from '@bosco/db';
+import { addTeamMember, createOwnedTeam, moduleRole, type Database } from '@bosco/db';
 import { careerModule } from '@bosco/module-career';
 import type { INestApplication } from '@nestjs/common';
+import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -50,6 +51,7 @@ interface Seeded {
   readonly itemId: string;
 }
 
+let url: string;
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
@@ -163,7 +165,6 @@ async function seed(): Promise<Seeded> {
 }
 
 beforeAll(async () => {
-  let url: string;
   ({ url, db, drop } = await createMigratedDatabase());
   process.env['DATABASE_URL'] = url;
   process.env['BOSCO_CURRENCY'] = 'CHF';
@@ -303,6 +304,37 @@ describe('training plan', () => {
     expect(picked.body).toMatchObject({ budgetTeamId: second.id });
     const free = await client.post(`${person()}/training-items`, item({ costCents: null }));
     expect(free.body).toMatchObject({ costCents: null, budgetTeamId: null });
+  });
+
+  it('caps a training plan at 500 items', async () => {
+    const client = new pg.Client({ connectionString: moduleRole(url, 'career').connectionString });
+    await client.connect();
+    try {
+      await client.query(
+        `insert into training_item (id, person_id, year, title, type, status)
+         select gen_random_uuid(), $1, 2026, 'Filler', 'course', 'planned'
+         from generate_series(1, 498)`,
+        [fixture.targetId],
+      );
+    } finally {
+      await client.end();
+    }
+    const items = `${person()}/training-items`;
+    expect((await as('current').post(items, item())).status).toBe(201);
+    const full = await as('current').post(items, item());
+    expect(full.status).toBe(409);
+    expect(full.body).toMatchObject({ code: 'too_many_training_items' });
+  });
+
+  it('moves a charge only to a team of yours', async () => {
+    const route = `${person()}/training-items/${seeded.itemId}`;
+    const theirs = await createOwnedTeam(db, idOf('other'), 'Data');
+    const refused = await as('current').put(route, item({ budgetTeamId: theirs.id }));
+    expect(refused.body).toMatchObject({ code: 'team_not_found' });
+    const mine = await createOwnedTeam(db, idOf('current'), 'Product');
+    const moved = await as('current').put(route, item({ budgetTeamId: mine.id }));
+    expect(moved.status).toBe(200);
+    expect(moved.body).toMatchObject({ budgetTeamId: mine.id });
   });
 
   it("refuses to charge another manager's team", async () => {

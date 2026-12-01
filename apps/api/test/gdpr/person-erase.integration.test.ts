@@ -444,7 +444,8 @@ describe('DELETE /api/people/:id', () => {
       );
       await asModule(
         'career',
-        `insert into assessment (id, person_id, competency_id, self_level, manager_level, assessed_on)
+        `insert into assessment
+           (id, person_id, competency_id, self_level, manager_level, assessed_on)
          values (gen_random_uuid(), $1, $2, 2, 3, current_date)`,
         [personId, competency],
       );
