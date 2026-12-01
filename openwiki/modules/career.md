@@ -170,7 +170,9 @@ Notes:
   `budget_team_id` = the team, for the year; planned = the same for
   `planned`. `budget_team_id` is required when `cost_cents` is set; it
   defaults to the person's team when the person is in exactly one of the
-  manager's teams.
+  manager's teams. An item charged to a team that is not the caller's is
+  locked: money spent stays on the team that spent it (409
+  `training_charge_locked`), a plan can be re-charged or deleted.
 - Deleting a level or competency that assessments, skills or training items
   reference is refused while references exist (the editor shows where).
 
@@ -261,7 +263,7 @@ field or row.
 | Top nav entries Today, Team metrics, Tasks, Surveys, Projects | Not this module | Other modules or core screens. |
 | `training_item` has no budget year | Added a `year` column (budget year) | Per-year team totals need it; the spec had none. |
 | Assessment history | One assessment per person and competency; the latest replaces the previous, no history | Slice 4 keeps it simple; a history can come with the plan builder. |
-| A new manager must own the item's team pool | After a handover a new manager may keep an item's stored team pool | The records follow the person; naming a different team still needs one of the manager's own. |
+| A new manager must own the item's team pool | After a handover a new manager may keep an item's stored team pool, but the item is locked to it (user decision 2026-12-01) | The records follow the person, yet the new manager must not move another team's budget totals. While the stored team is not the caller's, PUT keeps `cost_cents`, `status`, `year` and `draft` unchanged (else 409 `training_charge_locked`); naming one of the caller's teams re-charges a draft or `planned` item, a spent one stays (409); DELETE of a spent item is refused (409), a planned or draft one is allowed. |
 | Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |
 
 ## 6. Delivery slices

@@ -411,16 +411,109 @@ describe('training plan', () => {
     expect((await next.get(`${person()}/placement`)).status).toBe(200);
     expect((await next.get(`${person()}/assessments`)).body).toHaveLength(1);
     expect((await next.get(`${person()}/skills`)).body).toHaveLength(1);
-    // The item stays charged to the previous team, which the new manager may keep.
-    const moved = await next.put(
+    // The item stays charged to the previous team; its wording stays the new manager's to edit.
+    const renamed = await next.put(
       `${person()}/training-items/${seeded.itemId}`,
-      item({ status: 'done' }),
+      item({ title: 'Renamed' }),
     );
-    expect(moved.status).toBe(200);
-    expect(moved.body).toMatchObject({ budgetTeamId: seeded.teamId, status: 'done' });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body).toMatchObject({ budgetTeamId: seeded.teamId, title: 'Renamed' });
     // The pool stays the team's: still current's to read, never the new manager's.
     const budget = await as('current').get(`/teams/${seeded.teamId}/budgets/${YEAR}`);
-    expect(budget.body).toMatchObject({ spentCents: 120_000, plannedCents: 0 });
+    expect(budget.body).toMatchObject({ spentCents: 0, plannedCents: 120_000 });
     expect((await next.get(`/teams/${seeded.teamId}/budgets/${YEAR}`)).status).toBe(404);
+  });
+});
+
+/**
+ * A charge to a team pool the caller does not manage (after a handover, the previous manager's
+ * team) is locked: what counts in that team's totals cannot change. A planned item can move to
+ * one of the caller's teams, or go; money spent stays on the team that spent it.
+ */
+describe('training charge to a team that is not yours', () => {
+  type Owner = 'current' | 'next';
+  let seeded: Seeded;
+  let ownTeamId: string;
+
+  const actor = (owner: Owner): Actor => (owner === 'current' ? 'current' : 'other');
+
+  async function prepare(owner: Owner, spent: boolean): Promise<void> {
+    fixture = await buildRightsFixture(db);
+    path = await createPath();
+    seeded = await seed();
+    const route = `${person()}/training-items/${seeded.itemId}`;
+    if (spent) expect((await as('current').put(route, item({ status: 'done' }))).status).toBe(200);
+    if (owner === 'next') {
+      const handover = await request(app.getHttpServer())
+        .post(`/api/people/${fixture.targetId}/handover`)
+        .set('Cookie', fixture.cookies.current)
+        .set('Origin', ORIGIN)
+        .send({ toManagerEmail: 'other@example.test' });
+      expect(handover.status).toBe(204);
+    }
+    ownTeamId = (await createOwnedTeam(db, idOf(actor(owner)), 'Own')).id;
+  }
+
+  const CHANGES = {
+    title: () => item({ title: 'Renamed', whenText: 'Spring' }),
+    sameTeam: () => item({ title: 'Renamed', budgetTeamId: seeded.teamId }),
+    status: () => item({ status: 'done' }),
+    cost: () => item({ costCents: 90_000 }),
+    noCost: () => item({ costCents: null }),
+    year: () => item({ year: YEAR + 1 }),
+    draft: () => item({ draft: true }),
+    recharge: () => item({ status: 'done', budgetTeamId: ownTeamId }),
+  } as const;
+  type Change = keyof typeof CHANGES;
+  const LOCKED: readonly Change[] = ['status', 'cost', 'noCost', 'year', 'draft'];
+  const ROWS = (['current', 'next'] as const).flatMap((owner) =>
+    (Object.keys(CHANGES) as Change[]).map((change) => ({
+      owner,
+      change,
+      status: owner === 'next' && LOCKED.includes(change) ? 409 : 200,
+    })),
+  );
+
+  it.each(ROWS)('$owner × planned item × $change → $status', async ({ owner, change, status }) => {
+    await prepare(owner, false);
+    const response = await as(actor(owner)).put(
+      `${person()}/training-items/${seeded.itemId}`,
+      CHANGES[change](),
+    );
+    expect(response.status).toBe(status);
+    if (status === 409) expect(response.body).toMatchObject({ code: 'training_charge_locked' });
+    // The previous team's totals move only with its own manager or a planned item's re-charge.
+    const totals = await as('current').get(`/teams/${seeded.teamId}/budgets/${YEAR}`);
+    if (status === 409) expect(totals.body).toMatchObject({ spentCents: 0, plannedCents: 120_000 });
+  });
+
+  it.each([
+    { owner: 'current', operation: 'recharge', status: 200 },
+    { owner: 'current', operation: 'delete', status: 204 },
+    { owner: 'next', operation: 'recharge', status: 409 },
+    { owner: 'next', operation: 'delete', status: 409 },
+  ] as const)(
+    '$owner × spent item × $operation → $status',
+    async ({ owner, operation, status }) => {
+      await prepare(owner, true);
+      const route = `${person()}/training-items/${seeded.itemId}`;
+      const client = as(actor(owner));
+      const response =
+        operation === 'delete'
+          ? await client.delete(route)
+          : await client.put(route, item({ status: 'done', budgetTeamId: ownTeamId }));
+      expect(response.status).toBe(status);
+      if (status === 409) {
+        expect(response.body).toMatchObject({ code: 'training_charge_locked' });
+        const totals = await as('current').get(`/teams/${seeded.teamId}/budgets/${YEAR}`);
+        expect(totals.body).toMatchObject({ spentCents: 120_000, plannedCents: 0 });
+      }
+    },
+  );
+
+  it('lets the new manager delete a planned item of the previous team', async () => {
+    await prepare('next', false);
+    const removed = await as('other').delete(`${person()}/training-items/${seeded.itemId}`);
+    expect(removed.status).toBe(204);
   });
 });

@@ -54,9 +54,20 @@ exactement une. Une équipe que vous nommez doit être la vôtre (404
 ## Transfert
 
 Les données suivent la personne : le nouveau manager les lit et les modifie.
-Une formation peut garder son enveloppe d'équipe enregistrée après un
-transfert, même si le nouveau manager n'est pas propriétaire de cette équipe ;
-nommer une autre équipe exige l'une des vôtres.
+Une formation peut rester imputée à l'équipe de l'ancien manager après un
+transfert. Tant que l'équipe enregistrée n'est pas l'une des vôtres, la
+formation lui est verrouillée : un enregistrement doit laisser inchangés le
+coût, le statut, l'année et le brouillon (effacer le coût compte comme un
+changement), sinon l'API répond 409 `training_charge_locked` ; titre, type,
+compétence et échéance restent modifiables. Nommer l'une de vos équipes
+réimpute la formation à cette équipe, et tous les champs redeviennent libres,
+mais seulement tant qu'elle n'est pas dépensée (brouillon ou `planned`) ; une
+formation en cours ou terminée reste sur l'équipe qui l'a dépensée (409).
+Supprimer une formation dépensée imputée à une équipe qui n'est pas la vôtre
+est refusé (409 `training_charge_locked`) ; une formation prévue ou en
+brouillon peut être supprimée. Le nouveau manager ne peut pas déplacer les
+totaux budgétaires d'une autre équipe ; l'argent dépensé reste à l'équipe qui
+l'a dépensé.
 
 ## Suppression de ce qui est utilisé
 
@@ -71,7 +82,8 @@ la nomment). Voir [parcours de carrière](career-paths.fr.md).
 404 : `placement_not_found`, `assessment_not_found`, `skill_not_found`,
 `training_item_not_found`, `team_not_found`, `person_not_managed` ;
 400 : `budget_team_required`, `invalid_year` ; 409 : `too_many_training_items`
-(500 par personne), `path_in_use`, `level_in_use`, `competency_in_use`.
+(500 par personne), `training_charge_locked`, `path_in_use`, `level_in_use`,
+`competency_in_use`.
 
 ## RGPD
 

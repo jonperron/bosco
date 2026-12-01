@@ -40,6 +40,15 @@ export const tooManyTrainingItems = () =>
     message: "This person's training plan holds the most items.",
   });
 
+export const trainingChargeLocked = () =>
+  new ConflictException({
+    statusCode: 409,
+    code: 'training_charge_locked',
+    message:
+      'This item is charged to a team pool that is not yours: its cost, status, year and draft ' +
+      'stay as they are. A planned item can move to one of your teams; spent money stays.',
+  });
+
 /** Whether Postgres refused the statement on a foreign key (23503): a referenced row is gone. */
 export function isForeignKeyViolation(error: unknown): boolean {
   const cause: unknown = error instanceof Error ? error.cause : error;

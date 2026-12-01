@@ -50,8 +50,17 @@ yours, if there is exactly one. A team you name must be your own (404
 ## Handover
 
 The records follow the person: the new manager reads and edits them. An
-item may keep its stored team pool after a handover, even if the new manager
-does not own that team; naming a different team still needs one of your own.
+item may stay charged to the previous manager's team pool after a handover.
+While the stored team is not one of yours, the item is locked to it: a save
+must keep the cost, status, year and draft flag unchanged (clearing the cost
+counts as a change), otherwise the API answers 409 `training_charge_locked`;
+title, type, skill and timing stay editable. Naming one of your own teams
+re-charges the item to it, and every field is free again, but only while the
+item is not spent (a draft, or `planned`); an item in progress or done stays
+on the team that spent it (409). Deleting a spent item charged to a team that
+is not yours is refused (409 `training_charge_locked`); a planned or draft
+item can be deleted. The new manager cannot move another team's budget
+totals; money spent stays with the team that spent it.
 
 ## Deleting what is in use
 
@@ -66,7 +75,8 @@ it), `level_in_use` (placed at it or aiming for it), `competency_in_use`
 404: `placement_not_found`, `assessment_not_found`, `skill_not_found`,
 `training_item_not_found`, `team_not_found`, `person_not_managed`;
 400: `budget_team_required`, `invalid_year`; 409: `too_many_training_items`
-(500 per person), `path_in_use`, `level_in_use`, `competency_in_use`.
+(500 per person), `training_charge_locked`, `path_in_use`, `level_in_use`,
+`competency_in_use`.
 
 ## GDPR
 

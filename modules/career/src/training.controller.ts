@@ -45,6 +45,11 @@ const ITEM_WRITE_NOT_FOUND = {
 const BAD_ITEM = {
   description: 'Invalid body, or budget_team_required: a cost with no team pool to charge.',
 };
+const CHARGE_LOCKED = {
+  description:
+    'training_charge_locked: charged to a team pool that is not yours; cost, status, year and ' +
+    'draft stay, and only a planned item may move to one of your teams or be removed.',
+};
 const NOT_YOUR_TEAM = { description: 'team_not_found: not one of your teams.' };
 
 function budgetYear(year: number): number {
@@ -85,6 +90,7 @@ export class TrainingController {
   @ApiOkResponse({ type: TrainingItemResponse, description: 'Every field replaced.' })
   @ApiBadRequestResponse(BAD_ITEM)
   @ApiNotFoundResponse(ITEM_WRITE_NOT_FOUND)
+  @ApiConflictResponse(CHARGE_LOCKED)
   updateItem(
     @Param('personId', ParseUUIDPipe) personId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -99,6 +105,7 @@ export class TrainingController {
   @uuidParam('id')
   @ApiNoContentResponse({ description: 'Removed.' })
   @ApiNotFoundResponse({ description: 'person_not_managed, or training_item_not_found.' })
+  @ApiConflictResponse(CHARGE_LOCKED)
   async removeItem(
     @Param('personId', ParseUUIDPipe) personId: string,
     @Param('id', ParseUUIDPipe) id: string,

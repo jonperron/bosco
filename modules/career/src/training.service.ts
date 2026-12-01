@@ -23,13 +23,23 @@ import {
   isForeignKeyViolation,
   teamNotFound,
   tooManyTrainingItems,
+  trainingChargeLocked,
   trainingItemNotFound,
 } from './training-plan.errors.js';
 import { teamBudget, trainingItem } from './training-plan.schema.js';
 
 const NOW = sql`now()`;
 
-const toItem = (row: typeof trainingItem.$inferSelect): TrainingItemResponse => ({
+type StoredItem = typeof trainingItem.$inferSelect;
+
+/** Money spent stays on the team that spent it: a confirmed item past `planned`. */
+const isSpent = (stored: StoredItem) => !stored.draft && stored.status !== 'planned';
+
+/** Whether a write names a team other than the stored one (omitted keeps the stored team). */
+const isMoved = (stored: StoredItem, budgetTeamId: string | null | undefined) =>
+  budgetTeamId !== undefined && budgetTeamId !== stored.budgetTeamId;
+
+const toItem = (row: StoredItem): TrainingItemResponse => ({
   id: row.id,
   year: row.year,
   title: row.title,
@@ -46,6 +56,9 @@ const toItem = (row: typeof trainingItem.$inferSelect): TrainingItemResponse => 
  * Training items, which follow the person (their current manager only, 404 otherwise), and the
  * team pools they are charged to, which only the team's manager reads or sets. Spent and planned
  * are computed from the confirmed items on each read, never stored, and only as team totals.
+ * After a handover, an item charged to a team the new manager does not manage keeps what counts
+ * in that team's totals (409 `training_charge_locked`): a planned item may move to one of the
+ * manager's own teams or go; a spent one stays.
  */
 @Injectable()
 export class TrainingService {
@@ -88,12 +101,16 @@ export class TrainingService {
     id: string,
     body: TrainingItemBody,
   ): Promise<TrainingItemResponse> {
-    await this.managed(personId);
-    const [stored] = await this.db
-      .select({ budgetTeamId: trainingItem.budgetTeamId })
-      .from(trainingItem)
-      .where(and(eq(trainingItem.id, id), eq(trainingItem.personId, personId)));
-    if (stored === undefined) throw trainingItemNotFound();
+    const stored = await this.stored(personId, id);
+    if (await this.foreignCharge(stored)) {
+      const recharge = body.costCents !== null && isMoved(stored, body.budgetTeamId);
+      const changesTotals =
+        body.costCents !== stored.costCents ||
+        body.status !== stored.status ||
+        body.year !== stored.year ||
+        body.draft !== stored.draft;
+      if (recharge ? isSpent(stored) : changesTotals) throw trainingChargeLocked();
+    }
     const values = await this.values(personId, body, stored.budgetTeamId);
     const [row] = await this.write(() =>
       this.db
@@ -107,7 +124,8 @@ export class TrainingService {
   }
 
   async removeItem(personId: string, id: string): Promise<void> {
-    await this.managed(personId);
+    const stored = await this.stored(personId, id);
+    if (isSpent(stored) && (await this.foreignCharge(stored))) throw trainingChargeLocked();
     const removed = await this.db
       .delete(trainingItem)
       .where(and(eq(trainingItem.id, id), eq(trainingItem.personId, personId)))
@@ -202,6 +220,24 @@ export class TrainingService {
       status: body.status,
       draft: body.draft,
     };
+  }
+
+  /** The stored item, 404 unless the manager manages the person now and the item is theirs. */
+  private async stored(personId: string, id: string): Promise<StoredItem> {
+    await this.managed(personId);
+    const [stored] = await this.db
+      .select()
+      .from(trainingItem)
+      .where(and(eq(trainingItem.id, id), eq(trainingItem.personId, personId)));
+    if (stored === undefined) throw trainingItemNotFound();
+    return stored;
+  }
+
+  /** Whether the item is charged to a team pool this manager does not manage (after a handover). */
+  private async foreignCharge(stored: StoredItem): Promise<boolean> {
+    if (stored.budgetTeamId === null) return false;
+    const teams = await this.core.teams.list();
+    return !teams.some((team) => team.id === stored.budgetTeamId);
   }
 
   /** 404 unless the manager manages the person now, as the core person routes answer. */

@@ -4693,6 +4693,9 @@
           "404": {
             "description": "person_not_managed, or training_item_not_found."
           },
+          "409": {
+            "description": "training_charge_locked: charged to a team pool that is not yours; cost, status, year and draft stay, and only a planned item may move to one of your teams or be removed."
+          },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.",
             "headers": {
@@ -4768,6 +4771,9 @@
           },
           "404": {
             "description": "person_not_managed, training_item_not_found, competency_not_found (the skill), or team_not_found (budgetTeamId is not one of your teams)."
+          },
+          "409": {
+            "description": "training_charge_locked: charged to a team pool that is not yours; cost, status, year and draft stay, and only a planned item may move to one of your teams or be removed."
           },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.",
