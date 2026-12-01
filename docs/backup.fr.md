@@ -60,12 +60,14 @@ disque ne survit pas au disque.
 
 ## Restaurer
 
-1. Arrêtez l'application Bosco. Laissez `postgres` tourner.
+1. Arrêtez l'application Bosco : `docker compose stop bosco`
+   (`bosco-local` en mode local). Laissez `postgres` tourner.
 2. Démarrez Postgres si besoin, sur un volume neuf ou existant :
    `docker compose up -d postgres`.
 3. Lancez `scripts/restore.sh <export>`.
 4. Démarrez l'application avec le fichier de clé maître qui correspond à
-   l'export.
+   l'export : `docker compose up -d --wait` (ajoutez `bosco-local` en mode
+   local).
 
 `restore.sh` refuse une base qui contient déjà des tables : il affiche « not
 empty », sort avec le code 1 et ne change rien. `--force` supprime et recrée

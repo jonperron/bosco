@@ -15,10 +15,16 @@ d'administration viendra avec l'hébergement cloud.
 
 ## État
 
-Socle v0, lot 2 (squelette applicatif) : API NestJS avec route de santé
-typée et contrat OpenAPI vérifié en CI, client HTTP typé généré depuis ce
-contrat, et interface React + Vite bilingue (français / anglais) servie
-par le backend. Toujours aucune fonctionnalité de management.
+Le socle v0 est en cours de finition : identité, droits, cadre de modules,
+chiffrement, export RGPD et packaging. Il n'a toujours aucune
+fonctionnalité de management au-delà des modules d'exemple et `career`.
+
+## Installation
+
+Voir le [guide d'installation](docs/install.fr.md)
+([english version](docs/install.en.md)). Pour écrire un module, voir le
+[guide des modules](docs/modules.fr.md)
+([english version](docs/modules.en.md)).
 
 ## Développement
 
