@@ -23,6 +23,9 @@ import { DATABASE } from '../database/database.module.js';
 import { ALL_MODULES } from '../modules/module-jobs.js';
 import { NOT_MANAGED } from '../people/people.service.js';
 
+/** Bound on each statement and lock wait of a module's erase hook. */
+const MODULE_ERASE_TIMEOUT_MS = 5_000;
+
 export const STILL_MANAGES = 'This person still manages someone: hand them over first.';
 export const ERASURE_INCOMPLETE =
   'A module could not erase its data; nothing of the core was deleted. Retry the erasure.';
@@ -72,7 +75,8 @@ export class PersonEraseService {
       const identity = moduleRole(url, manifest.name);
       // Never set up (never enabled on this install): it holds no rows, and has no role to use.
       if (!(await isModuleSetUp(this.db, identity))) continue;
-      const moduleDb = createModuleDatabase(identity.connectionString);
+      // Bounded: the people lock is held meanwhile, so a stuck module must not block every write.
+      const moduleDb = createModuleDatabase(identity.connectionString, MODULE_ERASE_TIMEOUT_MS);
       try {
         await manifest.gdprErase(personId, moduleDb);
       } catch (error) {
@@ -87,7 +91,10 @@ export class PersonEraseService {
           message: ERASURE_INCOMPLETE,
         });
       } finally {
-        await moduleDb.$client.end();
+        // A failing close must not replace the erasure's own outcome.
+        await moduleDb.$client.end().catch(() => {
+          this.logger.warn(`Could not close the erasure connection of module ${manifest.name}`);
+        });
       }
     }
   }

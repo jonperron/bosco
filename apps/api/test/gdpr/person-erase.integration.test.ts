@@ -305,6 +305,29 @@ describe('DELETE /api/people/:id', () => {
     expect(await notesNaming(fixture.targetId)).toEqual([]);
     expect(await fixtureNotesOf(fixture.targetId)).toEqual([]);
   });
+
+  it('gives up on a module blocked by a lock, within a bound, and releases the people lock', async () => {
+    await asModule(
+      'fixture',
+      'insert into note (person_id, purpose, ciphertext) values ($1, $2, $3)',
+      [fixture.targetId, 'note:1', Buffer.from('opaque')],
+    );
+    const holder = new pg.Client({ connectionString: moduleRole(url, 'fixture').connectionString });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query('select id from note for update');
+      const started = Date.now();
+      const response = await eraseAs('current', fixture.targetId);
+      expect(response.status).toBe(503);
+      expect(response.body).toMatchObject({ code: 'erasure_incomplete' });
+      expect(Date.now() - started).toBeLessThan(15_000);
+    } finally {
+      await holder.query('rollback');
+      await holder.end();
+    }
+    expect((await eraseAs('current', fixture.targetId)).status).toBe(204);
+  }, 30_000);
 });
 
 describe('example-notes in the GDPR export', () => {
