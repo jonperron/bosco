@@ -71,3 +71,19 @@ export function handOverPerson(id: string, toManagerEmail: string): Promise<Prob
     }),
   );
 }
+
+export type PersonExport = { kind: 'file'; file: Blob } | { kind: 'failed'; problem: Problem };
+
+/** The GDPR export of a person I manage, as the JSON file the API sends. */
+export async function exportPerson(id: string): Promise<PersonExport> {
+  try {
+    const { data, response } = await apiClient.GET('/api/people/{id}/export', {
+      params: { path: { id } },
+      parseAs: 'blob',
+    });
+    if (data !== undefined) return { kind: 'file', file: data };
+    return { kind: 'failed', problem: problemFor(response.status) };
+  } catch {
+    return { kind: 'failed', problem: 'failed' };
+  }
+}

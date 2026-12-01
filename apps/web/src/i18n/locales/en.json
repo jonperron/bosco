@@ -67,6 +67,12 @@
       },
       "done": "{{name}} handed over."
     },
+    "export": {
+      "button": "Export data",
+      "open": "Export the data of {{name}}",
+      "pending": "Preparing the export…",
+      "done": "Data of {{name}} downloaded."
+    },
     "problem": {
       "invalid": "Check the name and the email.",
       "signedOut": "Sign in to see the people you manage.",
