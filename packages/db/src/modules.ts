@@ -91,10 +91,17 @@ function scramVerifier(password: string): string {
   );
 }
 
-/** A Drizzle client connected as the module's role; close it with `db.$client.end()`. */
-export function createModuleDatabase(connectionString: string) {
+/**
+ * A Drizzle client connected as the module's role; close it with `db.$client.end()`. With
+ * `timeoutMs`, every statement and lock wait is bounded (Postgres cancels it past the bound).
+ */
+export function createModuleDatabase(connectionString: string, timeoutMs?: number) {
   // shortcut: 4 connections per module, enough for v0 traffic; make it configurable when needed.
-  return drizzle({ connection: { connectionString, connectionTimeoutMillis: 10_000, max: 4 } });
+  const bounds =
+    timeoutMs === undefined ? {} : { statement_timeout: timeoutMs, lock_timeout: timeoutMs };
+  return drizzle({
+    connection: { connectionString, connectionTimeoutMillis: 10_000, max: 4, ...bounds },
+  });
 }
 
 export type ModuleDatabase = ReturnType<typeof createModuleDatabase>;
