@@ -123,6 +123,39 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
     `erasure_incomplete`), the core stays untouched and modules that already
     ran stay erased. Keep personal data out of the error message.
 
+## Package, registration and tests
+
+- Package: a workspace package under `modules/<name>`, named
+  `@bosco/module-<name>` (copy `modules/example-notes/package.json`: ESM,
+  `exports` pointing to `dist`, `files: ["dist/", "migrations/"]`, built
+  with `tsc`). It depends on `@bosco/module-sdk` and the libraries it uses
+  (`@nestjs/common`, `drizzle-orm`, ...), no other `@bosco/*`
+  (`apps/api/test/modules/module-boundary.test.ts` checks it).
+- Registration: add the package to the dependencies of
+  `apps/api/package.json` and its manifest to `REGISTERED_MODULES` in
+  `apps/api/src/modules/registry.ts`. The registry is static: no module
+  code is loaded from outside the build, so a new module ships in a new
+  image, and `BOSCO_MODULES` then enables it.
+- Migrations: SQL files in `migrations/` with a Drizzle journal
+  `migrations/meta/_journal.json`, one entry per file (`idx`, `version`
+  `"7"`, `when`, `tag` = the file name without `.sql`, `breakpoints`
+  `true`); see `modules/career/migrations`. Write plain SQL without a schema
+  prefix: the `search_path` is the module schema. They run at startup as the
+  module role.
+- Web screens and i18n: screens live in the web app (example:
+  `apps/web/src/notes/`). They call the module routes through the generated
+  typed client (the routes are in the OpenAPI contract, so
+  `pnpm openapi:check` covers them), show the screen only when
+  `GET /api/modules` lists the module, and take every string from
+  `apps/web/src/i18n/locales/fr.json` and `en.json` (`pnpm i18n:check`).
+- Tests: integration tests in `apps/api/test/modules/` against the compose
+  Postgres (examples: `example-notes.integration.test.ts`,
+  `career-module.integration.test.ts`), run with `pnpm test:integration`. A
+  mocked database does not count.
+- GDPR hooks: `modules/example-notes/src/notes.gdpr.ts` implements both
+  `gdpr` (export) and `gdprErase` (erasure), wired in
+  `modules/example-notes/src/index.ts`.
+
 ## 1:1 notes: `oneOnOne`
 
 For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and

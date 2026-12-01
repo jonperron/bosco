@@ -134,6 +134,39 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
     intact et les modules déjà passés restent effacés. Gardez les données
     personnelles hors du message d'erreur.
 
+## Paquet, enregistrement et tests
+
+- Paquet : un paquet de workspace sous `modules/<nom>`, nommé
+  `@bosco/module-<nom>` (copiez `modules/example-notes/package.json` : ESM,
+  `exports` vers `dist`, `files: ["dist/", "migrations/"]`, construit avec
+  `tsc`). Il dépend de `@bosco/module-sdk` et des bibliothèques qu'il
+  utilise (`@nestjs/common`, `drizzle-orm`, ...), d'aucun autre `@bosco/*`
+  (`apps/api/test/modules/module-boundary.test.ts` le vérifie).
+- Enregistrement : ajoutez le paquet aux dépendances de
+  `apps/api/package.json` et son manifeste à `REGISTERED_MODULES` dans
+  `apps/api/src/modules/registry.ts`. Le registre est statique : aucun code
+  de module n'est chargé hors du build, donc un nouveau module part dans une
+  nouvelle image, et `BOSCO_MODULES` l'active ensuite.
+- Migrations : des fichiers SQL dans `migrations/` avec un journal Drizzle
+  `migrations/meta/_journal.json`, une entrée par fichier (`idx`, `version`
+  `"7"`, `when`, `tag` = le nom du fichier sans `.sql`, `breakpoints`
+  `true`) ; voir `modules/career/migrations`. Écrivez du SQL simple sans
+  préfixe de schéma : le `search_path` est le schéma du module. Elles
+  s'exécutent au démarrage avec le rôle du module.
+- Écrans web et i18n : les écrans vivent dans l'application web (exemple :
+  `apps/web/src/notes/`). Ils appellent les routes du module par le client
+  typé généré (les routes sont dans le contrat OpenAPI, donc
+  `pnpm openapi:check` les couvre), n'affichent l'écran que si
+  `GET /api/modules` liste le module, et tirent chaque texte de
+  `apps/web/src/i18n/locales/fr.json` et `en.json` (`pnpm i18n:check`).
+- Tests : des tests d'intégration dans `apps/api/test/modules/` contre le
+  Postgres du compose (exemples : `example-notes.integration.test.ts`,
+  `career-module.integration.test.ts`), lancés par
+  `pnpm test:integration`. Une base simulée ne compte pas.
+- Hooks RGPD : `modules/example-notes/src/notes.gdpr.ts` implémente `gdpr`
+  (export) et `gdprErase` (effacement), branchés dans
+  `modules/example-notes/src/index.ts`.
+
 ## Notes de 1:1 : `oneOnOne`
 
 Pour une note sur une personne, utilisez `core.oneOnOne` plutôt que

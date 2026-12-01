@@ -29,6 +29,7 @@ self-hosted tool that gathers an engineering manager's daily work.
   `pnpm test:integration` runs the schema tests against it (`pnpm test`
   needs no database). See the [database guide](docs/database.en.md)
   and, to sign in locally, the [authentication guide](docs/authentication.en.md);
+  to write a module, see the [modules guide](docs/modules.en.md);
 
 - every new workspace provides the same set of scripts (`build`, `lint`,
   `test`, `typecheck`), orchestrated by Turborepo.
