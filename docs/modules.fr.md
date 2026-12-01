@@ -137,7 +137,26 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
     dépassement arrête l'effacement (503 `erasure_incomplete`), le socle reste
     intact et les modules déjà passés restent effacés. Gardez les données
     personnelles hors du message d'erreur. Qui manage encore quelqu'un ne
-    peut pas être effacé (409 `still_manages`).
+    peut pas être effacé (409 `still_manages`). Ne supprimez pas les notes 1:1
+    qu'un manager effacé a écrites sur d'autres personnes : voir le point
+    suivant.
+11. Reprise des notes RGPD. Un module qui stocke des notes 1:1 doit déclarer
+    le champ optionnel `gdprNoteHandover: GdprNoteHandover` du manifeste, avec
+    `subjects(authorManagerId, db)` (les personnes distinctes sur lesquelles
+    portent les notes du manager) et `reencrypt(authorManagerId, db, reseal)`
+    (rescellez chaque champ de chaque note via `reseal`, et enregistrez
+    chaque note d'un coup : nouveaux chiffrés, nouveau propriétaire comme
+    auteur, toujours archivée ; idempotent). Ce sont de simples fonctions,
+    exécutées avec le rôle du module, pour les modules activés ou non, avant
+    tout hook d'effacement. Quand un manager est effacé, le socle rechiffre
+    ses notes pour le manager actuel de chaque personne concernée, sous le
+    même objectif lié au module, et écrit une ligne d'audit `reencrypt` par
+    champ. Il refuse par 409 `notes_subject_unmanaged` (une personne n'a pas
+    de manager actuel), 409 `notes_owner_no_key` (ce manager n'a pas encore de
+    clé) ou 501 (chiffrement non configuré), avant toute suppression. Un
+    échec après le déplacement de certaines notes les laisse déplacées ; une
+    nouvelle tentative termine. Voir `GdprNoteHandover` dans
+    `packages/module-sdk/src/index.ts`.
 
 ## Paquet, enregistrement et tests
 
@@ -208,10 +227,9 @@ par `one-on-one:`.
   qui exporte peut ouvrir par `core.oneOnOne.decrypt` (les siennes et, avec
   `ONE_ON_ONE_SHARING` activé, les notes archivées des managers précédents ;
   les notes indéchiffrables sont omises). `gdprErase` supprime les notes sur
-  la personne et celles qu'elle a écrites comme manager, puisque personne ne
-  pourrait les ouvrir une fois sa clé supprimée. Une suite est prévue : rechiffrer
-  les notes d'un manager effacé pour le manager actuel de la personne et les
-  garder archivées (pas encore fait).
+  la personne. `gdprNoteHandover` confie les notes qu'elle a écrites comme
+  manager au manager actuel de la personne concernée, rechiffrées et toujours
+  archivées, au lieu de les supprimer.
 - Table (`src/note.table.ts`) : un simple `pgTable` avec l'identifiant de la
   personne, celui du manager auteur, le chiffré et un `archivedAt`.
 - Service (`src/notes.service.ts`) : chiffre et déchiffre via
@@ -269,4 +287,7 @@ est réactivé.
 - Un hook `gdpr.export` n'a pas encore de délai maximal.
 - Une écriture de note concurrente d'un effacement peut laisser une note
   orpheline : les écritures des modules ne prennent pas le verrou des
-  personnes.
+  personnes. Plus généralement, une écriture du manager qui efface, pendant
+  l'effacement, peut y survivre (limite acceptée).
+- Le texte libre qui nomme une personne (dans les notes d'une autre
+  personne, par exemple) n'est pas effacé (limite acceptée).

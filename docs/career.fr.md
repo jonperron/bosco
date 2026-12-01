@@ -84,16 +84,33 @@ côté des 1:1 et des traces d'édition des parcours.
 ## Effacement RGPD
 
 Quand une personne est effacée (`DELETE /api/people/:id`), le module supprime
-ses objectifs (avec leurs résultats clés et leurs liens), les 1:1 qui la concernent et ceux qu'elle a écrits comme manager, avec leur
-ordre du jour et leurs actions. Les parcours restent : pour les parcours,
+ses objectifs (avec leurs résultats clés et leurs liens) et les 1:1 qui la
+concernent, avec leur ordre du jour et leurs actions. Les 1:1 qu'elle a
+écrits comme manager ne sont pas supprimés : voir ci-dessous. Les parcours
+restent : pour les parcours,
 niveaux, compétences et cellules qu'elle a modifiés en dernier, `edited_by`
 passe à null. Qui manage encore quelqu'un ne peut pas être effacé (409
 `still_manages`) : transférez d'abord.
 
-Pour l'instant, les 1:1 d'un manager effacé sont supprimés. Une suite est
-prévue : les rechiffrer pour le manager actuel de la personne et les garder
-archivés ; l'effacement sera alors refusé (409) tant qu'une personne
-concernée par ces notes n'a pas de manager actuel. Ce n'est pas encore fait.
+Les 1:1 qu'un manager effacé a écrits sur d'autres personnes sont conservés.
+Avant que tout module supprime quoi que ce soit, le socle rechiffre chacun
+(tous les champs, ordre du jour et actions) pour le manager actuel de la
+personne concernée. Ce manager devient l'auteur de la note, qui reste
+archivée (lecture seule) ; il la lit comme sa propre note, quelle que soit la
+valeur de `ONE_ON_ONE_SHARING`. Chaque champ rechiffré écrit une ligne
+`reencrypt` dans le journal d'audit. L'effacement est refusé, avant toute
+suppression, par un 409 `notes_subject_unmanaged` quand une personne
+concernée par ces notes n'a pas de manager actuel (rattachez-la à un
+manager, ou effacez-la, d'abord), et par un 409 `notes_owner_no_key` quand
+ce manager n'a pas encore de clé de chiffrement (il doit d'abord la créer).
+La clé du manager effacé n'est supprimée qu'une fois toutes les notes
+déplacées. Si un échec survient après le déplacement de certaines notes,
+elles restent déplacées et la personne n'est pas effacée ; une nouvelle
+tentative termine le travail.
+
+Limites acceptées : une écriture du manager qui efface, pendant l'effacement,
+peut y survivre, et le texte libre qui nomme une personne (dans les notes
+d'une autre personne, par exemple) n'est pas effacé.
 
 ## Codes d'erreur
 

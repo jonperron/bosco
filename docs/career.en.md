@@ -75,15 +75,29 @@ career path edit traces.
 ## GDPR erasure
 
 When a person is erased (`DELETE /api/people/:id`), the module deletes their
-objectives (with key results and links), the 1:1s about them and the 1:1s they
-wrote as a manager, with their agenda and action items. Career paths stay: the paths, levels, competencies and cells
+objectives (with key results and links) and the 1:1s about them, with their
+agenda and action items. The 1:1s they wrote as a manager are not deleted:
+see below. Career paths stay: the paths, levels, competencies and cells
 they last edited get `edited_by` set to null. A manager who still manages
 someone cannot be erased (409 `still_manages`): hand over first.
 
-For now an erased manager's 1:1s are deleted. A follow-up is planned to
-re-encrypt them for the person's current manager and keep them archived; it
-will then refuse the erasure (409) while a person those notes are about has
-no current manager. This is not done yet.
+The 1:1s an erased manager wrote about other people are kept. Before any
+module deletes anything, the core re-encrypts each one (every field, agenda
+and action items) for the current manager of the person it is about. That
+manager becomes the note's author and it stays archived (read-only); they
+read it as their own note, whatever `ONE_ON_ONE_SHARING` says. Every field
+re-encrypted writes a `reencrypt` row in the audit log. The erasure is
+refused, before anything is deleted, with 409 `notes_subject_unmanaged` when
+a person those notes are about has no current manager (attach them to a
+manager, or erase them, first), and 409 `notes_owner_no_key` when that
+manager has no encryption key yet (they must create it first). The erased
+manager's key is deleted only once every note has moved. If a failure
+happens after some notes moved, they stay moved and the person is not
+erased; a retry completes.
+
+Accepted limits: a write by the erasing manager during an erasure can
+survive it, and free text that names a person (in another person's notes,
+for example) is not erased.
 
 ## Error codes
 
