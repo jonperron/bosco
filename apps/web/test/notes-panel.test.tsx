@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '../src/i18n';
-import { loadNotesEnabled } from '../src/notes/notes-api';
+import { loadEnabledModules } from '../src/modules-api';
 import NotesPanel from '../src/notes/notes-panel';
 import PeoplePanel from '../src/people/people-panel';
 
@@ -136,16 +136,16 @@ describe('PeoplePanel with the notes module', () => {
   });
 });
 
-describe('loadNotesEnabled', () => {
-  it('reads the enabled modules, and says no when the API cannot tell', async () => {
+describe('loadEnabledModules', () => {
+  it('reads the enabled modules, and says none when the API cannot tell', async () => {
     mocks.get.mockResolvedValueOnce(ok({ enabled: ['example-notes'] }));
-    await expect(loadNotesEnabled()).resolves.toBe(true);
+    await expect(loadEnabledModules()).resolves.toEqual(['example-notes']);
     expect(mocks.get).toHaveBeenCalledWith('/api/modules');
     mocks.get.mockResolvedValueOnce(ok({ enabled: [] }));
-    await expect(loadNotesEnabled()).resolves.toBe(false);
+    await expect(loadEnabledModules()).resolves.toEqual([]);
     mocks.get.mockResolvedValueOnce(failed(401));
-    await expect(loadNotesEnabled()).resolves.toBe(false);
+    await expect(loadEnabledModules()).resolves.toEqual([]);
     mocks.get.mockRejectedValueOnce(new Error('offline'));
-    await expect(loadNotesEnabled()).resolves.toBe(false);
+    await expect(loadEnabledModules()).resolves.toEqual([]);
   });
 });

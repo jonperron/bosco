@@ -20,6 +20,7 @@ const CODES = [
   'agenda_changed',
   'too_many_items',
   'no_manager_key',
+  'one_on_one_unreadable',
   'encryption_not_configured',
 ] as const;
 type Code = (typeof CODES)[number];
@@ -68,16 +69,6 @@ async function write(call: () => Promise<Answer>): Promise<CareerProblem | null>
 
 export function loadOneOnOnes(personId: string): Promise<Loaded<OneOnOneSummary[]>> {
   return load(() => apiClient.GET(LIST, { params: { path: { personId } } }));
-}
-
-/**
- * Whether the career module is enabled, asked through a person's 1:1s: a disabled module is not
- * mounted, so its route answers a 404 that carries no code. Any other failure keeps the tab,
- * whose own load then shows the problem.
- */
-export async function careerEnabled(personId: string): Promise<boolean> {
-  const loaded = await loadOneOnOnes(personId);
-  return loaded.kind === 'loaded' || loaded.problem !== 'notFound';
 }
 
 export function loadOneOnOne(id: string): Promise<Loaded<OneOnOne>> {

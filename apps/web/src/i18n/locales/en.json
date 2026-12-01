@@ -248,6 +248,7 @@
       "one_on_one_read_only": "This 1:1 is archived, or not yours to change: it can only be read.",
       "agenda_changed": "The agenda changed meanwhile: it was reloaded, try again.",
       "too_many_items": "This list is full.",
+      "one_on_one_unreadable": "This 1:1 holds data that does not open: it was moved or altered.",
       "no_manager_key": "Create your encryption key first (Encryption key section).",
       "encryption_not_configured": "Encryption is not set up on this install: ask whoever deployed Bosco.",
       "invalid": "Check what you typed.",

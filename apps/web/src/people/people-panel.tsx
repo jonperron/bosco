@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { careerEnabled } from '../career/one-on-ones-api';
 import { createPerson, loadPeople } from './people-api';
 import type { PeopleList, PersonFields, Problem } from './people-api';
 import PersonForm from './person-form';
@@ -13,14 +12,18 @@ const EMPTY_PERSON: PersonFields = { displayName: '', email: '' };
 interface PeoplePanelProps {
   /** The example-notes module runs: each person offers their 1:1 notes. */
   notesEnabled?: boolean;
+  /** The career module runs: each person offers their 1:1s. */
+  careerEnabled?: boolean;
 }
 
 /** "My people": the people the signed-in manager manages, and the actions on them. */
-export default function PeoplePanel({ notesEnabled = false }: PeoplePanelProps) {
+export default function PeoplePanel({
+  notesEnabled = false,
+  careerEnabled = false,
+}: PeoplePanelProps) {
   const { t } = useTranslation();
   const [list, setList] = useState<PeopleList | null>(null);
   const [notice, setNotice] = useState('');
-  const [career, setCareer] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Only the latest load may set the list: an older answer arriving late is dropped.
@@ -41,15 +44,6 @@ export default function PeoplePanel({ notesEnabled = false }: PeoplePanelProps) 
       active = false;
     };
   }, []);
-
-  // Asked once, through the first person: the module's routes only exist when it is enabled.
-  const firstId = list?.kind === 'loaded' ? list.people[0]?.id : undefined;
-  const careerAsked = useRef(false);
-  useEffect(() => {
-    if (firstId === undefined || careerAsked.current) return;
-    careerAsked.current = true;
-    void careerEnabled(firstId).then(setCareer);
-  }, [firstId]);
 
   // Each change replaces the last notice: a stale "added" must not outlive the next action.
   const changed = useCallback(async () => {
@@ -108,7 +102,7 @@ export default function PeoplePanel({ notesEnabled = false }: PeoplePanelProps) 
                 <PersonRow
                   key={person.id}
                   person={person}
-                  careerEnabled={career}
+                  careerEnabled={careerEnabled}
                   onAttempt={attempted}
                   onChanged={changed}
                   onHandedOver={handedOver}

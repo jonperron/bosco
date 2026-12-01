@@ -5,7 +5,7 @@ import { apiClient } from './api';
 import AuthPanel from './auth-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
 import { changeLanguage } from './i18n';
-import { loadNotesEnabled } from './notes/notes-api';
+import { loadEnabledModules } from './modules-api';
 import type { SupportedLanguage } from './i18n';
 import PeoplePanel from './people/people-panel';
 import { restoreReturnHash } from './silent-sign-in';
@@ -38,7 +38,7 @@ export default function HomePage() {
   const { t, i18n } = useTranslation();
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' });
   const [signedIn, setSignedIn] = useState(false);
-  const [notesEnabled, setNotesEnabled] = useState(false);
+  const [modules, setModules] = useState<string[]>([]);
 
   // Loads once per mount; a superseded answer (React StrictMode fires the
   // effect twice in dev) never wins the race.
@@ -59,8 +59,8 @@ export default function HomePage() {
   useEffect(() => {
     if (!signedIn) return;
     let active = true;
-    void loadNotesEnabled().then((enabled) => {
-      if (active) setNotesEnabled(enabled);
+    void loadEnabledModules().then((enabled) => {
+      if (active) setModules(enabled);
     });
     return () => {
       active = false;
@@ -148,7 +148,10 @@ export default function HomePage() {
 
           {signedIn && (
             <>
-              <PeoplePanel notesEnabled={notesEnabled} />
+              <PeoplePanel
+                notesEnabled={modules.includes('example-notes')}
+                careerEnabled={modules.includes('career')}
+              />
               <TeamsPanel />
               <ManagerKeyPanel />
             </>

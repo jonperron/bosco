@@ -13,7 +13,8 @@ sont chiffrées.
 ## L'écran des 1:1
 
 Quand le module est activé, chaque ligne de « Mes personnes » a un bouton
-« 1:1 » (aucun si le module est désactivé). Il affiche :
+« 1:1 » (aucun si le module est désactivé ; l'écran lit les modules activés dans `GET /api/modules`). Il
+affiche :
 
 - « Démarrer un 1:1 », qui crée un 1:1 quand aucun n'est prévu à partir
   d'aujourd'hui ;

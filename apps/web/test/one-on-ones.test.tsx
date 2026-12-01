@@ -262,6 +262,11 @@ describe('OneOnOnesTab', () => {
   it.each([
     [409, 'too_many_items', 'This list is full.'],
     [409, 'no_manager_key', 'Create your encryption key first (Encryption key section).'],
+    [
+      409,
+      'one_on_one_unreadable',
+      'This 1:1 holds data that does not open: it was moved or altered.',
+    ],
     [429, undefined, 'Too many changes in a short time. Wait a moment, then try again.'],
     [500, undefined, 'Something went wrong. Please try again.'],
   ])('translates a failed agenda add (%i %s)', async (status, code, message) => {
@@ -365,36 +370,28 @@ describe('PeoplePanel with the career module', () => {
     cleanup();
   });
 
-  function serveCareer(career: Result) {
-    mocks.get.mockImplementation((path: string) =>
-      Promise.resolve(path === '/api/people' ? ok([sam]) : career),
-    );
-  }
-
-  it.each([
-    ['enabled', ok([])],
-    ['enabled, the person handed over meanwhile', failed(404, 'person_not_managed')],
-    ['unreachable for now', failed(503)],
-  ])('offers the 1:1s tab when the module is %s', async (_case, career) => {
-    serveCareer(career);
-    render(<PeoplePanel />);
+  it('offers the 1:1s tab when the career module is enabled', async () => {
+    mocks.get.mockResolvedValue(ok([sam]));
+    render(<PeoplePanel careerEnabled />);
 
     expect(await screen.findByRole('button', { name: '1:1s with Sam Doe' })).toBeDefined();
   });
 
-  it('has no 1:1s tab when the module is disabled (its route does not exist)', async () => {
-    serveCareer(failed(404));
+  it('has no 1:1s tab when the module is not enabled', async () => {
+    mocks.get.mockResolvedValue(ok([sam]));
     render(<PeoplePanel />);
 
     await screen.findByText(/Sam Doe/);
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('button', { name: '1:1s with Sam Doe' })).toBeNull();
+    expect(mocks.get).toHaveBeenCalledTimes(1);
   });
 
   it('opens the tab, then closes it', async () => {
-    serveCareer(ok([]));
+    mocks.get.mockImplementation((path: string) =>
+      Promise.resolve(path === '/api/people' ? ok([sam]) : ok([])),
+    );
     const user = userEvent.setup();
-    render(<PeoplePanel />);
+    render(<PeoplePanel careerEnabled />);
     const tab = await screen.findByRole('button', { name: '1:1s with Sam Doe' });
 
     await user.click(tab);

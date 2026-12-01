@@ -12,7 +12,8 @@ key, and each manager needs their own key, because notes are encrypted.
 ## The 1:1s screen
 
 With the module enabled, each row of "My people" has a "1:1s" toggle (no
-toggle when the module is disabled). It shows:
+toggle when the module is disabled; the screen reads the enabled modules from
+`GET /api/modules`). It shows:
 
 - "Start 1:1", which creates a 1:1 when none is scheduled from today on;
 - the current 1:1: agenda (add, move up or down, remove), private notes and

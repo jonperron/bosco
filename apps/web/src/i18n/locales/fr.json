@@ -248,6 +248,7 @@
       "one_on_one_read_only": "Ce 1:1 est archivé, ou n’est pas le vôtre : il est en lecture seule.",
       "agenda_changed": "L’ordre du jour a changé entre-temps : il a été rechargé, réessayez.",
       "too_many_items": "Cette liste est pleine.",
+      "one_on_one_unreadable": "Ce 1:1 contient des données qui ne s’ouvrent pas : elles ont été déplacées ou modifiées.",
       "no_manager_key": "Créez d’abord votre clé de chiffrement (section Clé de chiffrement).",
       "encryption_not_configured": "Le chiffrement n’est pas configuré sur cette installation : demandez à qui a déployé Bosco.",
       "invalid": "Vérifiez ce que vous avez saisi.",
