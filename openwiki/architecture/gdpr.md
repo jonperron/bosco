@@ -86,6 +86,9 @@ attachment`, `Cache-Control: no-store`). Content:
 - `modules`: `{ <name>: what its hook returned }` for every enabled module
   with a `gdpr` hook (see [Module framework](modules.md)).
 
+The web people screen offers it as an "Export data" button on each person
+row (see [Web application](web.md)); there is no self-export button yet.
+
 Each export appends an audit row `export` (actor the manager, subject the
 person) before the file is sent. Not done yet: `pgboss.job` rows in the
 export, retention, export hook timeouts.
