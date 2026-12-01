@@ -13,6 +13,9 @@ import { CareerPathsController } from './career-paths.controller.js';
 import { CareerPathsGdpr } from './career-paths.gdpr.js';
 import { CareerPathsService } from './career-paths.service.js';
 import { CareerGdpr, eraseCareerPerson } from './gdpr.js';
+import { ObjectivesController } from './objectives.controller.js';
+import { ObjectivesGdpr } from './objectives.gdpr.js';
+import { ObjectivesService } from './objectives.service.js';
 import { OneOnOnesController } from './one-on-ones.controller.js';
 import { OneOnOnesGdpr } from './one-on-ones.gdpr.js';
 import { archiveHandedOver, OneOnOnesService, PURPOSES } from './one-on-ones.service.js';
@@ -34,15 +37,23 @@ export class ArchiveOnHandover implements EventHandler<'person.handed-over'> {
 }
 
 /**
- * Carrière: 1:1s and shared career paths (openwiki/modules/career.md); objectives and training
- * plans come next. One GDPR hook exports both slices (CareerGdpr).
+ * Carrière: 1:1s, shared career paths and objectives (openwiki/modules/career.md); training plans
+ * come next. One GDPR hook exports every slice (CareerGdpr).
  */
 export const careerModule: ModuleManifest = {
   name: 'career',
   version: '0.1.0',
   rights: ['people:read', 'crypto', 'events:subscribe'],
-  controllers: [CareerPathsController, OneOnOnesController],
-  providers: [CareerPathsService, OneOnOnesService, CareerPathsGdpr, OneOnOnesGdpr, CareerGdpr],
+  controllers: [CareerPathsController, OneOnOnesController, ObjectivesController],
+  providers: [
+    CareerPathsService,
+    OneOnOnesService,
+    ObjectivesService,
+    CareerPathsGdpr,
+    OneOnOnesGdpr,
+    ObjectivesGdpr,
+    CareerGdpr,
+  ],
   gdpr: CareerGdpr,
   gdprErase: eraseCareerPerson,
   events: { 'person.handed-over': ArchiveOnHandover },

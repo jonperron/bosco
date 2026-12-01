@@ -307,6 +307,46 @@
         ],
         "type": "object"
       },
+      "CreateObjectiveBody": {
+        "properties": {
+          "dueOn": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "progress": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "status": {
+            "default": "on_track",
+            "enum": [
+              "on_track",
+              "at_risk",
+              "done",
+              "carried_over"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "year": {
+            "maximum": 2100,
+            "minimum": 2000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "year",
+          "title"
+        ],
+        "type": "object"
+      },
       "CreateOneOnOneBody": {
         "properties": {
           "scheduledAt": {
@@ -578,6 +618,35 @@
         ],
         "type": "object"
       },
+      "KeyResultBody": {
+        "properties": {
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "KeyResultResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
       "ManagerKeyStatusResponse": {
         "properties": {
           "encryptionAvailable": {
@@ -675,6 +744,86 @@
           "createdAt",
           "archived",
           "mine"
+        ],
+        "type": "object"
+      },
+      "ObjectiveResponse": {
+        "properties": {
+          "closedOn": {
+            "description": "The day the status became done or carried_over; null while open.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueOn": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "keyResults": {
+            "items": {
+              "$ref": "#/components/schemas/KeyResultResponse"
+            },
+            "type": "array"
+          },
+          "oneOnOneIds": {
+            "description": "The 1:1s it was discussed in; archived ones stay linked.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "personId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "progress": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "setOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "on_track",
+              "at_risk",
+              "done",
+              "carried_over"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "year": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "year",
+          "title",
+          "dueOn",
+          "setOn",
+          "closedOn",
+          "status",
+          "progress",
+          "keyResults",
+          "oneOnOneIds",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -1001,6 +1150,41 @@
           "id",
           "name"
         ],
+        "type": "object"
+      },
+      "UpdateObjectiveBody": {
+        "properties": {
+          "dueOn": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "progress": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "status": {
+            "description": "done or carried_over sets closedOn to today unless already closed; the others clear it.",
+            "enum": [
+              "on_track",
+              "at_risk",
+              "done",
+              "carried_over"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "year": {
+            "maximum": 2100,
+            "minimum": 2000,
+            "type": "number"
+          }
+        },
         "type": "object"
       },
       "UpdateOneOnOneBody": {
@@ -2383,6 +2567,384 @@
         ]
       }
     },
+    "/api/modules/career/objectives/{id}": {
+      "patch": {
+        "operationId": "ObjectivesController_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateObjectiveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "objective_not_found (not of a person you manage now) or item_not_found."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/objectives/{id}/key-results": {
+      "post": {
+        "operationId": "ObjectivesController_addKeyResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyResultBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyResultResponse"
+                }
+              }
+            },
+            "description": "Added at the end."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "objective_not_found (not of a person you manage now) or item_not_found."
+          },
+          "409": {
+            "description": "too_many_items."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/objectives/{id}/key-results/{resultId}": {
+      "delete": {
+        "operationId": "ObjectivesController_removeKeyResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "resultId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "objective_not_found (not of a person you manage now) or item_not_found."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "patch": {
+        "operationId": "ObjectivesController_updateKeyResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "resultId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyResultBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "objective_not_found (not of a person you manage now) or item_not_found."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/objectives/{id}/one-on-ones/{oneOnOneId}": {
+      "delete": {
+        "operationId": "ObjectivesController_unlink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "oneOnOneId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlinked; archived 1:1s can be unlinked too."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "objective_not_found (not of a person you manage now) or item_not_found."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "put": {
+        "operationId": "ObjectivesController_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "oneOnOneId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Linked (again, harmlessly, if it already was)."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "objective_not_found, or one_on_one_not_found (no 1:1 of yours by that id)."
+          },
+          "409": {
+            "description": "one_on_one_not_linkable: the 1:1 is archived or about another person."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
     "/api/modules/career/one-on-ones/{id}": {
       "get": {
         "operationId": "OneOnOnesController_read",
@@ -2830,6 +3392,134 @@
           },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/objectives": {
+      "get": {
+        "operationId": "ObjectivesController_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObjectiveResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The person's objectives for the year."
+          },
+          "400": {
+            "description": "Invalid id or year."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "post": {
+        "operationId": "ObjectivesController_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateObjectiveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectiveResponse"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying.",

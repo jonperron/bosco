@@ -1,7 +1,8 @@
 # Career module
 
 The Career module keeps your 1:1s with the people you manage. Slice 1 covers the
-1:1s, through the API and the "My people" screen.
+1:1s, through the API and the "My people" screen. Slice 2 (objectives) is the API only;
+its web screens come later.
 
 ## Enabling
 
@@ -36,6 +37,22 @@ one-on-ones/:id`, agenda (`POST one-on-ones/:id/agenda`, `PUT .../agenda/order`,
 `PATCH .../action-items/:itemId`). The generated reference is
 `apps/api/openapi.json`.
 
+Per person and year, objectives: title, due date, status (`on_track`,
+`at_risk`, `done`, `carried_over`), progress and up to 20 ordered key results.
+They are not encrypted and follow the person when the manager changes; only
+the current manager reaches them (404 otherwise). `closed_on` is set when the
+status becomes `done` or `carried_over`, kept while it stays closed, and
+cleared otherwise. An objective can be linked to a 1:1 only if that 1:1 is
+active, yours, with the same person and written during your current
+attachment to them. An archived 1:1, one of another person or one from an
+earlier tenure is refused with `one_on_one_not_linkable`; unlinking also works
+on an archived 1:1. The tables come from migration `0003_objectives`.
+
+Routes: `GET people/:personId/objectives?year=` (year required, 2000-2100),
+`POST people/:personId/objectives`, `PATCH objectives/:id`, key results
+(`POST objectives/:id/key-results`, `PATCH`/`DELETE .../key-results/:resultId`)
+and links (`PUT`/`DELETE objectives/:id/one-on-ones/:oneOnOneId`).
+
 ## Handover
 
 When a person is handed over, the previous manager's 1:1s are archived and
@@ -51,13 +68,15 @@ on each read; the `person.handed-over` event only stamps `archived_at`.
 ## GDPR export
 
 The export of a person includes the 1:1s the exporting manager can open,
-decrypted. The others are left out.
+decrypted. The others are left out. It also lists the person's objectives,
+all years, in plaintext, under the key `objectives`, next to the 1:1s and the
+career path edit traces.
 
 ## GDPR erasure
 
-When a person is erased (`DELETE /api/people/:id`), the module deletes the
-1:1s about them and the 1:1s they wrote as a manager, with their agenda and
-action items. Career paths stay: the paths, levels, competencies and cells
+When a person is erased (`DELETE /api/people/:id`), the module deletes their
+objectives (with key results and links), the 1:1s about them and the 1:1s they
+wrote as a manager, with their agenda and action items. Career paths stay: the paths, levels, competencies and cells
 they last edited get `edited_by` set to null. A manager who still manages
 someone cannot be erased (409 `still_manages`): hand over first.
 
@@ -70,9 +89,10 @@ no current manager. This is not done yet.
 
 Stable, untranslated codes in the response body `code`:
 
-- `person_not_managed`, `one_on_one_not_found`, `item_not_found` (404);
+- `person_not_managed`, `one_on_one_not_found`, `item_not_found`,
+  `objective_not_found` (404);
 - `one_on_one_read_only` (archived, or not yours), `agenda_changed` (the
-  order must list every item once), `too_many_items`, `no_manager_key`,
-  `one_on_one_unreadable` (stored data that does not open: moved or
+  order must list every item once), `too_many_items`, `one_on_one_not_linkable`,
+  `no_manager_key`, `one_on_one_unreadable` (stored data that does not open: moved or
   tampered) (409);
 - `encryption_not_configured` (501).

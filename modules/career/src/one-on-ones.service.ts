@@ -55,7 +55,7 @@ const SUMMARY_COLUMNS = {
  * derived from the core, not from archived_at alone, since the handover event may not have run
  * yet and a return A to B to A must not revive a first-tenure 1:1.
  */
-function isActive(
+export function isActive(
   row: Pick<OneOnOneRow, 'managerId' | 'createdAt' | 'archivedAt'>,
   me: string,
   managedSince: Date | null,

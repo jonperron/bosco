@@ -42,7 +42,7 @@ afterAll(async () => {
 });
 
 describe('career module upgrade', () => {
-  it('adds the 1:1 tables to an install that already ran the career paths migration', async () => {
+  it('adds the 1:1 and objective tables to an install that ran only 0001', async () => {
     const folder = careerModule.migrationsFolder;
     if (folder === undefined) throw new Error('the career module has no migrations folder');
     // The install as it was before the 1:1s: the migrations up to 0001_career_paths only.
@@ -64,6 +64,52 @@ describe('career module upgrade', () => {
     expect(await tableNames()).not.toContain('one_on_one');
 
     await setUpModules(db, url, [{ name: 'career', migrationsFolder: folder }]);
-    expect(await tableNames()).toEqual(expect.arrayContaining(['career_path', 'one_on_one']));
+    expect(await tableNames()).toEqual(
+      expect.arrayContaining([
+        'career_path',
+        'one_on_one',
+        'objective',
+        'objective_key_result',
+        'objective_one_on_one',
+      ]),
+    );
+  });
+
+  it('adds the objectives tables to an install that already ran the 1:1s migration', async () => {
+    const folder = careerModule.migrationsFolder;
+    if (folder === undefined) throw new Error('the career module has no migrations folder');
+    const second = await createMigratedDatabase();
+    const previousUrl = url;
+    const previousScratch = scratch;
+    url = second.url;
+    scratch = mkdtempSync(join(tmpdir(), 'career-migrations-'));
+    try {
+      cpSync(folder, scratch, { recursive: true });
+      const journalPath = join(scratch, 'meta', '_journal.json');
+      const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as {
+        entries: { tag: string }[];
+      };
+      writeFileSync(
+        journalPath,
+        JSON.stringify({
+          ...journal,
+          entries: journal.entries.filter((entry) => entry.tag !== '0004_objectives'),
+        }),
+      );
+
+      await setUpModules(second.db, url, [{ name: 'career', migrationsFolder: scratch }]);
+      expect(await tableNames()).toContain('one_on_one');
+      expect(await tableNames()).not.toContain('objective');
+
+      await setUpModules(second.db, url, [{ name: 'career', migrationsFolder: folder }]);
+      expect(await tableNames()).toEqual(
+        expect.arrayContaining(['career_path', 'one_on_one', 'objective']),
+      );
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+      url = previousUrl;
+      scratch = previousScratch;
+      await second.drop();
+    }
   });
 });

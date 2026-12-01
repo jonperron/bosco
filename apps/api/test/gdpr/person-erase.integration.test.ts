@@ -181,6 +181,7 @@ beforeEach(async () => {
   await asModule('fixture', 'delete from note');
   await asModule('career', 'delete from career_path');
   await asModule('career', 'delete from one_on_one');
+  await asModule('career', 'delete from objective');
   fixture = await buildRightsFixture(db);
   await db.delete(auditLog);
   const keys = off.get(ManagerKeysService);
@@ -353,6 +354,51 @@ describe('DELETE /api/people/:id', () => {
 
     expect(await asModule('career', 'select id from one_on_one')).toEqual([{ id: unrelated }]);
     expect(await asModule('career', 'select id from one_on_one_agenda_item')).toEqual([]);
+  });
+
+  it('deletes the career objectives of the person, with key results and links', async () => {
+    const other = personOf('other');
+    const current = personOf('current');
+    const [theirs, kept, keyResult, keptKeyResult, linked] = [
+      '00000000-0000-4000-8000-0000000000a1',
+      '00000000-0000-4000-8000-0000000000a2',
+      '00000000-0000-4000-8000-0000000000a3',
+      '00000000-0000-4000-8000-0000000000a4',
+      '00000000-0000-4000-8000-0000000000a5',
+    ];
+    const oneOnOne = '00000000-0000-4000-8000-0000000000a6';
+    await asModule(
+      'career',
+      `insert into one_on_one (id, person_id, manager_id, scheduled_at)
+       values ($1, $2, $3, now())`,
+      [oneOnOne, fixture.targetId, current],
+    );
+    await asModule(
+      'career',
+      `insert into objective (id, person_id, year, title)
+       values ($1, $3, 2026, 'theirs'), ($2, $4, 2026, 'kept')`,
+      [theirs, kept, other, fixture.targetId],
+    );
+    await asModule(
+      'career',
+      `insert into objective_key_result (id, objective_id, position, text)
+       values ($1, $3, 0, 'a'), ($2, $4, 0, 'b')`,
+      [keyResult, keptKeyResult, theirs, kept],
+    );
+    await asModule(
+      'career',
+      `insert into objective_one_on_one (id, objective_id, one_on_one_id)
+       values ($1, $2, $3)`,
+      [linked, theirs, oneOnOne],
+    );
+
+    expect((await eraseAs('other', other)).status).toBe(204);
+
+    expect(await asModule('career', 'select id from objective')).toEqual([{ id: kept }]);
+    expect(await asModule('career', 'select id from objective_key_result')).toEqual([
+      { id: keptKeyResult },
+    ]);
+    expect(await asModule('career', 'select id from objective_one_on_one')).toEqual([]);
   });
 
   it('completes on retry after a module failed, and the core waits for it', async () => {
