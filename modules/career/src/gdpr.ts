@@ -12,7 +12,7 @@ export class CareerGdpr implements GdprHooks {
     private readonly oneOnOnes: OneOnOnesGdpr,
   ) {}
 
-  async export(personId: string, core: CoreContract) {
+  async export(personId: string, core: CoreContract): Promise<Record<string, unknown>> {
     return {
       ...(await this.careerPaths.export(personId)),
       ...(await this.oneOnOnes.export(personId, core)),
