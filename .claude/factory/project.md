@@ -263,8 +263,12 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   review asks: that would be the agent signing off its own work. Adding
   the label records a `Human approved` status on the commit the PR had at
   that moment (removing it withdraws it); the gate needs both that status
-  on the head and the label still on the PR. A push makes a new commit without one and removes the
-  label, so the user re-adds it after reading the new commits.
+  on the head and the label still on the PR. A push makes a new commit
+  without one and removes the label, so the user re-adds it after reading
+  the new commits. A rebase does not: when the new head brings exactly the
+  patches of the signed-off head, line numbers included (so main did not
+  touch those files meanwhile), the gate moves the sign-off to it and
+  keeps the label.
 - Auto-merge exception (see Merging) when the `Human review` status on
   the head is failure or missing, or when the PR carries
   `needs-human-review` without `human-approved`. The label rule is the
