@@ -54,6 +54,10 @@ const AUDIT_LOGGER = new Logger('CoreContract');
 /** The purpose prefix of 1:1 notes, which only CoreContract.oneOnOne may use. */
 const ONE_ON_ONE = 'one-on-one:';
 
+/** The purpose noteOf seals a module's 1:1 field under, for the erasure's re-encryption. */
+export const oneOnOnePurpose = (moduleName: string, personId: string, purpose: string): string =>
+  `module:${moduleName}:${ONE_ON_ONE}${personId}:${purpose}`;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface CoreContractDeps {

@@ -13,6 +13,7 @@ import {
   ApiConflictResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
+  ApiNotImplementedResponse,
   ApiParam,
   ApiServiceUnavailableResponse,
   ApiTooManyRequestsResponse,
@@ -20,11 +21,18 @@ import {
 import type { Response } from 'express';
 
 import { COOKIE_BASE } from '../auth/auth.controller.js';
+import { NO_MASTER_KEY } from '../crypto/manager-keys.service.js';
 import { RETRY_AFTER_HEADER, SESSION_COOKIE, TOO_MANY_WRITES } from '../auth/session.guard.js';
 import { PeopleWritesBusyFilter } from '../database/people-writes-busy.filter.js';
 import { NOT_MANAGED } from '../people/people.service.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
-import { ERASURE_INCOMPLETE, PersonEraseService, STILL_MANAGES } from './person-erase.service.js';
+import {
+  ERASURE_INCOMPLETE,
+  OWNER_NO_KEY,
+  PersonEraseService,
+  STILL_MANAGES,
+  SUBJECT_UNMANAGED,
+} from './person-erase.service.js';
 
 @Controller('people')
 @ManagerRoute()
@@ -40,10 +48,17 @@ export class PersonEraseController {
     description:
       'GDPR erasure of a person you manage now, or of yourself: every row about them, in the ' +
       'core and in every module, enabled or not, is deleted; the audit log keeps an erase ' +
-      'entry. Erasing yourself ends all your sessions and signs you out.',
+      'entry. The 1:1 notes they wrote as a manager are not deleted: re-encrypted for the ' +
+      'current manager of each person they are about, and kept archived. Erasing yourself ends ' +
+      'all your sessions and signs you out.',
   })
   @ApiNotFoundResponse({ description: NOT_MANAGED })
-  @ApiConflictResponse({ description: `${STILL_MANAGES} Code still_manages.` })
+  @ApiConflictResponse({
+    description:
+      `${STILL_MANAGES} Code still_manages. Or ${SUBJECT_UNMANAGED} Code ` +
+      `notes_subject_unmanaged. Or ${OWNER_NO_KEY} Code notes_owner_no_key.`,
+  })
+  @ApiNotImplementedResponse({ description: NO_MASTER_KEY })
   @ApiServiceUnavailableResponse({
     description:
       `${ERASURE_INCOMPLETE} Code erasure_incomplete. Or another people write is in progress: ` +
