@@ -146,14 +146,21 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
     portent les notes du manager) et `reencrypt(authorManagerId, db, reseal)`
     (rescellez chaque champ de chaque note via `reseal`, et enregistrez
     chaque note d'un coup : nouveaux chiffrés, nouveau propriétaire comme
-    auteur, toujours archivée ; idempotent). Ce sont de simples fonctions,
+    auteur, toujours archivée ; idempotent).
+    `reseal` renvoie null pour un champ qui ne s'ouvre plus (altéré, ou
+    scellé sous un autre objectif) : le socle l'a abandonné, donc le module
+    doit vider ce champ, ou supprimer l'enregistrement qui le contient. Ce sont de simples fonctions,
     exécutées avec le rôle du module, pour les modules activés ou non, avant
     tout hook d'effacement. Quand un manager est effacé, le socle rechiffre
     ses notes pour le manager actuel de chaque personne concernée, sous le
     même objectif lié au module, et écrit une ligne d'audit `reencrypt` par
-    champ. Il refuse par 409 `notes_subject_unmanaged` (une personne n'a pas
+    champ, ou une ligne `discard` sans contenu pour un champ abandonné. Toute
+    autre panne de chiffrement (clé maître ou clé de manager cassée) fait
+    échouer l'effacement par un 503 et n'abandonne rien. Le nouveau
+    propriétaire devient l'auteur et lit les notes quelle que soit la valeur
+    de `ONE_ON_ONE_SHARING`. Il refuse par 409 `notes_subject_unmanaged` (une personne n'a pas
     de manager actuel), 409 `notes_owner_no_key` (ce manager n'a pas encore de
-    clé) ou 501 (chiffrement non configuré), avant toute suppression. Un
+    clé : il la crée, puis l'effacement est relancé) ou 501 (chiffrement non configuré), avant toute suppression. Un
     échec après le déplacement de certaines notes les laisse déplacées ; une
     nouvelle tentative termine. Voir `GdprNoteHandover` dans
     `packages/module-sdk/src/index.ts`.

@@ -235,7 +235,9 @@ field or row.
   stays archived; the new owner reads it as their own, whatever
   `ONE_ON_ONE_SHARING` says. Erasure answers 409 `notes_subject_unmanaged`
   while a person those notes are about has no current manager, and 409
-  `notes_owner_no_key` while that manager has no key. Accepted limits: free
+  `notes_owner_no_key` while that manager has no key (they create it, then the
+  erasure is retried). A field that no longer opens is dropped (private notes or
+  shared summary cleared, agenda or action item deleted) with a `discard` audit row. Accepted limits: free
   text naming a person is not erased; a write by the erasing manager during
   an erasure can survive it. Anyone who still manages someone cannot be
   erased (409 `still_manages`), whoever asks.
@@ -280,6 +282,5 @@ route.
 ## Unresolved points
 
 - Settled: erasure is refused with 409 `notes_subject_unmanaged` until that
-  person is attached to a manager or erased. Open: should `ONE_ON_ONE_SHARING`
-  decide whether a new owner reads handed-over 1:1s? Today they read them as
-  their own.
+  person is attached to a manager or erased. Settled (1 Dec 2026): the new
+  owner reads handed-over 1:1s as their own, whatever `ONE_ON_ONE_SHARING` says.

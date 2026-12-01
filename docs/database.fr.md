@@ -87,7 +87,12 @@ limite d'attente.
   est levé, et 503 `master_key_mismatch` quand la clé maître de l'API ne
   correspond pas à l'empreinte (voir `crypto-envelope.fr.md`) ;
 - `audit_log` : journal en ajout seul des accès aux données privées
-  (migration `0008`), une ligne par `decrypt` d'un module : l'acteur
+  (migration `0008`), une ligne par action : `decrypt` (un module lit une
+  donnée privée, 0008), `export` (le fichier d'export d'une personne est
+  rendu, 0009), `erase` (une personne est effacée, 0010), `reencrypt` (un
+  champ d'une note 1:1 d'un manager effacé est rescellé pour le nouveau
+  propriétaire, 0011) et `discard` (un champ qui ne s'ouvre plus est
+  abandonné pendant cette reprise, 0011). Chaque ligne porte l'acteur
   (identifiant de la personne manager ; nul pour une action du système comme
   la purge de conservation), l'action, le nom du module, la finalité et l'heure. Il n'a
   aucune clé étrangère vers `person`, donc les lignes survivent à un

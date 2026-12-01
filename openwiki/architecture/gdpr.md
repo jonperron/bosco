@@ -36,7 +36,7 @@ One row per access to private data. Columns:
 | `purpose` | the purpose the module gave, without the core's `module:<name>:` prefix (nullable) |
 
 - Closed set of actions: `AUDIT_ACTIONS` in `packages/db/src/schema.ts`
-  builds the CHECK. Today it holds `decrypt`, `export` and `erase` (migrations 0009, 0010);
+  builds the CHECK. Today it holds `decrypt` (0008), `export` (0009: a person's export is returned), `erase` (0010: a person is erased), `reencrypt` and `discard` (0011: a handed-over note field is re-sealed, or dropped);
   the retention subtask adds `purge` by adding the value to the array and running
   `pnpm db:generate`, which writes a plain migration redefining the CHECK.
 - No foreign key on either person id, on purpose: an audit row outlives the
@@ -130,16 +130,21 @@ each such note (example-notes notes; career 1:1s with every field, agenda and
 action item) for the current manager of the person it is about, under the
 same module-bound purpose. The note's author becomes that manager and it
 stays archived (read-only). The new owner reads it as their own note,
-whatever `ONE_ON_ONE_SHARING` says (open point). Notes ABOUT the erased
+whatever `ONE_ON_ONE_SHARING` says (accepted, 1 Dec 2026). Notes ABOUT the erased
 person are still deleted. Every field re-encrypted writes a `core.audit_log`
 row with action `reencrypt` (actor the erasing manager, subject the note's
 person, module, purpose naming author and new owner). Refusals, before
 anything is deleted: 409 `notes_subject_unmanaged` (a person those notes are
 about has no current manager), 409 `notes_owner_no_key` (that manager has no
-encryption key yet; the core creates none), 501 (encryption not
+encryption key yet; the core creates none: they create it, then the erasure is retried), 501 (encryption not
 configured). The erased manager's key is deleted only once every note has
 moved. A failure after some notes moved leaves them moved and the person not
-erased; a retry completes (idempotent). Modules declare the optional SDK hook
+erased; a retry completes (idempotent). A field that no longer opens
+(`CiphertextNotOpenedError`: tampered, or sealed under another purpose) is
+dropped, not retried forever: the core writes a content-free `discard` audit
+row (purpose `one-on-one:author:<authorId>:<field purpose>`) and the module
+clears or deletes it. Any other crypto failure (a broken master or manager key)
+still fails the erasure with 503 and drops nothing. Modules declare the optional SDK hook
 `gdprNoteHandover` (see [Module framework](modules.md)).
 
 Accepted limits (user decision, 1 Dec 2026): a write by the erasing manager

@@ -82,7 +82,12 @@ their turn. There is no wait limit yet.
   set, and 503 `master_key_mismatch` when the API's master key does not
   match the fingerprint (see `crypto-envelope.en.md`);
 - `audit_log`: append-only record of access to private data (migration
-  `0008`), one row per module `decrypt`: the actor (manager person id;
+  `0008`), one row per action: `decrypt` (a module reads private data,
+  0008), `export` (a person's export file is returned, 0009), `erase` (a
+  person is erased, 0010), `reencrypt` (one field of an erased manager's
+  1:1 note is re-sealed for the new owner, 0011) and `discard` (a field
+  that no longer opens is dropped during that handover, 0011). Each row
+  holds the actor (manager person id;
   null for a system action such as the retention purge), the action, the
   module name, the purpose and the time. It has no foreign key to `person`,
   so rows survive an erasure. `appendAuditEntry` in `@bosco/db` writes it;

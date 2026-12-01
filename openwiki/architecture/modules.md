@@ -127,8 +127,9 @@ plain functions run as the module's own role, for enabled and disabled
 modules, before any erase hook. A module storing 1:1 notes must declare it.
 `reencrypt` re-seals every field of each note the manager wrote and stores it
 at once (new ciphertexts, new owner as author, still archived), idempotently.
-The core drives it and refuses the erasure when a subject has no current
-manager or the new owner no key; see [GDPR](gdpr.md#erasure-of-one-person).
+`reseal` returns null for a dropped field (it no longer opens): the module clears
+it or deletes its record. The core drives it and refuses the erasure when a subject has no current
+manager or the new owner no key (409 `notes_owner_no_key`: they create it, then retry); see [GDPR](gdpr.md#erasure-of-one-person).
 
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
 

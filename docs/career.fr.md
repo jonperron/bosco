@@ -102,11 +102,19 @@ valeur de `ONE_ON_ONE_SHARING`. Chaque champ rechiffré écrit une ligne
 suppression, par un 409 `notes_subject_unmanaged` quand une personne
 concernée par ces notes n'a pas de manager actuel (rattachez-la à un
 manager, ou effacez-la, d'abord), et par un 409 `notes_owner_no_key` quand
-ce manager n'a pas encore de clé de chiffrement (il doit d'abord la créer).
+ce manager n'a pas encore de clé de chiffrement (il la crée, puis l'effacement
+est relancé).
 La clé du manager effacé n'est supprimée qu'une fois toutes les notes
 déplacées. Si un échec survient après le déplacement de certaines notes,
 elles restent déplacées et la personne n'est pas effacée ; une nouvelle
 tentative termine le travail.
+
+Un champ qui ne s'ouvre plus (altéré, ou scellé sous un autre objectif) est
+abandonné au lieu de bloquer l'effacement : les notes privées ou le résumé
+partagé sont vidés, un point d'ordre du jour ou une action est supprimé. Le
+journal d'audit reçoit une ligne `discard` sans contenu. Toute autre panne
+de chiffrement (clé maître ou clé de manager cassée) fait échouer
+l'effacement par un 503 et n'abandonne rien.
 
 Limites acceptées : une écriture du manager qui efface, pendant l'effacement,
 peut y survivre, et le texte libre qui nomme une personne (dans les notes

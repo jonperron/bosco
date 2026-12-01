@@ -90,10 +90,17 @@ re-encrypted writes a `reencrypt` row in the audit log. The erasure is
 refused, before anything is deleted, with 409 `notes_subject_unmanaged` when
 a person those notes are about has no current manager (attach them to a
 manager, or erase them, first), and 409 `notes_owner_no_key` when that
-manager has no encryption key yet (they must create it first). The erased
+manager has no encryption key yet (they create it, then the erasure is
+retried). The erased
 manager's key is deleted only once every note has moved. If a failure
 happens after some notes moved, they stay moved and the person is not
 erased; a retry completes.
+
+A field that no longer opens (tampered, or sealed under another purpose) is
+dropped instead of blocking the erasure: private notes or shared summary are
+cleared, an agenda item or action item is deleted. The audit log gets a
+`discard` row with no content. Any other crypto failure (a broken master or
+manager key) fails the erasure with 503 and drops nothing.
 
 Accepted limits: a write by the erasing manager during an erasure can
 survive it, and free text that names a person (in another person's notes,

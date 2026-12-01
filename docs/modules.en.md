@@ -135,13 +135,20 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
     are about) and `reencrypt(authorManagerId, db, reseal)` (re-seal every
     field of every such note through `reseal`, and store each note at once:
     new ciphertexts, the new owner as author, still archived; idempotent).
+    `reseal` returns null for a field that no longer opens (tampered, or
+    sealed under another purpose): the core has dropped it, so the module
+    must clear that field, or delete the record that holds it.
     Both are plain functions run as the module's own role, for enabled and
     disabled modules, before any erase hook. When a manager is erased, the
     core re-encrypts their notes for the current manager of each person
     they are about, under the same module-bound purpose, and writes a
-    `reencrypt` audit row per field. It refuses with 409
+    `reencrypt` audit row per field, or a content-free `discard` row for a
+    dropped one. Any other crypto failure (a broken master or manager key)
+    fails the erasure with 503 and drops nothing. The new owner becomes the
+    author and reads the notes whatever `ONE_ON_ONE_SHARING` says. It refuses with 409
     `notes_subject_unmanaged` (a person has no current manager), 409
-    `notes_owner_no_key` (that manager has no key yet) or 501 (encryption
+    `notes_owner_no_key` (that manager has no key yet: they create it, then the erasure is
+    retried) or 501 (encryption
     not configured), before anything is deleted. A failure after some notes
     moved leaves them moved; a retry completes. See `GdprNoteHandover` in
     `packages/module-sdk/src/index.ts`.
