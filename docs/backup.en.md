@@ -56,11 +56,13 @@ survive the disk.
 
 ## Restoring
 
-1. Stop the Bosco app. Keep `postgres` running.
+1. Stop the Bosco app: `docker compose stop bosco` (`bosco-local` in
+   local mode). Keep `postgres` running.
 2. Start Postgres if needed, on a fresh volume or an existing one:
    `docker compose up -d postgres`.
 3. Run `scripts/restore.sh <dump>`.
-4. Start the app with the master key file that matches the dump.
+4. Start the app with the master key file that matches the dump:
+   `docker compose up -d --wait` (add `bosco-local` in local mode).
 
 `restore.sh` refuses a database that already holds tables: it prints "not
 empty", exits with 1 and changes nothing. `--force` drops and recreates the
