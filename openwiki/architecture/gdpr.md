@@ -146,8 +146,8 @@ erased; a retry completes (idempotent). A field that no longer opens
 (`CiphertextNotOpenedError`: tampered, or sealed under another purpose) is
 dropped, not retried forever: the core writes a content-free `discard` audit
 row (purpose `one-on-one:author:<authorId>:<field purpose>`) and the module
-clears or deletes it. Any other crypto failure (a broken master or manager key)
-still fails the erasure with 503 and drops nothing. Modules declare the optional SDK hook
+clears or deletes it. Any other crypto failure (a broken master or manager key, or a field in a format version this
+release does not read: `UnsupportedFormatError`) still fails the erasure with 503 and drops nothing. Modules declare the optional SDK hook
 `gdprNoteHandover` (see [Module framework](modules.md)).
 
 Accepted limits (user decision, 1 Dec 2026): a write by the erasing manager

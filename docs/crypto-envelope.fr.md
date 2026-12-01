@@ -52,7 +52,14 @@ données)`, avec l'identifiant du propriétaire et la version comme
 - `loadMasterKeyFromFile()` lit la clé maître dans le fichier désigné par
   `BOSCO_MASTER_KEY_FILE` ; un fichier de plus de 256 octets est refusé.
 - Toute erreur lève une `CryptoError`, dont le message ne contient jamais de
-  clé.
+  clé. `decrypt` lève `CiphertextNotOpenedError` quand le chiffré ne s'ouvre
+  pas (mauvaise clé ou finalité, altéré, tronqué), et `UnsupportedFormatError`
+  quand son octet de format initial manque ou désigne un format que cette
+  version de Bosco ne lit pas. Les données peuvent être intactes : n'abandonnez jamais
+  un champ sur `UnsupportedFormatError`. Après un retour arrière à travers un
+  changement de format, les effacements et exports qui touchent des données
+  au format plus récent échouent jusqu'au redéploiement de la version plus
+  récente.
 
 ## Décisions
 

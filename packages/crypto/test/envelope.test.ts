@@ -11,6 +11,7 @@ import {
   masterKeyFingerprint,
   rewrapManagerKey,
   rotateManagerKey,
+  UnsupportedFormatError,
 } from '../src/index.js';
 
 const OWNER = 'manager-a';
@@ -82,6 +83,39 @@ describe('encrypt / decrypt', () => {
   });
 
   it.each([
+    ['a format version this code does not read', (sealed: Uint8Array) => flipByte(sealed, 0)],
+    ['a future format version', () => Uint8Array.of(FORMAT_VERSION + 1)],
+    ['no format version at all (empty)', () => new Uint8Array(0)],
+  ])('does not call %s "does not open"', async (_label, damage) => {
+    const { masterKey, wrappedKey } = await setup();
+    const sealed = damage(await encrypt('private note', wrappedKey, masterKey, NOTE));
+    const failure = await decrypt(sealed, wrappedKey, masterKey, NOTE).catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(UnsupportedFormatError);
+    expect(failure).toBeInstanceOf(CryptoError);
+    expect(failure).not.toBeInstanceOf(CiphertextNotOpenedError);
+  });
+
+  it('calls a truncated ciphertext of the current version "does not open"', async () => {
+    const { masterKey, wrappedKey } = await setup();
+    const sealed = await encrypt('private note', wrappedKey, masterKey, NOTE);
+    await expect(decrypt(sealed.subarray(0, 10), wrappedKey, masterKey, NOTE)).rejects.toThrow(
+      CiphertextNotOpenedError,
+    );
+  });
+
+  it('fails a wrapped key in an unknown format version, not as "does not open"', async () => {
+    const { masterKey, wrappedKey } = await setup();
+    const sealed = await encrypt('x', wrappedKey, masterKey, NOTE);
+    const failure = await decrypt(sealed, flipByte(wrappedKey, 0), masterKey, NOTE).catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(UnsupportedFormatError);
+    expect(failure).not.toBeInstanceOf(CiphertextNotOpenedError);
+  });
+
+  it.each([
     ['version byte', 0],
     ['nonce', 5],
     ['body', 30],
@@ -145,9 +179,9 @@ describe('encrypt / decrypt', () => {
 
   it('rejects truncated input', async () => {
     const { masterKey, wrappedKey } = await setup();
-    await expect(decrypt(Uint8Array.of(1, 2), wrappedKey, masterKey, NOTE)).rejects.toThrow(
-      /malformed/,
-    );
+    await expect(
+      decrypt(Uint8Array.of(FORMAT_VERSION, 2), wrappedKey, masterKey, NOTE),
+    ).rejects.toThrow(/malformed/);
     await expect(encrypt('x', wrappedKey.subarray(0, 10), masterKey, NOTE)).rejects.toThrow(
       /malformed/,
     );
