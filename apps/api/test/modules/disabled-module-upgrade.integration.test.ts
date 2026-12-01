@@ -51,7 +51,7 @@ afterAll(async () => {
 });
 
 describe('startup with a disabled module', () => {
-  it('applies the new migrations of a module set up once, now disabled, and only those', async () => {
+  it('migrates a module set up once, now disabled, and only that one', async () => {
     const folder = careerModule.migrationsFolder;
     if (folder === undefined) throw new Error('the career module has no migrations folder');
     cpSync(folder, scratch, { recursive: true });

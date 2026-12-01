@@ -377,7 +377,7 @@ describe('DELETE /api/people/:id', () => {
     expect(await fixtureNotesOf(fixture.targetId)).toEqual([]);
   });
 
-  it('gives up on a module blocked by a lock, within a bound, and releases the people lock', async () => {
+  it('gives up on a locked module within a bound, and releases the people lock', async () => {
     await asModule(
       'fixture',
       'insert into note (person_id, purpose, ciphertext) values ($1, $2, $3)',

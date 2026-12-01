@@ -10,7 +10,7 @@ export const eraseCareerPerson: GdprErase = async (personId, db) => {
   await eraseCareerTraces(personId, db);
 };
 
-/** One export for the module: the person's career path edit traces and the 1:1s the manager reads. */
+/** One export for the module: the person's career path edit traces and readable 1:1s. */
 @Injectable()
 export class CareerGdpr implements GdprHooks {
   constructor(
