@@ -29,6 +29,7 @@ export {
   managedSince,
   handOverPerson,
   HandoverRefusedError,
+  currentManagerOf,
   isManagedBy,
   isTeamOwner,
   LinkedPersonEmailError,

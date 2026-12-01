@@ -78,6 +78,13 @@
       "when": 1796072278944,
       "tag": "0010_audit_erase",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796152296282,
+      "tag": "0011_audit_reencrypt",
+      "breakpoints": true
     }
   ]
 }
