@@ -18,6 +18,12 @@
       "signOutEverywhere": "Sign out everywhere",
       "signedOut": "You are signed out.",
       "signedOutEverywhere": "You are signed out on every device.",
+      "exportMine": "Export my data",
+      "eraseMine": "Delete my account and data",
+      "eraseTitle": "Delete your account and all your data?",
+      "eraseWarning": "Your account, your sessions and every record about you, in Bosco and its modules, are deleted, and you are signed out. This cannot be undone.",
+      "eraseConfirm": "Delete permanently",
+      "erased": "Your account and your data are deleted.",
       "problem": {
         "denied": "This account is not allowed to sign in to this install.",
         "failed": "Sign-in failed. Please try again.",
@@ -72,6 +78,30 @@
       "open": "Export the data of {{name}}",
       "pending": "Preparing the export…",
       "done": "Data of {{name}} downloaded."
+    },
+    "erase": {
+      "button": "Erase",
+      "open": "Erase all the data of {{name}}",
+      "title": "Erase {{name}}?",
+      "warning": "Every record about {{name}}, in Bosco and its modules, is deleted. This cannot be undone.",
+      "confirm": "Erase permanently",
+      "done": "{{name}} erased.",
+      "problem": {
+        "conflict": "This person still manages people: hand them over to another manager first.",
+        "tooMany": "Too many changes in a short time. Wait a moment, then try again.",
+        "tooMany_wait": "Too many changes in a short time. Try again in {{seconds}} seconds.",
+        "erasureIncomplete": "A module could not erase its data, so nothing else was deleted. Try again."
+      }
+    },
+    "eraseSelf": {
+      "problem": {
+        "conflict": "You still manage people: hand them over to another manager first.",
+        "signedOut": "Your session has ended. Sign in again to check whether your account still exists.",
+        "notFound": "Your account is already deleted. Reload the page.",
+        "tooMany": "Too many changes in a short time. Wait a moment, then try again.",
+        "tooMany_wait": "Too many changes in a short time. Try again in {{seconds}} seconds.",
+        "erasureIncomplete": "A module could not erase its data, so nothing else was deleted. Try again."
+      }
     },
     "problem": {
       "invalid": "Check the name and the email.",

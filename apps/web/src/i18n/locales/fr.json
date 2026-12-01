@@ -18,6 +18,12 @@
       "signOutEverywhere": "Se déconnecter partout",
       "signedOut": "Vous êtes déconnecté.",
       "signedOutEverywhere": "Vous êtes déconnecté sur tous vos appareils.",
+      "exportMine": "Exporter mes données",
+      "eraseMine": "Supprimer mon compte et mes données",
+      "eraseTitle": "Supprimer votre compte et toutes vos données ?",
+      "eraseWarning": "Votre compte, vos sessions et toutes les fiches qui vous concernent, dans Bosco et ses modules, sont supprimés, et vous êtes déconnecté. Cette action est irréversible.",
+      "eraseConfirm": "Supprimer définitivement",
+      "erased": "Votre compte et vos données sont supprimés.",
       "problem": {
         "denied": "Ce compte n'est pas autorisé à se connecter à cette installation.",
         "failed": "La connexion a échoué. Veuillez réessayer.",
@@ -72,6 +78,30 @@
       "open": "Exporter les données de {{name}}",
       "pending": "Préparation de l'export…",
       "done": "Données de {{name}} téléchargées."
+    },
+    "erase": {
+      "button": "Effacer",
+      "open": "Effacer toutes les données de {{name}}",
+      "title": "Effacer {{name}} ?",
+      "warning": "Toutes les fiches qui concernent {{name}}, dans Bosco et ses modules, sont supprimées. Cette action est irréversible.",
+      "confirm": "Effacer définitivement",
+      "done": "{{name}} effacé(e).",
+      "problem": {
+        "conflict": "Cette personne gère encore des personnes : transférez-les d'abord à un autre manager.",
+        "tooMany": "Trop de modifications en peu de temps. Patientez un instant, puis réessayez.",
+        "tooMany_wait": "Trop de modifications en peu de temps. Réessayez dans {{seconds}} secondes.",
+        "erasureIncomplete": "Un module n'a pas pu effacer ses données : rien d'autre n'a été supprimé. Réessayez."
+      }
+    },
+    "eraseSelf": {
+      "problem": {
+        "conflict": "Vous gérez encore des personnes : transférez-les d'abord à un autre manager.",
+        "signedOut": "Votre session est terminée. Reconnectez-vous pour vérifier si votre compte existe encore.",
+        "notFound": "Votre compte est déjà supprimé. Rechargez la page.",
+        "tooMany": "Trop de modifications en peu de temps. Patientez un instant, puis réessayez.",
+        "tooMany_wait": "Trop de modifications en peu de temps. Réessayez dans {{seconds}} secondes.",
+        "erasureIncomplete": "Un module n'a pas pu effacer ses données : rien d'autre n'a été supprimé. Réessayez."
+      }
     },
     "problem": {
       "invalid": "Vérifiez le nom et l'e-mail.",

@@ -87,3 +87,39 @@ export async function exportPerson(id: string): Promise<PersonExport> {
     return { kind: 'failed', problem: 'failed' };
   }
 }
+
+/** The erase answers that need their own wording, on top of the shared problems. */
+export type EraseProblem = Problem | 'tooMany' | 'erasureIncomplete';
+export interface EraseFailure {
+  problem: EraseProblem;
+  /** From Retry-After on a 429: how long the write limit still holds. */
+  retryAfterSeconds?: number;
+}
+
+function retryAfter(response: Response): Pick<EraseFailure, 'retryAfterSeconds'> {
+  const seconds = Number(response.headers.get('Retry-After'));
+  return Number.isInteger(seconds) && seconds > 0 ? { retryAfterSeconds: seconds } : {};
+}
+
+/** GDPR erasure of a person I manage, or of myself (my own person id): null once done. */
+export async function erasePerson(id: string): Promise<EraseFailure | null> {
+  try {
+    const { error, response } = await apiClient.DELETE('/api/people/{id}', {
+      params: { path: { id } },
+    });
+    if (response.ok) return null;
+    if (response.status === 429) return { problem: 'tooMany', ...retryAfter(response) };
+    // 503 is also a busy people lock: only this code means a module failed to erase.
+    // The contract declares no error body: read it as the unknown it is.
+    const body: unknown = error;
+    const incomplete =
+      typeof body === 'object' &&
+      body !== null &&
+      'code' in body &&
+      body.code === 'erasure_incomplete';
+    return { problem: incomplete ? 'erasureIncomplete' : problemFor(response.status) };
+  } catch {
+    // The API is unreachable: a transport rejection, not an answer.
+    return { problem: 'failed' };
+  }
+}

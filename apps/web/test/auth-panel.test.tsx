@@ -15,6 +15,7 @@ const account: Account = {
   email: 'manager@example.com',
   displayName: 'Alex Martin',
   mode: 'google',
+  personId: null,
 };
 
 const localManager: Account = {
@@ -22,6 +23,7 @@ const localManager: Account = {
   email: 'manager@localhost',
   displayName: 'Local manager',
   mode: 'local',
+  personId: null,
 };
 
 const mocks = vi.hoisted(() => ({

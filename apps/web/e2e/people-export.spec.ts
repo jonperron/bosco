@@ -27,3 +27,21 @@ test('local mode: the manager downloads the export of a person they manage', asy
   expect(body.person.email).toBe(email);
   await expect(page.getByText(`Données de Export ${run} téléchargées.`)).toBeVisible();
 });
+
+test('local mode: the manager erases a person they manage, after confirming', async ({ page }) => {
+  const run = randomUUID().slice(0, 8);
+  const name = `Erase ${run}`;
+  await page.goto('/');
+
+  const form = page.getByRole('form', { name: 'Ajouter une personne' });
+  await form.getByLabel('Nom').fill(name);
+  await form.getByLabel('E-mail').fill(`e2e.${run}@example.com`);
+  await form.getByRole('button', { name: 'Ajouter' }).click();
+
+  await page.getByRole('button', { name: `Effacer toutes les données de ${name}` }).click();
+  const confirm = page.getByRole('group', { name: `Effacer ${name} ?` });
+  await confirm.getByRole('button', { name: 'Effacer définitivement' }).click();
+
+  await expect(page.getByText(`${name} effacé(e).`)).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: name })).toHaveCount(0);
+});
