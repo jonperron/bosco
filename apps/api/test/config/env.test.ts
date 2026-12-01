@@ -50,6 +50,13 @@ const REQUIRED = {
   PUBLIC_URL: 'https://bosco.example.test/',
 };
 
+const RETENTION_DEFAULTS = {
+  AUDIT_LOG_RETENTION_DAYS: 365,
+  DEPARTED_PEOPLE_RETENTION_DAYS: null,
+  MODULE_RETENTION_DAYS: {},
+  JOB_RETENTION_DAYS: 7,
+};
+
 const REQUIRED_PARSED = {
   GOOGLE_AUTH_ENABLED: true,
   HOST: null,
@@ -59,6 +66,7 @@ const REQUIRED_PARSED = {
   GOOGLE_WORKSPACE_DOMAIN: 'example.test',
   PUBLIC_URL: 'https://bosco.example.test',
   BOSCO_MASTER_KEY_FILE: null,
+  ...RETENTION_DEFAULTS,
 };
 
 const GOOGLE_KEYS = [
@@ -162,6 +170,7 @@ describe('validateEnv', () => {
       GOOGLE_WORKSPACE_DOMAIN: null,
       PUBLIC_URL: null,
       BOSCO_MASTER_KEY_FILE: null,
+      ...RETENTION_DEFAULTS,
     });
     expect(
       validateEnv({ DATABASE_URL: REQUIRED.DATABASE_URL, GOOGLE_AUTH_ENABLED: 'false' }),
@@ -281,6 +290,40 @@ describe('validateEnv', () => {
 
   it('normalises a blank WEB_DIST to null', () => {
     expect(validateEnv({ ...REQUIRED, WEB_DIST: '   ' }).WEB_DIST).toBeNull();
+  });
+});
+
+describe('retention settings', () => {
+  it('reads day counts and off', () => {
+    const env = validateEnv({
+      ...REQUIRED,
+      AUDIT_LOG_RETENTION_DAYS: ' OFF ',
+      DEPARTED_PEOPLE_RETENTION_DAYS: '30',
+      MODULE_RETENTION_DAYS: ' example-notes:90 , career:off ,',
+      JOB_RETENTION_DAYS: '2',
+    });
+    expect(env).toMatchObject({
+      AUDIT_LOG_RETENTION_DAYS: null,
+      DEPARTED_PEOPLE_RETENTION_DAYS: 30,
+      MODULE_RETENTION_DAYS: { 'example-notes': 90 },
+      JOB_RETENTION_DAYS: 2,
+    });
+  });
+
+  it.each([
+    ['AUDIT_LOG_RETENTION_DAYS', '0'],
+    ['AUDIT_LOG_RETENTION_DAYS', '-1'],
+    ['AUDIT_LOG_RETENTION_DAYS', '1.5'],
+    ['AUDIT_LOG_RETENTION_DAYS', '10000'],
+    ['DEPARTED_PEOPLE_RETENTION_DAYS', 'never'],
+    ['JOB_RETENTION_DAYS', 'off'],
+    ['JOB_RETENTION_DAYS', '0'],
+    ['MODULE_RETENTION_DAYS', 'example-notes'],
+    ['MODULE_RETENTION_DAYS', 'Bad_Name:3'],
+    ['MODULE_RETENTION_DAYS', 'career:0'],
+    ['MODULE_RETENTION_DAYS', 'career:3,career:4'],
+  ])('refuses %s=%s naming the variable', (key, value) => {
+    expect(() => validateEnv({ ...REQUIRED, [key]: value })).toThrowError(new RegExp(key));
   });
 });
 

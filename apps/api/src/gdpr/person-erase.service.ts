@@ -98,6 +98,20 @@ export class PersonEraseService {
   }
 
   /**
+   * The retention purge's erasure, with no actor: only a person departed before the date, checked
+   * again under the people lock. Refusals and module failures propagate unmapped. A departed person
+   * has no account, so wrote no 1:1 notes as a manager: there is nothing to hand over.
+   */
+  async eraseDeparted(personId: string, departedBefore: Date): Promise<void> {
+    await erasePerson(this.db, {
+      managerId: null,
+      departedBefore,
+      personId,
+      beforeCore: () => this.eraseModules(personId),
+    });
+  }
+
+  /**
    * Checks that every person the author's 1:1 notes are about has a current manager with a key
    * (409 otherwise, before anything moves), then has each module re-encrypt them for that manager.
    */
