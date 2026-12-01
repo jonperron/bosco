@@ -225,11 +225,18 @@ field or row.
 - **GDPR**: the core's export and delete (lot 8) cover every row of the
   module for a person (1:1s decrypted for the export, objectives,
   assessments, skills, training items, placement) and, for a manager, their
-  `edited_by` traces. Deleting a manager does not delete the 1:1s they
-  authored (decided 2026-11-30): before their key row is deleted, each of
-  those 1:1s is re-encrypted for the person's current manager and stays
-  archived, so `ONE_ON_ONE_SHARING` still decides whether that manager can
-  read it. Re-encryption and key deletion run in one transaction.
+  `edited_by` traces. Done (slice 1 erase hook): erasing a person deletes
+  the 1:1s about them and the 1:1s they wrote as a manager (agenda and action
+  items by cascade), and sets `edited_by` to NULL on the paths, levels,
+  competencies and cells they edited last (migration 0003 makes the column
+  nullable; `editedBy` is nullable in the API). The paths stay. Planned
+  follow-up, required by the decision "Suppression d'un manager" (2026-11-30):
+  before the key row is deleted, re-encrypt each 1:1 the manager authored for
+  the person's current manager and keep it archived (`ONE_ON_ONE_SHARING`
+  still decides whether that manager can read it), in one transaction with
+  the key deletion; erasure then answers 409 while a person those notes are
+  about has no current manager. Anyone who still manages someone cannot be
+  erased (409 `still_manages`), whoever asks.
 - **Writes** follow the core conventions: validated DTOs, the per-account
   write limit (429), stable untranslated error codes.
 

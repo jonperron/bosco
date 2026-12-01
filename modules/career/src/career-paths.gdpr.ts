@@ -1,4 +1,9 @@
-import { MODULE_DATABASE, type GdprHooks, type ModuleDatabase } from '@bosco/module-sdk';
+import {
+  MODULE_DATABASE,
+  type GdprErase,
+  type GdprHooks,
+  type ModuleDatabase,
+} from '@bosco/module-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
 
@@ -59,3 +64,14 @@ export class CareerPathsGdpr implements GdprHooks {
     return { paths, levels, competencies, cells };
   }
 }
+
+/**
+ * Erasure: the shared paths stay for every other manager; only the erased manager's name on the
+ * rows they changed last goes. Paths name roles, not people, so nothing here is deleted. Each
+ * update is idempotent: a retry after a partial failure finishes the job.
+ */
+export const eraseCareerTraces: GdprErase = async (personId, db) => {
+  for (const table of [careerPath, careerLevel, careerCompetency, careerExpectation]) {
+    await db.update(table).set({ editedBy: null }).where(eq(table.editedBy, personId));
+  }
+};

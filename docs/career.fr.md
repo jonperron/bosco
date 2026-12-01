@@ -60,6 +60,20 @@ socle à chaque lecture ; l'événement `person.handed-over` ne fait qu'inscrire
 L'export d'une personne contient les 1:1 que le manager qui exporte peut
 ouvrir, déchiffrés. Les autres sont laissés de côté.
 
+## Effacement RGPD
+
+Quand une personne est effacée (`DELETE /api/people/:id`), le module supprime
+les 1:1 qui la concernent et ceux qu'elle a écrits comme manager, avec leur
+ordre du jour et leurs actions. Les parcours restent : pour les parcours,
+niveaux, compétences et cellules qu'elle a modifiés en dernier, `edited_by`
+passe à null. Qui manage encore quelqu'un ne peut pas être effacé (409
+`still_manages`) : transférez d'abord.
+
+Pour l'instant, les 1:1 d'un manager effacé sont supprimés. Une suite est
+prévue : les rechiffrer pour le manager actuel de la personne et les garder
+archivés ; l'effacement sera alors refusé (409) tant qu'une personne
+concernée par ces notes n'a pas de manager actuel. Ce n'est pas encore fait.
+
 ## Codes d'erreur
 
 Codes stables, non traduits, dans le champ `code` de la réponse :

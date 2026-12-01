@@ -12,7 +12,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CareerPathsController } from './career-paths.controller.js';
 import { CareerPathsGdpr } from './career-paths.gdpr.js';
 import { CareerPathsService } from './career-paths.service.js';
-import { CareerGdpr } from './gdpr.js';
+import { CareerGdpr, eraseCareerPerson } from './gdpr.js';
 import { OneOnOnesController } from './one-on-ones.controller.js';
 import { OneOnOnesGdpr } from './one-on-ones.gdpr.js';
 import { archiveHandedOver, OneOnOnesService, PURPOSES } from './one-on-ones.service.js';
@@ -44,6 +44,7 @@ export const careerModule: ModuleManifest = {
   controllers: [CareerPathsController, OneOnOnesController],
   providers: [CareerPathsService, OneOnOnesService, CareerPathsGdpr, OneOnOnesGdpr, CareerGdpr],
   gdpr: CareerGdpr,
+  gdprErase: eraseCareerPerson,
   events: { 'person.handed-over': ArchiveOnHandover },
   // Same relative path from src/ and dist/.
   migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)),

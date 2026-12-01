@@ -4,11 +4,12 @@ import {
   NoManagerKeyError,
   NotDecryptableError,
   type CoreContract,
+  type GdprErase,
   type GdprHooks,
   type ModuleDatabase,
 } from '@bosco/module-sdk';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, or } from 'drizzle-orm';
 
 import type { OneOnOneResponse } from './one-on-ones.dto.js';
 import { readOneOnOne } from './one-on-ones.service.js';
@@ -47,3 +48,15 @@ export class OneOnOnesGdpr implements GdprHooks {
     return { oneOnOnes };
   }
 }
+
+/**
+ * Erasure: the 1:1s about the person, and the ones they wrote as a manager (their key goes with
+ * them); agenda and action items follow by cascade.
+ * shortcut: an erased manager's 1:1s are deleted, not re-encrypted for the person's current
+ * manager as the plan's "Suppression d'un manager" decision asks; a follow-up PR to #88 does it.
+ */
+export const eraseOneOnOnes: GdprErase = async (personId, db) => {
+  await db
+    .delete(oneOnOne)
+    .where(or(eq(oneOnOne.personId, personId), eq(oneOnOne.managerId, personId)));
+};

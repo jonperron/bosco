@@ -94,6 +94,7 @@
           },
           "editedBy": {
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "expectedLevel": {
@@ -124,6 +125,7 @@
           },
           "editedBy": {
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "hint": {
@@ -154,6 +156,7 @@
           },
           "editedBy": {
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "id": {
@@ -194,6 +197,7 @@
           },
           "editedBy": {
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "id": {
@@ -230,6 +234,7 @@
           },
           "editedBy": {
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "id": {

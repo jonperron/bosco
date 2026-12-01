@@ -27,7 +27,11 @@ fonctions arrivent tranche par tranche (spécification :
 `openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md`). Activer `career` lui donne le
 schéma `module_career`
 et son rôle. Un module désactivé n'est pas
-monté : ses routes répondent 404, son schéma et ses lignes restent.
+monté : ses routes répondent 404, son schéma et ses lignes restent. S'il a
+été installé une fois (son rôle et son schéma existent), l'API rafraîchit
+quand même son rôle et applique ses migrations en attente au démarrage, sans
+routes ni workers, pour que son hook d'effacement ne rencontre jamais un
+ancien schéma. Une migration en échec d'un tel module arrête le démarrage.
 
 ## Droits au déploiement
 
@@ -132,7 +136,8 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
     ce soit, requêtes et attentes de verrou bornées à 5 s ; une erreur ou un
     dépassement arrête l'effacement (503 `erasure_incomplete`), le socle reste
     intact et les modules déjà passés restent effacés. Gardez les données
-    personnelles hors du message d'erreur.
+    personnelles hors du message d'erreur. Qui manage encore quelqu'un ne
+    peut pas être effacé (409 `still_manages`).
 
 ## Paquet, enregistrement et tests
 
@@ -204,7 +209,9 @@ par `one-on-one:`.
   `ONE_ON_ONE_SHARING` activé, les notes archivées des managers précédents ;
   les notes indéchiffrables sont omises). `gdprErase` supprime les notes sur
   la personne et celles qu'elle a écrites comme manager, puisque personne ne
-  pourrait les ouvrir une fois sa clé supprimée.
+  pourrait les ouvrir une fois sa clé supprimée. Une suite est prévue : rechiffrer
+  les notes d'un manager effacé pour le manager actuel de la personne et les
+  garder archivées (pas encore fait).
 - Table (`src/note.table.ts`) : un simple `pgTable` avec l'identifiant de la
   personne, celui du manager auteur, le chiffré et un `archivedAt`.
 - Service (`src/notes.service.ts`) : chiffre et déchiffre via

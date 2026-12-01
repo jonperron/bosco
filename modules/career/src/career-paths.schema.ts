@@ -4,9 +4,9 @@ import { integer, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/p
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
-/** Who last changed the row (a core manager id, no foreign key) and when. */
+/** Who last changed the row (a core manager id, no foreign key; null once erased) and when. */
 const traced = {
-  editedBy: uuid('edited_by').notNull(),
+  editedBy: uuid('edited_by'),
   editedAt: at('edited_at').notNull(),
   createdAt: at('created_at').notNull().defaultNow(),
   updatedAt: at('updated_at').notNull().defaultNow(),

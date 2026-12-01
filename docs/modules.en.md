@@ -25,7 +25,11 @@ name stops the API at startup. The image ships two modules: `example-notes`
 (the worked example below) and `career`, whose features arrive slice by slice (spec:
 `openwiki/modules/career.md`; shared career paths: `docs/career-paths.en.md`). Enabling `career` gives it the schema
 `module_career` and its role. A disabled module is not mounted: its routes
-answer 404, and its schema and rows stay in place.
+answer 404, and its schema and rows stay in place. If it was set up once
+(its role and schema exist), the API still refreshes its role and applies its
+pending migrations at startup, with no routes and no workers, so its erase
+hook never meets an old schema. A failing migration of such a module stops
+startup.
 
 ## Deploy privileges
 
@@ -121,7 +125,8 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
     again. It runs before the core deletes anything, with statements and lock
     waits bounded at 5 s; a thrown error or a timeout stops the erasure (503
     `erasure_incomplete`), the core stays untouched and modules that already
-    ran stay erased. Keep personal data out of the error message.
+    ran stay erased. Keep personal data out of the error message. Anyone who
+    still manages someone cannot be erased (409 `still_manages`).
 
 ## Package, registration and tests
 
@@ -189,7 +194,8 @@ For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
   with `ONE_ON_ONE_SHARING` on, previous managers' archived notes;
   undecryptable ones are omitted). `gdprErase` deletes the notes about the
   person and those the person wrote as a manager, since nobody could open
-  them once their key is gone.
+  them once their key is gone. A follow-up will re-encrypt an erased manager's
+  notes for the person's current manager and keep them archived (planned).
 - Table (`src/note.table.ts`): a plain `pgTable` holding the person id, the
   author manager id, the ciphertext and an `archivedAt`.
 - Service (`src/notes.service.ts`): encrypts and decrypts through

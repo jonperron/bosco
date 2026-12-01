@@ -24,10 +24,10 @@ export const COMPETENCIES_MAX = 100;
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
-/** Who last changed it, as a core manager id, and when. */
+/** Who last changed it, as a core manager id (null once that manager was erased), and when. */
 class TracedResponse {
-  @ApiProperty({ type: String, format: 'uuid' })
-  editedBy!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  editedBy!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   editedAt!: string;
