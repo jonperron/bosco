@@ -14,6 +14,7 @@ import { ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 
 import {
   createModuleDatabase,
+  isModuleSetUp,
   moduleRole,
   setUpModules,
   type Database,
@@ -152,11 +153,20 @@ export class ModulesModule {
 /**
  * Creates each enabled module's role and schema, applies its migrations, then starts pg-boss and
  * the enabled modules' workers; main.ts runs it after the core migrations, before listening.
- * Disabled modules are left as they are, their queued work included.
+ * A disabled module set up once gets its role and migrations refreshed too, since erasure runs
+ * its hook against the current schema; it gets no routes or workers, its queued work stays.
  */
 export async function startEnabledModules(app: INestApplication): Promise<void> {
   const enabled = app.get<readonly ModuleManifest[]>(ENABLED_MODULES);
+  const db = app.get<Database>(DATABASE);
   const url = app.get<ConfigService<Env, true>>(ConfigService).get('DATABASE_URL', { infer: true });
-  await setUpModules(app.get<Database>(DATABASE), url, enabled);
+  const disabled = app
+    .get<readonly ModuleManifest[]>(ALL_MODULES)
+    .filter((manifest) => !enabled.some((on) => on.name === manifest.name));
+  const setUpBefore: ModuleManifest[] = [];
+  for (const manifest of disabled) {
+    if (await isModuleSetUp(db, moduleRole(url, manifest.name))) setUpBefore.push(manifest);
+  }
+  await setUpModules(db, url, [...enabled, ...setUpBefore]);
   await app.get(ModuleJobs).start();
 }
