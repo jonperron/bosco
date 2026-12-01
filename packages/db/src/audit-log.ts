@@ -1,3 +1,5 @@
+import { lt } from 'drizzle-orm';
+
 import type { Database } from './client.js';
 import type { Transaction } from './people-lock.js';
 import { auditLog, type AUDIT_ACTIONS } from './schema.js';
@@ -19,4 +21,10 @@ export async function appendAuditEntry(
   { actorPersonId, action, subjectPersonId, module, purpose }: AuditEntry,
 ): Promise<void> {
   await db.insert(auditLog).values({ actorPersonId, action, subjectPersonId, module, purpose });
+}
+
+/** The retention purge: deletes the entries older than `before` and answers how many went. */
+export async function deleteAuditEntriesBefore(db: Database, before: Date): Promise<number> {
+  const result = await db.delete(auditLog).where(lt(auditLog.occurredAt, before));
+  return result.rowCount ?? 0;
 }

@@ -1,9 +1,15 @@
 export * from './schema.js';
 export { createDatabase, type Database } from './client.js';
-export { appendAuditEntry, type AuditAction, type AuditEntry } from './audit-log.js';
+export {
+  appendAuditEntry,
+  deleteAuditEntriesBefore,
+  type AuditAction,
+  type AuditEntry,
+} from './audit-log.js';
 export { readPersonCoreExport, type PersonCoreExport } from './person-export.js';
 export {
   erasePerson,
+  findDepartedPeople,
   ErasureRefusedError,
   type ErasureRefusal,
   type PersonErasure,
