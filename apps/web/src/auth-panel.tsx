@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { apiClient } from './api';
+import EraseConfirm from './people/erase-confirm';
+import { erasePerson } from './people/people-api';
+import { ExportStatus, usePersonExport } from './people/use-person-export';
 import { forgetSignedIn, rememberSignedIn } from './silent-sign-in';
 
 type Account = ApiPaths['/api/auth/me']['get']['responses'][200]['content']['application/json'];
@@ -66,8 +69,11 @@ export default function AuthPanel({ onSignedInChange }: AuthPanelProps) {
   const { t } = useTranslation();
   const [session, setSession] = useState<Session>({ kind: 'checking' });
   const [problem, setProblem] = useState<Problem | null>(readAuthError);
-  const [justSignedOut, setJustSignedOut] = useState<'here' | 'everywhere' | null>(null);
+  const [justSignedOut, setJustSignedOut] = useState<'here' | 'everywhere' | 'erased' | null>(null);
+  const [confirmingErase, setConfirmingErase] = useState(false);
+  const [exported, runExport] = usePersonExport();
   const signInLink = useRef<HTMLAnchorElement>(null);
+  const eraseButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     clearAuthError();
@@ -109,12 +115,40 @@ export default function AuthPanel({ onSignedInChange }: AuthPanelProps) {
     }
   };
 
+  const cancelErase = () => {
+    setConfirmingErase(false);
+    eraseButton.current?.focus();
+  };
+
+  // Erasing myself ends every session of mine: back to the signed-out app.
+  const eraseMyself = async (personId: string) => {
+    // First, as for sign-out: a silent re-sign-in would create a new account behind my back.
+    forgetSignedIn();
+    const failure = await erasePerson(personId);
+    if (failure !== null) {
+      // Only a definite refusal leaves the session alive: after a 404, a 401 or a lost answer
+      // the account may be gone, and a silent sign-in would recreate it.
+      if (!['notFound', 'signedOut', 'failed'].includes(failure.problem)) rememberSignedIn();
+      return failure;
+    }
+    setConfirmingErase(false);
+    setProblem(null);
+    setSession({ kind: 'signedOut' });
+    setJustSignedOut('erased');
+    return null;
+  };
+
+  const me = session.kind === 'signedIn' ? session.account : null;
+  const myPersonId = me?.personId ?? null;
+
   let status = '';
   if (session.kind === 'checking') status = t('home.auth.checking');
   else if (session.kind === 'signedOut' && justSignedOut === 'here') {
     status = t('home.auth.signedOut');
   } else if (session.kind === 'signedOut' && justSignedOut === 'everywhere') {
     status = t('home.auth.signedOutEverywhere');
+  } else if (session.kind === 'signedOut' && justSignedOut === 'erased') {
+    status = t('home.auth.erased');
   }
 
   return (
@@ -146,6 +180,43 @@ export default function AuthPanel({ onSignedInChange }: AuthPanelProps) {
           <button type="button" onClick={() => void handleSignOut(true)}>
             {t('home.auth.signOutEverywhere')}
           </button>
+        </>
+      )}
+      {me !== null && myPersonId !== null && (
+        <>
+          {' '}
+          <button
+            type="button"
+            disabled={exported === 'pending'}
+            onClick={() => void runExport(myPersonId, me.displayName)}
+          >
+            {t('home.auth.exportMine')}
+          </button>
+          {/* Local mode keeps one cached account for the whole process: never erase it. */}
+          {me.mode === 'google' && (
+            <>
+              {' '}
+              <button
+                ref={eraseButton}
+                type="button"
+                aria-expanded={confirmingErase}
+                onClick={() => setConfirmingErase(!confirmingErase)}
+              >
+                {t('home.auth.eraseMine')}
+              </button>
+            </>
+          )}
+          <ExportStatus state={exported} name={me.displayName} />
+          {confirmingErase && (
+            <EraseConfirm
+              title={t('home.auth.eraseTitle')}
+              warning={t('home.auth.eraseWarning')}
+              confirmLabel={t('home.auth.eraseConfirm')}
+              action="eraseSelf"
+              onConfirm={() => eraseMyself(myPersonId)}
+              onCancel={cancelErase}
+            />
+          )}
         </>
       )}
     </section>

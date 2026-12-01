@@ -65,8 +65,8 @@ export default function PeoplePanel({
   };
 
   // The row is gone with its buttons: keep keyboard focus in the panel.
-  const handedOver = async (name: string) => {
-    setNotice(t('people.handover.done', { name }));
+  const gone = async (message: string) => {
+    setNotice(message);
     heading.current?.focus();
     await reload();
   };
@@ -105,7 +105,7 @@ export default function PeoplePanel({
                   careerEnabled={careerEnabled}
                   onAttempt={attempted}
                   onChanged={changed}
-                  onHandedOver={handedOver}
+                  onGone={gone}
                   notesEnabled={notesEnabled}
                 />
               ))}

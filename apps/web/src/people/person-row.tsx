@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import OneOnOnesTab from '../career/one-on-ones-tab';
 import NotesPanel from '../notes/notes-panel';
-import { exportFileName, saveFile } from './export-file';
+import EraseConfirm from './erase-confirm';
 import HandoverForm from './handover-form';
-import { exportPerson, handOverPerson, updatePerson } from './people-api';
-import type { Person, PersonFields, Problem } from './people-api';
+import { erasePerson, handOverPerson, updatePerson } from './people-api';
+import type { EraseFailure, Person, PersonFields, Problem } from './people-api';
 import PersonForm from './person-form';
-import ProblemMessage from './problem-message';
+import { ExportStatus, usePersonExport } from './use-person-export';
 
 interface PersonRowProps {
   person: Person;
@@ -18,37 +18,41 @@ interface PersonRowProps {
   onAttempt: () => void;
   /** Reloads the list after a write succeeded. */
   onChanged: () => Promise<void>;
-  /** The person is no longer mine: the panel announces it and reloads. */
-  onHandedOver: (name: string) => Promise<void>;
+  /** The person is no longer mine (handed over or erased): the panel announces it and reloads. */
+  onGone: (notice: string) => Promise<void>;
   /** The example-notes module runs: offer the person's 1:1 notes. */
   notesEnabled?: boolean;
 }
 
-/** One person I manage, with the edit and hand-over actions. */
+/** One person I manage, with the edit, hand-over, export and erase actions. */
 export default function PersonRow({
   person,
   careerEnabled,
   onAttempt,
   onChanged,
-  onHandedOver,
+  onGone,
   notesEnabled = false,
 }: PersonRowProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState<'edit' | 'handover' | 'oneOnOnes' | null>(null);
+  const [open, setOpen] = useState<'edit' | 'handover' | 'erase' | 'oneOnOnes' | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   // While a write is in flight its form stays open: closing it would hide a change still landing.
   const [pending, setPending] = useState(false);
-  const [exported, setExported] = useState<'pending' | 'done' | Problem | null>(null);
+  const [exported, runExport] = usePersonExport();
   const editButton = useRef<HTMLButtonElement>(null);
   const handoverButton = useRef<HTMLButtonElement>(null);
+  const eraseButton = useRef<HTMLButtonElement>(null);
   const oneOnOnesButton = useRef<HTMLButtonElement>(null);
   const name = person.displayName;
 
   // The form is gone: give keyboard focus back to the button that opened it.
   const close = () => {
-    const opener = { edit: editButton, handover: handoverButton, oneOnOnes: oneOnOnesButton }[
-      open ?? 'edit'
-    ];
+    const opener = {
+      edit: editButton,
+      handover: handoverButton,
+      erase: eraseButton,
+      oneOnOnes: oneOnOnesButton,
+    }[open ?? 'edit'];
     setOpen(null);
     opener.current?.focus();
   };
@@ -74,26 +78,23 @@ export default function PersonRow({
     setPending(true);
     const problem = await handOverPerson(person.id, toManagerEmail);
     setPending(false);
-    if (problem === null) await onHandedOver(name);
+    if (problem === null) await onGone(t('people.handover.done', { name }));
     else if (problem === 'notFound') await onChanged();
     return problem;
   };
 
   const exportData = async () => {
-    setExported('pending');
-    const result = await exportPerson(person.id);
-    if (result.kind === 'failed') {
-      setExported(result.problem);
-      if (result.problem === 'notFound') await onChanged();
-      return;
-    }
-    try {
-      saveFile(result.file, exportFileName(name));
-      setExported('done');
-    } catch {
-      // The browser refused the download (a blocked object URL): say so, never stay pending.
-      setExported('failed');
-    }
+    if ((await runExport(person.id, name)) === 'notFound') await onChanged();
+  };
+
+  const erase = async (): Promise<EraseFailure | null> => {
+    onAttempt();
+    setPending(true);
+    const failure = await erasePerson(person.id);
+    setPending(false);
+    if (failure === null) await onGone(t('people.erase.done', { name }));
+    else if (failure.problem === 'notFound') await onChanged();
+    return failure;
   };
 
   return (
@@ -128,6 +129,16 @@ export default function PersonRow({
         onClick={() => void exportData()}
       >
         {t('people.export.button')}
+      </button>{' '}
+      <button
+        ref={eraseButton}
+        type="button"
+        disabled={pending}
+        aria-expanded={open === 'erase'}
+        aria-label={t('people.erase.open', { name })}
+        onClick={() => setOpen(open === 'erase' ? null : 'erase')}
+      >
+        {t('people.erase.button')}
       </button>
       {careerEnabled && (
         <>
@@ -156,15 +167,16 @@ export default function PersonRow({
           </button>
         </>
       )}
-      {/* Added on the first export, then kept: the later "done" is announced as a change. */}
-      {exported !== null && (
-        <p role="status">
-          {exported === 'pending' && t('people.export.pending')}
-          {exported === 'done' && t('people.export.done', { name })}
-        </p>
-      )}
-      {exported !== null && exported !== 'pending' && exported !== 'done' && (
-        <ProblemMessage action="export" problem={exported} />
+      <ExportStatus state={exported} name={name} />
+      {open === 'erase' && (
+        <EraseConfirm
+          title={t('people.erase.title', { name })}
+          warning={t('people.erase.warning', { name })}
+          confirmLabel={t('people.erase.confirm')}
+          action="erase"
+          onConfirm={erase}
+          onCancel={close}
+        />
       )}
       {open === 'edit' && (
         <PersonForm
