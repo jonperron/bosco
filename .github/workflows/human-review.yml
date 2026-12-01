@@ -9,7 +9,9 @@ name: Human review
 # records a `Human approved` status on the commit the PR had at that moment,
 # and the gate needs both that status on the head and the label still on
 # the PR. A push makes a new commit with no approval; the label is then
-# removed so it can be re-added.
+# removed so it can be re-added. A rebase is the exception: when the new
+# head brings exactly the changes the signed-off head brought, the sign-off
+# moves to the new head and the label stays.
 #
 # pull_request_target and workflow_run run this file as it is on main, so a
 # PR cannot edit the gate that judges it. Never check out or run PR code
@@ -47,6 +49,9 @@ jobs:
       PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
       EVENT_ACTION: ${{ github.event.action }}
       EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      BEFORE_SHA: ${{ github.event.before }}
+      AFTER_SHA: ${{ github.event.after }}
     steps:
       # Event snapshot of the head, not the live one: a push between the
       # click and this run must not inherit the approval.
@@ -124,24 +129,55 @@ jobs:
             reasons+=("Flagged with the needs-human-review label: see the review comments")
           fi
 
-          # The new head has no sign-off; drop the label so it can be added
-          # again once the new commits are read.
+          # What a commit changes against the base, line numbers included: a
+          # hunk moved to a look-alike block elsewhere in the file must not
+          # match, so a rebase over the same files asks a human again. Fails
+          # on a file with no patch (binary or too large).
+          changes() {
+            gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_REF...$1" --jq '
+              [.files[] | [.status, .filename, (.previous_filename // ""),
+                (.patch // error("no patch for \(.filename)"))]]
+              | sort | tojson'
+          }
+          signed_off() {
+            gh api "repos/$GITHUB_REPOSITORY/commits/$1/status" \
+              --jq '[.statuses[] | select(.context == "Human approved" and .state == "success")] | length'
+          }
+          # A push leaves the new head without a sign-off: carry it over on a
+          # rebase (same changes as the signed-off head), otherwise drop the
+          # label so it can be added again once the new commits are read.
+          carried_sha=""
           if grep -qx human-approved <<<"$labels" \
             && [ "$EVENT_NAME" = pull_request_target ] && [ "$EVENT_ACTION" = synchronize ]; then
-            gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --remove-label human-approved
-            labels=$(grep -vx human-approved <<<"$labels" || [ $? -eq 1 ])
-            echo "New commits since the sign-off: human-approved removed."
+            before_changes=""
+            after_changes=""
+            if [ "$(signed_off "$BEFORE_SHA" || echo 0)" -gt 0 ]; then
+              # Empty when the compare fails: then never a match.
+              before_changes=$(changes "$BEFORE_SHA") || before_changes=""
+              after_changes=$(changes "$AFTER_SHA") || after_changes=
+            fi
+            if [ -n "$before_changes" ] && [ "$before_changes" = "$after_changes" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/statuses/$AFTER_SHA" -f state=success \
+                -f context="Human approved" \
+                -f description="Rebase of ${BEFORE_SHA:0:7}, signed off by the owner" >/dev/null
+              carried_sha=$AFTER_SHA
+              echo "Rebase with the same changes: sign-off carried from $BEFORE_SHA."
+            else
+              gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --remove-label human-approved
+              labels=$(grep -vx human-approved <<<"$labels" || [ $? -eq 1 ])
+              echo "New commits since the sign-off: human-approved removed."
+            fi
           fi
           # Signed off only while both hold: the label is on the PR now (a
           # withdrawal whose run was dropped from the queue still counts)
           # and the owner's status is on this exact commit (a push needs a
           # new sign-off).
           approved=0
-          if grep -qx human-approved <<<"$labels" && [ "$SIGNED_OFF_SHA" = "$head_sha" ]; then
+          if grep -qx human-approved <<<"$labels" \
+            && { [ "$SIGNED_OFF_SHA" = "$head_sha" ] || [ "$carried_sha" = "$head_sha" ]; }; then
             approved=1
           elif grep -qx human-approved <<<"$labels"; then
-            approved=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head_sha/status" \
-              --jq '[.statuses[] | select(.context == "Human approved" and .state == "success")] | length')
+            approved=$(signed_off "$head_sha")
           fi
 
           {

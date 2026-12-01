@@ -99,7 +99,7 @@ rights, config, module SDK and core contract,
 dependencies, CI and agent rules, deployment, quality gates), a fork, or
 the `needs-human-review` label set by the Claude review (architecture,
 database or security impact) make a PR need one; a push removes the
-sign-off. A PR over 50 files always fails: split it, with migrations in
+sign-off, except a rebase that brings exactly the same patches. A PR over 50 files always fails: split it, with migrations in
 their own PR ahead of the API and UI that use them. The gate runs as `main` has it, so a PR cannot
 edit its own gate (`project.md`, Human review gate).
 
