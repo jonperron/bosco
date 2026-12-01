@@ -12,10 +12,15 @@ const EMPTY_PERSON: PersonFields = { displayName: '', email: '' };
 interface PeoplePanelProps {
   /** The example-notes module runs: each person offers their 1:1 notes. */
   notesEnabled?: boolean;
+  /** The career module runs: each person offers their 1:1s. */
+  careerEnabled?: boolean;
 }
 
 /** "My people": the people the signed-in manager manages, and the actions on them. */
-export default function PeoplePanel({ notesEnabled = false }: PeoplePanelProps) {
+export default function PeoplePanel({
+  notesEnabled = false,
+  careerEnabled = false,
+}: PeoplePanelProps) {
   const { t } = useTranslation();
   const [list, setList] = useState<PeopleList | null>(null);
   const [notice, setNotice] = useState('');
@@ -97,6 +102,7 @@ export default function PeoplePanel({ notesEnabled = false }: PeoplePanelProps) 
                 <PersonRow
                   key={person.id}
                   person={person}
+                  careerEnabled={careerEnabled}
                   onAttempt={attempted}
                   onChanged={changed}
                   onHandedOver={handedOver}

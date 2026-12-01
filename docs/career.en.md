@@ -1,13 +1,28 @@
 # Career module
 
-The Career module keeps your 1:1s with the people you manage. Slice 1 is the
-API only; the web screens come later.
+The Career module keeps your 1:1s with the people you manage. Slice 1 covers the
+1:1s, through the API and the "My people" screen.
 
 ## Enabling
 
 Set `BOSCO_MODULES=career` (see [modules](modules.en.md)). Routes live under
 `/api/modules/career/`, for signed-in managers. The install needs a master
 key, and each manager needs their own key, because notes are encrypted.
+
+## The 1:1s screen
+
+With the module enabled, each row of "My people" has a "1:1s" toggle (no
+toggle when the module is disabled; the screen reads the enabled modules from
+`GET /api/modules`). It shows:
+
+- "Start 1:1", which creates a 1:1 when none is scheduled from today on;
+- the current 1:1: agenda (add, move up or down, remove), private notes and
+  shared summary (saved with Save), and action items (add, tick);
+- past 1:1s, opened read-only. Archived 1:1s of a previous manager appear
+  only when the API returns them (1:1 sharing, see Handover).
+
+API error codes are shown as translated messages. Encryption needs the master
+key and your own key (Encryption key section).
 
 ## What it stores
 

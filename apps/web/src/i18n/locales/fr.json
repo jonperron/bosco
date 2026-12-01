@@ -196,5 +196,76 @@
       "busy": "Bosco est occupé. Réessayez dans un instant.",
       "failed": "Une erreur est survenue. Réessayez."
     }
+  },
+  "career": {
+    "button": "1:1",
+    "open": "1:1 avec {{name}}",
+    "title": "1:1 avec {{name}}",
+    "retry": "Réessayer",
+    "start": "Démarrer un 1:1",
+    "none": "Rien d’écrit.",
+    "list": {
+      "loading": "Chargement des 1:1…",
+      "noCurrent": "Aucun 1:1 n’est prévu à partir d’aujourd’hui."
+    },
+    "oneOnOne": {
+      "loading": "Chargement du 1:1…",
+      "title": "1:1 · {{date}}",
+      "encrypted": "Chiffré · vous seul(e)",
+      "readOnly": "Lecture seule.",
+      "archived": "Archivé le {{date}}, après un changement de manager : lecture seule."
+    },
+    "agenda": {
+      "title": "Ordre du jour",
+      "empty": "Rien à l’ordre du jour pour l’instant.",
+      "text": "Point de l’ordre du jour",
+      "add": "Ajouter à l’ordre du jour",
+      "up": "Monter : {{text}}",
+      "down": "Descendre : {{text}}",
+      "remove": "Retirer de l’ordre du jour : {{text}}",
+      "upButton": "Monter",
+      "downButton": "Descendre",
+      "removeButton": "Retirer"
+    },
+    "notes": "Notes privées",
+    "summary": "Résumé partagé",
+    "save": {
+      "label": "Notes et résumé",
+      "submit": "Enregistrer",
+      "done": "Enregistré."
+    },
+    "actions": {
+      "title": "Actions",
+      "empty": "Aucune action pour l’instant.",
+      "text": "Action",
+      "add": "Ajouter une action"
+    },
+    "past": {
+      "title": "1:1 passés",
+      "empty": "Aucun 1:1 passé pour l’instant.",
+      "item_one": "{{date}} · {{count}} action",
+      "item_other": "{{date}} · {{count}} actions",
+      "archived": "archivé"
+    },
+    "problem": {
+      "person_not_managed": "Cette personne ne fait plus partie des personnes que vous managez.",
+      "one_on_one_not_found": "Ce 1:1 n’existe plus, ou vous ne pouvez plus le lire.",
+      "item_not_found": "Cet élément n’existe plus : le 1:1 a été rechargé.",
+      "one_on_one_read_only": "Ce 1:1 est archivé, ou n’est pas le vôtre : il est en lecture seule.",
+      "agenda_changed": "L’ordre du jour a changé entre-temps : il a été rechargé, réessayez.",
+      "too_many_items": "Cette liste est pleine.",
+      "one_on_one_unreadable": "Ce 1:1 contient des données qui ne s’ouvrent pas : elles ont été déplacées ou modifiées.",
+      "no_manager_key": "Créez d’abord votre clé de chiffrement (section Clé de chiffrement).",
+      "encryption_not_configured": "Le chiffrement n’est pas configuré sur cette installation : demandez à qui a déployé Bosco.",
+      "invalid": "Vérifiez ce que vous avez saisi.",
+      "signedOut": "Connectez-vous pour voir vos 1:1.",
+      "notLinked": "Votre compte n’est pas encore relié à une personne. Reconnectez-vous.",
+      "notFound": "Introuvable : rechargez la page.",
+      "conflict": "Cela entre en conflit avec une autre modification.",
+      "notEligible": "Cette action n’est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "tooMany": "Trop de modifications en peu de temps. Attendez un instant, puis réessayez.",
+      "failed": "Une erreur s’est produite. Réessayez."
+    }
   }
 }

@@ -10,17 +10,6 @@ export type Note =
 
 export type NoteList = { kind: 'loaded'; notes: Note[] } | { kind: 'failed'; problem: Problem };
 
-/** Whether the install runs the example-notes module; false when the API cannot tell. */
-export async function loadNotesEnabled(): Promise<boolean> {
-  try {
-    const { data } = await apiClient.GET('/api/modules');
-    return data?.enabled?.includes('example-notes') === true;
-  } catch {
-    // Unreachable API: no notes panel, the people list reports the outage.
-    return false;
-  }
-}
-
 export async function loadNotes(personId: string): Promise<NoteList> {
   try {
     const { data, response } = await apiClient.GET(NOTES, { params: { path: { personId } } });

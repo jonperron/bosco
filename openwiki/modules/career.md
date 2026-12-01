@@ -14,8 +14,10 @@ generated: { by: "claude-code", at: "2026-11-30T00:00:00.000Z" }
 # Career module (Carrière)
 
 Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
-`modules/career`; the web screens are a follow-up. Slice 3 (shared career
-paths, API only, no UI) is implemented, see `docs/career-paths.en.md`. Every
+`modules/career` and its web screen (the 1:1s toggle of "My people", shown when `GET /api/modules`
+lists `career`). Slice 3
+(shared career paths, API only, no UI) is implemented, see
+`docs/career-paths.en.md`. Every
 other slice is not started. Source: the UI design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
