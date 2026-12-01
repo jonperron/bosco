@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+// Self-hosted fonts: bundled with the app, never fetched from a third-party CDN.
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
 import './app.css';
 import HomePage from './home-page';
 import './i18n';

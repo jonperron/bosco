@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 
 import { apiClient } from './api';
 import AuthPanel from './auth-panel';
+import type { Account } from './auth-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
 import { changeLanguage } from './i18n';
 import { loadEnabledModules } from './modules-api';
 import type { SupportedLanguage } from './i18n';
 import PeoplePanel from './people/people-panel';
+import Sidebar from './sidebar';
 import { restoreReturnHash } from './silent-sign-in';
 import TeamsPanel from './teams/teams-panel';
 
@@ -37,7 +39,8 @@ export async function loadHealth(): Promise<HealthState> {
 export default function HomePage() {
   const { t, i18n } = useTranslation();
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' });
-  const [signedIn, setSignedIn] = useState(false);
+  const [account, setAccount] = useState<Account | null>(null);
+  const signedIn = account !== null;
   const [modules, setModules] = useState<string[]>([]);
 
   // Loads once per mount; a superseded answer (React StrictMode fires the
@@ -80,30 +83,7 @@ export default function HomePage() {
   // stay invariant across locales by convention, not by omission.
   return (
     <div className="app-shell">
-      <nav className="app-nav" aria-label={t('nav.label')}>
-        <span className="app-brand">Bosco</span>
-        <ul>
-          <li>
-            {/* Every screen is a section of this one page: it stays the current page. */}
-            <a href="#home" aria-current="page">
-              {t('nav.home')}
-            </a>
-          </li>
-          {signedIn && (
-            <>
-              <li>
-                <a href="#people">{t('people.title')}</a>
-              </li>
-              <li>
-                <a href="#teams">{t('teams.title')}</a>
-              </li>
-              <li>
-                <a href="#encryption-key">{t('managerKey.title')}</a>
-              </li>
-            </>
-          )}
-        </ul>
-      </nav>
+      <Sidebar account={account} />
       <main id="home" className="app-main">
         <header>
           <h1>Bosco</h1>
@@ -111,7 +91,7 @@ export default function HomePage() {
         </header>
 
         <div className="app-cards">
-          <AuthPanel onSignedInChange={setSignedIn} />
+          <AuthPanel onAccountChange={setAccount} />
 
           <section>
             <h2>{t('home.language')}</h2>

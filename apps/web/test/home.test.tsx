@@ -26,13 +26,24 @@ vi.mock('@bosco/api-client', () => ({
 }));
 
 // The panel has its own tests (auth-panel.test.tsx); here only its placement matters.
+const account = {
+  id: '00000000-0000-4000-8000-000000000001',
+  displayName: 'Alex Martin',
+  email: 'manager@example.com',
+  mode: 'google' as const,
+  personId: null,
+};
 vi.mock('../src/auth-panel', () => ({
-  default: ({ onSignedInChange }: { onSignedInChange: (signedIn: boolean) => void }) => (
+  default: ({
+    onAccountChange,
+  }: {
+    onAccountChange: (signedIn: typeof account | null) => void;
+  }) => (
     <section aria-label="auth-panel">
-      <button type="button" onClick={() => onSignedInChange(true)}>
+      <button type="button" onClick={() => onAccountChange(account)}>
         mock sign-in
       </button>
-      <button type="button" onClick={() => onSignedInChange(false)}>
+      <button type="button" onClick={() => onAccountChange(null)}>
         mock sign-out
       </button>
     </section>
@@ -109,6 +120,36 @@ describe('HomePage', () => {
     const key = within(nav).getByRole('link', { name: 'Clé de chiffrement' });
     expect(key.getAttribute('href')).toBe('#encryption-key');
     expect(within(nav).getAllByRole('link')).toHaveLength(4);
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
+  it('shows the bosco brand and hides every nav icon from assistive technology', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    expect(within(nav).getByText('bosco')).toBeDefined();
+    const icons = nav.querySelectorAll('svg');
+    // The brand anchor and one icon per link.
+    expect(icons).toHaveLength(5);
+    icons.forEach((icon) => expect(icon.getAttribute('aria-hidden')).toBe('true'));
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
+  it('shows the signed-in manager at the bottom of the sidebar', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    expect(within(nav).queryByText('Alex Martin')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    expect(within(nav).getByText('Alex Martin')).toBeDefined();
+    expect(within(nav).getByText('manager@example.com')).toBeDefined();
+    expect(within(nav).getByText('AM').getAttribute('aria-hidden')).toBe('true');
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+    expect(within(nav).queryByText('Alex Martin')).toBeNull();
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
   });
 
