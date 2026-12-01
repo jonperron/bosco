@@ -6,6 +6,8 @@ tags: [architecture, gdpr, audit, privacy, postgres, modules]
 sources:
   - resource: repo://packages/db/src/schema.ts
   - resource: repo://packages/db/src/audit-log.ts
+  - resource: repo://packages/db/src/person-erase.ts
+  - resource: repo://apps/api/src/gdpr/person-erase.service.ts
   - resource: repo://packages/db/migrations/0008_audit_log.sql
   - resource: repo://apps/api/src/modules/core-contract.ts
   - resource: repo://packages/db/test/audit-log.integration.test.ts
@@ -34,8 +36,8 @@ One row per access to private data. Columns:
 | `purpose` | the purpose the module gave, without the core's `module:<name>:` prefix (nullable) |
 
 - Closed set of actions: `AUDIT_ACTIONS` in `packages/db/src/schema.ts`
-  builds the CHECK. Today it holds `decrypt` and `export` (migration 0009);
-  later subtasks add `erase` and `purge` by adding the value to the array and running
+  builds the CHECK. Today it holds `decrypt`, `export` and `erase` (migrations 0009, 0010);
+  the retention subtask adds `purge` by adding the value to the array and running
   `pnpm db:generate`, which writes a plain migration redefining the CHECK.
 - No foreign key on either person id, on purpose: an audit row outlives the
   erasure of the person it names. Only the retention purge removes rows.
@@ -86,7 +88,44 @@ attachment`, `Cache-Control: no-store`). Content:
 
 Each export appends an audit row `export` (actor the manager, subject the
 person) before the file is sent. Not done yet: `pgboss.job` rows in the
-export, erasure (subtask 4), retention, hook timeouts.
+export, retention, export hook timeouts.
+
+## Erasure of one person
+
+`DELETE /api/people/:id` (204): allowed for the person's current manager, or
+the person themselves ("delete my account and data"). Answers:
+
+- 404 for anyone else (as the people routes); 403 without the app's Origin;
+- 409 `still_manages` while the erased person currently manages anyone (on
+  self-erasure, and when their own manager erases them: hand over first);
+- 503 `erasure_incomplete` when a module fails or exceeds its 5 s bound (the
+  core is untouched; a retry completes); 503 `people_writes_busy`; 429 write
+  limit.
+
+Order and atomicity:
+
+1. One core transaction takes the people lock and checks rights.
+2. Every module compiled into the image, enabled or disabled (skipped when
+   its role or schema was never set up), runs its `gdprErase` hook as its
+   own Postgres role on its own connection, statements and lock waits
+   bounded at 5 s (see [Module framework](modules.md)).
+3. The core deletes: teams the person owns with all their memberships, the
+   person's memberships, every manager attachment naming them (as person or
+   as manager; history rows of other people naming them as manager are
+   deleted, no tombstone), their `core.manager_key` row (the RESTRICT key is
+   kept on purpose and deleted explicitly), their account (sessions
+   cascade), then the person.
+4. An `erase` audit row (actor the manager, subject the person; on
+   self-erasure the actor is the subject).
+
+A module failure rolls the core back; modules that already ran stay erased.
+Each erase is idempotent, so a retry completes. Audit rows are not deleted
+(no foreign key): the ids stay in the log until the retention purge.
+Self-erasure ends every session and clears the session cookie.
+
+Not done yet: `pgboss.job` rows naming the manager are not erased, and
+retention. A concurrent note write racing an erasure can leave an orphan
+note, because module writes do not take the people lock.
 
 ## Lot 8 decisions (settled 30 Nov 2026)
 
