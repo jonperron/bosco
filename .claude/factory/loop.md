@@ -112,6 +112,12 @@ break together once both are in the base.
   order (each PR's base is the previous step's branch), and merge them in
   order. Never bundle several steps into a single PR: it makes review
   slower and merges all-or-nothing.
+- Migrations go in their own small PR (schema, migration, the repository
+  code and tests that need it), stacked first; the API and UI that use
+  them follow in the next PR. The schema change is then reviewed on its
+  own, and the feature PR usually needs no human sign-off.
+- Keep every PR at 50 changed files or fewer: the `Human review` gate
+  fails larger ones and the user will not review them.
 - Run the profile's "before every commit" checks.
 - Push with `--force-with-lease` whenever you rewrite a pushed branch.
   Never plain `--force`.
