@@ -1,8 +1,10 @@
+import { CiphertextNotOpenedError } from '@bosco/crypto';
 import type { Database } from '@bosco/db';
 import {
   EncryptionNotConfiguredError,
   MAX_PURPOSE_LENGTH,
   NoManagerKeyError,
+  NotDecryptableError,
   PurposeTooLongError,
 } from '@bosco/module-sdk';
 import { ConflictException, NotImplementedException } from '@nestjs/common';
@@ -222,7 +224,50 @@ describe('core contract archived 1:1 notes', () => {
     await expect(
       contract.oneOnOne.encrypt({ personId: 'x', plaintext: 'x', purpose: 'note:1' }),
     ).resolves.toBeNull();
+    await expect(
+      contract.oneOnOne.canRead({ personId: PERSON, authorManagerId: 'x' }),
+    ).resolves.toBe(false);
     expect(calls).toEqual([]);
+  });
+
+  it.each([true, false])('tells whether the manager may read an author notes: %s', async (ok) => {
+    const calls: unknown[][] = [];
+    await expect(
+      contractWith(calls, ok).oneOnOne.canRead({ personId: PERSON, authorManagerId: AUTHOR }),
+    ).resolves.toBe(ok);
+    // No key touched, nothing opened: nothing to audit.
+    expect(calls).toEqual([['rights', { readerId: READER, authorId: AUTHOR, personId: PERSON }]]);
+  });
+
+  it('needs the crypto right to ask', async () => {
+    const contract = buildCoreContract({
+      module: { name: 'quiet', rights: [] },
+      db: NO_DATABASE,
+      keys: recordingKeys([]),
+      jobs: recordingJobs([]),
+      rights: NO_SHARING,
+      managerId: () => READER,
+    });
+    await expect(
+      contract.oneOnOne.canRead({ personId: PERSON, authorManagerId: AUTHOR }),
+    ).rejects.toThrow(/"crypto"/);
+  });
+
+  it('answers NotDecryptableError for a note that does not open (moved or tampered)', async () => {
+    const contract = buildCoreContract({
+      module: { name: 'notes', rights: ['crypto'] },
+      db: AUDIT_ONLY,
+      keys: {
+        encryptFor: async () => new Uint8Array([1]),
+        decryptFor: () => Promise.reject(new CiphertextNotOpenedError()),
+      },
+      jobs: recordingJobs([]),
+      rights: { canReadArchivedOneOnOne: async () => true },
+      managerId: () => READER,
+    });
+    await expect(
+      contract.oneOnOne.decrypt({ ...note, ciphertext: new Uint8Array([7]) }),
+    ).rejects.toBeInstanceOf(NotDecryptableError);
   });
 });
 

@@ -132,7 +132,12 @@ par `one-on-one:`.
   `ONE_ON_ONE_SHARING` activé, aussi le manager actuel de la personne, pour
   les notes des managers précédents. Le socle choisit la clé de l'auteur.
   L'appel est audité comme `decrypt` : acteur, personne, et finalité
-  `one-on-one:author:<idAuteur>:<finalité>`.
+  `one-on-one:author:<idAuteur>:<finalité>`. Il rejette avec
+  `NotDecryptableError` quand la note ne s'ouvre pas (déplacée vers un autre
+  enregistrement, champ ou personne, ou altérée).
+- `oneOnOne.canRead({personId, authorManagerId})` dit si `decrypt` serait
+  autorisé, selon la même règle, sans rien lire ni auditer. Servez-vous-en
+  pour filtrer une liste avant de déchiffrer.
 - Le plafond de 200 caractères de la finalité compte le préfixe
   `one-on-one:<personId>:` : une finalité de 1:1 fait donc 152 caractères au
   plus.

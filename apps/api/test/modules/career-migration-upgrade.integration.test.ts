@@ -1,0 +1,69 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { setUpModules, type Database } from '@bosco/db';
+import { careerModule } from '@bosco/module-career';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { createMigratedDatabase } from '../auth/throwaway-database.js';
+
+// The core skips any module migration whose journal `when` is not after the last one applied, so
+// a migration added later with an earlier date is silently lost on installs that already ran the
+// older ones. Replay the upgrade: an install holding only the career paths migration.
+
+let url: string;
+let db: Database;
+let drop: () => Promise<void>;
+let scratch: string;
+
+async function tableNames(): Promise<string[]> {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ tablename: string }>(
+      `select tablename from pg_tables where schemaname = 'module_career' order by tablename`,
+    );
+    return rows.map((row) => row.tablename);
+  } finally {
+    await client.end();
+  }
+}
+
+beforeAll(async () => {
+  ({ url, db, drop } = await createMigratedDatabase());
+  scratch = mkdtempSync(join(tmpdir(), 'career-migrations-'));
+});
+
+afterAll(async () => {
+  rmSync(scratch, { recursive: true, force: true });
+  await drop();
+});
+
+describe('career module upgrade', () => {
+  it('adds the 1:1 tables to an install that already ran the career paths migration', async () => {
+    const folder = careerModule.migrationsFolder;
+    if (folder === undefined) throw new Error('the career module has no migrations folder');
+    // The install as it was before the 1:1s: the migrations up to 0001_career_paths only.
+    cpSync(folder, scratch, { recursive: true });
+    const journalPath = join(scratch, 'meta', '_journal.json');
+    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as {
+      entries: { tag: string }[];
+    };
+    writeFileSync(
+      journalPath,
+      JSON.stringify({
+        ...journal,
+        entries: journal.entries.filter((entry) => entry.tag !== '0002_one_on_ones'),
+      }),
+    );
+
+    await setUpModules(db, url, [{ name: 'career', migrationsFolder: scratch }]);
+    expect(await tableNames()).toContain('career_path');
+    expect(await tableNames()).not.toContain('one_on_one');
+
+    await setUpModules(db, url, [{ name: 'career', migrationsFolder: folder }]);
+    expect(await tableNames()).toEqual(expect.arrayContaining(['career_path', 'one_on_one']));
+  });
+});

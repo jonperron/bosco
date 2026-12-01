@@ -145,9 +145,18 @@ export interface CoreContract {
      * Opens a stored note when the core lets this manager read it: its author, always; with
      * ONE_ON_ONE_SHARING on, also the person's current manager, for notes of the person's previous
      * managers. Null when refused. The core picks the key (the author's); the caller zeroes the
-     * plaintext.
+     * plaintext. Rejects with NotDecryptableError when the ciphertext does not open (another
+     * record's, field's or person's, or tampered).
      */
     decrypt(note: OneOnOneNote): Promise<Uint8Array | null>;
+    /**
+     * Whether `decrypt` would let this manager read the notes `authorManagerId` wrote on the
+     * person, without opening one (for example to list records whose fields stay sealed).
+     */
+    canRead(note: {
+      readonly personId: string;
+      readonly authorManagerId: string;
+    }): Promise<boolean>;
   };
   readonly jobs: {
     /**

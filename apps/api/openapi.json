@@ -1,6 +1,39 @@
 {
   "components": {
     "schemas": {
+      "ActionItemResponse": {
+        "properties": {
+          "doneAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "doneAt"
+        ],
+        "type": "object"
+      },
+      "ActionItemStateBody": {
+        "properties": {
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "type": "object"
+      },
       "AddTeamMemberBody": {
         "properties": {
           "personId": {
@@ -11,6 +44,30 @@
         },
         "required": [
           "personId"
+        ],
+        "type": "object"
+      },
+      "AgendaItemResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "manual",
+              "plan_builder"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "source"
         ],
         "type": "object"
       },
@@ -242,6 +299,18 @@
         },
         "required": [
           "text"
+        ],
+        "type": "object"
+      },
+      "CreateOneOnOneBody": {
+        "properties": {
+          "scheduledAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheduledAt"
         ],
         "type": "object"
       },
@@ -491,6 +560,19 @@
         ],
         "type": "object"
       },
+      "ItemTextBody": {
+        "properties": {
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "ManagerKeyStatusResponse": {
         "properties": {
           "encryptionAvailable": {
@@ -581,6 +663,102 @@
           "createdAt",
           "archived",
           "mine"
+        ],
+        "type": "object"
+      },
+      "OneOnOneResponse": {
+        "properties": {
+          "actionItemCount": {
+            "type": "number"
+          },
+          "actionItems": {
+            "items": {
+              "$ref": "#/components/schemas/ActionItemResponse"
+            },
+            "type": "array"
+          },
+          "agenda": {
+            "items": {
+              "$ref": "#/components/schemas/AgendaItemResponse"
+            },
+            "type": "array"
+          },
+          "archivedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "privateNotes": {
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "True unless you wrote it and still manage the person: it can only be read.",
+            "type": "boolean"
+          },
+          "scheduledAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sharedSummary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "scheduledAt",
+          "archivedAt",
+          "readOnly",
+          "actionItemCount",
+          "privateNotes",
+          "sharedSummary",
+          "agenda",
+          "actionItems"
+        ],
+        "type": "object"
+      },
+      "OneOnOneSummaryResponse": {
+        "properties": {
+          "actionItemCount": {
+            "type": "number"
+          },
+          "archivedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "True unless you wrote it and still manage the person: it can only be read.",
+            "type": "boolean"
+          },
+          "scheduledAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "scheduledAt",
+          "archivedAt",
+          "readOnly",
+          "actionItemCount"
         ],
         "type": "object"
       },
@@ -682,6 +860,23 @@
           "id",
           "displayName",
           "email"
+        ],
+        "type": "object"
+      },
+      "ReorderAgendaBody": {
+        "properties": {
+          "itemIds": {
+            "description": "Every agenda item id of the 1:1, once each, in the new order.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": [
+          "itemIds"
         ],
         "type": "object"
       },
@@ -794,6 +989,23 @@
           "id",
           "name"
         ],
+        "type": "object"
+      },
+      "UpdateOneOnOneBody": {
+        "properties": {
+          "privateNotes": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "scheduledAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sharedSummary": {
+            "maxLength": 20000,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdatePersonBody": {
@@ -2139,6 +2351,588 @@
           },
           "503": {
             "description": "path_busy: another change held the path too long; retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/one-on-ones/{id}": {
+      "get": {
+        "operationId": "OneOnOnesController_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneOnOneResponse"
+                }
+              }
+            },
+            "description": "Decrypted with its author key."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such 1:1 or item that you can read (code in the body)."
+          },
+          "409": {
+            "description": "one_on_one_read_only (archived, or not yours), agenda_changed, too_many_items or no_manager_key (create your encryption key first), or one_on_one_unreadable (stored data that does not open: moved or altered)."
+          },
+          "501": {
+            "description": "encryption_not_configured: the install has no master key."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "patch": {
+        "operationId": "OneOnOnesController_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOneOnOneBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved; notes and summary encrypted with your key."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such 1:1 or item that you can read (code in the body)."
+          },
+          "409": {
+            "description": "one_on_one_read_only (archived, or not yours), agenda_changed, too_many_items or no_manager_key (create your encryption key first), or one_on_one_unreadable (stored data that does not open: moved or altered)."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "encryption_not_configured: the install has no master key."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/one-on-ones/{id}/action-items": {
+      "post": {
+        "operationId": "OneOnOnesController_addActionItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemTextBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionItemResponse"
+                }
+              }
+            },
+            "description": "Added, not done."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such 1:1 or item that you can read (code in the body)."
+          },
+          "409": {
+            "description": "one_on_one_read_only (archived, or not yours), agenda_changed, too_many_items or no_manager_key (create your encryption key first), or one_on_one_unreadable (stored data that does not open: moved or altered)."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "encryption_not_configured: the install has no master key."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/one-on-ones/{id}/action-items/{itemId}": {
+      "patch": {
+        "operationId": "OneOnOnesController_setActionItemDone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionItemStateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Ticked done, or back to open."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such 1:1 or item that you can read (code in the body)."
+          },
+          "409": {
+            "description": "one_on_one_read_only (archived, or not yours), agenda_changed, too_many_items or no_manager_key (create your encryption key first), or one_on_one_unreadable (stored data that does not open: moved or altered)."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/one-on-ones/{id}/agenda": {
+      "post": {
+        "operationId": "OneOnOnesController_addAgendaItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemTextBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaItemResponse"
+                }
+              }
+            },
+            "description": "Added at the end."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such 1:1 or item that you can read (code in the body)."
+          },
+          "409": {
+            "description": "one_on_one_read_only (archived, or not yours), agenda_changed, too_many_items or no_manager_key (create your encryption key first), or one_on_one_unreadable (stored data that does not open: moved or altered)."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "encryption_not_configured: the install has no master key."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/one-on-ones/{id}/agenda/order": {
+      "put": {
+        "operationId": "OneOnOnesController_reorderAgenda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderAgendaBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Reordered."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such 1:1 or item that you can read (code in the body)."
+          },
+          "409": {
+            "description": "one_on_one_read_only (archived, or not yours), agenda_changed, too_many_items or no_manager_key (create your encryption key first), or one_on_one_unreadable (stored data that does not open: moved or altered)."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/one-on-ones/{id}/agenda/{itemId}": {
+      "delete": {
+        "operationId": "OneOnOnesController_removeAgendaItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such 1:1 or item that you can read (code in the body)."
+          },
+          "409": {
+            "description": "one_on_one_read_only (archived, or not yours), agenda_changed, too_many_items or no_manager_key (create your encryption key first), or one_on_one_unreadable (stored data that does not open: moved or altered)."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/one-on-ones": {
+      "get": {
+        "operationId": "OneOnOnesController_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OneOnOneSummaryResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The person's 1:1s you can read, latest first: yours, and with ONE_ON_ONE_SHARING on, the archived ones of their previous managers."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed: not yours, and no 1:1 of yours."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "post": {
+        "operationId": "OneOnOnesController_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOneOnOneBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneOnOneResponse"
+                }
+              }
+            },
+            "description": "Created, written by you."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying.",

@@ -14,7 +14,7 @@ import {
  * is what the module holds about a manager. Paths name roles, not people: nothing else is theirs.
  */
 @Injectable()
-export class CareerGdpr implements GdprHooks {
+export class CareerPathsGdpr implements GdprHooks {
   constructor(@Inject(MODULE_DATABASE) private readonly db: ModuleDatabase) {}
 
   async export(personId: string) {

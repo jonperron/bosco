@@ -13,8 +13,10 @@ generated: { by: "claude-code", at: "2026-11-30T00:00:00.000Z" }
 
 # Career module (Carrière)
 
-Status: specification; slice 3 (shared career paths, API only, no UI) is
-implemented, see `docs/career-paths.en.md`. Source: the UI design drawn by the
+Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
+`modules/career`; the web screens are a follow-up. Slice 3 (shared career
+paths, API only, no UI) is implemented, see `docs/career-paths.en.md`. Every
+other slice is not started. Source: the UI design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
 slice starts after lot 7 (module framework) is merged.
@@ -207,8 +209,12 @@ field or row.
   agenda and action items) are archived (`archived_at` set), not transferred.
   The author always reads their own archived 1:1s. The current manager reads
   previous managers' archived 1:1s only when `ONE_ON_ONE_SHARING` is on, as
-  decided by `canReadArchivedOneOnOne` in the core rights layer; decryption
-  then uses the author's key. Everything else moves with the person to the
+  decided by the core (`oneOnOne.canRead`, which `oneOnOne.decrypt`
+  applies too); decryption then uses the author's key and rejects with
+  `NotDecryptableError` when the data does not open (409
+  `one_on_one_unreadable`). Lists are filtered with `oneOnOne.canRead`.
+  Read-only is derived from the core attachment, not from `archived_at`
+  alone; the `person.handed-over` event stamps `archived_at`. Everything else moves with the person to the
   new manager: objectives, placement, assessments, skills to grow and
   training items (decided 2026-11-30).
 - **No ranking**: nothing ranks or compares individuals. Objective progress

@@ -122,6 +122,11 @@ For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
   `ONE_ON_ONE_SHARING` on, also the person's current manager, for previous
   managers' notes. The core picks the author's key. It is audited like
   `decrypt`: actor, person, and purpose `one-on-one:author:<authorId>:<purpose>`.
+  It rejects with `NotDecryptableError` when the note does not open (moved
+  to another record, field or person, or tampered).
+- `oneOnOne.canRead({personId, authorManagerId})` returns whether `decrypt`
+  would be allowed, the same rule, without reading or auditing anything.
+  Use it to filter a list before decrypting.
 - The 200-character purpose cap counts the `one-on-one:<personId>:` prefix,
   so a 1:1 purpose is at most 152 characters.
 
