@@ -9,7 +9,9 @@ Modules are trusted. A module runs in the same Node process as the API, so it
 can do anything the API can. The per-module Postgres role (own schema, no
 grant on `core`) guards against a module's mistakes, such as a query on the
 wrong table. It does not guard against a hostile module. Only enable modules
-you have reviewed.
+you have reviewed. Inside the API process a module can still reach the core
+database, `ModuleJobs` and any provider through `ModuleRef`: only the static
+import test stops it, and this is accepted.
 
 On a Postgres cluster shared with other applications, also run
 `REVOKE CONNECT ON DATABASE <bosco database> FROM PUBLIC;`, so that roles
@@ -106,8 +108,20 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
    entirely, with no ciphertext, count or metadata, what it refuses with
    `NotDecryptableError` (the ciphertext does not open with this manager's
    key), `NoManagerKeyError` or `EncryptionNotConfiguredError`. Other
-   errors, key failures included, propagate and fail the export. Erasure
-   (an `erase` hook beside `export`) is not available yet.
+   errors, key failures included, propagate and fail the export.
+10. GDPR erase. A module that holds data about people must declare the
+    optional manifest field `gdprErase`, of type `GdprErase = (personId:
+   string, db: ModuleDatabase) => Promise<void>`. It is a plain function,
+    not a provider, because a disabled module has no Nest container. It runs
+    when `DELETE /api/people/:id` erases a person, for every module compiled
+    into the image, enabled or not (skipped if the module's role or schema
+    was never set up). It gets a client connected as the module's own role,
+    no contract, and decrypts nothing. Delete what concerns the person and
+    what they wrote as a manager. It must be idempotent: a retry runs it
+    again. It runs before the core deletes anything, with statements and lock
+    waits bounded at 5 s; a thrown error or a timeout stops the erasure (503
+    `erasure_incomplete`), the core stays untouched and modules that already
+    ran stay erased. Keep personal data out of the error message.
 
 ## 1:1 notes: `oneOnOne`
 
@@ -137,6 +151,12 @@ For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
 
 - Manifest (`src/index.ts`): rights `people:read`, `crypto`,
   `events:subscribe`; one controller, one service, one event handler.
+- GDPR hooks: `gdpr.export` returns the notes about the person that the
+  exporting manager can open through `core.oneOnOne.decrypt` (their own and,
+  with `ONE_ON_ONE_SHARING` on, previous managers' archived notes;
+  undecryptable ones are omitted). `gdprErase` deletes the notes about the
+  person and those the person wrote as a manager, since nobody could open
+  them once their key is gone.
 - Table (`src/note.table.ts`): a plain `pgTable` holding the person id, the
   author manager id, the ciphertext and an `archivedAt`.
 - Service (`src/notes.service.ts`): encrypts and decrypts through
@@ -183,6 +203,8 @@ A disabled module has no worker and gets no new event. Its queued jobs stay
   (`bosco-module.<name>`, no payload). Any role that can `LISTEN` in the
   database sees it.
 - Rows of `pgboss.job` carry the manager id and module data. The GDPR export
-  and deletion do not cover them yet (lot 8). The export covers only what
+  and erasure do not cover them yet (lot 8). The export covers only what
   `gdpr.export` returns.
 - A `gdpr.export` hook has no timeout yet.
+- A note write that races an erasure can leave an orphan note: module writes
+  do not take the people lock.

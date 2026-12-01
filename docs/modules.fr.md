@@ -9,7 +9,9 @@ Les modules sont de confiance. Un module tourne dans le même processus Node
 que l'API : il peut tout ce que l'API peut. Le rôle Postgres propre à chaque
 module (son schéma, aucun droit sur `core`) protège contre les erreurs d'un
 module, comme une requête sur la mauvaise table. Il ne protège pas contre un
-module hostile. N'activez que des modules que vous avez relus.
+module hostile. N'activez que des modules que vous avez relus. Dans le processus de l'API, un module peut encore
+atteindre la base du socle, `ModuleJobs` et tout provider par `ModuleRef` :
+seul le test d'imports statiques l'en empêche, et ce risque est accepté.
 
 Sur un cluster Postgres partagé avec d'autres applications, exécutez aussi
 `REVOKE CONNECT ON DATABASE <base de bosco> FROM PUBLIC;`, pour que les
@@ -115,8 +117,22 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    `NotDecryptableError` (le chiffré ne s'ouvre pas avec la clé de ce
    manager), `NoManagerKeyError` ou `EncryptionNotConfiguredError`. Les
    autres erreurs, défaillances de clé comprises, remontent et font échouer
-   l'export. L'effacement (un hook `erase` à côté de `export`) n'existe pas
-   encore.
+   l'export.
+10. Effacement RGPD. Un module qui détient des données sur des personnes doit
+    déclarer le champ optionnel `gdprErase` du manifeste, de type
+    `GdprErase = (personId: string, db: ModuleDatabase) => Promise<void>`.
+    C'est une fonction simple, pas un provider, car un module désactivé n'a
+    pas de conteneur Nest. Elle s'exécute quand `DELETE /api/people/:id`
+    efface une personne, pour tous les modules compilés dans l'image,
+    activés ou non (ignorée si le rôle ou le schéma du module n'a jamais été
+    créé). Elle reçoit un client connecté avec le rôle propre du module, pas
+    de contrat, et ne déchiffre rien. Supprimez ce qui concerne la personne
+    et ce qu'elle a écrit comme manager. Elle doit être idempotente : une
+    reprise la relance. Elle s'exécute avant que le socle supprime quoi que
+    ce soit, requêtes et attentes de verrou bornées à 5 s ; une erreur ou un
+    dépassement arrête l'effacement (503 `erasure_incomplete`), le socle reste
+    intact et les modules déjà passés restent effacés. Gardez les données
+    personnelles hors du message d'erreur.
 
 ## Notes de 1:1 : `oneOnOne`
 
@@ -150,6 +166,12 @@ par `one-on-one:`.
 - Manifeste (`src/index.ts`) : droits `people:read`, `crypto`,
   `events:subscribe` ; un contrôleur, un service, un gestionnaire
   d'événement.
+- Hooks RGPD : `gdpr.export` rend les notes sur la personne que le manager
+  qui exporte peut ouvrir par `core.oneOnOne.decrypt` (les siennes et, avec
+  `ONE_ON_ONE_SHARING` activé, les notes archivées des managers précédents ;
+  les notes indéchiffrables sont omises). `gdprErase` supprime les notes sur
+  la personne et celles qu'elle a écrites comme manager, puisque personne ne
+  pourrait les ouvrir une fois sa clé supprimée.
 - Table (`src/note.table.ts`) : un simple `pgTable` avec l'identifiant de la
   personne, celui du manager auteur, le chiffré et un `archivedAt`.
 - Service (`src/notes.service.ts`) : chiffre et déchiffre via
@@ -202,6 +224,9 @@ est réactivé.
   (`bosco-module.<nom>`, sans données). Tout rôle qui peut faire `LISTEN`
   dans la base le voit.
 - Les lignes de `pgboss.job` portent l'identifiant du manager et les données
-  du module. L'export et la suppression RGPD ne les couvrent pas encore
+  du module. L'export et l'effacement RGPD ne les couvrent pas encore
   (lot 8). L'export ne couvre que ce que rend `gdpr.export`.
 - Un hook `gdpr.export` n'a pas encore de délai maximal.
+- Une écriture de note concurrente d'un effacement peut laisser une note
+  orpheline : les écritures des modules ne prennent pas le verrou des
+  personnes.

@@ -5,6 +5,7 @@ description: How a module declares itself (manifest), gets its own Postgres role
 tags: [architecture, modules, postgres, rights, nestjs]
 sources:
   - resource: repo://packages/module-sdk/src/index.ts
+  - resource: repo://apps/api/src/gdpr/person-erase.service.ts
   - resource: repo://packages/db/src/modules.ts
   - resource: repo://apps/api/src/modules/modules.module.ts
   - resource: repo://apps/api/src/modules/core-contract.ts
@@ -92,8 +93,9 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
 - Threat model: pg-boss sends `NOTIFY` with the queue name
   (`bosco-module.<name>`), visible to any role that can `LISTEN`; no payload.
 - GDPR (lot 8, not done): `pgboss.job` rows carry the manager id and module
-  data; the export does not include them yet, and erasure (subtask 4) must
-  cover them.
+  data; neither the export nor the erasure covers them yet.
+- A module note write racing an erasure can leave an orphan note: module
+  writes do not take the people lock.
 
 ## GDPR hook
 
@@ -105,7 +107,17 @@ with a hook and puts the result under `modules.<name>`; see
 [GDPR](gdpr.md). The hook must leave out entirely (no ciphertext, count or
 metadata) what `core.decrypt` refuses with `NotDecryptableError`,
 `NoManagerKeyError` or `EncryptionNotConfiguredError`; other errors fail the
-export. No timeout yet; subtask 4 adds `erase` beside `export`.
+export. No export timeout yet.
+
+Optional manifest field `gdprErase?: GdprErase`, with `type GdprErase =
+(personId: string, db: ModuleDatabase) => Promise<void>`. A plain function,
+not a provider, because a disabled module has no Nest container. It gets a
+client connected as the module's own role, no contract, and decrypts
+nothing. A module holding data about people must declare it. It must be
+idempotent, and a thrown error stops the erasure before the core deletes
+anything (keep personal data out of its message). The core runs it for
+every module compiled into the image, enabled or not, with statements and
+lock waits bounded at 5 s; see [GDPR](gdpr.md#erasure-of-one-person).
 
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
 
@@ -150,7 +162,10 @@ with every registered module enabled, so it does not depend on the env.
 
 Modules are trusted, reviewed first-party code compiled into the image, and
 run in the same Node process as the API. The per-module role guards against
-a module's mistakes, not against a hostile module. On a shared Postgres
+a module's mistakes, not against a hostile module. Inside the process a
+module can still reach the core `DATABASE`, `ModuleJobs` and any provider
+through `ModuleRef`: only the static import test stops it, and this is
+accepted. On a shared Postgres
 cluster, run `REVOKE CONNECT ON DATABASE <db> FROM PUBLIC`. `DATABASE_URL`
 must carry the app user's password when modules are enabled (`moduleRole`
 throws otherwise). Writing a module: see `docs/modules.en.md` (tables are
@@ -190,6 +205,10 @@ if its author is the person's current manager and `created_at >= managedSince`
 (from `people.find`); otherwise it reads as archived, whether or not the
 handler ran (disabled module, handover window, A to B to A return). The web app shows a
 fr/en 1:1 notes panel on each managed person when the module runs.
+It has a `gdpr` export hook (notes about the person that the exporting
+manager can open through `core.oneOnOne.decrypt`; undecryptable ones
+omitted) and a `gdprErase` hook (notes about the person and notes the
+person wrote as a manager).
 
 ## Not wired yet
 
