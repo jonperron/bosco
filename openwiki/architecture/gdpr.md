@@ -87,7 +87,8 @@ attachment`, `Cache-Control: no-store`). Content:
   with a `gdpr` hook (see [Module framework](modules.md)).
 
 The web people screen offers it as an "Export data" button on each person
-row (see [Web application](web.md)); there is no self-export button yet.
+row, and the account area as "Export my data" when `GET /api/auth/me`
+returns a `personId` (see [Web application](web.md)).
 
 Each export appends an audit row `export` (actor the manager, subject the
 person) before the file is sent. Not done yet: `pgboss.job` rows in the
@@ -129,7 +130,10 @@ those notes are about has no current manager. Planned, not done.
 A module failure rolls the core back; modules that already ran stay erased.
 Each erase is idempotent, so a retry completes. Audit rows are not deleted
 (no foreign key): the ids stay in the log until the retention purge.
-Self-erasure ends every session and clears the session cookie.
+Self-erasure ends every session and clears the session cookie. The web app
+offers erasure as an "Erase" button per person (behind a confirm step) and,
+in Google mode only, "Delete my account and data" in the account area;
+local mode does not offer self-deletion.
 
 Not done yet: `pgboss.job` rows naming the manager are not erased, and
 retention. A concurrent note write racing an erasure can leave an orphan

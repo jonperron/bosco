@@ -98,6 +98,14 @@ authentication guide, `docs/authentication.en.md`):
   out everywhere" button that calls `POST /api/auth/logout-everywhere`
   (every session of the manager, on every device) the same way; a failure
   of either keeps the manager signed in and shows a message;
+- when `/api/auth/me` gives a `personId` (the person the account is linked
+  to, uuid or null), the panel offers "Export my data" (fr "Exporter mes
+  données") in both modes, and in Google mode only "Delete my account and
+  data" (fr "Supprimer mon compte et mes données"), behind the same confirm
+  step as the people screen (`DELETE /api/people/{personId}`). Success signs
+  the manager out and disarms the silent re-sign-in marker. Self-deletion is
+  not offered in local mode: the API caches the one local account for the
+  process;
 - Google mode, any 401 after a sign-in (`localStorage` marker
   `bosco.googleSignedIn`): the client middleware in `src/api.ts` calls
   `startSilentSignIn` (`src/silent-sign-in.ts`), one silent attempt through
@@ -150,9 +158,11 @@ the panel says so instead of offering creation.
   `people-api.ts`): it calls `GET /api/people/{id}/export` through the typed
   client and downloads the answer as
   `bosco-export-<name>-<date>.json`. A failure shows the shared
-  `people.problem.*` message; a 404 also reloads the list. No self-export
-  button yet (`/api/auth/me` does not return the linked person id) and no
-  erase UI.
+  `people.problem.*` message; a 404 also reloads the list.
+- Each row also has an "Erase" button (fr "Effacer") behind a confirm step
+  naming the person; it calls `DELETE /api/people/{id}`. The stable errors
+  get their own messages: 409 `still_manages`, 404 (the list reloads), 429
+  (with `Retry-After`) and 503 `erasure_incomplete` (a retry completes).
 - The hand-over asks for the new manager's email: the API offers no
   directory of managers, so the manager types it. A 422
   `new_manager_not_eligible` is translated into one message.
