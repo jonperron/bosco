@@ -18,6 +18,7 @@ export const ENV_KEYS = [
   'PUBLIC_URL',
   'BOSCO_MASTER_KEY_FILE',
   'BOSCO_MODULES',
+  'BOSCO_CURRENCY',
 ] as const;
 
 /** The variables only Google sign-in uses: required when it is on, refused when it is off. */
@@ -61,6 +62,8 @@ export interface Env {
   BOSCO_MASTER_KEY_FILE: string | null;
   /** Modules to mount, from a comma list; the app refuses to start on an unregistered name. */
   BOSCO_MODULES: string[];
+  /** The install's one currency for amounts (training budgets), ISO 4217; EUR by default. */
+  BOSCO_CURRENCY: string;
 }
 
 export class EnvValidationError extends Error {
@@ -182,6 +185,10 @@ export function validateEnv(config: Record<string, unknown>): Env {
   const google = parseBoolean('GOOGLE_AUTH_ENABLED', read('GOOGLE_AUTH_ENABLED'), issues);
   const host = parseHost(config['HOST'] as string | undefined, google !== true, issues);
   const modules = parseModules(read('BOSCO_MODULES'), issues);
+  const currency = read('BOSCO_CURRENCY') || 'EUR';
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    issues.push('BOSCO_CURRENCY must be a three-letter ISO 4217 code in capitals, such as EUR');
+  }
   const databaseUrl = read('DATABASE_URL');
   if (databaseUrl === '') issues.push('DATABASE_URL is required');
   const settings: Partial<Record<GoogleKey, string>> = {};
@@ -226,6 +233,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
     PUBLIC_URL: publicUrl,
     BOSCO_MASTER_KEY_FILE: parseOptionalPath(config['BOSCO_MASTER_KEY_FILE'] as string | undefined),
     BOSCO_MODULES: modules,
+    BOSCO_CURRENCY: currency,
   };
 }
 

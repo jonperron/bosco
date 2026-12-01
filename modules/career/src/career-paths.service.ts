@@ -23,11 +23,14 @@ import {
 } from './career-paths.dto.js';
 import {
   cellNotFound,
+  competencyInUse,
   competencyNotFound,
+  levelInUse,
   levelNotFound,
   orderChanged,
   PATH_LOCK_SECONDS,
   PathBusyError,
+  pathInUse,
   pathNotFound,
   tooManyCompetencies,
   tooManyLevels,
@@ -39,6 +42,7 @@ import {
   careerLevel,
   careerPath,
 } from './career-paths.schema.js';
+import { isForeignKeyViolation } from './training-plan.errors.js';
 
 type Transaction = Parameters<Parameters<ModuleDatabase['transaction']>[0]>[0];
 
@@ -50,6 +54,7 @@ interface Kind {
   readonly max: number;
   readonly full: () => HttpException;
   readonly missing: () => HttpException;
+  readonly inUse: () => HttpException;
 }
 
 const LEVELS = {
@@ -57,15 +62,27 @@ const LEVELS = {
   max: LEVELS_MAX,
   full: tooManyLevels,
   missing: levelNotFound,
+  inUse: levelInUse,
 } satisfies Kind;
 const COMPETENCIES = {
   table: careerCompetency,
   max: COMPETENCIES_MAX,
   full: tooManyCompetencies,
   missing: competencyNotFound,
+  inUse: competencyInUse,
 } satisfies Kind;
 
 const NOW = sql`now()`;
+
+/** Placements, assessments, skills and training items reference rows without cascade. */
+async function refusedInUse(inUse: () => HttpException, run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    if (isForeignKeyViolation(error)) throw inUse();
+    throw error;
+  }
+}
 
 const traced = (row: { editedBy: string | null; editedAt: Date }) => ({
   editedBy: row.editedBy,
@@ -177,12 +194,14 @@ export class CareerPathsService {
     });
   }
 
-  /** Removes the path with its levels, competencies and cells. */
+  /** Removes the path with its levels, competencies and cells; 409 while people use it. */
   async remove(pathId: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await this.lockPath(tx, pathId);
-      await tx.delete(careerPath).where(eq(careerPath.id, pathId));
-    });
+    await refusedInUse(pathInUse, () =>
+      this.db.transaction(async (tx) => {
+        await this.lockPath(tx, pathId);
+        await tx.delete(careerPath).where(eq(careerPath.id, pathId));
+      }),
+    );
   }
 
   async addLevel(pathId: string, name: string): Promise<CareerLevelResponse> {
@@ -355,13 +374,15 @@ export class CareerPathsService {
   }
 
   private async removeOrdered(kind: Kind, pathId: string, id: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await this.lockPath(tx, pathId);
-      const removed = await tx
-        .delete(kind.table)
-        .where(and(eq(kind.table.id, id), eq(kind.table.pathId, pathId)))
-        .returning({ id: kind.table.id });
-      if (removed.length === 0) throw kind.missing();
-    });
+    await refusedInUse(kind.inUse, () =>
+      this.db.transaction(async (tx) => {
+        await this.lockPath(tx, pathId);
+        const removed = await tx
+          .delete(kind.table)
+          .where(and(eq(kind.table.id, id), eq(kind.table.pathId, pathId)))
+          .returning({ id: kind.table.id });
+        if (removed.length === 0) throw kind.missing();
+      }),
+    );
   }
 }

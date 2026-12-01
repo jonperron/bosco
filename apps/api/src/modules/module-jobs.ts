@@ -272,6 +272,7 @@ export class ModuleJobs implements BeforeApplicationShutdown {
       rights: this.rights,
       // Recorded by the core when it queued the work; nothing in the module's data counts.
       managerId: () => work.managerId,
+      currency: this.config.get('BOSCO_CURRENCY', { infer: true }),
     });
     await handler.handle(work.data, core);
   }

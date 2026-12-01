@@ -64,6 +64,9 @@ Puis éditez `.env` :
   d'elles est définie.
 - `PORT` (mode local) : l'application écoute sur `127.0.0.1:PORT`, 3000 par
   défaut.
+- `BOSCO_CURRENCY` : la devise unique de l'installation pour les montants
+  (budgets de formation), un code ISO 4217 en capitales, `EUR` par défaut.
+  L'API refuse de démarrer avec autre chose.
 - `BOSCO_MODULES` : modules à activer (voir
   [Activer des modules](#activer-des-modules)).
 

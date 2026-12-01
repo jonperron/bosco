@@ -88,6 +88,27 @@ export async function renameOwnedTeam(
   return row ?? null;
 }
 
+/** The manager's teams the person is an open member of, by name, while the manager manages them. */
+export async function listMemberTeams(
+  db: Database,
+  managerId: string,
+  personId: string,
+): Promise<Pick<Team, 'id' | 'name'>[]> {
+  return db
+    .select({ id: team.id, name: team.name })
+    .from(teamMembership)
+    .innerJoin(team, eq(team.id, teamMembership.teamId))
+    .where(
+      and(
+        eq(teamMembership.personId, personId),
+        isNull(teamMembership.endedAt),
+        eq(team.managerPersonId, managerId),
+        managesNow(db, managerId, teamMembership.personId),
+      ),
+    )
+    .orderBy(asc(team.name), asc(team.id));
+}
+
 /**
  * The open members of the team whom the manager manages now, by name. The caller checks that
  * the manager owns the team.

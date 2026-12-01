@@ -59,6 +59,9 @@ Then edit `.env`:
   on localhost). Local mode refuses to start while any of them is set.
 - `PORT` (local mode): the app listens on `127.0.0.1:PORT`, 3000 by
   default.
+- `BOSCO_CURRENCY`: the install's one currency for amounts (training
+  budgets), an ISO 4217 code in capitals, `EUR` by default. The API refuses
+  to start on anything else.
 - `BOSCO_MODULES`: modules to enable (see
   [Enabling modules](#enabling-modules)).
 

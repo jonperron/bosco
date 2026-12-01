@@ -1,8 +1,11 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ModuleRef } from '@nestjs/core';
 
 import { appendAuditEntry, readPersonCoreExport, type Database } from '@bosco/db';
 import type { ModuleManifest } from '@bosco/module-sdk';
+
+import type { Env } from '../config/env.js';
 
 import { ManagerKeysService } from '../crypto/manager-keys.service.js';
 import { DATABASE } from '../database/database.module.js';
@@ -22,6 +25,7 @@ export class PersonExportService {
     private readonly jobs: ModuleJobs,
     private readonly rights: RightsService,
     private readonly moduleRef: ModuleRef,
+    @Inject(ConfigService) private readonly config: ConfigService<Env, true>,
   ) {}
 
   /** For the person's current manager, or the person themselves; 404 for anyone else. */
@@ -40,6 +44,7 @@ export class PersonExportService {
         jobs: this.jobs,
         rights: this.rights,
         managerId: () => managerId,
+        currency: this.config.get('BOSCO_CURRENCY', { infer: true }),
       });
       modules.push([manifest.name, await hooks.export(personId, contract)]);
     }

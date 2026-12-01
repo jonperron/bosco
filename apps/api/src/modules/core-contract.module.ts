@@ -1,9 +1,11 @@
 import { Module, Scope, type DynamicModule } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { REQUEST } from '@nestjs/core';
 
 import type { Database } from '@bosco/db';
 import { CORE_CONTRACT, type ModuleManifest } from '@bosco/module-sdk';
 
+import type { Env } from '../config/env.js';
 import { CryptoModule } from '../crypto/crypto.module.js';
 import { ManagerKeysService } from '../crypto/manager-keys.service.js';
 import { DATABASE } from '../database/database.module.js';
@@ -31,13 +33,14 @@ export function coreContractModule(manifest: ModuleManifest): DynamicModule {
       {
         provide: CORE_CONTRACT,
         scope: Scope.REQUEST,
-        inject: [REQUEST, DATABASE, ManagerKeysService, ModuleJobs, RightsService],
+        inject: [REQUEST, DATABASE, ManagerKeysService, ModuleJobs, RightsService, ConfigService],
         useFactory: (
           request: ManagerRequest,
           db: Database,
           keys: ManagerKeysService,
           jobs: ModuleJobs,
           rights: RightsService,
+          config: ConfigService<Env, true>,
         ) =>
           buildCoreContract({
             module: manifest,
@@ -52,6 +55,7 @@ export function coreContractModule(manifest: ModuleManifest): DynamicModule {
               }
               return request.managerId;
             },
+            currency: config.get('BOSCO_CURRENCY', { infer: true }),
           }),
       },
     ],

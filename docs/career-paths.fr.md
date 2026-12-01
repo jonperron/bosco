@@ -33,6 +33,12 @@ codes stables : `path_not_found`, `level_not_found`, `competency_not_found`,
 (503 avec l'en-tête `Retry-After` : une autre modification du parcours est en
 cours, réessayez).
 
+## Suppression de ce qui est utilisé
+
+Un parcours, un niveau ou une compétence encore utilisé ne peut pas être
+supprimé (409) : `path_in_use`, `level_in_use`, `competency_in_use`. Voir
+[plan de formation](training-plan.fr.md).
+
 ## RGPD
 
 Le hook d'export du module liste les lignes qu'une personne a modifiées en

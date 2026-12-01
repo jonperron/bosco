@@ -1,0 +1,86 @@
+# Training plan (career module)
+
+The training plan keeps, for each person you manage, their place on a career
+path, their assessments, the skills to grow and their training items, plus a
+yearly budget pool per team. None of it is encrypted (see
+`openwiki/modules/career.md`, section 4). This slice is API only, under
+`/api/modules/career/` (see `apps/api/openapi.json`); the screens come later.
+
+Only the person's current manager reads and writes their records (404
+otherwise). Team budgets belong to the team's owner only.
+
+## Routes
+
+- `people/:personId/placement`: `GET`, `PUT`, `DELETE`. The person's path,
+  current level, optional target level and target date.
+- `people/:personId/assessments`: `GET`; `PUT`/`DELETE` on
+  `/:competencyId`. One assessment per person and competency: a new one
+  replaces the previous, there is no history. It holds the self level (as you
+  type it), the manager level (1 to 5) and the date.
+- `people/:personId/skills`: `GET`; `PUT`/`DELETE` on `/:competencyId`. A
+  skill to grow: current level, target level, draft flag.
+- `people/:personId/training-items`: `GET`, `POST`; `PUT`/`DELETE` on `/:id`.
+  A title, a type (`course`, `conference`, `mentoring`, `on_the_job`), an
+  optional competency, a free "when" text, an optional cost, a status
+  (`planned`, `in_progress`, `done`), a draft flag and the budget `year`.
+- `teams/:teamId/budgets/:year`: `GET`, `PUT`. The pool allocated to a team
+  for a year, with the totals below.
+
+Amounts are in cents of the install's currency, `BOSCO_CURRENCY` (see
+[install](install.en.md)).
+
+## Budget totals
+
+For a team and a year, computed on each read:
+
+- spent: the costs of non-draft items that are `done` or `in_progress`,
+  charged to the team for that year;
+- planned: the costs of non-draft items that are `planned`.
+
+Drafts count in neither.
+
+## The team pool of a cost
+
+A cost must be charged to one of your teams: without a team pool the API
+answers 400 `budget_team_required`. When the request omits the team, the item
+keeps its stored team; a new item defaults to the person's only team among
+yours, if there is exactly one. A team you name must be your own (404
+`team_not_found`). An item without a cost is charged to no team.
+
+## Handover
+
+The records follow the person: the new manager reads and edits them. An
+item may stay charged to the previous manager's team pool after a handover.
+While the stored team is not one of yours, the item is locked to it: a save
+must keep the cost, status, year and draft flag unchanged (clearing the cost
+counts as a change), otherwise the API answers 409 `training_charge_locked`;
+title, type, skill and timing stay editable. Naming one of your own teams
+re-charges the item to it, and every field is free again, but only while the
+item is not spent (a draft, or `planned`); an item in progress or done stays
+on the team that spent it (409). Deleting a spent item charged to a team that
+is not yours is refused (409 `training_charge_locked`); a planned or draft
+item can be deleted. The new manager cannot move another team's budget
+totals; money spent stays with the team that spent it.
+
+## Deleting what is in use
+
+A career path, level or competency still used by these records cannot be
+removed (409): `path_in_use` (people placed on it, assessed or training on
+it), `level_in_use` (placed at it or aiming for it), `competency_in_use`
+(assessments, skills to grow or training items name it). See
+[career paths](career-paths.en.md).
+
+## Error codes
+
+404: `placement_not_found`, `assessment_not_found`, `skill_not_found`,
+`training_item_not_found`, `team_not_found`, `person_not_managed`;
+400: `budget_team_required`, `invalid_year`; 409: `too_many_training_items`
+(500 per person), `training_charge_locked`, `path_in_use`, `level_in_use`,
+`competency_in_use`.
+
+## GDPR
+
+The person's export carries `placement`, `assessments`, `skillsToGrow` and
+`trainingItems`; erasing the person deletes them. Team budgets are not
+personal data: they are neither exported nor erased. The career GDPR
+coverage as a whole is in [career](career.en.md) (export and erasure).

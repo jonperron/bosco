@@ -17,7 +17,9 @@ Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
 `modules/career` and its web screen (the 1:1s toggle of "My people", shown when `GET /api/modules`
 lists `career`). Slice 2 (objectives) has its backend (API) implemented; its web screens are a
 follow-up. Slice 3 (shared career paths, API only, no UI) is implemented, see
-`docs/career-paths.en.md`. Every other slice is not started. Source: the UI design drawn by the
+`docs/career-paths.en.md`. Slice 4 (training plan and team budgets, API only, screens later) is
+implemented, see `docs/training-plan.en.md`. Every other slice is not started. Source: the UI
+design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
 slice starts after lot 7 (module framework) is merged.
@@ -168,7 +170,9 @@ Notes:
   `budget_team_id` = the team, for the year; planned = the same for
   `planned`. `budget_team_id` is required when `cost_cents` is set; it
   defaults to the person's team when the person is in exactly one of the
-  manager's teams.
+  manager's teams. An item charged to a team that is not the caller's is
+  locked: money spent stays on the team that spent it (409
+  `training_charge_locked`), a plan can be re-charged or deleted.
 - Deleting a level or competency that assessments, skills or training items
   reference is refused while references exist (the editor shows where).
 
@@ -257,6 +261,10 @@ field or row.
 | "Import framework" | Deferred | Paths are filled in inside the tool in v1. |
 | Mid-year review card and checklist | Deferred | Review workflow is beyond v1; objectives are its input when it comes. |
 | Top nav entries Today, Team metrics, Tasks, Surveys, Projects | Not this module | Other modules or core screens. |
+| `training_item` has no budget year | Added a `year` column (budget year) | Per-year team totals need it; the spec had none. |
+| Assessment history | One assessment per person and competency; the latest replaces the previous, no history | Slice 4 keeps it simple; a history can come with the plan builder. |
+| A new manager must own the item's team pool | After a handover a new manager may keep an item's stored team pool, but the item is locked to it (user decision 2026-12-01) | The records follow the person, yet the new manager must not move another team's budget totals. While the stored team is not the caller's, PUT keeps `cost_cents`, `status`, `year` and `draft` unchanged (else 409 `training_charge_locked`); naming one of the caller's teams re-charges a draft or `planned` item, a spent one stays (409); DELETE of a spent item is refused (409), a planned or draft one is allowed. |
+| Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |
 
 ## 6. Delivery slices
 

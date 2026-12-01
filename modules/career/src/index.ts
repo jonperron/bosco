@@ -13,12 +13,17 @@ import { CareerPathsController } from './career-paths.controller.js';
 import { CareerPathsGdpr } from './career-paths.gdpr.js';
 import { CareerPathsService } from './career-paths.service.js';
 import { CareerGdpr, eraseCareerPerson } from './gdpr.js';
+import { GrowthController } from './growth.controller.js';
+import { GrowthService } from './growth.service.js';
 import { ObjectivesController } from './objectives.controller.js';
 import { ObjectivesGdpr } from './objectives.gdpr.js';
 import { ObjectivesService } from './objectives.service.js';
 import { OneOnOnesController } from './one-on-ones.controller.js';
 import { handOverOneOnOnes, OneOnOnesGdpr } from './one-on-ones.gdpr.js';
 import { archiveHandedOver, OneOnOnesService, PURPOSES } from './one-on-ones.service.js';
+import { TrainingPlanGdpr } from './training-plan.gdpr.js';
+import { TrainingController } from './training.controller.js';
+import { TrainingService } from './training.service.js';
 
 export { PURPOSES };
 
@@ -37,21 +42,30 @@ export class ArchiveOnHandover implements EventHandler<'person.handed-over'> {
 }
 
 /**
- * Carrière: 1:1s, shared career paths and objectives (openwiki/modules/career.md); training plans
- * come next. One GDPR hook exports every slice (CareerGdpr).
+ * Carrière: 1:1s, shared career paths, objectives, and training plans with team budgets
+ * (openwiki/modules/career.md). One GDPR hook exports every slice (CareerGdpr).
  */
 export const careerModule: ModuleManifest = {
   name: 'career',
   version: '0.1.0',
   rights: ['people:read', 'crypto', 'events:subscribe'],
-  controllers: [CareerPathsController, OneOnOnesController, ObjectivesController],
+  controllers: [
+    CareerPathsController,
+    OneOnOnesController,
+    ObjectivesController,
+    GrowthController,
+    TrainingController,
+  ],
   providers: [
     CareerPathsService,
     OneOnOnesService,
     ObjectivesService,
+    GrowthService,
+    TrainingService,
     CareerPathsGdpr,
     OneOnOnesGdpr,
     ObjectivesGdpr,
+    TrainingPlanGdpr,
     CareerGdpr,
   ],
   gdpr: CareerGdpr,

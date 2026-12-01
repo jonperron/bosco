@@ -71,6 +71,63 @@
         ],
         "type": "object"
       },
+      "AssessmentBody": {
+        "properties": {
+          "assessedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "managerLevel": {
+            "description": "Your own view.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "selfLevel": {
+            "description": "What the person said, as typed by you.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "selfLevel",
+          "managerLevel",
+          "assessedOn"
+        ],
+        "type": "object"
+      },
+      "AssessmentResponse": {
+        "properties": {
+          "assessedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "competencyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "managerLevel": {
+            "description": "Your own view.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "selfLevel": {
+            "description": "What the person said, as typed by you.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "selfLevel",
+          "managerLevel",
+          "assessedOn",
+          "competencyId"
+        ],
+        "type": "object"
+      },
       "AuthMode": {
         "description": "local: one implicit manager, no sign-in or sign-out; google: Google sign-in.",
         "enum": [
@@ -1024,6 +1081,64 @@
         ],
         "type": "object"
       },
+      "PlacementBody": {
+        "properties": {
+          "currentLevelId": {
+            "description": "A level of the path.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetLevelId": {
+            "description": "Goal.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "pathId",
+          "currentLevelId"
+        ],
+        "type": "object"
+      },
+      "PlacementResponse": {
+        "properties": {
+          "currentLevelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetLevelId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "pathId",
+          "currentLevelId",
+          "targetLevelId",
+          "targetDate"
+        ],
+        "type": "object"
+      },
       "ReorderAgendaBody": {
         "properties": {
           "itemIds": {
@@ -1072,6 +1187,112 @@
         },
         "required": [
           "levelIds"
+        ],
+        "type": "object"
+      },
+      "SkillBody": {
+        "properties": {
+          "draft": {
+            "description": "Saved from the plan builder; false.",
+            "type": "boolean"
+          },
+          "nowLevel": {
+            "description": "Level now.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "targetLevel": {
+            "description": "Level to reach.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "nowLevel",
+          "targetLevel"
+        ],
+        "type": "object"
+      },
+      "SkillResponse": {
+        "properties": {
+          "competencyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draft": {
+            "description": "Saved from the plan builder; false.",
+            "type": "boolean"
+          },
+          "nowLevel": {
+            "description": "Level now.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "targetLevel": {
+            "description": "Level to reach.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "nowLevel",
+          "targetLevel",
+          "competencyId"
+        ],
+        "type": "object"
+      },
+      "TeamBudgetBody": {
+        "properties": {
+          "allocatedCents": {
+            "description": "In cents.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "allocatedCents"
+        ],
+        "type": "object"
+      },
+      "TeamBudgetResponse": {
+        "properties": {
+          "allocatedCents": {
+            "description": "Null until you set it.",
+            "nullable": true,
+            "type": "number"
+          },
+          "currency": {
+            "description": "BOSCO_CURRENCY, ISO 4217.",
+            "type": "string"
+          },
+          "plannedCents": {
+            "description": "Confirmed planned items.",
+            "type": "number"
+          },
+          "spentCents": {
+            "description": "Confirmed items done or in progress.",
+            "type": "number"
+          },
+          "teamId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "year": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "teamId",
+          "year",
+          "currency",
+          "allocatedCents",
+          "spentCents",
+          "plannedCents"
         ],
         "type": "object"
       },
@@ -1149,6 +1370,137 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "TrainingItemBody": {
+        "properties": {
+          "budgetTeamId": {
+            "description": "The team pool the cost is charged to: one of your teams, or the one already stored. Required with a cost, ignored without one; omitted, it keeps the stored team, else defaults to the person's team when they are in exactly one of yours.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "competencyId": {
+            "description": "Skill.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "costCents": {
+            "description": "In cents of BOSCO_CURRENCY; null: no cost.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "draft": {
+            "description": "Saved from the plan builder; false.",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "in_progress",
+              "done"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "course",
+              "conference",
+              "mentoring",
+              "on_the_job"
+            ],
+            "type": "string"
+          },
+          "whenText": {
+            "description": "Free text.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "year": {
+            "description": "Budget year.",
+            "maximum": 2100,
+            "minimum": 2000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "year",
+          "title",
+          "type",
+          "status"
+        ],
+        "type": "object"
+      },
+      "TrainingItemResponse": {
+        "properties": {
+          "budgetTeamId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "competencyId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "costCents": {
+            "nullable": true,
+            "type": "number"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "in_progress",
+              "done"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "course",
+              "conference",
+              "mentoring",
+              "on_the_job"
+            ],
+            "type": "string"
+          },
+          "whenText": {
+            "type": "string"
+          },
+          "year": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "year",
+          "title",
+          "type",
+          "competencyId",
+          "whenText",
+          "costCents",
+          "budgetTeamId",
+          "status",
+          "draft"
         ],
         "type": "object"
       },
@@ -1632,6 +1984,9 @@
           },
           "404": {
             "description": "path_not_found."
+          },
+          "409": {
+            "description": "path_in_use: people are placed on it, or assessed or training on its competencies."
           },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
@@ -2143,6 +2498,9 @@
           "404": {
             "description": "path_not_found or competency_not_found."
           },
+          "409": {
+            "description": "competency_in_use: assessments, skills to grow or training items name it."
+          },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
             "headers": {
@@ -2453,6 +2811,9 @@
           },
           "404": {
             "description": "path_not_found or level_not_found."
+          },
+          "409": {
+            "description": "level_in_use: people are placed at it or aim for it."
           },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.\n\nToo many writes from your account; retry after Retry-After seconds.",
@@ -3412,6 +3773,188 @@
         ]
       }
     },
+    "/api/modules/career/people/{personId}/assessments": {
+      "get": {
+        "operationId": "GrowthController_listAssessments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "One per assessed competency."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed: not someone you manage now."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/assessments/{competencyId}": {
+      "delete": {
+        "operationId": "GrowthController_removeAssessment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "competencyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, or the named row (code in the body) does not exist."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "put": {
+        "operationId": "GrowthController_setAssessment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "competencyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            },
+            "description": "Saved, replacing the last one."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, or the named row (code in the body) does not exist."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
     "/api/modules/career/people/{personId}/objectives": {
       "get": {
         "operationId": "ObjectivesController_list",
@@ -3632,6 +4175,740 @@
           },
           "404": {
             "description": "person_not_managed."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/placement": {
+      "delete": {
+        "operationId": "GrowthController_removePlacement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Taken off the path."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, or placement_not_found."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "get": {
+        "operationId": "GrowthController_readPlacement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementResponse"
+                }
+              }
+            },
+            "description": "Their path, level and goal."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, or placement_not_found."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "put": {
+        "operationId": "GrowthController_setPlacement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementResponse"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, path_not_found, or level_not_found (not in the path)."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/skills": {
+      "get": {
+        "operationId": "GrowthController_listSkills",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SkillResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Skills to grow, now and target level."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed: not someone you manage now."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/skills/{competencyId}": {
+      "delete": {
+        "operationId": "GrowthController_removeSkill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "competencyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, or the named row (code in the body) does not exist."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "put": {
+        "operationId": "GrowthController_setSkill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "competencyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillResponse"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, or the named row (code in the body) does not exist."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/training-items": {
+      "get": {
+        "operationId": "TrainingController_listItems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrainingItemResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Latest year first."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed: not someone you manage now."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "post": {
+        "operationId": "TrainingController_createItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingItemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingItemResponse"
+                }
+              }
+            },
+            "description": "Added."
+          },
+          "400": {
+            "description": "Invalid body, or budget_team_required: a cost with no team pool to charge."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, training_item_not_found, competency_not_found (the skill), or team_not_found (budgetTeamId is not one of your teams)."
+          },
+          "409": {
+            "description": "too_many_training_items."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/training-items/{id}": {
+      "delete": {
+        "operationId": "TrainingController_removeItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, or training_item_not_found."
+          },
+          "409": {
+            "description": "training_charge_locked: charged to a team pool that is not yours; cost, status, year and draft stay, and only a planned item may move to one of your teams or be removed."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "put": {
+        "operationId": "TrainingController_updateItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingItemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingItemResponse"
+                }
+              }
+            },
+            "description": "Every field replaced."
+          },
+          "400": {
+            "description": "Invalid body, or budget_team_required: a cost with no team pool to charge."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, training_item_not_found, competency_not_found (the skill), or team_not_found (budgetTeamId is not one of your teams)."
+          },
+          "409": {
+            "description": "training_charge_locked: charged to a team pool that is not yours; cost, status, year and draft stay, and only a planned item may move to one of your teams or be removed."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/teams/{teamId}/budgets/{year}": {
+      "get": {
+        "operationId": "TrainingController_readBudget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "teamId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamBudgetResponse"
+                }
+              }
+            },
+            "description": "The pool and its totals, computed from the confirmed items charged to it."
+          },
+          "400": {
+            "description": "invalid_year."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "team_not_found: not one of your teams."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      },
+      "put": {
+        "operationId": "TrainingController_setBudget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "teamId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamBudgetBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamBudgetResponse"
+                }
+              }
+            },
+            "description": "Allocated amount saved."
+          },
+          "400": {
+            "description": "Invalid body, or invalid_year."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "team_not_found: not one of your teams."
           },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.",

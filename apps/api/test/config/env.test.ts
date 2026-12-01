@@ -77,6 +77,16 @@ describe('validateEnv', () => {
     ).toEqual(['example-notes', 'other']);
   });
 
+  it('reads BOSCO_CURRENCY as an ISO 4217 code, EUR by default', () => {
+    expect(validateEnv(REQUIRED).BOSCO_CURRENCY).toBe('EUR');
+    expect(validateEnv({ ...REQUIRED, BOSCO_CURRENCY: ' USD ' }).BOSCO_CURRENCY).toBe('USD');
+    for (const bad of ['euro', 'usd']) {
+      expect(() => validateEnv({ ...REQUIRED, BOSCO_CURRENCY: bad })).toThrow(
+        /BOSCO_CURRENCY must be a three-letter ISO 4217 code/,
+      );
+    }
+  });
+
   it('rejects a malformed module name in BOSCO_MODULES naming it', () => {
     expect(() => validateEnv({ ...REQUIRED, BOSCO_MODULES: 'notes,Bad_Name' })).toThrow(
       /BOSCO_MODULES: "Bad_Name"/,
@@ -90,6 +100,7 @@ describe('validateEnv', () => {
       API_DOCS_ENABLED: false,
       ONE_ON_ONE_SHARING: false,
       BOSCO_MODULES: [],
+      BOSCO_CURRENCY: 'EUR',
       ...REQUIRED_PARSED,
     });
   });
@@ -108,6 +119,7 @@ describe('validateEnv', () => {
       API_DOCS_ENABLED: true,
       ONE_ON_ONE_SHARING: false,
       BOSCO_MODULES: [],
+      BOSCO_CURRENCY: 'EUR',
       ...REQUIRED_PARSED,
     });
   });
@@ -141,6 +153,7 @@ describe('validateEnv', () => {
       API_DOCS_ENABLED: false,
       ONE_ON_ONE_SHARING: false,
       BOSCO_MODULES: [],
+      BOSCO_CURRENCY: 'EUR',
       GOOGLE_AUTH_ENABLED: false,
       HOST: '127.0.0.1',
       DATABASE_URL: REQUIRED.DATABASE_URL,

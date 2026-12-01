@@ -24,7 +24,7 @@ Renseignez `BOSCO_MODULES` avec une liste de noms séparés par des virgules
 Un nom inconnu arrête l'API au démarrage. L'image embarque deux modules :
 `example-notes` (l'exemple détaillé plus bas) et `career`, dont les
 fonctions arrivent tranche par tranche (spécification :
-`openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md`). Activer `career` lui donne le
+`openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md` ; plan de formation : `docs/training-plan.fr.md`). Activer `career` lui donne le
 schéma `module_career`
 et son rôle. Un module désactivé n'est pas
 monté : ses routes répondent 404, son schéma et ses lignes restent. S'il a
@@ -62,7 +62,7 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
 2. Contrat. Les services injectent `CORE_CONTRACT` (les personnes du manager
    courant, identifiant et nom affiché seulement, plus, avec `people.find`,
    `managedSince`, le début du rattachement actuel du manager ; `managerId()` ; `encrypt`
-   et `decrypt` avec la clé du manager ; `oneOnOne`, plus bas) et `MODULE_DATABASE` (un client Drizzle sous le
+   et `decrypt` avec la clé du manager ; `teams.list()`, les équipes du manager, identifiant et nom, droit `people:read` ; `teams.ofPerson(personId)`, les équipes du manager dont la personne est membre actuel, vide si la personne n'est pas managée actuellement, `people:read` ; `currency()`, la `BOSCO_CURRENCY` de l'installation, sans droit ; `oneOnOne`, plus bas) et `MODULE_DATABASE` (un client Drizzle sous le
    rôle propre du module). Un appel dont le droit manque au manifeste lève
    une erreur. Un module ne lit jamais les tables du socle.
 3. Tables. Déclarez-les avec un simple `pgTable('item', ...)`, jamais avec

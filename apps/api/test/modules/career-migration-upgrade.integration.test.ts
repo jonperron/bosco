@@ -71,45 +71,56 @@ describe('career module upgrade', () => {
         'objective',
         'objective_key_result',
         'objective_one_on_one',
+        'training_item',
+        'team_budget',
       ]),
     );
   });
 
-  it('adds the objectives tables to an install that already ran the 1:1s migration', async () => {
+  /** An install that ran the career migrations up to, and without, `missing`. */
+  async function upgradeFrom(missing: string, absent: string, added: string[]) {
     const folder = careerModule.migrationsFolder;
     if (folder === undefined) throw new Error('the career module has no migrations folder');
     const second = await createMigratedDatabase();
     const previousUrl = url;
-    const previousScratch = scratch;
+    const before = mkdtempSync(join(tmpdir(), 'career-migrations-'));
     url = second.url;
-    scratch = mkdtempSync(join(tmpdir(), 'career-migrations-'));
     try {
-      cpSync(folder, scratch, { recursive: true });
-      const journalPath = join(scratch, 'meta', '_journal.json');
+      cpSync(folder, before, { recursive: true });
+      const journalPath = join(before, 'meta', '_journal.json');
       const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as {
         entries: { tag: string }[];
       };
+      const cut = journal.entries.findIndex((entry) => entry.tag === missing);
       writeFileSync(
         journalPath,
-        JSON.stringify({
-          ...journal,
-          entries: journal.entries.filter((entry) => entry.tag !== '0004_objectives'),
-        }),
+        JSON.stringify({ ...journal, entries: journal.entries.slice(0, cut) }),
       );
 
-      await setUpModules(second.db, url, [{ name: 'career', migrationsFolder: scratch }]);
+      await setUpModules(second.db, url, [{ name: 'career', migrationsFolder: before }]);
       expect(await tableNames()).toContain('one_on_one');
-      expect(await tableNames()).not.toContain('objective');
+      expect(await tableNames()).not.toContain(absent);
 
       await setUpModules(second.db, url, [{ name: 'career', migrationsFolder: folder }]);
-      expect(await tableNames()).toEqual(
-        expect.arrayContaining(['career_path', 'one_on_one', 'objective']),
-      );
+      expect(await tableNames()).toEqual(expect.arrayContaining(added));
     } finally {
-      rmSync(scratch, { recursive: true, force: true });
+      rmSync(before, { recursive: true, force: true });
       url = previousUrl;
-      scratch = previousScratch;
       await second.drop();
     }
+  }
+
+  it('adds the objectives tables to an install that already ran the 1:1s migration', async () => {
+    await upgradeFrom('0004_objectives', 'objective', ['objective', 'training_item']);
+  });
+
+  it('adds the training plan tables to an install that already ran the objectives', async () => {
+    await upgradeFrom('0005_training_plan', 'training_item', [
+      'career_placement',
+      'assessment',
+      'skill_to_grow',
+      'training_item',
+      'team_budget',
+    ]);
   });
 });

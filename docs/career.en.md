@@ -69,15 +69,18 @@ on each read; the `person.handed-over` event only stamps `archived_at`.
 
 The export of a person includes the 1:1s the exporting manager can open,
 decrypted. The others are left out. It also lists the person's objectives,
-all years, in plaintext, under the key `objectives`, next to the 1:1s and the
-career path edit traces.
+all years, in plaintext, under the key `objectives`, and carries the person's
+`placement`, `assessments`, `skillsToGrow` and `trainingItems` (see
+[training plan](training-plan.en.md)), next to the 1:1s and the career path
+edit traces.
 
 ## GDPR erasure
 
 When a person is erased (`DELETE /api/people/:id`), the module deletes their
-objectives (with key results and links) and the 1:1s about them, with their
-agenda and action items. The 1:1s they wrote as a manager are not deleted:
-see below. Career paths stay: the paths, levels, competencies and cells
+objectives (with key results and links), the 1:1s about them, with their
+agenda and action items, and their placement, assessments, skills to grow and
+training items. Team budgets are not personal data and stay. The 1:1s they
+wrote as a manager are not deleted: see below. Career paths stay: the paths, levels, competencies and cells
 they last edited get `edited_by` set to null. A manager who still manages
 someone cannot be erased (409 `still_manages`): hand over first.
 

@@ -179,6 +179,10 @@ afterAll(async () => {
 beforeEach(async () => {
   await asModule('example-notes', 'delete from note');
   await asModule('fixture', 'delete from note');
+  for (const table of ['training_item', 'skill_to_grow', 'assessment', 'career_placement']) {
+    await asModule('career', `delete from ${table}`);
+  }
+  await asModule('career', 'delete from team_budget');
   await asModule('career', 'delete from career_path');
   await asModule('career', 'delete from one_on_one');
   await asModule('career', 'delete from objective');
@@ -404,6 +408,74 @@ describe('DELETE /api/people/:id', () => {
       { id: keptKeyResult },
     ]);
     expect(await asModule('career', 'select id from objective_one_on_one')).toEqual([]);
+  });
+
+  it('deletes the career growth records about the person, and keeps team budgets', async () => {
+    const other = personOf('other');
+    const current = personOf('current');
+    const [path, level, competency] = [
+      '00000000-0000-4000-8000-0000000000a3',
+      '00000000-0000-4000-8000-0000000000b3',
+      '00000000-0000-4000-8000-0000000000c3',
+    ];
+    await asModule(
+      'career',
+      `insert into career_path (id, name, edited_by, edited_at) values ($1, 'Data', $2, now())`,
+      [path, current],
+    );
+    await asModule(
+      'career',
+      `insert into career_level (id, path_id, position, name, edited_by, edited_at)
+       values ($1, $2, 0, 'Senior', $3, now())`,
+      [level, path, current],
+    );
+    await asModule(
+      'career',
+      `insert into career_competency (id, path_id, position, name, edited_by, edited_at)
+       values ($1, $2, 0, 'Modelling', $3, now())`,
+      [competency, path, current],
+    );
+    for (const personId of [other, current]) {
+      await asModule(
+        'career',
+        `insert into career_placement (id, person_id, path_id, current_level_id)
+         values (gen_random_uuid(), $1, $2, $3)`,
+        [personId, path, level],
+      );
+      await asModule(
+        'career',
+        `insert into assessment
+           (id, person_id, competency_id, self_level, manager_level, assessed_on)
+         values (gen_random_uuid(), $1, $2, 2, 3, current_date)`,
+        [personId, competency],
+      );
+      await asModule(
+        'career',
+        `insert into skill_to_grow (id, person_id, competency_id, now_level, target_level)
+         values (gen_random_uuid(), $1, $2, 2, 3)`,
+        [personId, competency],
+      );
+      await asModule(
+        'career',
+        `insert into training_item
+           (id, person_id, year, title, type, cost_cents, budget_team_id, status)
+         values (gen_random_uuid(), $1, 2026, 'Course', 'course', 100, $2, 'done')`,
+        [personId, '00000000-0000-4000-8000-0000000000aa'],
+      );
+    }
+    await asModule(
+      'career',
+      `insert into team_budget (id, team_id, year, allocated_cents)
+       values (gen_random_uuid(), '00000000-0000-4000-8000-0000000000aa', 2026, 1000)`,
+    );
+
+    expect((await eraseAs('other', other)).status).toBe(204);
+
+    for (const table of ['career_placement', 'assessment', 'skill_to_grow', 'training_item']) {
+      const rows = await asModule('career', `select person_id as "personId" from ${table}`);
+      expect(rows).toEqual([{ personId: current }]);
+    }
+    expect(await asModule('career', 'select year from team_budget')).toEqual([{ year: 2026 }]);
   });
 
   it('completes on retry after a module failed, and the core waits for it', async () => {

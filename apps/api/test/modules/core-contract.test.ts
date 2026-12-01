@@ -54,9 +54,12 @@ describe('buildCoreContract', () => {
       jobs: recordingJobs([]),
       rights: NO_SHARING,
       managerId: () => 'manager-1',
+      currency: 'EUR',
     });
     await expect(contract.people.list()).rejects.toThrow(/did not declare the right "people:read"/);
     await expect(contract.people.find('x')).rejects.toThrow(/people:read/);
+    await expect(contract.teams.list()).rejects.toThrow(/people:read/);
+    await expect(contract.teams.ofPerson('x')).rejects.toThrow(/people:read/);
     await expect(contract.encrypt('secret', 'note:1')).rejects.toThrow(/"crypto"/);
     await expect(contract.decrypt(new Uint8Array(), 'note:1')).rejects.toThrow(/"crypto"/);
     await expect(contract.jobs.enqueue('sweep')).rejects.toThrow(/"jobs"/);
@@ -82,6 +85,7 @@ describe('buildCoreContract', () => {
       jobs: recordingJobs(calls),
       rights: NO_SHARING,
       managerId: () => 'manager-1',
+      currency: 'EUR',
     });
     await contract.jobs.enqueue('sweep', { managerId: 'manager-2' });
     await contract.jobs.enqueue('sweep');
@@ -100,6 +104,7 @@ describe('buildCoreContract', () => {
       jobs: recordingJobs([]),
       rights: NO_SHARING,
       managerId: () => 'manager-1',
+      currency: 'EUR',
     });
     await contract.encrypt('secret', 'note:1');
     const sealed = new Uint8Array([9]);
@@ -125,6 +130,7 @@ describe('buildCoreContract', () => {
       jobs: recordingJobs([]),
       rights: NO_SHARING,
       managerId: () => 'manager-1',
+      currency: 'EUR',
     });
     const atLimit = 'n'.repeat(MAX_PURPOSE_LENGTH);
     const overLimit = 'n'.repeat(MAX_PURPOSE_LENGTH + 1);
@@ -151,6 +157,7 @@ describe('buildCoreContract', () => {
       jobs: recordingJobs([]),
       rights: NO_SHARING,
       managerId: () => 'manager-1',
+      currency: 'EUR',
     });
     expect(contract.managerId()).toBe('manager-1');
   });
@@ -163,8 +170,11 @@ describe('buildCoreContract', () => {
       jobs: recordingJobs([]),
       rights: NO_SHARING,
       managerId: () => 'manager-1',
+      currency: 'EUR',
     });
     await expect(contract.people.find('1 or 1=1')).resolves.toBeNull();
+    expect(contract.currency()).toBe('EUR');
+    await expect(contract.teams.ofPerson('1 or 1=1')).resolves.toEqual([]);
   });
 });
 
@@ -186,6 +196,7 @@ describe('core contract archived 1:1 notes', () => {
         },
       },
       managerId: () => READER,
+      currency: 'EUR',
     });
   const note = { personId: PERSON, authorManagerId: AUTHOR, purpose: 'note:1' };
 
@@ -247,6 +258,7 @@ describe('core contract archived 1:1 notes', () => {
       jobs: recordingJobs([]),
       rights: NO_SHARING,
       managerId: () => READER,
+      currency: 'EUR',
     });
     await expect(
       contract.oneOnOne.canRead({ personId: PERSON, authorManagerId: AUTHOR }),
@@ -264,6 +276,7 @@ describe('core contract archived 1:1 notes', () => {
       jobs: recordingJobs([]),
       rights: { canReadArchivedOneOnOne: async () => true },
       managerId: () => READER,
+      currency: 'EUR',
     });
     await expect(
       contract.oneOnOne.decrypt({ ...note, ciphertext: new Uint8Array([7]) }),
@@ -284,6 +297,7 @@ describe('core contract encryption errors', () => {
       jobs: recordingJobs([]),
       rights: NO_SHARING,
       managerId: () => 'manager-1',
+      currency: 'EUR',
     });
 
   it('turns the key service HTTP answers into typed errors a module can handle', async () => {
