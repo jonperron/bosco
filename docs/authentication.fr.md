@@ -139,7 +139,7 @@ le [guide de la base de données](database.fr.md)).
   format sauf ZWJ et ZWNJ) ; sinon le nom affiché est l'e-mail et la
   connexion se poursuit.
 - `GET /api/auth/me` : le manager connecté (`id`, `email`, `displayName`,
-  et `"mode": "google"`), ou 401.
+  `personId`, la personne liée au compte ou null, et `"mode": "google"`), ou 401.
 - `POST /api/auth/logout` : supprime la session et efface le cookie ;
   répond 204. Refusé en 403 sauf si l'en-tête `Origin` vaut `PUBLIC_URL`.
 - `POST /api/auth/logout-everywhere` : supprime toutes les sessions du compte
@@ -169,6 +169,9 @@ connecté :
   (`POST /api/auth/logout-everywhere`) fait de même pour toutes les sessions ; si l'un des appels échoue, le panneau
   redemande `GET /api/auth/me` et affiche l'état déconnecté si la réponse est
   401, sinon une alerte d'échec ;
+- quand `personId` est renseigné : « Exporter mes données » (les deux modes)
+  et, en mode Google seulement, « Supprimer mon compte et mes données »,
+  après une confirmation ; en cas de succès, le manager est déconnecté ;
 - après une connexion refusée, `?auth_error=denied` affiche « Ce compte
   n'est pas autorisé à se connecter à cette installation. » et
   `?auth_error=failed` affiche « La connexion a échoué. Veuillez

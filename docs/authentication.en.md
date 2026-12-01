@@ -128,7 +128,7 @@ At startup the API applies pending migrations before it listens (see the
   a number, no control or format character except ZWJ and ZWNJ);
   otherwise the display name is the email and sign-in continues.
 - `GET /api/auth/me`: the signed-in manager (`id`, `email`, `displayName`,
-  and `"mode": "google"`), or 401.
+  `personId`, the person the account is linked to or null, and `"mode": "google"`), or 401.
 - `POST /api/auth/logout`: deletes the session and clears the cookie;
   answers 204. Refused with 403 unless the `Origin` header is `PUBLIC_URL`.
 - `POST /api/auth/logout-everywhere`: deletes every session of the
@@ -156,6 +156,9 @@ The home page's Account panel asks `GET /api/auth/me` who is signed in:
   (`POST /api/auth/logout-everywhere`) does the same for every session; if either call fails, the panel asks
   `GET /api/auth/me` again and shows the signed-out state when it answers 401,
   and a failure alert otherwise;
+- when `personId` is set: "Export my data" (both modes) and, in Google mode
+  only, "Delete my account and data", behind a confirm step; success signs
+  the manager out;
 - after a refused sign-in, `?auth_error=denied` shows "This account is not
   allowed to sign in to this install." and `?auth_error=failed` shows
   "Sign-in failed. Please try again."; the parameter is then removed from
