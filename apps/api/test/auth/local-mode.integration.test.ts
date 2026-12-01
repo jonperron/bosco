@@ -64,7 +64,9 @@ describe('local mode', () => {
       email: 'manager@localhost',
       displayName: 'Local manager',
       mode: 'local',
+      personId: row?.personId,
     });
+    expect(row?.personId).toEqual(expect.any(String));
     expect(await db.select().from(session)).toEqual([]);
   });
 

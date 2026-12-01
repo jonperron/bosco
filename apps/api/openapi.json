@@ -616,13 +616,20 @@
               }
             ],
             "description": "local: one implicit manager, no sign-in or sign-out; google: Google sign-in."
+          },
+          "personId": {
+            "description": "The person this account is linked to: its own export and erasure use this id (/api/people/{id}). Null when the account is linked to no person.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "id",
           "email",
           "displayName",
-          "mode"
+          "mode",
+          "personId"
         ],
         "type": "object"
       },

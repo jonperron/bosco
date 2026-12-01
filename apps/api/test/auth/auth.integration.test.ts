@@ -493,7 +493,21 @@ describe('GET /api/auth/me', () => {
       email: 'manager.one@example.test',
       displayName: 'Manager One',
       mode: 'google',
+      personId: row?.personId,
     });
+    expect(row?.personId).toEqual(expect.any(String));
+  });
+
+  it('answers a null personId for an account linked to no person', async () => {
+    const { callback } = await signIn(identity());
+    await db.update(account).set({ personId: null });
+
+    const me = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Cookie', sessionCookie(callback));
+
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ personId: null });
   });
 
   it.each([

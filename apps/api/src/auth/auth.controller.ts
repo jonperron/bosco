@@ -62,6 +62,16 @@ export class MeResponse {
     description: 'local: one implicit manager, no sign-in or sign-out; google: Google sign-in.',
   })
   mode!: AuthMode;
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The person this account is linked to: its own export and erasure use this id ' +
+      '(/api/people/{id}). Null when the account is linked to no person.',
+  })
+  personId!: string | null;
 }
 
 const NO_SIGN_IN = 'Local mode: there is no sign-in.';
@@ -173,8 +183,8 @@ export class AuthController {
   @ApiOkResponse({ type: MeResponse })
   @ApiUnauthorizedResponse({ description: 'No valid session.' })
   me(@Req() request: AuthenticatedRequest): MeResponse {
-    const { id, email, displayName } = request.account;
-    return { id, email, displayName, mode: this.auth.mode };
+    const { id, email, displayName, personId } = request.account;
+    return { id, email, displayName, mode: this.auth.mode, personId };
   }
 
   @Post('logout')
