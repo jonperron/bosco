@@ -102,6 +102,9 @@ export, export hook timeouts.
 the person themselves ("delete my account and data"). Answers:
 
 - 404 for anyone else (as the people routes); 403 without the app's Origin;
+- 409 `local_self_erasure` in local mode when the target is the implicit
+  manager's own person (id compared case-insensitively): refused before any
+  module hook, deletion or audit row; erasing managed people works as usual;
 - 409 `still_manages` while the erased person currently manages anyone (on
   self-erasure, and when their own manager erases them: hand over first);
 - 503 `erasure_incomplete` when a module fails or exceeds its 5 s bound (the
