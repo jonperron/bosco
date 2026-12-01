@@ -39,6 +39,8 @@ export const SUBJECT_UNMANAGED =
   'A person this manager wrote 1:1 notes about has no manager: attach or erase them first.';
 export const OWNER_NO_KEY =
   'A manager who would receive these 1:1 notes has no encryption key yet: they create it first.';
+export const LOCAL_SELF_ERASURE =
+  'Local mode: the implicit manager cannot erase themselves; nothing was deleted.';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -79,6 +81,14 @@ export class PersonEraseService {
 
   /** For the person's current manager, or the person themselves; 404 for anyone else. */
   async erase(managerId: string, personId: string): Promise<void> {
+    // Local mode caches its one manager for the process: erasing it breaks the install. The
+    // route accepts an uppercase UUID: compare it lowercased, like the ids Postgres returns.
+    if (
+      personId.toLowerCase() === managerId &&
+      !this.config.get('GOOGLE_AUTH_ENABLED', { infer: true })
+    ) {
+      throw conflict('local_self_erasure', LOCAL_SELF_ERASURE);
+    }
     try {
       await erasePerson(this.db, {
         managerId,

@@ -5244,7 +5244,7 @@
         ],
         "responses": {
           "204": {
-            "description": "GDPR erasure of a person you manage now, or of yourself: every row about them, in the core and in every module, enabled or not, is deleted; the audit log keeps an erase entry. The 1:1 notes they wrote as a manager are not deleted: re-encrypted for the current manager of each person they are about, and kept archived. Erasing yourself ends all your sessions and signs you out."
+            "description": "GDPR erasure of a person you manage now, or of yourself (Google mode only): every row about them, in the core and in every module, enabled or not, is deleted; the audit log keeps an erase entry. The 1:1 notes they wrote as a manager are not deleted: re-encrypted for the current manager of each person they are about, and kept archived. Erasing yourself ends all your sessions and signs you out."
           },
           "400": {
             "description": "Invalid id."
@@ -5259,7 +5259,7 @@
             "description": "No such person among the people you manage."
           },
           "409": {
-            "description": "This person still manages someone: hand them over first. Code still_manages. Or A person this manager wrote 1:1 notes about has no manager: attach or erase them first. Code notes_subject_unmanaged. Or A manager who would receive these 1:1 notes has no encryption key yet: they create it first. Code notes_owner_no_key."
+            "description": "This person still manages someone: hand them over first. Code still_manages. Or A person this manager wrote 1:1 notes about has no manager: attach or erase them first. Code notes_subject_unmanaged. Or A manager who would receive these 1:1 notes has no encryption key yet: they create it first. Code notes_owner_no_key. Or Local mode: the implicit manager cannot erase themselves; nothing was deleted. Code local_self_erasure."
           },
           "429": {
             "description": "Too many writes from your account; retry after Retry-After seconds.",
