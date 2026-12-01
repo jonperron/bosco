@@ -19,6 +19,10 @@ export const ENV_KEYS = [
   'BOSCO_MASTER_KEY_FILE',
   'BOSCO_MODULES',
   'BOSCO_CURRENCY',
+  'AUDIT_LOG_RETENTION_DAYS',
+  'DEPARTED_PEOPLE_RETENTION_DAYS',
+  'MODULE_RETENTION_DAYS',
+  'JOB_RETENTION_DAYS',
 ] as const;
 
 /** The variables only Google sign-in uses: required when it is on, refused when it is off. */
@@ -64,6 +68,17 @@ export interface Env {
   BOSCO_MODULES: string[];
   /** The install's one currency for amounts (training budgets), ISO 4217; EUR by default. */
   BOSCO_CURRENCY: string;
+  /** Days an audit log entry is kept by the daily purge; null (off) keeps them. 365 by default. */
+  AUDIT_LOG_RETENTION_DAYS: number | null;
+  /**
+   * Days a person with neither a current manager nor an account is kept before the daily purge
+   * erases them whole, modules included; null (off, the default) keeps them.
+   */
+  DEPARTED_PEOPLE_RETENTION_DAYS: number | null;
+  /** Retention in days per module (its `purge` hook), from `name:days` pairs; none by default. */
+  MODULE_RETENTION_DAYS: Readonly<Record<string, number>>;
+  /** Days pg-boss keeps finished jobs (their payloads name people); 7 by default, never off. */
+  JOB_RETENTION_DAYS: number;
 }
 
 export class EnvValidationError extends Error {
@@ -107,6 +122,56 @@ function parseBoolean(key: string, raw: string | undefined, issues: string[]): b
   }
   issues.push(`${key} must be true or false`);
   return null;
+}
+
+/** Upper bound of a retention: its seconds still fit pg-boss's 32-bit integer columns. */
+const MAX_RETENTION_DAYS = 9999;
+
+/** A day count from 1 to MAX_RETENTION_DAYS, or `off` (null) when allowed; undefined if invalid. */
+function parseDays(raw: string, allowOff: boolean): number | null | undefined {
+  if (allowOff && raw.toLowerCase() === 'off') return null;
+  if (!/^\d+$/.test(raw)) return undefined;
+  const days = Number.parseInt(raw, 10);
+  return days >= 1 && days <= MAX_RETENTION_DAYS ? days : undefined;
+}
+
+/** A retention variable: blank keeps the default; JOB_RETENTION_DAYS cannot be off. */
+function parseRetention(
+  key: string,
+  raw: string,
+  fallback: number | null,
+  issues: string[],
+): number | null {
+  if (raw === '') return fallback;
+  const allowOff = key !== 'JOB_RETENTION_DAYS';
+  const days = parseDays(raw, allowOff);
+  if (days !== undefined) return days;
+  const off = allowOff ? ' or off' : '';
+  issues.push(`${key} must be a number of days from 1 to ${MAX_RETENTION_DAYS}${off}`);
+  return fallback;
+}
+
+/** `name:days` pairs, comma-separated; a module set to off is left out. */
+function parseModuleRetention(raw: string, issues: string[]): Record<string, number> {
+  const seen = new Set<string>();
+  const entries: [string, number][] = [];
+  for (const pair of raw.split(',').map((item) => item.trim())) {
+    if (pair === '') continue;
+    const [name = '', value = '', ...rest] = pair.split(':').map((part) => part.trim());
+    const days = rest.length === 0 ? parseDays(value, true) : undefined;
+    if (!isModuleName(name) || days === undefined) {
+      issues.push(
+        `MODULE_RETENTION_DAYS: "${pair}" must be <module>:<days>, ` +
+          `days from 1 to ${MAX_RETENTION_DAYS} or off`,
+      );
+    } else if (seen.has(name)) {
+      issues.push(`MODULE_RETENTION_DAYS names "${name}" more than once`);
+    } else {
+      seen.add(name);
+      if (days !== null) entries.push([name, days]);
+    }
+  }
+  return Object.fromEntries(entries);
 }
 
 /** Local mode has no sign-in: anyone who reaches the port is the manager, so only this machine may. */
@@ -189,6 +254,20 @@ export function validateEnv(config: Record<string, unknown>): Env {
   if (!/^[A-Z]{3}$/.test(currency)) {
     issues.push('BOSCO_CURRENCY must be a three-letter ISO 4217 code in capitals, such as EUR');
   }
+  const auditDays = parseRetention(
+    'AUDIT_LOG_RETENTION_DAYS',
+    read('AUDIT_LOG_RETENTION_DAYS'),
+    365,
+    issues,
+  );
+  const departedDays = parseRetention(
+    'DEPARTED_PEOPLE_RETENTION_DAYS',
+    read('DEPARTED_PEOPLE_RETENTION_DAYS'),
+    null,
+    issues,
+  );
+  const moduleDays = parseModuleRetention(read('MODULE_RETENTION_DAYS'), issues);
+  const jobDays = parseRetention('JOB_RETENTION_DAYS', read('JOB_RETENTION_DAYS'), 7, issues) ?? 7;
   const databaseUrl = read('DATABASE_URL');
   if (databaseUrl === '') issues.push('DATABASE_URL is required');
   const settings: Partial<Record<GoogleKey, string>> = {};
@@ -234,6 +313,10 @@ export function validateEnv(config: Record<string, unknown>): Env {
     BOSCO_MASTER_KEY_FILE: parseOptionalPath(config['BOSCO_MASTER_KEY_FILE'] as string | undefined),
     BOSCO_MODULES: modules,
     BOSCO_CURRENCY: currency,
+    AUDIT_LOG_RETENTION_DAYS: auditDays,
+    DEPARTED_PEOPLE_RETENTION_DAYS: departedDays,
+    MODULE_RETENTION_DAYS: moduleDays,
+    JOB_RETENTION_DAYS: jobDays,
   };
 }
 

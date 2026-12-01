@@ -58,6 +58,11 @@ const START_TIMEOUT_MS = 60_000;
 const STOP_TIMEOUT_MS = 10_000;
 const MAX_JOB_DATA_BYTES = 64 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DAY_SECONDS = 24 * 3600;
+/** Daily core tasks run at 03:00 UTC. */
+const DAILY_CRON = '0 3 * * *';
+/** One queue per daily core task. */
+export const dailyQueue = (name: string): string => `bosco-core.${name}`;
 const QUEUE_OPTIONS = {
   retryLimit: 3,
   retryDelay: 5,
@@ -133,6 +138,7 @@ function describeError(error: unknown): string {
 export class ModuleJobs implements BeforeApplicationShutdown {
   private readonly logger = new Logger(ModuleJobs.name);
   private boss: PgBoss | null = null;
+  private readonly dailyTasks = new Map<string, () => Promise<void>>();
 
   constructor(
     @Inject(ENABLED_MODULES) private readonly enabled: readonly ModuleManifest[],
@@ -169,12 +175,33 @@ export class ModuleJobs implements BeforeApplicationShutdown {
     } finally {
       clearTimeout(timer);
     }
+    // Finished jobs keep their payload (people ids) until then: JOB_RETENTION_DAYS, kept short.
+    const deleteAfterSeconds = this.config.get('JOB_RETENTION_DAYS', { infer: true }) * DAY_SECONDS;
+    for (const [name, task] of this.dailyTasks) {
+      const queue = dailyQueue(name);
+      // No retry: a failed run is logged, and the next day's run covers it.
+      await boss.createQueue(queue, { deleteAfterSeconds, retryLimit: 0 });
+      await boss.updateQueue(queue, { deleteAfterSeconds, retryLimit: 0 });
+      // An upsert keyed on the queue: every instance and restart leaves one schedule, and pg-boss
+      // sends one job per occurrence, which one worker takes.
+      await boss.schedule(queue, DAILY_CRON);
+      await boss.work(queue, async () => {
+        try {
+          await task();
+        } catch (error) {
+          this.logger.error(`Daily task ${name} failed: ${describeError(error)}`);
+          // pg-boss stores what is thrown with the job: name and message only.
+          throw new Error(describeError(error));
+        }
+      });
+    }
+    const options = { ...QUEUE_OPTIONS, deleteAfterSeconds };
     for (const manifest of this.enabled) {
       if (manifest.events === undefined && manifest.jobs === undefined) continue;
       const queue = moduleQueue(manifest.name);
-      await boss.createQueue(queue, QUEUE_OPTIONS);
+      await boss.createQueue(queue, options);
       // createQueue leaves an existing queue as it was: carry changed options over to it.
-      await boss.updateQueue(queue, QUEUE_OPTIONS);
+      await boss.updateQueue(queue, options);
       await boss.work(
         queue,
         { includeMetadata: true, batchSize: 1 },
@@ -183,6 +210,11 @@ export class ModuleJobs implements BeforeApplicationShutdown {
         },
       );
     }
+  }
+
+  /** Registers a core task pg-boss runs once a day on one instance; call it before start(). */
+  daily(name: string, task: () => Promise<void>): void {
+    this.dailyTasks.set(name, task);
   }
 
   async beforeApplicationShutdown(): Promise<void> {

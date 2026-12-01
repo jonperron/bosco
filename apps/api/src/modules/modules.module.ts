@@ -31,6 +31,7 @@ import { RightsModule } from '../rights/rights.module.js';
 import { coreContractModule } from './core-contract.module.js';
 import { ALL_MODULES, ENABLED_MODULES, ModuleJobs } from './module-jobs.js';
 import { ModulesController } from './modules.controller.js';
+import { assertModuleRetention } from './registry.js';
 
 export { ALL_MODULES, ENABLED_MODULES } from './module-jobs.js';
 
@@ -159,10 +160,11 @@ export class ModulesModule {
 export async function startEnabledModules(app: INestApplication): Promise<void> {
   const enabled = app.get<readonly ModuleManifest[]>(ENABLED_MODULES);
   const db = app.get<Database>(DATABASE);
-  const url = app.get<ConfigService<Env, true>>(ConfigService).get('DATABASE_URL', { infer: true });
-  const disabled = app
-    .get<readonly ModuleManifest[]>(ALL_MODULES)
-    .filter((manifest) => !enabled.some((on) => on.name === manifest.name));
+  const config = app.get<ConfigService<Env, true>>(ConfigService);
+  const url = config.get('DATABASE_URL', { infer: true });
+  const all = app.get<readonly ModuleManifest[]>(ALL_MODULES);
+  assertModuleRetention(all, config.get('MODULE_RETENTION_DAYS', { infer: true }));
+  const disabled = all.filter((manifest) => !enabled.some((on) => on.name === manifest.name));
   const setUpBefore: ModuleManifest[] = [];
   for (const manifest of disabled) {
     if (await isModuleSetUp(db, moduleRole(url, manifest.name))) setUpBefore.push(manifest);
