@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { Problem } from './people-api';
 
-export type Action = 'list' | 'create' | 'edit' | 'handover' | 'rename' | 'add' | 'remove';
+export type Action =
+  'list' | 'create' | 'edit' | 'handover' | 'export' | 'rename' | 'add' | 'remove';
 
 interface ProblemMessageProps {
   /** The screen whose wording applies: `people`, `teams`, `managerKey` or `notes`. */

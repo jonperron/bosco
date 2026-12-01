@@ -2,10 +2,12 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import NotesPanel from '../notes/notes-panel';
+import { exportFileName, saveFile } from './export-file';
 import HandoverForm from './handover-form';
-import { handOverPerson, updatePerson } from './people-api';
+import { exportPerson, handOverPerson, updatePerson } from './people-api';
 import type { Person, PersonFields, Problem } from './people-api';
 import PersonForm from './person-form';
+import ProblemMessage from './problem-message';
 
 interface PersonRowProps {
   person: Person;
@@ -32,6 +34,7 @@ export default function PersonRow({
   const [notesOpen, setNotesOpen] = useState(false);
   // While a write is in flight its form stays open: closing it would hide a change still landing.
   const [pending, setPending] = useState(false);
+  const [exported, setExported] = useState<'pending' | 'done' | Problem | null>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const handoverButton = useRef<HTMLButtonElement>(null);
   const name = person.displayName;
@@ -69,6 +72,23 @@ export default function PersonRow({
     return problem;
   };
 
+  const exportData = async () => {
+    setExported('pending');
+    const result = await exportPerson(person.id);
+    if (result.kind === 'failed') {
+      setExported(result.problem);
+      if (result.problem === 'notFound') await onChanged();
+      return;
+    }
+    try {
+      saveFile(result.file, exportFileName(name));
+      setExported('done');
+    } catch {
+      // The browser refused the download (a blocked object URL): say so, never stay pending.
+      setExported('failed');
+    }
+  };
+
   return (
     <li>
       <span>
@@ -93,6 +113,14 @@ export default function PersonRow({
         onClick={() => setOpen(open === 'handover' ? null : 'handover')}
       >
         {t('people.handover.button')}
+      </button>{' '}
+      <button
+        type="button"
+        disabled={exported === 'pending'}
+        aria-label={t('people.export.open', { name })}
+        onClick={() => void exportData()}
+      >
+        {t('people.export.button')}
       </button>
       {notesEnabled && (
         <>
@@ -106,6 +134,16 @@ export default function PersonRow({
             {t('notes.button')}
           </button>
         </>
+      )}
+      {/* Added on the first export, then kept: the later "done" is announced as a change. */}
+      {exported !== null && (
+        <p role="status">
+          {exported === 'pending' && t('people.export.pending')}
+          {exported === 'done' && t('people.export.done', { name })}
+        </p>
+      )}
+      {exported !== null && exported !== 'pending' && exported !== 'done' && (
+        <ProblemMessage action="export" problem={exported} />
       )}
       {open === 'edit' && (
         <PersonForm

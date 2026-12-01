@@ -67,6 +67,12 @@
       },
       "done": "{{name}} transféré(e)."
     },
+    "export": {
+      "button": "Exporter les données",
+      "open": "Exporter les données de {{name}}",
+      "pending": "Préparation de l'export…",
+      "done": "Données de {{name}} téléchargées."
+    },
     "problem": {
       "invalid": "Vérifiez le nom et l'e-mail.",
       "signedOut": "Connectez-vous pour voir les personnes que vous gérez.",
