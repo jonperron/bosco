@@ -1,13 +1,14 @@
 ---
 type: architecture
 title: GDPR and audit (lot 8)
-description: The core audit log of access to private data (core.audit_log), how the core contract writes it on every module decryption, and the lot 8 decisions on GDPR export, erasure and retention that later subtasks implement.
+description: The core audit log of access to private data (core.audit_log), how the core contract writes it on every module decryption, and the lot 8 decisions on GDPR export, erasure and retention.
 tags: [architecture, gdpr, audit, privacy, postgres, modules]
 sources:
   - resource: repo://packages/db/src/schema.ts
   - resource: repo://packages/db/src/audit-log.ts
   - resource: repo://packages/db/src/person-erase.ts
   - resource: repo://apps/api/src/gdpr/person-erase.service.ts
+  - resource: repo://apps/api/src/gdpr/retention.service.ts
   - resource: repo://packages/db/migrations/0008_audit_log.sql
   - resource: repo://apps/api/src/modules/core-contract.ts
   - resource: repo://packages/db/test/audit-log.integration.test.ts
@@ -36,14 +37,15 @@ One row per access to private data. Columns:
 | `purpose` | the purpose the module gave, without the core's `module:<name>:` prefix (nullable) |
 
 - Closed set of actions: `AUDIT_ACTIONS` in `packages/db/src/schema.ts`
-  builds the CHECK. Today it holds `decrypt` (0008), `export` (0009: a person's export is returned), `erase` (0010: a person is erased), `reencrypt` and `discard` (0011: a handed-over note field is re-sealed, or dropped);
-  the retention subtask adds `purge` by adding the value to the array and running
-  `pnpm db:generate`, which writes a plain migration redefining the CHECK.
+  builds the CHECK. Today it holds `decrypt` (0008), `export` (0009: a person's export is returned), `erase` (0010: a person is erased), `reencrypt` and `discard` (0011: a handed-over note field is re-sealed, or dropped)
+  and `purge` (0012: the retention purge). A new action is a value added to the
+  array plus `pnpm db:generate`, which writes a plain migration redefining the CHECK.
 - No foreign key on either person id, on purpose: an audit row outlives the
   erasure of the person it names. Only the retention purge removes rows.
 - Index `audit_log_occurred_at_index` on `occurred_at` serves that purge.
 - Append-only: `appendAuditEntry(db, entry)` in `@bosco/db` is the only
-  writer. There is no update or delete function, and no HTTP route reads the
+  writer. The only delete is the retention purge, which removes rows older
+  than `AUDIT_LOG_RETENTION_DAYS`; there is no update function, and no HTTP route reads the
   log (audit dashboards are out of scope in v0).
 
 ## Decrypt audit in the core contract
@@ -92,7 +94,7 @@ returns a `personId` (see [Web application](web.md)).
 
 Each export appends an audit row `export` (actor the manager, subject the
 person) before the file is sent. Not done yet: `pgboss.job` rows in the
-export, retention, export hook timeouts.
+export, export hook timeouts.
 
 ## Erasure of one person
 
@@ -122,7 +124,8 @@ Order and atomicity:
    kept on purpose and deleted explicitly), their account (sessions
    cascade), then the person.
 5. An `erase` audit row (actor the manager, subject the person; on
-   self-erasure the actor is the subject).
+   self-erasure the actor is the subject; null actor when the retention
+   purge erased the person).
 
 Note handover: erasing a manager does not delete the 1:1 notes they wrote
 about other people. Before any module erase hook runs, the core re-encrypts
@@ -153,15 +156,40 @@ person's notes, for example) is not erased.
 
 A module failure rolls the core back; modules that already ran stay erased.
 Each erase is idempotent, so a retry completes. Audit rows are not deleted
-(no foreign key): the ids stay in the log until the retention purge.
+(no foreign key): the ids stay in the log until the retention purge deletes them.
 Self-erasure ends every session and clears the session cookie. The web app
 offers erasure as an "Erase" button per person (behind a confirm step) and,
 in Google mode only, "Delete my account and data" in the account area;
 local mode does not offer self-deletion.
 
-Not done yet: `pgboss.job` rows naming the manager are not erased, and
-retention. A concurrent note write racing an erasure can leave an orphan
+Not done yet: `pgboss.job` rows naming the manager are not erased (they
+are only deleted after `JOB_RETENTION_DAYS`). A concurrent note write racing an erasure can leave an orphan
 note, because module writes do not take the people lock.
+
+## Retention (daily purge)
+
+`apps/api/src/gdpr/retention.service.ts` runs once a day at 03:00 UTC, a
+pg-boss schedule shared by the install (one run, not one per API process).
+Settings in `.env`, days from 1 to 9999:
+
+- `AUDIT_LOG_RETENTION_DAYS` (365, or `off`): deletes older audit entries.
+- `DEPARTED_PEOPLE_RETENTION_DAYS` (off): erases whole, through the GDPR
+  erasure (core and every module, enabled or not), people created before the
+  cutoff with no account, no current report, no owned team and no manager
+  attachment current or ended since the cutoff. Skipped people are counted
+  by code.
+- `MODULE_RETENTION_DAYS=<module>:<days>,...` (none): runs the module's
+  optional `purge` hook as the module's role (see [Module
+  framework](modules.md)); startup refuses a module without a hook.
+- `JOB_RETENTION_DAYS` (7, never off): pg-boss `deleteAfterSeconds` for
+  finished jobs, whose payloads name person ids.
+
+Each enabled category appends one audit row `purge` (actor null, subject
+null, `module` set for a module), with purpose `audit-log deleted=N`,
+`departed-people erased=N <code>=M`, `module deleted=N` or `<label>
+failed=<code>`. A failed category does not stop the others. Upgrade: an
+existing install deletes audit entries older than 365 days unless
+`AUDIT_LOG_RETENTION_DAYS=off`.
 
 ## Lot 8 decisions (settled 30 Nov 2026)
 
@@ -178,6 +206,7 @@ note, because module writes do not take the people lock.
 - Retention, in `.env`, applied by a daily purge: audit log (365 days by
   default); people with neither manager nor account, erased whole after N
   days (off by default); a `purge` hook per module with one setting per
-  module (off by default).
+  module (off by default); finished jobs 7 days, never off. Delivered, see
+  above.
 - Disabling a module keeps its schema and data; deleting that data belongs to
   lot 8 erasure.

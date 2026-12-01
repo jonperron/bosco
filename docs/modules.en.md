@@ -152,6 +152,15 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
     not configured), before anything is deleted. A failure after some notes
     moved leaves them moved; a retry completes. See `GdprNoteHandover` in
     `packages/module-sdk/src/index.ts`.
+12. Retention (optional). A module with time-bounded data can declare the
+    manifest field `purge`, of type `ModulePurge = (olderThan: Date, db:
+ModuleDatabase) => Promise<number>`: delete the module's rows older than
+    `olderThan` and answer how many went. The daily purge runs it as the
+    module's own role, only for a module the install names in
+    `MODULE_RETENTION_DAYS=<module>:<days>`; naming a module without a hook
+    stops the API at startup. It must be idempotent, and keep personal data
+    out of the error message (a failure is recorded as `failed=<code>` in the
+    audit log). `example-notes` and `career` declare none.
 
 ## Package, registration and tests
 

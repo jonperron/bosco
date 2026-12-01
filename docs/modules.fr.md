@@ -164,6 +164,17 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
     échec après le déplacement de certaines notes les laisse déplacées ; une
     nouvelle tentative termine. Voir `GdprNoteHandover` dans
     `packages/module-sdk/src/index.ts`.
+12. Rétention (facultative). Un module à données bornées dans le temps peut
+    déclarer le champ `purge` du manifeste, de type `ModulePurge = (olderThan:
+Date, db: ModuleDatabase) => Promise<number>` : supprimer les lignes du
+    module plus anciennes que `olderThan` et répondre combien sont parties.
+    La purge quotidienne l'exécute avec le rôle propre du module, seulement
+    pour un module que l'installation nomme dans
+    `MODULE_RETENTION_DAYS=<module>:<jours>` ; nommer un module sans hook
+    arrête l'API au démarrage. Il doit être idempotent et garder les données
+    personnelles hors du message d'erreur (un échec est noté `failed=<code>`
+    dans le journal d'audit). `example-notes` et `career` n'en déclarent
+    aucun.
 
 ## Paquet, enregistrement et tests
 
