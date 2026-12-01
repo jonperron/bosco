@@ -2,9 +2,10 @@ name: Human review
 
 # Sets the `Human review` status on a PR's head commit: failure while the PR
 # needs a human and nobody has signed it off. A PR needs a human when it
-# touches a risky path below, changes many files, comes from a fork, or
-# carries the `needs-human-review` label (set by the Claude review, or by
-# anyone). The user signs off by adding the `human-approved` label: that
+# touches a risky path below, comes from a fork, or carries the
+# `needs-human-review` label (set by the Claude review, or by anyone). A PR
+# over 50 files always fails, sign-off or not: it is too large to review,
+# split it. The user signs off by adding the `human-approved` label: that
 # records a `Human approved` status on the commit the PR had at that moment,
 # and the gate needs both that status on the head and the label still on
 # the PR. A push makes a new commit with no approval; the label is then
@@ -93,22 +94,28 @@ jobs:
               reasons+=("$1: $(tr '\n' ' ' <<<"$matched")")
             fi
           }
-          rule "Database schema, migrations or access" '^packages/db/|^apps/api/src/database/|\.sql$'
-          rule "Encryption and keys" '^packages/crypto/'
+          # Core schema only: a module migration runs as the module's own role
+          # in its own schema, so it cannot reach core tables.
+          rule "Database schema, migrations or access" '^packages/db/|^apps/api/src/database/'
+          rule "Encryption and keys" '^packages/crypto/|^apps/api/src/crypto/|^apps/api/src/rotate-master-key\.ts$'
+          rule "GDPR export and erasure" '^apps/api/src/gdpr/|^modules/[^/]+/src/(.*\.)?gdpr\.ts$'
+          # The Claude review runs once at open: path rules catch later pushes.
+          rule "Module manifest: rights a module is granted" '^modules/[^/]+/src/index\.ts$'
           rule "Authentication and sessions" '^apps/api/src/auth/'
           rule "Rights and access control" '^apps/api/src/rights/'
           rule "App bootstrap: security headers, origin checks, binding" '^apps/api/src/(app\.factory|main)\.ts$'
           rule "Configuration and secrets" '^apps/api/src/config/|(^|/)\.env|(^|/)\.npmrc$'
-          rule "Public API contract and client" '^apps/api/(openapi\.json|src/openapi\.ts)$|^packages/api-client/'
-          rule "Modules and the core contract" '^modules/'
+          rule "Module SDK and the core contract" '^packages/module-sdk/|^apps/api/src/modules/'
           rule "Dependencies" '(^|/)package\.json$|^pnpm-(lock|workspace)\.yaml$'
           rule "CI, release and agent rules" '^\.github/|^\.claude/|^CLAUDE\.md$|^\.husky/|^release-please-config\.json$|^\.release-please-manifest\.json$'
           rule "Build, scripts and deployment" '(^|/)Dockerfile|^docker-compose|(^|/)scripts/|^turbo\.json$|^tsconfig\.base\.json$'
           rule "Quality gates" '(^|/)vitest\.[a-z.]*config\.|^eslint\.config\.|(^|/)biome\.json'
           rule "Licence" '^LICENSE'
-          count=$(grep -c . <<<"$files" || [ $? -eq 1 ])
+          # Renamed files once, not with their old name.
+          count=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .changed_files)
+          too_large=0
           if [ "$count" -gt 50 ]; then
-            reasons+=("Large change: $count files")
+            too_large=1
           fi
           if [ "$(jq -r .isCrossRepository <<<"$pr")" = true ]; then
             reasons+=("From a fork: the Claude review does not run on forks")
@@ -139,7 +146,9 @@ jobs:
 
           {
             echo "## Human review for #$PR_NUMBER at ${head_sha:0:7}"
-            if [ ${#reasons[@]} -eq 0 ]; then
+            if [ "$too_large" -eq 1 ]; then
+              echo "Too large to review: $count files, over 50. Split it into smaller PRs."
+            elif [ ${#reasons[@]} -eq 0 ]; then
               echo "Not needed: no risky path or flag."
             else
               echo "Needed because:"
@@ -149,7 +158,10 @@ jobs:
 
           state=success
           description="No human review needed"
-          if [ ${#reasons[@]} -gt 0 ]; then
+          if [ "$too_large" -eq 1 ]; then
+            state=failure
+            description="Over 50 files: split into smaller PRs"
+          elif [ ${#reasons[@]} -gt 0 ]; then
             if [ "$approved" -gt 0 ]; then
               description="Signed off by the owner on this commit"
             else

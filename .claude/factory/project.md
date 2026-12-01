@@ -211,11 +211,13 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   re-review pushes. To re-request, comment `@claude review` on the PR.
 - The job needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret; a failed
   `Claude review` check means no review, report it as such.
-- When the change needs a human (data deletion, personal data exposure,
-  a weakened security control, a break for existing installs,
-  concurrency, module boundaries, weakened tests, a design choice), it
-  adds the `needs-human-review` label and ends its summary with a "Human
-  review" line.
+- When the change needs a human (an architecture change, stored data
+  deleted or rewritten, a weakened security control or newly exposed
+  personal data, a break for existing installs, weakened tests, a design
+  choice), it adds the `needs-human-review` label and ends its summary
+  with a "Human review" line naming the category. Reading personal data,
+  a new route or a create-only migration is not enough (narrowed
+  2026-12-01: the gate was asking the user on 20 of 25 PRs).
 
 - Review comments: `gh api --paginate repos/<owner>/bosco/pulls/<N>/comments`
   (and `.../reviews`). Always pass `--paginate`; the default page holds 30.
@@ -242,12 +244,17 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
 
 - `.github/workflows/human-review.yml` sets the `Human review` commit
   status on the PR head: failure while the PR needs a human and has no
-  `human-approved` label. A PR needs a human when it touches database,
-  crypto, auth, rights, app bootstrap, config, the API contract or client,
-  modules, dependencies, CI, release or agent rules (`.claude/`,
-  `CLAUDE.md`), build scripts or deployment, quality gates or the
-  licence; changes more than 50 files; comes from a fork; or carries
-  `needs-human-review`. The run's summary lists the reasons.
+  `human-approved` label. A PR needs a human when it touches the core
+  database (`packages/db/`, `apps/api/src/database/`), crypto
+  (`packages/crypto/`, `apps/api/src/crypto/`), GDPR export and erasure
+  (core and module `*gdpr.ts`), a module manifest (its rights), auth,
+  rights, app bootstrap, config, the module SDK or core contract
+  (`packages/module-sdk/`, `apps/api/src/modules/`), dependencies, CI,
+  release or agent rules (`.claude/`, `CLAUDE.md`), build scripts or
+  deployment, quality gates or the licence; comes from a fork; or
+  carries `needs-human-review`. The run's summary lists the reasons.
+- A PR over 50 files fails the gate whatever its labels: the user does
+  not review PRs that large. Split it (see `loop.md`, Commits and PRs).
 - It runs as `main` has it (`pull_request_target`, plus `workflow_run`
   after each Claude review), so a PR cannot edit its own gate; a change to
   the gate takes effect only once merged. It never checks out PR code.
