@@ -68,6 +68,40 @@ export interface GdprHooks {
  */
 export type GdprErase = (personId: string, db: ModuleDatabase) => Promise<void>;
 
+/** One 1:1 note, as the module stored what CoreContract.oneOnOne.encrypt made for its fields. */
+export interface SealedOneOnOne {
+  readonly personId: string;
+  /** Every sealed field, each with the purpose the module gave oneOnOne.encrypt. May be empty. */
+  readonly fields: readonly { readonly ciphertext: Uint8Array; readonly purpose: string }[];
+}
+
+/**
+ * Opens each field the erased manager wrote and seals it again for the person's current manager,
+ * same person and purpose. The module stores `ciphertexts` (in the order of `fields`) with
+ * `ownerId` as the note's author.
+ */
+export type ResealOneOnOne = (
+  note: SealedOneOnOne,
+) => Promise<{ readonly ownerId: string; readonly ciphertexts: readonly Uint8Array[] }>;
+
+/**
+ * Hands over the 1:1 notes of an erased manager (lot 8, "Suppression d'un manager"): the core
+ * re-encrypts them for each person's current manager instead of deleting them. Plain functions
+ * through the module's own role, like GdprErase, run for every module enabled or not, before
+ * any erase hook. Keep personal data out of thrown messages.
+ */
+export interface GdprNoteHandover {
+  /** The distinct people the 1:1 notes `authorManagerId` wrote are about. */
+  subjects(authorManagerId: string, db: ModuleDatabase): Promise<readonly string[]>;
+  /**
+   * Re-seals every field of every note `authorManagerId` wrote, through `reseal`, and stores each
+   * note at once (one transaction per note): the new ciphertexts, `ownerId` as its author, and
+   * still archived (read-only). Idempotent: a moved note no longer names `authorManagerId`, so a
+   * retry after a partial failure moves only the rest.
+   */
+  reencrypt(authorManagerId: string, db: ModuleDatabase, reseal: ResealOneOnOne): Promise<void>;
+}
+
 /**
  * How a module declares itself to the core. The core mounts its controllers under
  * `/api/modules/<name>/`, behind the manager guard, and applies its migrations into its own
@@ -91,6 +125,8 @@ export interface ModuleManifest {
   readonly gdpr?: Type<GdprHooks>;
   /** Deletes the module's rows about a person; a module holding data about people must declare it. */
   readonly gdprErase?: GdprErase;
+  /** Re-encrypts an erased manager's 1:1 notes; a module storing 1:1 notes must declare it. */
+  readonly gdprNoteHandover?: GdprNoteHandover;
 }
 
 /** A person as the core shows them to a module: no email, no attachment history. */
