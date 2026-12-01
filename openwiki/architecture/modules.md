@@ -122,8 +122,11 @@ lock waits bounded at 5 s; see [GDPR](gdpr.md#erasure-of-one-person).
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
 
 At startup, after the core migrations, `startEnabledModules` (API, formerly `migrateEnabledModules`) calls
-`setUpModules` under the advisory lock `bosco.modules`. For each enabled
-module it:
+`setUpModules` under the advisory lock `bosco.modules`. A registered module
+that is disabled but was set up once (role and schema exist) also gets its
+role refreshed and its pending migrations applied, with no routes and no
+workers, so its `gdprErase` hook never meets an old schema; a failing
+migration of such a module stops startup. For each enabled module it:
 
 1. creates the role `bosco_m_<db tag>_<name>` if missing: `LOGIN NOINHERIT`,
    no superuser, createdb, createrole, replication or bypassrls. The tag is

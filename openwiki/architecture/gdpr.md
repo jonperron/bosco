@@ -118,6 +118,11 @@ Order and atomicity:
 4. An `erase` audit row (actor the manager, subject the person; on
    self-erasure the actor is the subject).
 
+Current limit: erasing a manager deletes their 1:1s (example-notes and
+career); a follow-up will re-encrypt them for the person's current manager
+and keep them archived, and will then refuse erasure (409) while a person
+those notes are about has no current manager. Planned, not done.
+
 A module failure rolls the core back; modules that already ran stay erased.
 Each erase is idempotent, so a retry completes. Audit rows are not deleted
 (no foreign key): the ids stay in the log until the retention purge.
@@ -138,7 +143,8 @@ note, because module writes do not take the people lock.
   Erasure also reaches disabled modules. The `core.manager_key` row
   (foreign key in RESTRICT, kept on purpose) is deleted explicitly.
 - Erasing a manager does not delete their 1:1s: they are re-encrypted for the
-  person's current manager and stay archived.
+  person's current manager and stay archived (planned: today they are
+  deleted).
 - Retention, in `.env`, applied by a daily purge: audit log (365 days by
   default); people with neither manager nor account, erased whole after N
   days (off by default); a `purge` hook per module with one setting per

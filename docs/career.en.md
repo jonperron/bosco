@@ -38,6 +38,19 @@ on each read; the `person.handed-over` event only stamps `archived_at`.
 The export of a person includes the 1:1s the exporting manager can open,
 decrypted. The others are left out.
 
+## GDPR erasure
+
+When a person is erased (`DELETE /api/people/:id`), the module deletes the
+1:1s about them and the 1:1s they wrote as a manager, with their agenda and
+action items. Career paths stay: the paths, levels, competencies and cells
+they last edited get `edited_by` set to null. A manager who still manages
+someone cannot be erased (409 `still_manages`): hand over first.
+
+For now an erased manager's 1:1s are deleted. A follow-up is planned to
+re-encrypt them for the person's current manager and keep them archived; it
+will then refuse the erasure (409) while a person those notes are about has
+no current manager. This is not done yet.
+
 ## Error codes
 
 Stable, untranslated codes in the response body `code`:

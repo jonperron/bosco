@@ -36,4 +36,6 @@ cours, réessayez).
 ## RGPD
 
 Le hook d'export du module liste les lignes qu'une personne a modifiées en
-dernier (`edited_by`).
+dernier (`edited_by`). Quand ce manager est effacé, les parcours restent et
+`edited_by` passe à null : `editedBy` peut être null dans les réponses des
+parcours.

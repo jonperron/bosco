@@ -33,4 +33,5 @@ codes: `path_not_found`, `level_not_found`, `competency_not_found`,
 ## GDPR
 
 The module's export hook lists the rows a person last edited
-(`edited_by`).
+(`edited_by`). When that manager is erased, the paths stay and `edited_by`
+becomes null: `editedBy` is nullable in the career paths responses.
