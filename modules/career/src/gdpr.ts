@@ -2,11 +2,12 @@ import type { CoreContract, GdprErase, GdprHooks } from '@bosco/module-sdk';
 import { Injectable } from '@nestjs/common';
 
 import { CareerPathsGdpr, eraseCareerTraces } from './career-paths.gdpr.js';
-import { ObjectivesGdpr } from './objectives.gdpr.js';
+import { eraseObjectivesOf, ObjectivesGdpr } from './objectives.gdpr.js';
 import { eraseOneOnOnes, OneOnOnesGdpr } from './one-on-ones.gdpr.js';
 
-/** One erasure for the module: the person's 1:1s go, their name leaves the career paths. */
+/** One erasure: the person's objectives and 1:1s go, their name leaves the career paths. */
 export const eraseCareerPerson: GdprErase = async (personId, db) => {
+  await eraseObjectivesOf(personId, db);
   await eraseOneOnOnes(personId, db);
   await eraseCareerTraces(personId, db);
 };

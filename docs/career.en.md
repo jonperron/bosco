@@ -74,9 +74,9 @@ career path edit traces.
 
 ## GDPR erasure
 
-When a person is erased (`DELETE /api/people/:id`), the module deletes the
-1:1s about them and the 1:1s they wrote as a manager, with their agenda and
-action items. Career paths stay: the paths, levels, competencies and cells
+When a person is erased (`DELETE /api/people/:id`), the module deletes their
+objectives (with key results and links), the 1:1s about them and the 1:1s they
+wrote as a manager, with their agenda and action items. Career paths stay: the paths, levels, competencies and cells
 they last edited get `edited_by` set to null. A manager who still manages
 someone cannot be erased (409 `still_manages`): hand over first.
 

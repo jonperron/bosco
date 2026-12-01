@@ -42,7 +42,7 @@ afterAll(async () => {
 });
 
 describe('career module upgrade', () => {
-  it('adds the 1:1 and objective tables to an install that already ran the career paths migration', async () => {
+  it('adds the 1:1 and objective tables to an install that ran only 0001', async () => {
     const folder = careerModule.migrationsFolder;
     if (folder === undefined) throw new Error('the career module has no migrations folder');
     // The install as it was before the 1:1s: the migrations up to 0001_career_paths only.
@@ -77,7 +77,7 @@ describe('career module upgrade', () => {
 
   it('adds the objectives tables to an install that already ran the 1:1s migration', async () => {
     const folder = careerModule.migrationsFolder;
-    if (folder === undefined) throw new Error('The career module has no migrations folder');
+    if (folder === undefined) throw new Error('the career module has no migrations folder');
     const second = await createMigratedDatabase();
     const previousUrl = url;
     const previousScratch = scratch;

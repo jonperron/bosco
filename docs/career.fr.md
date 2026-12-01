@@ -84,7 +84,7 @@ côté des 1:1 et des traces d'édition des parcours.
 ## Effacement RGPD
 
 Quand une personne est effacée (`DELETE /api/people/:id`), le module supprime
-les 1:1 qui la concernent et ceux qu'elle a écrits comme manager, avec leur
+ses objectifs (avec leurs résultats clés et leurs liens), les 1:1 qui la concernent et ceux qu'elle a écrits comme manager, avec leur
 ordre du jour et leurs actions. Les parcours restent : pour les parcours,
 niveaux, compétences et cellules qu'elle a modifiés en dernier, `edited_by`
 passe à null. Qui manage encore quelqu'un ne peut pas être effacé (409

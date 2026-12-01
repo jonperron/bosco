@@ -246,6 +246,26 @@ describe('objectives of a person the caller manages', () => {
     expect(career.objectives.map((row) => row.id)).toContain(seeded.id);
   });
 
+  it('erases the objectives, key results and links of an erased person', async () => {
+    const erased = await request(app.getHttpServer())
+      .delete(`/api/people/${fixture.targetId}`)
+      .set('Cookie', fixture.cookies.current)
+      .set('Origin', ORIGIN);
+    expect(erased.status).toBe(204);
+    // Earlier tests leave rows of other people: look at this person's, and at cascade orphans.
+    const own = await db.execute(
+      sql`SELECT 1 FROM module_career.objective WHERE person_id = ${fixture.targetId}`,
+    );
+    expect(own.rows).toEqual([]);
+    const orphans = await db.execute(sql`
+      SELECT 1 FROM module_career.objective_key_result
+        WHERE objective_id NOT IN (SELECT id FROM module_career.objective)
+      UNION ALL
+      SELECT 1 FROM module_career.objective_one_on_one
+        WHERE objective_id NOT IN (SELECT id FROM module_career.objective)`);
+    expect(orphans.rows).toEqual([]);
+  });
+
   it('links a 1:1 once, and unlinks it', async () => {
     const client = as(app, 'current');
     const link = `/objectives/${seeded.id}/one-on-ones/${seeded.freeId}`;
