@@ -12,6 +12,7 @@ import PeoplePanel from './people/people-panel';
 import Sidebar from './sidebar';
 import { restoreReturnHash } from './silent-sign-in';
 import TeamsPanel from './teams/teams-panel';
+import TodayCards from './career/today-cards';
 
 export interface HealthState {
   kind: 'loading' | 'ok' | 'error';
@@ -34,6 +35,17 @@ export async function loadHealth(): Promise<HealthState> {
   } catch {
     return { kind: 'error' };
   }
+}
+
+/** Which greeting fits the hour: morning before noon, evening from 18:00. */
+export function partOfDay(now: Date): 'morning' | 'afternoon' | 'evening' {
+  const hour = now.getHours();
+  if (hour < 12) return 'morning';
+  return hour < 18 ? 'afternoon' : 'evening';
+}
+
+function firstNameOf(displayName: string): string {
+  return displayName.trim().split(/\s+/)[0] ?? displayName;
 }
 
 export default function HomePage() {
@@ -75,6 +87,14 @@ export default function HomePage() {
     if (signedIn) restoreReturnHash();
   }, [signedIn]);
 
+  const now = new Date();
+  const dateLine = new Intl.DateTimeFormat(i18n.language, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
+  const greeting = t(`today.greeting.${partOfDay(now)}`);
+
   const switchLanguage = (language: SupportedLanguage) => {
     void changeLanguage(language);
   };
@@ -86,12 +106,31 @@ export default function HomePage() {
       <Sidebar account={account} />
       <main id="home" className="app-main">
         <header>
-          <h1>Bosco</h1>
-          <p>{t('home.tagline')}</p>
+          <p className="today-date">{dateLine}</p>
+          <h1>
+            {/* Local mode's account is a placeholder ("Local manager"), not a person to greet. */}
+            {account === null || account.mode === 'local'
+              ? greeting
+              : t('today.greetingWithName', { greeting, name: firstNameOf(account.displayName) })}
+          </h1>
         </header>
 
+        {signedIn && modules.includes('career') && <TodayCards />}
+
+        {/* The core screens and settings, under the today cards. AuthPanel keeps its slot
+            whatever the session: moving it would remount it and lose its state. */}
         <div className="app-cards">
+          {signedIn && (
+            <>
+              <PeoplePanel
+                notesEnabled={modules.includes('example-notes')}
+                careerEnabled={modules.includes('career')}
+              />
+              <TeamsPanel careerEnabled={modules.includes('career')} />
+            </>
+          )}
           <AuthPanel onAccountChange={setAccount} />
+          {signedIn && <ManagerKeyPanel />}
 
           <section>
             <h2>{t('home.language')}</h2>
@@ -125,17 +164,6 @@ export default function HomePage() {
               {health.kind === 'error' && t('home.health.error')}
             </p>
           </section>
-
-          {signedIn && (
-            <>
-              <PeoplePanel
-                notesEnabled={modules.includes('example-notes')}
-                careerEnabled={modules.includes('career')}
-              />
-              <TeamsPanel careerEnabled={modules.includes('career')} />
-              <ManagerKeyPanel />
-            </>
-          )}
         </div>
       </main>
     </div>

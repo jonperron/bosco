@@ -30,6 +30,14 @@ Les codes d'erreur de l'API sont affichés en messages traduits. Le
 chiffrement exige la clé maîtresse et votre propre clé (section Clé de
 chiffrement).
 
+## La vue Aujourd'hui
+
+Quand le module est activé, la page d'accueil affiche deux cartes. « Prochains
+1:1 » liste les 1:1 à partir d'aujourd'hui (s'il n'y en a aucun à venir, elle
+devient « Derniers 1:1 », du plus ancien au plus récent). « À traiter » liste
+les personnes sans 1:1 avec vous depuis 4 semaines ou plus, ou jamais ; les
+1:1 d'un manager précédent ne comptent pas.
+
 ## Ce qui est stocké
 
 Par 1:1 avec une personne : notes privées, résumé partagé, ordre du jour et

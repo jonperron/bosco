@@ -1,6 +1,5 @@
 {
   "home": {
-    "tagline": "The foundation of your management tooling",
     "health": {
       "title": "Service status",
       "loading": "Checking the service health…",
@@ -409,6 +408,32 @@
       "pick": "Choose…",
       "submit": "Save the path",
       "levelUnknown": "a level no longer on the path"
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "greetingWithName": "{{greeting}}, {{name}}",
+    "loading": "Loading your 1:1s…",
+    "failed": "We could not load your 1:1s.",
+    "retry": "Try again",
+    "upcoming": "Upcoming 1:1s",
+    "latest": "Last 1:1s",
+    "allPeople": "All people",
+    "noOneOnOne": "No 1:1 yet: start one from My people.",
+    "source": "Source: your 1:1s in the career module.",
+    "attention": {
+      "title": "Needs your attention",
+      "count_one": "{{count}} item",
+      "count_other": "{{count}} items",
+      "weeks_one": "No 1:1 with {{name}} for {{count}} week.",
+      "weeks_other": "No 1:1 with {{name}} for {{count}} weeks.",
+      "never": "No 1:1 with {{name}} yet.",
+      "act": "Go to {{name}} in My people",
+      "none": "Nothing needs your attention."
     }
   }
 }

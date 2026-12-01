@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Account } from './auth-panel';
+import { initialsOf } from './initials';
 
 /** A 24x24 stroke icon, decorative: the text beside it carries the meaning. */
 function Icon({ size, children }: { size: number; children: ReactNode }) {
@@ -21,16 +22,6 @@ function Icon({ size, children }: { size: number; children: ReactNode }) {
       {children}
     </svg>
   );
-}
-
-/** Up to two initials of a display name, for an avatar. */
-export function initialsOf(displayName: string): string {
-  return displayName
-    .split(/\s+/)
-    .filter((word) => word !== '')
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join('');
 }
 
 interface SidebarProps {
