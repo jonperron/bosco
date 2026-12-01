@@ -106,6 +106,14 @@ export interface GdprNoteHandover {
 }
 
 /**
+ * Retention (lot 8): deletes the module's rows older than `olderThan` and answers how many went.
+ * The daily purge runs it, as the module's role like GdprErase, only when the install sets a
+ * retention for the module in MODULE_RETENTION_DAYS. It must be idempotent; keep personal data
+ * out of a thrown error's message.
+ */
+export type ModulePurge = (olderThan: Date, db: ModuleDatabase) => Promise<number>;
+
+/**
  * How a module declares itself to the core. The core mounts its controllers under
  * `/api/modules/<name>/`, behind the manager guard, and applies its migrations into its own
  * schema `module_<name>` (hyphens become underscores), as its own Postgres role.
@@ -130,6 +138,8 @@ export interface ModuleManifest {
   readonly gdprErase?: GdprErase;
   /** Re-encrypts an erased manager's 1:1 notes; a module storing 1:1 notes must declare it. */
   readonly gdprNoteHandover?: GdprNoteHandover;
+  /** Deletes the module's time-bounded rows; needed for a retention in MODULE_RETENTION_DAYS. */
+  readonly purge?: ModulePurge;
 }
 
 /** A person as the core shows them to a module: no email, no attachment history. */
