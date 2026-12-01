@@ -95,7 +95,9 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
 - GDPR (lot 8, not done): `pgboss.job` rows carry the manager id and module
   data; neither the export nor the erasure covers them yet.
 - A module note write racing an erasure can leave an orphan note: module
-  writes do not take the people lock.
+  writes do not take the people lock. A write by the erasing manager during
+  an erasure can survive it, and free text naming a person is not erased
+  (accepted limits, 1 Dec 2026).
 
 ## GDPR hook
 
@@ -118,6 +120,16 @@ idempotent, and a thrown error stops the erasure before the core deletes
 anything (keep personal data out of its message). The core runs it for
 every module compiled into the image, enabled or not, with statements and
 lock waits bounded at 5 s; see [GDPR](gdpr.md#erasure-of-one-person).
+
+Optional manifest field `gdprNoteHandover?: GdprNoteHandover`, with
+`subjects(authorManagerId, db)` and `reencrypt(authorManagerId, db, reseal)`:
+plain functions run as the module's own role, for enabled and disabled
+modules, before any erase hook. A module storing 1:1 notes must declare it.
+`reencrypt` re-seals every field of each note the manager wrote and stores it
+at once (new ciphertexts, new owner as author, still archived), idempotently.
+`reseal` returns null for a dropped field (it no longer opens): the module clears
+it or deletes its record. The core drives it and refuses the erasure when a subject has no current
+manager or the new owner no key (409 `notes_owner_no_key`: they create it, then retry); see [GDPR](gdpr.md#erasure-of-one-person).
 
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
 
@@ -210,8 +222,9 @@ handler ran (disabled module, handover window, A to B to A return). The web app 
 fr/en 1:1 notes panel on each managed person when the module runs.
 It has a `gdpr` export hook (notes about the person that the exporting
 manager can open through `core.oneOnOne.decrypt`; undecryptable ones
-omitted) and a `gdprErase` hook (notes about the person and notes the
-person wrote as a manager).
+omitted) and a `gdprErase` hook (notes about the person) and a
+`gdprNoteHandover` hook (notes the person wrote as a manager move to the
+current manager of whoever they are about, still archived).
 
 ## Not wired yet
 

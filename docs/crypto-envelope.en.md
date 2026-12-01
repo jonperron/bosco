@@ -52,7 +52,9 @@ manager. This guide explains the scheme and the API a module uses.
   example the output of `openssl rand -base64 32`.
 - **There is no recovery key.** Each manager has one data key, wrapped by the
   master key. Deleting that wrapped key erases the manager's encrypted data
-  (GDPR deletion). The consequence is plain: **whoever holds the master key
+  (GDPR deletion). Before that, the core re-encrypts the 1:1 notes the
+  manager wrote for the current manager of the person each is about, so
+  they are kept, not lost. The consequence is plain: **whoever holds the master key
   file can read every manager's notes, and losing the file loses every
   note.** The only recovery is a backup of the master key file, kept apart
   from the database backups (see "Backing up the master key").

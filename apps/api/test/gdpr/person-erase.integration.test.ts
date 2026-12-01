@@ -329,7 +329,7 @@ describe('DELETE /api/people/:id', () => {
     }
   });
 
-  it('deletes the career 1:1s about the person and the ones they wrote', async () => {
+  it('deletes the career 1:1s about the person, and moves the ones they wrote', async () => {
     const other = personOf('other');
     const current = personOf('current');
     const [byOther, aboutOther, unrelated] = [
@@ -347,12 +347,17 @@ describe('DELETE /api/people/:id', () => {
       'career',
       `insert into one_on_one_agenda_item (id, one_on_one_id, position, text)
        values ('00000000-0000-4000-8000-0000000000f1', $1, 0, $2)`,
-      [byOther, Buffer.from('opaque')],
+      [aboutOther, Buffer.from('opaque')],
     );
 
     expect((await eraseAs('other', other)).status).toBe(204);
 
-    expect(await asModule('career', 'select id from one_on_one')).toEqual([{ id: unrelated }]);
+    // Other's 1:1 on the target (no sealed field) now belongs to the target's manager.
+    const left = await asModule('career', 'select id, manager_id from one_on_one order by id');
+    expect(left).toEqual([
+      { id: byOther, manager_id: current },
+      { id: unrelated, manager_id: current },
+    ]);
     expect(await asModule('career', 'select id from one_on_one_agenda_item')).toEqual([]);
   });
 

@@ -84,6 +84,19 @@ export async function isManagedBy(
   return rows.length > 0;
 }
 
+/** The person's current manager, null when they have none. */
+export async function currentManagerOf(
+  db: Database | Transaction,
+  personId: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ managerId: managerAttachment.managerId })
+    .from(managerAttachment)
+    .where(and(eq(managerAttachment.personId, personId), isNull(managerAttachment.endedAt)))
+    .limit(1);
+  return row?.managerId ?? null;
+}
+
 /** Whether this manager managed the person once, in an attachment that has ended. */
 export async function wasManagerOf(
   db: Database,

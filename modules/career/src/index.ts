@@ -17,7 +17,7 @@ import { ObjectivesController } from './objectives.controller.js';
 import { ObjectivesGdpr } from './objectives.gdpr.js';
 import { ObjectivesService } from './objectives.service.js';
 import { OneOnOnesController } from './one-on-ones.controller.js';
-import { OneOnOnesGdpr } from './one-on-ones.gdpr.js';
+import { handOverOneOnOnes, OneOnOnesGdpr } from './one-on-ones.gdpr.js';
 import { archiveHandedOver, OneOnOnesService, PURPOSES } from './one-on-ones.service.js';
 
 export { PURPOSES };
@@ -56,6 +56,7 @@ export const careerModule: ModuleManifest = {
   ],
   gdpr: CareerGdpr,
   gdprErase: eraseCareerPerson,
+  gdprNoteHandover: handOverOneOnOnes,
   events: { 'person.handed-over': ArchiveOnHandover },
   // Same relative path from src/ and dist/.
   migrationsFolder: fileURLToPath(new URL('../migrations', import.meta.url)),

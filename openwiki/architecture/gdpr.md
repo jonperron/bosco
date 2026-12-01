@@ -36,7 +36,7 @@ One row per access to private data. Columns:
 | `purpose` | the purpose the module gave, without the core's `module:<name>:` prefix (nullable) |
 
 - Closed set of actions: `AUDIT_ACTIONS` in `packages/db/src/schema.ts`
-  builds the CHECK. Today it holds `decrypt`, `export` and `erase` (migrations 0009, 0010);
+  builds the CHECK. Today it holds `decrypt` (0008), `export` (0009: a person's export is returned), `erase` (0010: a person is erased), `reencrypt` and `discard` (0011: a handed-over note field is re-sealed, or dropped);
   the retention subtask adds `purge` by adding the value to the array and running
   `pnpm db:generate`, which writes a plain migration redefining the CHECK.
 - No foreign key on either person id, on purpose: an audit row outlives the
@@ -109,23 +109,47 @@ the person themselves ("delete my account and data"). Answers:
 Order and atomicity:
 
 1. One core transaction takes the people lock and checks rights.
-2. Every module compiled into the image, enabled or disabled (skipped when
+2. Note handover (only when the erased person is a manager who wrote 1:1
+   notes): see below. It runs before any module erase hook.
+3. Every module compiled into the image, enabled or disabled (skipped when
    its role or schema was never set up), runs its `gdprErase` hook as its
    own Postgres role on its own connection, statements and lock waits
    bounded at 5 s (see [Module framework](modules.md)).
-3. The core deletes: teams the person owns with all their memberships, the
+4. The core deletes: teams the person owns with all their memberships, the
    person's memberships, every manager attachment naming them (as person or
    as manager; history rows of other people naming them as manager are
    deleted, no tombstone), their `core.manager_key` row (the RESTRICT key is
    kept on purpose and deleted explicitly), their account (sessions
    cascade), then the person.
-4. An `erase` audit row (actor the manager, subject the person; on
+5. An `erase` audit row (actor the manager, subject the person; on
    self-erasure the actor is the subject).
 
-Current limit: erasing a manager deletes their 1:1s (example-notes and
-career); a follow-up will re-encrypt them for the person's current manager
-and keep them archived, and will then refuse erasure (409) while a person
-those notes are about has no current manager. Planned, not done.
+Note handover: erasing a manager does not delete the 1:1 notes they wrote
+about other people. Before any module erase hook runs, the core re-encrypts
+each such note (example-notes notes; career 1:1s with every field, agenda and
+action item) for the current manager of the person it is about, under the
+same module-bound purpose. The note's author becomes that manager and it
+stays archived (read-only). The new owner reads it as their own note,
+whatever `ONE_ON_ONE_SHARING` says (accepted, 1 Dec 2026). Notes ABOUT the erased
+person are still deleted. Every field re-encrypted writes a `core.audit_log`
+row with action `reencrypt` (actor the erasing manager, subject the note's
+person, module, purpose naming author and new owner). Refusals, before
+anything is deleted: 409 `notes_subject_unmanaged` (a person those notes are
+about has no current manager), 409 `notes_owner_no_key` (that manager has no
+encryption key yet; the core creates none: they create it, then the erasure is retried), 501 (encryption not
+configured). The erased manager's key is deleted only once every note has
+moved. A failure after some notes moved leaves them moved and the person not
+erased; a retry completes (idempotent). A field that no longer opens
+(`CiphertextNotOpenedError`: tampered, or sealed under another purpose) is
+dropped, not retried forever: the core writes a content-free `discard` audit
+row (purpose `one-on-one:author:<authorId>:<field purpose>`) and the module
+clears or deletes it. Any other crypto failure (a broken master or manager key)
+still fails the erasure with 503 and drops nothing. Modules declare the optional SDK hook
+`gdprNoteHandover` (see [Module framework](modules.md)).
+
+Accepted limits (user decision, 1 Dec 2026): a write by the erasing manager
+during an erasure can survive it; free text naming a person (in another
+person's notes, for example) is not erased.
 
 A module failure rolls the core back; modules that already ran stay erased.
 Each erase is idempotent, so a retry completes. Audit rows are not deleted
@@ -150,8 +174,7 @@ note, because module writes do not take the people lock.
   Erasure also reaches disabled modules. The `core.manager_key` row
   (foreign key in RESTRICT, kept on purpose) is deleted explicitly.
 - Erasing a manager does not delete their 1:1s: they are re-encrypted for the
-  person's current manager and stay archived (planned: today they are
-  deleted).
+  person's current manager and stay archived (done: see "Note handover").
 - Retention, in `.env`, applied by a daily purge: audit log (365 days by
   default); people with neither manager nor account, erased whole after N
   days (off by default); a `purge` hook per module with one setting per

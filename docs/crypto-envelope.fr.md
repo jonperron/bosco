@@ -61,7 +61,9 @@ données)`, avec l'identifiant du propriétaire et la version comme
   exemple la sortie de `openssl rand -base64 32`.
 - **Il n'y a pas de clé de secours.** Chaque manager a une clé de données,
   enveloppée par la clé maître. Supprimer cette clé enveloppée efface les
-  données chiffrées du manager (suppression RGPD). La conséquence est
+  données chiffrées du manager (suppression RGPD). Auparavant, le socle
+  rechiffre les notes 1:1 que le manager a écrites pour le manager actuel de
+  la personne concernée : elles sont conservées, pas perdues. La conséquence est
   claire : **qui détient le fichier de clé maître peut lire les notes de tous
   les managers, et perdre le fichier fait perdre toutes les notes.** Le seul
   recours est une sauvegarde du fichier de clé maître, conservée à part des

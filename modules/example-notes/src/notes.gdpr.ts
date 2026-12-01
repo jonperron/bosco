@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { asc, eq, or } from 'drizzle-orm';
+import { and, asc, eq, or } from 'drizzle-orm';
 
 import {
   EncryptionNotConfiguredError,
@@ -8,6 +8,7 @@ import {
   NotDecryptableError,
   type CoreContract,
   type GdprErase,
+  type GdprNoteHandover,
   type GdprHooks,
   type ModuleDatabase,
 } from '@bosco/module-sdk';
@@ -67,8 +68,41 @@ export class NotesGdpr implements GdprHooks {
 }
 
 /**
- * Deletes the notes about the person and the notes they wrote as a manager: once their key is
- * gone, nobody can open the latter.
+ * An erased manager's notes move to each person's current manager, re-encrypted by the core,
+ * still archived; each note is one row, so each update stands alone.
+ */
+export const handOverNotes: GdprNoteHandover = {
+  subjects: async (authorManagerId, db) =>
+    (
+      await db
+        .selectDistinct({ personId: note.personId })
+        .from(note)
+        .where(eq(note.authorManagerId, authorManagerId))
+    ).map((row) => row.personId),
+  reencrypt: async (authorManagerId, db, reseal) => {
+    const rows = await db.select().from(note).where(eq(note.authorManagerId, authorManagerId));
+    for (const row of rows) {
+      const fields = [{ ciphertext: row.ciphertext, purpose: purposeOf(row.id) }];
+      const { ownerId, ciphertexts } = await reseal({ personId: row.personId, fields });
+      const [ciphertext] = ciphertexts;
+      if (ciphertext === undefined) throw new Error('The core returned no ciphertext.');
+      const stillTheErased = and(eq(note.id, row.id), eq(note.authorManagerId, authorManagerId));
+      // The note is its one field: one that no longer opens goes with its row.
+      if (ciphertext === null) {
+        await db.delete(note).where(stillTheErased);
+        continue;
+      }
+      await db
+        .update(note)
+        .set({ authorManagerId: ownerId, ciphertext, archivedAt: row.archivedAt ?? new Date() })
+        .where(stillTheErased);
+    }
+  },
+};
+
+/**
+ * Deletes the notes about the person, and any note they wrote as a manager still left (one
+ * written during the erasure): once their key is gone, nobody can open it.
  */
 export const eraseNotesOf: GdprErase = async (personId, db) => {
   await db.delete(note).where(or(eq(note.personId, personId), eq(note.authorManagerId, personId)));

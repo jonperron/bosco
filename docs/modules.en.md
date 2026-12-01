@@ -126,7 +126,32 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
     waits bounded at 5 s; a thrown error or a timeout stops the erasure (503
     `erasure_incomplete`), the core stays untouched and modules that already
     ran stay erased. Keep personal data out of the error message. Anyone who
-    still manages someone cannot be erased (409 `still_manages`).
+    still manages someone cannot be erased (409 `still_manages`). Do not
+    delete the 1:1 notes an erased manager wrote about other people: see the
+    next point.
+11. GDPR note handover. A module that stores 1:1 notes must declare the
+    optional manifest field `gdprNoteHandover: GdprNoteHandover`, with
+    `subjects(authorManagerId, db)` (the distinct people the manager's notes
+    are about) and `reencrypt(authorManagerId, db, reseal)` (re-seal every
+    field of every such note through `reseal`, and store each note at once:
+    new ciphertexts, the new owner as author, still archived; idempotent).
+    `reseal` returns null for a field that no longer opens (tampered, or
+    sealed under another purpose): the core has dropped it, so the module
+    must clear that field, or delete the record that holds it.
+    Both are plain functions run as the module's own role, for enabled and
+    disabled modules, before any erase hook. When a manager is erased, the
+    core re-encrypts their notes for the current manager of each person
+    they are about, under the same module-bound purpose, and writes a
+    `reencrypt` audit row per field, or a content-free `discard` row for a
+    dropped one. Any other crypto failure (a broken master or manager key)
+    fails the erasure with 503 and drops nothing. The new owner becomes the
+    author and reads the notes whatever `ONE_ON_ONE_SHARING` says. It refuses with 409
+    `notes_subject_unmanaged` (a person has no current manager), 409
+    `notes_owner_no_key` (that manager has no key yet: they create it, then the erasure is
+    retried) or 501 (encryption
+    not configured), before anything is deleted. A failure after some notes
+    moved leaves them moved; a retry completes. See `GdprNoteHandover` in
+    `packages/module-sdk/src/index.ts`.
 
 ## Package, registration and tests
 
@@ -193,9 +218,9 @@ For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
   exporting manager can open through `core.oneOnOne.decrypt` (their own and,
   with `ONE_ON_ONE_SHARING` on, previous managers' archived notes;
   undecryptable ones are omitted). `gdprErase` deletes the notes about the
-  person and those the person wrote as a manager, since nobody could open
-  them once their key is gone. A follow-up will re-encrypt an erased manager's
-  notes for the person's current manager and keep them archived (planned).
+  person. `gdprNoteHandover` moves the notes the person wrote as a manager
+  to the current manager of whoever they are about, re-encrypted and still
+  archived, instead of deleting them.
 - Table (`src/note.table.ts`): a plain `pgTable` holding the person id, the
   author manager id, the ciphertext and an `archivedAt`.
 - Service (`src/notes.service.ts`): encrypts and decrypts through
@@ -246,4 +271,7 @@ A disabled module has no worker and gets no new event. Its queued jobs stay
   `gdpr.export` returns.
 - A `gdpr.export` hook has no timeout yet.
 - A note write that races an erasure can leave an orphan note: module writes
-  do not take the people lock.
+  do not take the people lock. More generally, a write by the erasing manager
+  during an erasure can survive it (accepted limit).
+- Free text that names a person (in another person's notes, for example) is
+  not erased (accepted limit).
