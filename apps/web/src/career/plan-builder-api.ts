@@ -15,13 +15,19 @@ export type GapRow = Gap['rows'][number];
 export type PlanBody = ApiPaths[typeof PLAN]['post']['requestBody']['content']['application/json'];
 export type PlanResult =
   ApiPaths[typeof PLAN]['post']['responses'][201]['content']['application/json'];
-export type PlanTarget = Pick<PlanBody, 'pathId' | 'currentLevelId' | 'targetLevelId'>;
+/** What step 1 chose: kept in the builder, written as the placement only by the final save. */
+export type PlanTarget = Pick<
+  PlanBody,
+  'pathId' | 'currentLevelId' | 'targetLevelId' | 'targetDate'
+>;
 
 /** The most skills one plan may pick (the API refuses more). */
 export const MAX_PICKS = 4;
 
 export function loadGap(personId: string, target: PlanTarget): Promise<Loaded<Gap>> {
-  return load(() => apiClient.GET(GAP, { params: { path: { personId }, query: target } }));
+  const { pathId, currentLevelId, targetLevelId } = target;
+  const query = { pathId, currentLevelId, targetLevelId };
+  return load(() => apiClient.GET(GAP, { params: { path: { personId }, query } }));
 }
 
 export function savePlan(personId: string, body: PlanBody): Promise<Loaded<PlanResult>> {

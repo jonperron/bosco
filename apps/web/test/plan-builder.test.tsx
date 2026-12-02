@@ -2,7 +2,7 @@ import PlanBuilder from '../src/career/plan-builder';
 import PlanBuilderPanel from '../src/career/plan-builder-panel';
 import { i18n } from '../src/i18n';
 import Sidebar from '../src/sidebar';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -86,7 +86,7 @@ function serve(extra: Record<string, Result> = {}) {
       pathId: PATH_ID,
       currentLevelId: LEVEL_1,
       targetLevelId: LEVEL_2,
-      targetDate: null,
+      targetDate: '2027-06-30',
     }),
     [PATHS]: ok([{ id: PATH_ID, name: 'Engineering', levelCount: 2, ...edited }]),
     [PATH]: ok({
@@ -135,12 +135,11 @@ describe('PlanBuilder', () => {
 
   afterEach(cleanup);
 
-  it('starts from the placement, saves the target, then measures the gap to it', async () => {
+  it('starts from the placement, writes nothing, then measures the gap to the target', async () => {
     await toGap();
-    expect(mocks.put).toHaveBeenCalledWith(PLACEMENT, {
-      params: { path: { personId: SAM } },
-      body: { pathId: PATH_ID, currentLevelId: LEVEL_1, targetLevelId: LEVEL_2, targetDate: null },
-    });
+    // The target is written as the placement by the final save only.
+    expect(mocks.put).not.toHaveBeenCalled();
+    expect(mocks.post).not.toHaveBeenCalled();
     expect(mocks.get).toHaveBeenCalledWith(GAP, {
       params: {
         path: { personId: SAM },
@@ -253,6 +252,7 @@ describe('PlanBuilder', () => {
         pathId: PATH_ID,
         currentLevelId: LEVEL_1,
         targetLevelId: LEVEL_2,
+        targetDate: '2027-06-30',
         competencyIds: [competency(2)],
         trainingItems: [],
         agendaText: 'Agree on the growth plan: Design',
@@ -298,6 +298,45 @@ describe('PlanBuilder', () => {
     expect(
       (screen.getByRole('button', { name: 'Save the plan' }) as HTMLButtonElement).disabled,
     ).toBe(false);
+  });
+
+  it('shows a gap that cannot load on step 2, and goes back to the target', async () => {
+    serve({ [GAP]: failed(404, 'level_not_found') });
+    const user = userEvent.setup();
+    render(<PlanBuilder personId={SAM} name="Sam Doe" />);
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'This level is not part of the path.',
+    );
+    expect((next() as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('form', { name: 'Career path' })).toBeTruthy();
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
+  it('sends the target date chosen on step 1, kept across a step back', async () => {
+    const user = userEvent.setup();
+    render(<PlanBuilder personId={SAM} name="Sam Doe" />);
+    fireEvent.change(await screen.findByLabelText('Target date'), {
+      target: { value: '2028-01-15' },
+    });
+    await user.click(next());
+    await screen.findByRole('table', { name: 'Gap analysis' });
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(((await screen.findByLabelText('Target date')) as HTMLInputElement).value).toBe(
+      '2028-01-15',
+    );
+    await user.click(next());
+    await screen.findByRole('table', { name: 'Gap analysis' });
+    await user.click(next());
+    await user.click(screen.getByRole('checkbox', { name: /Design/ }));
+    await user.click(next());
+    await user.click(screen.getByRole('button', { name: 'Save the plan' }));
+    await screen.findByText(/Plan saved/);
+    expect(mocks.post).toHaveBeenCalledWith(PLAN, {
+      params: { path: { personId: SAM } },
+      body: expect.objectContaining({ targetDate: '2028-01-15' }) as unknown,
+    });
   });
 
   it('shows the load failure of step 1', async () => {

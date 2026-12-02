@@ -25,6 +25,7 @@ import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/ri
 const ORIGIN = 'http://localhost:3000';
 const BASE = '/api/modules/career';
 const AGENDA = 'Agree the growth plan';
+const TARGET_DATE = '2027-06-30';
 
 const ROUTES = ['gap', 'save'] as const;
 type Route = (typeof ROUTES)[number];
@@ -77,6 +78,7 @@ const plan = (fields: object = {}) => ({
   pathId: career.pathId,
   currentLevelId: career.levelIds[0],
   targetLevelId: career.levelIds[1],
+  targetDate: TARGET_DATE,
   competencyIds: [career.a],
   trainingItems: [{ year: 2026, title: 'Architecture course', type: 'course', status: 'planned' }],
   agendaText: AGENDA,
@@ -148,8 +150,15 @@ async function agendaOf(oneOnOneId: string) {
   return (read.body as { agenda: { id: string; text: string; source: string }[] }).agenda;
 }
 
+async function placementOf() {
+  return (await as('current').get(`${person()}/placement`)).body as unknown;
+}
+
+const PLACEMENT_NOT_FOUND = expect.objectContaining({ code: 'placement_not_found' });
+
 async function nothingWritten(): Promise<void> {
   const client = as('current');
+  expect(await placementOf()).toEqual(PLACEMENT_NOT_FOUND);
   expect((await client.get(`${person()}/skills`)).body).toEqual([]);
   expect((await client.get(`${person()}/training-items`)).body).toEqual([]);
   expect((await client.get(`${person()}/one-on-ones`)).body).toEqual([]);
@@ -271,6 +280,12 @@ describe('plan builder', () => {
     expect(await agendaOf(saved.oneOnOneId)).toEqual([
       { id: saved.agendaItemId, text: AGENDA, source: 'plan_builder' },
     ]);
+    expect(await placementOf()).toEqual({
+      pathId: career.pathId,
+      currentLevelId: career.levelIds[0],
+      targetLevelId: career.levelIds[1],
+      targetDate: TARGET_DATE,
+    });
 
     // A second save the same day goes to the same 1:1 (today's counts as the next one).
     const again = await client.post(`${person()}/plan-builder`, plan({ trainingItems: [] }));
@@ -278,6 +293,36 @@ describe('plan builder', () => {
     expect((again.body as Saved).oneOnOneId).toBe(saved.oneOnOneId);
     expect(await agendaOf(saved.oneOnOneId)).toHaveLength(2);
     expect((await client.get(`${person()}/one-on-ones`)).body).toHaveLength(1);
+  });
+
+  it("replaces the person's placement with the one submitted", async () => {
+    await createKey('current');
+    const client = as('current');
+    const placed = await client.put(`${person()}/placement`, {
+      pathId: career.pathId,
+      currentLevelId: career.levelIds[1],
+      targetLevelId: null,
+      targetDate: '2030-01-01',
+    });
+    expect(placed.status).toBe(200);
+    const response = await client.post(`${person()}/plan-builder`, plan({ targetDate: null }));
+    expect(response.status).toBe(201);
+    expect(await placementOf()).toEqual({
+      pathId: career.pathId,
+      currentLevelId: career.levelIds[0],
+      targetLevelId: career.levelIds[1],
+      targetDate: null,
+    });
+  });
+
+  it.each([
+    ['without a target date', { targetDate: undefined }],
+    ['with a target date that is not a day', { targetDate: '2027-06-30T00:00:00Z' }],
+  ])('refuses a plan %s and writes nothing', async (_name, fields) => {
+    await createKey('current');
+    const response = await as('current').post(`${person()}/plan-builder`, plan(fields));
+    expect(response.status).toBe(400);
+    await nothingWritten();
   });
 
   it('adds the agenda item to the next scheduled 1:1', async () => {
@@ -460,6 +505,7 @@ describe('plan builder', () => {
       await sql.end();
     }
     expect(agendaRows).toBe(100);
+    expect(await placementOf()).toEqual(PLACEMENT_NOT_FOUND);
     expect((await client.get(`${person()}/skills`)).body).toEqual([]);
     expect((await client.get(`${person()}/training-items`)).body).toEqual([]);
   });

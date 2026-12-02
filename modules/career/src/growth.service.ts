@@ -100,6 +100,37 @@ export async function upsertSkill(
   }
 }
 
+/**
+ * Writes the person's placement, replacing their row (the plan builder reuses it inside its
+ * transaction). The caller has checked the person and that the levels are on the path.
+ */
+export async function upsertPlacement(
+  db: Pick<ModuleDatabase, 'insert'>,
+  personId: string,
+  body: PlacementBody,
+): Promise<PlacementResponse> {
+  const values = {
+    pathId: body.pathId,
+    currentLevelId: body.currentLevelId,
+    targetLevelId: body.targetLevelId,
+    targetDate: body.targetDate,
+    updatedAt: NOW,
+  };
+  try {
+    const [row] = await db
+      .insert(careerPlacement)
+      .values({ id: randomUUID(), personId, ...values })
+      .onConflictDoUpdate({ target: careerPlacement.personId, set: values })
+      .returning();
+    if (row === undefined) throw new Error('The placement upsert returned no row.');
+    return toPlacement(row);
+  } catch (error) {
+    // A level went between the check and the write.
+    if (isForeignKeyViolation(error)) throw levelNotFound();
+    throw error;
+  }
+}
+
 /** Assessments and skills to grow: one row per person and competency. */
 type PerCompetency = typeof assessment | typeof skillToGrow;
 
@@ -129,22 +160,7 @@ export class GrowthService {
     await this.managed(personId);
     const levelIds = [body.currentLevelId, body.targetLevelId].filter((id) => id !== null);
     await levelsOnPath(this.db, body.pathId, levelIds);
-    const values = {
-      pathId: body.pathId,
-      currentLevelId: body.currentLevelId,
-      targetLevelId: body.targetLevelId,
-      targetDate: body.targetDate,
-      updatedAt: NOW,
-    };
-    const [row] = await this.write(levelNotFound, () =>
-      this.db
-        .insert(careerPlacement)
-        .values({ id: randomUUID(), personId, ...values })
-        .onConflictDoUpdate({ target: careerPlacement.personId, set: values })
-        .returning(),
-    );
-    if (row === undefined) throw new Error('The placement upsert returned no row.');
-    return toPlacement(row);
+    return upsertPlacement(this.db, personId, body);
   }
 
   async removePlacement(personId: string): Promise<void> {

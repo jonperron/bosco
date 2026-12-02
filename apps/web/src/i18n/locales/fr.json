@@ -536,7 +536,7 @@
       "agenda": "Point de l’ordre du jour du 1:1",
       "agendaDefault": "Valider le plan de développement : {{skills}}",
       "agendaEmpty": "Valider le plan de développement",
-      "saveHint": "L’enregistrement ajoute les compétences choisies au plan de formation en brouillon, et ce point à votre prochain 1:1 avec la personne (un nouveau s’il n’y en a pas de prévu).",
+      "saveHint": "L’enregistrement fixe le parcours et l’objectif de la personne, ajoute les compétences choisies au plan de formation en brouillon, et ce point à votre prochain 1:1 avec la personne (un nouveau s’il n’y en a pas de prévu).",
       "save": "Enregistrer le plan",
       "saving": "Enregistrement…",
       "saved_one": "Plan enregistré : {{count}} compétence en brouillon dans le plan de formation de {{name}}, et un point à votre prochain 1:1.",

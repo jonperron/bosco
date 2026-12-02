@@ -8,7 +8,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 
 import { careerCompetency, careerExpectation } from './career-paths.schema.js';
-import { levelsOnPath, upsertSkill } from './growth.service.js';
+import { levelsOnPath, upsertPlacement, upsertSkill } from './growth.service.js';
 import { personNotManaged } from './one-on-ones.errors.js';
 import { OneOnOnesService } from './one-on-ones.service.js';
 import type {
@@ -94,9 +94,9 @@ function pickedSkills(rows: readonly GapRowResponse[], competencyIds: readonly s
 
 /**
  * The plan builder (openwiki/modules/career.md, 2.6): the gap analysis of a person the caller
- * manages now, on a path towards a target level, and the save that turns the picks into draft
- * skills, draft training items and one agenda item of the next 1:1, in one transaction. It reuses
- * the growth, training and 1:1 services' checks and writes.
+ * manages now, on a path towards a target level, and the save that writes the placement and turns
+ * the picks into draft skills, draft training items and one agenda item of the next 1:1, in one
+ * transaction. It reuses the growth, training and 1:1 services' checks and writes.
  */
 @Injectable()
 export class PlanBuilderService {
@@ -121,9 +121,10 @@ export class PlanBuilderService {
    * Every check runs, and the agenda item is sealed, before the transaction: a missing key, an
    * item charged to a team that is not the caller's or a refused pick writes nothing. The gap is
    * read again inside the transaction, so the picks follow the assessments as they are at its
-   * start. Not idempotent: a second save upserts the same skills (as drafts again, since their
-   * levels come from this plan), adds the training items again and a second agenda item to the
-   * same 1:1 when it is the current or next one.
+   * start. The person's placement (path, levels, target date) is written by the same transaction,
+   * not before: step 1 of the builder only chooses it. Not idempotent: a second save upserts the
+   * same skills (as drafts again, since their levels come from this plan), adds the training items
+   * again and a second agenda item to the same 1:1 when it is the current or next one.
    */
   async save(personId: string, body: PlanBody): Promise<PlanResponse> {
     await this.check(personId, body);
@@ -150,6 +151,7 @@ export class PlanBuilderService {
       }
       // Answered in the order picked, not in the order written.
       const skills = [...new Set(body.competencyIds)].flatMap((id) => written.get(id) ?? []);
+      await upsertPlacement(tx, personId, body);
       const trainingItems = await insertTrainingItems(tx, personId, items);
       const placed = await writeAgendaItem(tx);
       return { skills, trainingItems, ...placed };
