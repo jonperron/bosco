@@ -1,8 +1,8 @@
 # Career module
 
 The Career module keeps your 1:1s with the people you manage. Slice 1 covers the
-1:1s, through the API and the "My people" screen. Slice 2 (objectives) is the API only;
-its web screens come later.
+1:1s, through the API and the "My people" screen. Slice 2 (objectives) has its API and
+the "Objectives" screen of "My people".
 
 ## Enabling
 
@@ -24,6 +24,29 @@ toggle when the module is disabled; the screen reads the enabled modules from
 
 API error codes are shown as translated messages. Encryption needs the master
 key and your own key (Encryption key section).
+
+## The Objectives screen
+
+With the module enabled, each row of "My people" also has an "Objectives"
+button, which opens the region "Objectives of <name>":
+
+- a year switcher (this year and the four before) and "n of m done" for the
+  year shown;
+- the note "Progress is never rolled up into team metrics.";
+- one card per objective: title, status pill (On track, At risk, Done,
+  Carried over), due date or "No due date", set date, progress bar, and key
+  results (add, remove);
+- "Discussed in n 1:1s": the linked 1:1s by date, each with an Unlink button
+  (a 1:1 you cannot open shows as "A 1:1 you cannot open"), and a picker to link
+  one of the person's active 1:1s (not archived, written by you during your
+  current attachment);
+- an Edit form (title, due date, status, progress 0-100) and "+ Add
+  objective" for the year shown.
+
+Not offered: deleting an objective (the API has no route for it), editing a
+key result's text (the API allows it, the screen does not use it yet) and
+years older than four years back. The errors `objective_not_found` and
+`one_on_one_not_linkable` are shown as translated messages.
 
 ## The Today view
 

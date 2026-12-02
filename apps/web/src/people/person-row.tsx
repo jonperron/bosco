@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ObjectivesTab from '../career/objectives-tab';
 import OneOnOnesTab from '../career/one-on-ones-tab';
 import TrainingTab from '../career/training-tab';
 import { initialsOf } from '../initials';
@@ -36,9 +37,9 @@ export default function PersonRow({
   notesEnabled = false,
 }: PersonRowProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState<'edit' | 'handover' | 'erase' | 'oneOnOnes' | 'training' | null>(
-    null,
-  );
+  const [open, setOpen] = useState<
+    'edit' | 'handover' | 'erase' | 'oneOnOnes' | 'objectives' | 'training' | null
+  >(null);
   const [notesOpen, setNotesOpen] = useState(false);
   // While a write is in flight its form stays open: closing it would hide a change still landing.
   const [pending, setPending] = useState(false);
@@ -47,6 +48,7 @@ export default function PersonRow({
   const handoverButton = useRef<HTMLButtonElement>(null);
   const eraseButton = useRef<HTMLButtonElement>(null);
   const oneOnOnesButton = useRef<HTMLButtonElement>(null);
+  const objectivesButton = useRef<HTMLButtonElement>(null);
   const trainingButton = useRef<HTMLButtonElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -60,6 +62,7 @@ export default function PersonRow({
       handover: handoverButton,
       erase: eraseButton,
       oneOnOnes: oneOnOnesButton,
+      objectives: objectivesButton,
       training: trainingButton,
     }[open ?? 'edit'];
     setOpen(null);
@@ -128,6 +131,15 @@ export default function PersonRow({
               onClick={() => setOpen(open === 'oneOnOnes' ? null : 'oneOnOnes')}
             >
               {t('career.button')}
+            </button>
+            <button
+              ref={objectivesButton}
+              type="button"
+              aria-expanded={open === 'objectives'}
+              aria-label={t('career.objectives.open', { name })}
+              onClick={() => setOpen(open === 'objectives' ? null : 'objectives')}
+            >
+              {t('career.objectives.button')}
             </button>
             <button
               ref={trainingButton}
@@ -228,6 +240,7 @@ export default function PersonRow({
         />
       )}
       {open === 'oneOnOnes' && careerEnabled && <OneOnOnesTab personId={person.id} name={name} />}
+      {open === 'objectives' && careerEnabled && <ObjectivesTab personId={person.id} name={name} />}
       {open === 'training' && careerEnabled && <TrainingTab personId={person.id} name={name} />}
       {open === 'handover' && (
         <HandoverForm

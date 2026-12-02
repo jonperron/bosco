@@ -312,7 +312,9 @@
       "skill_not_found": "This skill is gone: the plan was reloaded.",
       "path_not_found": "This career path is gone.",
       "level_not_found": "This level is not part of the path.",
-      "competency_not_found": "This competency is gone, or not part of the path."
+      "competency_not_found": "This competency is gone, or not part of the path.",
+      "objective_not_found": "This objective is gone: the list was reloaded.",
+      "one_on_one_not_linkable": "Only an active 1:1 of yours with this person can be linked."
     },
     "training": {
       "button": "Training plan",
@@ -365,6 +367,60 @@
         "planned": "Planned",
         "in_progress": "In progress",
         "done": "Done"
+      }
+    },
+    "objectives": {
+      "button": "Objectives",
+      "open": "Objectives of {{name}}",
+      "title": "Objectives of {{name}}",
+      "loading": "Loading the objectives…",
+      "year": "Year",
+      "note": "Progress is never rolled up into team metrics.",
+      "summary": "{{done}} of {{total}} done",
+      "empty": "No objective for {{year}} yet.",
+      "add": "+ Add objective",
+      "due": "Due {{date}}",
+      "noDue": "No due date",
+      "set": "Set {{date}}",
+      "progress": "Progress",
+      "percent": "{{progress}} %",
+      "keyResults": "Key results",
+      "noKeyResults": "No key result yet.",
+      "keyResultForm": "Add a key result to {{title}}",
+      "newKeyResult": "New key result",
+      "addKeyResult": "Add the key result",
+      "removeKeyResult": "Remove the key result: {{text}}",
+      "removeButton": "Remove",
+      "linkedCount_one": "Discussed in {{count}} 1:1",
+      "linkedCount_other": "Discussed in {{count}} 1:1s",
+      "linked": "Linked 1:1s",
+      "oneOnOneOf": "1:1 of {{date}}",
+      "hiddenOneOnOne": "A 1:1 you cannot open",
+      "unlink": "Unlink: {{oneOnOne}}",
+      "unlinkButton": "Unlink",
+      "pickOneOnOne": "1:1 to link",
+      "link": "Link the 1:1",
+      "noLinkable": "No 1:1 to link: start one in the 1:1s tab.",
+      "edit": "Edit: {{title}}",
+      "editButton": "Edit",
+      "field": {
+        "title": "Objective",
+        "dueOn": "Due date",
+        "status": "Status",
+        "progress": "Progress (%)"
+      },
+      "form": {
+        "add": "Add an objective",
+        "addSubmit": "Add",
+        "edit": "Edit the objective",
+        "editSubmit": "Save",
+        "cancel": "Cancel"
+      },
+      "status": {
+        "on_track": "On track",
+        "at_risk": "At risk",
+        "done": "Done",
+        "carried_over": "Carried over"
       }
     },
     "budget": {

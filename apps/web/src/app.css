@@ -456,3 +456,26 @@ input[readonly] {
 .one-on-one-text {
   white-space: pre-wrap;
 }
+
+/* A person's objectives: under their row, one card per objective. */
+.objectives {
+  flex-basis: 100%;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.objectives article {
+  margin: 12px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.objectives h3,
+.objectives h4 {
+  margin: 16px 0 8px;
+  font-size: 14px;
+}
+.objective-status {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+}

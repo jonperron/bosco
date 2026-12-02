@@ -15,8 +15,8 @@ generated: { by: "claude-code", at: "2026-11-30T00:00:00.000Z" }
 
 Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
 `modules/career` and its web screen (the 1:1s toggle of "My people", shown when `GET /api/modules`
-lists `career`). Slice 2 (objectives) has its backend (API) implemented; its web screens are a
-follow-up. Slice 3 (shared career paths, API only, no UI) is implemented, see
+lists `career`). Slice 2 (objectives) has its backend (API) and its web screen (the Objectives button of
+"My people", shown when `GET /api/modules` lists `career`) implemented. Slice 3 (shared career paths, API only, no UI) is implemented, see
 `docs/career-paths.en.md`. Slice 4 (training plan and team budgets, API and web screens) is
 implemented, see `docs/training-plan.en.md`. Every other slice is not started. Source: the UI
 design drawn by the
@@ -264,6 +264,9 @@ field or row.
 | `training_item` has no budget year | Added a `year` column (budget year) | Per-year team totals need it; the spec had none. |
 | Assessment history | One assessment per person and competency; the latest replaces the previous, no history | Slice 4 keeps it simple; a history can come with the plan builder. |
 | A new manager must own the item's team pool | After a handover a new manager may keep an item's stored team pool, but the item is locked to it (user decision 2026-12-01) | The records follow the person, yet the new manager must not move another team's budget totals. While the stored team is not the caller's, PUT keeps `cost_cents`, `status`, `year` and `draft` unchanged (else 409 `training_charge_locked`); naming one of the caller's teams re-charges a draft or `planned` item, a spent one stays (409); DELETE of a spent item is refused (409), a planned or draft one is allowed. |
+| Year switcher with any year | Five years: this year and the four before | Keeps the control small; `GET objectives?year=` itself accepts 2000-2100. |
+| Delete an objective | Not offered | The API has no route for it. |
+| Edit a key result's text | Not offered in the UI | `PATCH` exists; the screen only adds and removes key results. |
 | Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |
 
 ## 6. Delivery slices
