@@ -68,14 +68,21 @@ function normaliseSchemaDump(dump: string, databaseUrl: string): string {
   // Module role names carry a hash of the throwaway database's name.
   const rolePrefix = moduleRole(databaseUrl, 'x').role.slice(0, -1);
   // The app user is whoever deployed; owners stay in the dump, owned by a module or by the app.
-  const appUser = new RegExp(`(Owner: |OWNER TO )${new URL(databaseUrl).username}\\b`, 'g');
+  const appUser = decodeURIComponent(new URL(databaseUrl).username);
+  if (appUser === '') throw new Error('DATABASE_URL must name its user for the baseline.');
   return `${dump
     .split('\n')
     // Version headers depend on the image's minor version; \restrict keys are random per dump.
     .filter((line) => !/^-- Dumped (from|by)|^\\(un)?restrict /.test(line))
     .join('\n')
     .replaceAll(rolePrefix, 'bosco_m_<database>_')
-    .replace(appUser, '$1<app user>')
+    .replace(
+      /(Owner: |OWNER TO )("(?:[^"]|"")+"|[^\s;]+)/g,
+      (match, prefix: string, owner: string) =>
+        owner.replace(/^"|"$/g, '').replaceAll('""', '"') === appUser
+          ? `${prefix}<app user>`
+          : match,
+    )
     .trim()}\n`;
 }
 
