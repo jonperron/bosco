@@ -127,6 +127,19 @@ pnpm i18n:check                 # fr and en keys in sync
 pnpm test:e2e                   # Playwright smoke: builds, API serves the app, Chromium
 ```
 
+Rust crates (`crates/`, Cargo workspace at the root): `pnpm lint` and
+`pnpm test` already run `cargo fmt --check`, clippy and `cargo test` for
+them through turbo. When a change touches `*.rs` or `Cargo.*`, also run:
+
+```bash
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo deny check                # licences, RustSec, bans; CI always runs it
+```
+
+The toolchain is pinned by `rust-toolchain.toml` (rustup installs it). Lot
+R3 adds the sqlx offline check (`cargo sqlx prepare --check`) with sqlx.
+
 `pnpm test:e2e` needs Chromium once per machine:
 `pnpm --filter @bosco/web exec playwright install chromium`. If it cannot be
 installed, say so in the report; the CI `e2e` job must then prove it.
@@ -146,7 +159,7 @@ coverage discipline as the source project: minimum 80 % per workspace.
 
 | Changed files | Reviewer subagent |
 | --- | --- |
-| `apps/api/**`, `packages/**` (server side) | `backend-reviewer` |
+| `apps/api/**`, `packages/**` (server side), `crates/**`, `Cargo.*` | `backend-reviewer` |
 | `apps/web/**`, i18n, UI components | `frontend-reviewer` |
 | `db/`, migrations, `*.sql`, Drizzle schema | `backend-reviewer` + `security` |
 | crypto (lot 6), OIDC (lot 4), rights (lot 5), module contract API | `security` |

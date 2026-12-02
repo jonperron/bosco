@@ -16,6 +16,10 @@ pnpm build      # turbo build, all workspaces, respecting the dependency graph
 Commands are [provisional] until lot 1 lands; use the script names that
 exist in the root `package.json`.
 
+`pnpm build` also builds the Rust crates under `crates/` (their
+`package.json` calls cargo). To build them alone:
+`cargo build --locked --workspace`.
+
 Additional checks when relevant:
 - Generated OpenAPI client matches the new contract: `pnpm openapi:generate`
   then `git status` must show no committed file changed.

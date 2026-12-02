@@ -18,8 +18,11 @@ only.
    <paths>`).
 2. Run the backend checks: `pnpm --filter api typecheck` and
    `pnpm --filter api lint` [provisional names — use the workspace names
-   that exist]. Read surrounding context for each changed file before
-   commenting.
+   that exist]. For Rust changes (`crates/`, `Cargo.*`), run
+   `cargo clippy --locked --workspace --all-targets -- -D warnings` and
+   `cargo test --locked --workspace`, and check them against
+   `.claude/rules/rust-style.md`. Read surrounding context for each
+   changed file before commenting.
 3. Apply the checklist below. Only report issues you are >80% confident
    about.
 4. Cross-check changes against `CLAUDE.md`, `.claude/rules/*.md`, and for

@@ -76,6 +76,8 @@ their `paths` match:
 
 - [Coding style](.claude/rules/coding-style.md): TypeScript conventions for
   backend and frontend.
+- [Rust style](.claude/rules/rust-style.md): Rust conventions for the
+  crates under `crates/` (lints, error handling, naming).
 - [Testing](.claude/rules/testing.md): TDD workflow, coverage targets, test
   types.
 - [Commit messages](.claude/rules/commit-messages.md): Conventional Commits,
