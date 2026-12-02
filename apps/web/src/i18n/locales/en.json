@@ -37,8 +37,11 @@
     "list": {
       "loading": "Loading your people…",
       "empty": "You do not manage anyone yet.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "count_one": "{{count}} person",
+      "count_other": "{{count}} people"
     },
+    "more": "More actions for {{name}}",
     "form": {
       "name": "Name",
       "email": "Email",

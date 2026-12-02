@@ -140,7 +140,8 @@ h3 {
 }
 
 .app-avatar,
-.today-avatar {
+.today-avatar,
+.person-avatar {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -258,7 +259,8 @@ h3 {
   text-decoration: none;
 }
 
-.today-avatar {
+.today-avatar,
+.person-avatar {
   width: 38px;
   height: 38px;
   background: #e3f2f1;
@@ -421,35 +423,6 @@ input[readonly] {
   background: var(--page);
 }
 
-/* People list: one row per person, its open form full width under it. */
-#people ul {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-#people li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px solid #eef1f4;
-}
-
-#people li > span {
-  flex: 1 1 260px;
-  overflow-wrap: anywhere;
-}
-
-#people li > button {
-  margin: 0;
-}
-
-#people li > form {
-  flex-basis: 100%;
-  padding-top: 8px;
-}
 /* Teams: the team list beside the open team, under it at phone width. */
 .teams-layout {
   display: grid;

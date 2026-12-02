@@ -15,6 +15,7 @@ test('local mode: the manager downloads the export of a person they manage', asy
   await form.getByRole('button', { name: 'Ajouter' }).click();
 
   const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: `Plus d’actions pour Export ${run}` }).click();
   await page.getByRole('button', { name: `Exporter les données de Export ${run}` }).click();
   const file = await download;
 
@@ -38,6 +39,7 @@ test('local mode: the manager erases a person they manage, after confirming', as
   await form.getByLabel('E-mail').fill(`e2e.${run}@example.com`);
   await form.getByRole('button', { name: 'Ajouter' }).click();
 
+  await page.getByRole('button', { name: `Plus d’actions pour ${name}` }).click();
   await page.getByRole('button', { name: `Effacer toutes les données de ${name}` }).click();
   const confirm = page.getByRole('group', { name: `Effacer ${name} ?` });
   await confirm.getByRole('button', { name: 'Effacer définitivement' }).click();

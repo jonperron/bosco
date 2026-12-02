@@ -81,6 +81,52 @@ describe('PeoplePanel', () => {
     expect(within(items[1] as HTMLElement).getByText(/sam\.doe@example\.com/)).toBeDefined();
   });
 
+  it('shows each person as a row: hidden initials, name, then email apart', async () => {
+    await renderLoaded([kim, sam]);
+
+    const row = screen.getAllByRole('listitem')[1] as HTMLElement;
+    const avatar = within(row).getByText('SD');
+    expect(avatar.getAttribute('aria-hidden')).toBe('true');
+    expect(within(row).getByText('Sam Doe')).toBeDefined();
+    expect(within(row).getByText('sam.doe@example.com')).toBeDefined();
+    expect(screen.getByText('2 people')).toBeDefined();
+  });
+
+  it('keeps hand-over, export and erase behind a "More actions" disclosure', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam]);
+
+    expect(screen.getByRole('button', { name: 'Edit Sam Doe' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Hand over Sam Doe' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Export the data of Sam Doe' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Erase all the data of Sam Doe' })).toBeNull();
+
+    const more = screen.getByRole('button', { name: 'More actions for Sam Doe' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    await user.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Hand over Sam Doe' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Export the data of Sam Doe' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Erase all the data of Sam Doe' })).toBeDefined();
+
+    await user.click(more);
+    expect(screen.queryByRole('button', { name: 'Hand over Sam Doe' })).toBeNull();
+  });
+
+  it('gives focus to "More actions" when the menu holding the opener was closed', async () => {
+    const user = userEvent.setup();
+    await renderLoaded([sam]);
+
+    const more = screen.getByRole('button', { name: 'More actions for Sam Doe' });
+    await user.click(more);
+    await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
+    await user.click(more);
+    const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+
+    expect(document.activeElement).toBe(more);
+  });
+
   it('is the #people target of the navigation link', async () => {
     mocks.get.mockResolvedValue(ok([]));
     render(<PeoplePanel />);
@@ -221,6 +267,7 @@ describe('PeoplePanel', () => {
     mocks.post.mockResolvedValue({ response: { status: 204, ok: true } });
     mocks.get.mockResolvedValue(ok([]));
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
     await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);
@@ -246,6 +293,7 @@ describe('PeoplePanel', () => {
     await renderLoaded([sam]);
     mocks.post.mockResolvedValue(failed(status));
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
     await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);
@@ -293,6 +341,7 @@ describe('PeoplePanel', () => {
       'Something went wrong. Please try again.',
     );
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const handover = screen.getByRole('form', { name: 'Hand over Sam Doe' });
     await user.type(within(handover).getByLabelText("New manager's email"), NEW_MANAGER);
@@ -327,6 +376,7 @@ describe('PeoplePanel', () => {
     const user = userEvent.setup();
     await renderLoaded([sam]);
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
     expect(within(form).getByLabelText("New manager's email").getAttribute('autocomplete')).toBe(
@@ -338,6 +388,7 @@ describe('PeoplePanel', () => {
     const user = userEvent.setup();
     await renderLoaded([sam]);
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
     expect(document.activeElement).toBe(within(form).getByLabelText("New manager's email"));
@@ -369,6 +420,7 @@ describe('PeoplePanel', () => {
     mocks.post.mockResolvedValue(failed(404));
     mocks.get.mockResolvedValue(ok([kim]));
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
     await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);
@@ -400,6 +452,7 @@ describe('PeoplePanel', () => {
     let finish: (result: Result) => void = () => undefined;
     mocks.post.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
     const form = screen.getByRole('form', { name: 'Hand over Sam Doe' });
     await user.type(within(form).getByLabelText("New manager's email"), NEW_MANAGER);

@@ -1,0 +1,105 @@
+/* People list: one row per person, its open form full width under it. */
+#people ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+#people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eef1f4;
+}
+
+.person-who {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.person-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.person-email {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+/* One or two actions stay in view; the rest wait behind "More actions". */
+.person-actions,
+.person-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.person-more {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+
+.person-more[hidden] {
+  display: none;
+}
+
+.person-actions button,
+.person-more button {
+  margin: 0;
+  border-color: #d5dbe2;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.person-actions button:hover:not(:disabled),
+.person-more button:hover:not(:disabled),
+.person-actions button[aria-expanded='true'],
+.person-more button[aria-expanded='true'] {
+  border-color: var(--field-line);
+  background: #eef1f4;
+  color: var(--ink);
+}
+
+.person-actions .person-more-toggle {
+  width: 44px;
+  padding: 0;
+}
+
+.person-more button.person-erase,
+.person-more button.person-erase:hover:not(:disabled),
+.person-more button.person-erase[aria-expanded='true'] {
+  color: var(--alert);
+}
+
+#people li > form {
+  flex-basis: 100%;
+  padding-top: 8px;
+}
+
+/* The add and edit forms: small uppercase labels over quiet fields. */
+#people > form label,
+#people li > form label {
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The fields keep --field-line: the design's #d5dbe2 border is below 3:1 on white. */
+#people > form input,
+#people li > form input {
+  color: var(--ink);
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}

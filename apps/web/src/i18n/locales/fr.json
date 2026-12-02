@@ -37,8 +37,11 @@
     "list": {
       "loading": "Chargement de vos personnes…",
       "empty": "Vous ne gérez encore personne.",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "count_one": "{{count}} personne",
+      "count_other": "{{count}} personnes"
     },
+    "more": "Plus d’actions pour {{name}}",
     "form": {
       "name": "Nom",
       "email": "E-mail",
