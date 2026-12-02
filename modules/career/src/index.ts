@@ -21,6 +21,8 @@ import { ObjectivesService } from './objectives.service.js';
 import { OneOnOnesController } from './one-on-ones.controller.js';
 import { handOverOneOnOnes, OneOnOnesGdpr } from './one-on-ones.gdpr.js';
 import { archiveHandedOver, OneOnOnesService, PURPOSES } from './one-on-ones.service.js';
+import { PlanBuilderController } from './plan-builder.controller.js';
+import { PlanBuilderService } from './plan-builder.service.js';
 import { ProfileController } from './profile.controller.js';
 import { ProfileService } from './profile.service.js';
 import { TrainingPlanGdpr } from './training-plan.gdpr.js';
@@ -44,7 +46,8 @@ export class ArchiveOnHandover implements EventHandler<'person.handed-over'> {
 }
 
 /**
- * Carrière: 1:1s, shared career paths, objectives, and training plans with team budgets
+ * Carrière: 1:1s, shared career paths, objectives, training plans with team budgets, and the
+ * plan builder
  * (openwiki/modules/career.md). One GDPR hook exports every slice (CareerGdpr).
  */
 export const careerModule: ModuleManifest = {
@@ -58,6 +61,7 @@ export const careerModule: ModuleManifest = {
     GrowthController,
     TrainingController,
     ProfileController,
+    PlanBuilderController,
   ],
   providers: [
     CareerPathsService,
@@ -66,6 +70,7 @@ export const careerModule: ModuleManifest = {
     GrowthService,
     TrainingService,
     ProfileService,
+    PlanBuilderService,
     CareerPathsGdpr,
     OneOnOnesGdpr,
     ObjectivesGdpr,

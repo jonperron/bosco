@@ -1,0 +1,125 @@
+import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsNotEmpty,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+
+import { ITEM_MAX_LENGTH } from './one-on-ones.dto.js';
+import { SkillResponse, TrainingItemBody, TrainingItemResponse } from './training-plan.dto.js';
+
+/** Skills picked in one plan (openwiki/modules/career.md, 2.6 step 3). */
+export const PICKS_MAX = 4;
+/** Training items added in one plan. */
+export const PLAN_ITEMS_MAX = 20;
+
+const trim = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim() : value;
+
+const uuid = (description: string) => ApiProperty({ type: String, format: 'uuid', description });
+
+export class GapQuery {
+  @uuid('The career path.')
+  @IsUUID()
+  pathId!: string;
+
+  @uuid('A level of the path: where the person is now.')
+  @IsUUID()
+  currentLevelId!: string;
+
+  @uuid('A level of the path: the target, whose expected levels the gaps are measured to.')
+  @IsUUID()
+  targetLevelId!: string;
+}
+
+export class GapRowResponse {
+  @ApiProperty({ type: String, format: 'uuid' })
+  competencyId!: string;
+
+  @ApiProperty({ type: String })
+  name!: string;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'Null: not assessed.' })
+  selfLevel!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'Null: not assessed.' })
+  managerLevel!: number | null;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  assessedOn!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'At the target; null: not set.' })
+  expectedLevel!: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'expectedLevel - min(selfLevel, managerLevel); null when the competency is not assessed ' +
+      'or has no expected level at the target. Only a positive gap can be picked.',
+  })
+  gap!: number | null;
+
+  @ApiProperty({ type: Boolean, description: 'Self and manager levels differ by one or more.' })
+  talkItThrough!: boolean;
+}
+
+export class GapResponse extends GapQuery {
+  @ApiProperty({ type: [GapRowResponse], description: 'One per competency, in path order.' })
+  rows!: GapRowResponse[];
+}
+
+/** A training item added in the flow: always saved as a draft. */
+export class PlanTrainingItem extends OmitType(TrainingItemBody, ['draft'] as const) {}
+
+export class PlanBody extends GapQuery {
+  @ApiProperty({
+    type: [String],
+    maxItems: PICKS_MAX,
+    description: 'Competencies to grow, each with a positive gap; saved as draft skills.',
+  })
+  @IsArray()
+  @ArrayMaxSize(PICKS_MAX)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  competencyIds!: string[];
+
+  @ApiProperty({ type: [PlanTrainingItem], maxItems: PLAN_ITEMS_MAX })
+  @IsArray()
+  @ArrayMaxSize(PLAN_ITEMS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => PlanTrainingItem)
+  trainingItems!: PlanTrainingItem[];
+
+  @ApiProperty({
+    type: String,
+    minLength: 1,
+    maxLength: ITEM_MAX_LENGTH,
+    description: "The agenda item added to the person's next 1:1 (encrypted).",
+  })
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(ITEM_MAX_LENGTH)
+  agendaText!: string;
+}
+
+export class PlanResponse {
+  @ApiProperty({ type: [SkillResponse] })
+  skills!: SkillResponse[];
+
+  @ApiProperty({ type: [TrainingItemResponse] })
+  trainingItems!: TrainingItemResponse[];
+
+  @ApiProperty({ type: String, format: 'uuid', description: 'The 1:1 the agenda item went to.' })
+  oneOnOneId!: string;
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  agendaItemId!: string;
+}
