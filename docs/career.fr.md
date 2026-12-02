@@ -2,7 +2,7 @@
 
 Le module Carrière garde vos 1:1 avec les personnes que vous managez. La
 tranche 1 couvre les 1:1, par l'API et l'écran « Mes personnes ». La tranche 2
-(objectifs) est l'API seule ; ses écrans web viennent ensuite.
+(objectifs) a son API et l'écran « Objectifs » de « Mes personnes ».
 
 ## Activation
 
@@ -29,6 +29,32 @@ affiche :
 Les codes d'erreur de l'API sont affichés en messages traduits. Le
 chiffrement exige la clé maîtresse et votre propre clé (section Clé de
 chiffrement).
+
+## L'écran des objectifs
+
+Quand le module est activé, chaque ligne de « Mes personnes » a aussi un
+bouton « Objectifs », qui ouvre la région « Objectifs de <nom> » :
+
+- un sélecteur d'année (cette année et les quatre précédentes) et « n sur m
+  atteints » pour l'année affichée ;
+- la note « La progression n’est jamais agrégée dans les
+  indicateurs d’équipe. » ;
+- une carte par objectif : titre, pastille de statut (En bonne voie, À
+  risque, Atteint, Reporté), échéance ou « Sans échéance », date de
+  définition, barre de progression, et résultats clés (ajout, suppression) ;
+- « Abordé dans n 1:1 » : les 1:1 liés par date, chacun avec un bouton
+  Délier (un 1:1 que vous ne pouvez pas ouvrir apparaît comme « Un 1:1 que
+  vous ne pouvez pas ouvrir »), et un sélecteur pour lier un des 1:1 actifs de
+  la personne (non archivés, écrits par vous pendant votre rattachement
+  actuel) ;
+- un formulaire Modifier (titre, échéance, statut, progression 0-100) et
+  « + Ajouter un objectif » pour l'année affichée.
+
+Non proposés : supprimer un objectif (l'API n'a pas de route pour cela),
+modifier le texte d'un résultat clé (l'API le permet, l'écran ne l'utilise pas
+encore) et les années au-delà de quatre ans en arrière. Les erreurs
+`objective_not_found` et `one_on_one_not_linkable` sont affichées en messages
+traduits.
 
 ## La vue Aujourd'hui
 
