@@ -13,20 +13,22 @@ button on the person's Training plan tab opens the builder for that person;
 the training plan reloads after a save.
 
 1. Person and target: the career path form (path, current level, target level
-   required, target date). Next saves it as the person's placement, like
-   "Change the path" on the training plan, then measures the gap.
+   required, target date). Next keeps it in the builder, saves nothing, and
+   measures the gap.
 2. Gap analysis: per competency, self level, manager level, expected level at
    the target and gap ("At level", "+1 level", "+n levels"). Rows where self
    and manager differ by 1 or more are highlighted: "talk it through before
    you pick". A row with no assessment or no expected level says why it cannot
    be picked. "Assess" on a row: type the self level (what the person said)
    and your own level (1 to 5); it replaces the last assessment, dated today,
-   and the gap reloads.
+   and the gap reloads (each assessment is saved at once).
 3. Pick skills to grow: a checkbox only on rows with a positive gap, at most 4
    (the others are disabled at the cap). Other rows say why (at level, not
    assessed, no expected level). A message shows when nothing can be picked.
 4. Agree in a 1:1: the picked skills (now -> target) and a 1:1 agenda item
-   prefilled from them, editable (1 to 500 characters, blank refused). Save is
+   prefilled from them, editable (1 to 500 characters, blank refused). Save
+   also writes the person's placement from step 1, replacing the previous
+   one, like "Change the path" on the training plan. Save is
    disabled while saving. Errors are translated, including
    `skill_not_pickable` and `no_manager_key`.
 
@@ -51,14 +53,18 @@ gets `gap: null` and cannot be picked. Assess it first with
 ## Saving
 
 `POST /api/modules/career/people/:personId/plan-builder` with `pathId`,
-`currentLevelId`, `targetLevelId`, `competencyIds` (0 to 4, unique),
+`currentLevelId`, `targetLevelId`, `targetDate`, `competencyIds` (0 to 4, unique),
 `trainingItems` (0 to 20, the fields of a training item without `draft`) and
-`agendaText` (1 to 500). Answer 201: `skills`, `trainingItems`,
+`agendaText` (1 to 500). `targetDate` is a required key: `YYYY-MM-DD`
+or `null` for none (required so an omitted key cannot clear a date set
+earlier). Answer 201: `skills`, `trainingItems`,
 `oneOnOneId`, `agendaItemId`.
 
 Everything is checked first, then written in one transaction; any refusal
-writes nothing.
+writes nothing, placement included.
 
+- The person's placement (path, current level, target level, target date)
+  is upserted, replacing an existing one.
 - Picked skills become draft skills: now = min(self, manager), target =
   expected level. A skill already there, even confirmed, is replaced and
   becomes a draft again.
