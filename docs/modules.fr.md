@@ -24,7 +24,7 @@ Renseignez `BOSCO_MODULES` avec une liste de noms séparés par des virgules
 Un nom inconnu arrête l'API au démarrage. L'image embarque deux modules :
 `example-notes` (l'exemple détaillé plus bas) et `career`, dont les
 fonctions arrivent tranche par tranche (spécification :
-`openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md` ; plan de formation : `docs/training-plan.fr.md`). Activer `career` lui donne le
+`openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md` ; plan de formation : `docs/training-plan.fr.md` ; constructeur de plan : `docs/plan-builder.fr.md`). Activer `career` lui donne le
 schéma `module_career`
 et son rôle. Un module désactivé n'est pas
 monté : ses routes répondent 404, son schéma et ses lignes restent. S'il a
