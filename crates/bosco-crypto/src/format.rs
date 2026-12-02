@@ -106,14 +106,24 @@ pub(crate) fn random_nonce() -> Result<NonceBytes> {
     Ok(nonce)
 }
 
-/// version || nonce || XChaCha20-Poly1305(message, associated_data)
+/// version || nonce || XChaCha20-Poly1305(message, associated_data), under a fresh random nonce.
 pub(crate) fn seal_aead(message: &[u8], associated_data: &str, key: &KeyBytes) -> Result<Vec<u8>> {
-    seal_aead_with_nonce(message, associated_data, key, &random_nonce()?)
+    seal_with_nonce(message, associated_data, key, &random_nonce()?)
 }
 
-/// `nonce` is for the test vector generator only: production code goes through `seal_aead`, and
-/// no public function reaches this one with a caller-chosen nonce.
+/// Caller-chosen nonce, for the test vector generator only.
+#[cfg(test)]
 pub(crate) fn seal_aead_with_nonce(
+    message: &[u8],
+    associated_data: &str,
+    key: &KeyBytes,
+    nonce: &NonceBytes,
+) -> Result<Vec<u8>> {
+    seal_with_nonce(message, associated_data, key, nonce)
+}
+
+// Private: outside tests, the only caller is seal_aead, so no nonce is ever chosen by a caller.
+fn seal_with_nonce(
     message: &[u8],
     associated_data: &str,
     key: &KeyBytes,
@@ -156,6 +166,16 @@ pub(crate) fn open_aead(
 }
 
 /// version || nonce || XChaCha20-Poly1305(manager_key, manager_key_data)
+pub(crate) fn wrap_manager_key(
+    manager_key: &KeyBytes,
+    owner_id: &str,
+    master_key: &KeyBytes,
+) -> Result<Vec<u8>> {
+    seal_aead(manager_key, &manager_key_data(owner_id), master_key)
+}
+
+/// Caller-chosen nonce, for the test vector generator only.
+#[cfg(test)]
 pub(crate) fn wrap_manager_key_with_nonce(
     manager_key: &KeyBytes,
     owner_id: &str,
@@ -163,14 +183,6 @@ pub(crate) fn wrap_manager_key_with_nonce(
     nonce: &NonceBytes,
 ) -> Result<Vec<u8>> {
     seal_aead_with_nonce(manager_key, &manager_key_data(owner_id), master_key, nonce)
-}
-
-pub(crate) fn wrap_manager_key(
-    manager_key: &KeyBytes,
-    owner_id: &str,
-    master_key: &KeyBytes,
-) -> Result<Vec<u8>> {
-    wrap_manager_key_with_nonce(manager_key, owner_id, master_key, &random_nonce()?)
 }
 
 #[cfg(test)]
