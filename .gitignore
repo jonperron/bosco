@@ -11,6 +11,11 @@ coverage/
 .turbo/
 # cargo build output (Rust workspace)
 /target/
+# cargo-fuzz build output, corpus and crash artifacts
+/crates/*/fuzz/target/
+/crates/*/fuzz/corpus/
+/crates/*/fuzz/artifacts/
+/crates/*/fuzz/coverage/
 
 # environment
 .env
