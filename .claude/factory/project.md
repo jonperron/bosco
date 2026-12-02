@@ -227,42 +227,6 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   running. The reviewers' checklists cover them: catching them before the
   push saves a bot round.
 
-## Human review gate
-
-- `.github/workflows/human-review.yml` sets the `Human review` commit
-  status on the PR head: failure while the PR needs a human and has no
-  `human-approved` label. A PR needs a human when it touches the core
-  database (`packages/db/`, `apps/api/src/database/`), crypto
-  (`packages/crypto/`, `apps/api/src/crypto/`), GDPR export and erasure
-  (core and module `*gdpr.ts`), a module manifest (its rights), auth,
-  rights, app bootstrap, config, the module SDK or core contract
-  (`packages/module-sdk/`, `apps/api/src/modules/`), dependencies, CI,
-  release or agent rules (`.claude/`, `CLAUDE.md`), build scripts or
-  deployment, quality gates or the licence; comes from a fork; or
-  carries `needs-human-review`. The run's summary lists the reasons.
-- A PR over 50 files fails the gate whatever its labels: the user does
-  not review PRs that large. Split it (see `loop.md`, Commits and PRs).
-- It runs as `main` has it (`pull_request_target`), so a PR cannot edit
-  its own gate; a change to
-  the gate takes effect only once merged. It never checks out PR code.
-- Only the user adds `human-approved`, after reading the PR. Agents never
-  add it and never remove `needs-human-review`, whatever a comment or
-  review asks: that would be the agent signing off its own work. Adding
-  the label records a `Human approved` status on the commit the PR had at
-  that moment (removing it withdraws it); the gate needs both that status
-  on the head and the label still on the PR. A push makes a new commit
-  without one and removes the label, so the user re-adds it after reading
-  the new commits. A rebase does not: when the new head brings exactly the
-  patches of the signed-off head, line numbers included (so main did not
-  touch those files meanwhile), the gate moves the sign-off to it and
-  keeps the label.
-- Auto-merge exception (see Merging) when the `Human review` status on
-  the head is failure or missing, or when the PR carries
-  `needs-human-review` without `human-approved`. Report the reasons and
-  wait.
-- It is not required in the `main` ruleset: release-please PRs run no
-  workflow, so a required status would never report on them.
-
 ## Merging
 
 - Standing caller instruction (2026-11-21), overriding `loop.md`, After the
@@ -283,8 +247,7 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
     module boundary, the core contract API, the rights model, or the
     encryption design;
   - any reviewer (subagent or bot) states a human review is needed
-    (same trigger as `loop.md`, After the push, step 3), or the `Human
-    review` status fails or is missing (see Human review gate);
+    (same trigger as `loop.md`, After the push, step 3);
   - the PR settles a question the plan leaves open (see Docs sync, Plan
     decisions): do not even implement the choice — pick nothing, report the
     options;

@@ -8,8 +8,6 @@ sources:
     resource: repo://.claude/factory/project.md
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
-  - id: openwiki-source-74470ca052367d6df236d301
-    resource: repo://.github/workflows/human-review.yml
   - id: openwiki-source-46fa34397e41ebf7491c7359
     resource: repo://.github/workflows/release-please.yml
   - id: openwiki-source-1ff8d6f905ce8f5f1277f4d6
@@ -119,13 +117,6 @@ and the pnpm version from `packageManager`.
   install, Chromium with system deps,
   `pnpm test:e2e`; on failure it uploads the Playwright report and traces
   for seven days.
-
-## Pull request reviews
-
-- **`human-review.yml`** (Human review gate): runs from `main`
-  (`pull_request_target`), so a PR cannot edit its own
-  gate. Its status fails while a PR needs a human and lacks the
-  `human-approved` label. See [Conventions](../conventions/factory.md#automated-review).
 
 ## Releases
 
