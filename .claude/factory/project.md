@@ -201,23 +201,12 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
 
 ## Automated PR reviewer
 
-- Bot login: `github-actions[bot]`, posting for the `Claude review`
-  workflow (`.github/workflows/claude-review.yml`, Claude Code action on
-  the user's subscription token). It replaced Sourcery on 2026-11-29,
-  after Sourcery's free weekly budget kept running out. Other workflows
-  may post as `github-actions[bot]` too: count only review comments and the
-  summary comment of the review.
-- It reviews each PR once, when it opens (or leaves draft); it does not
-  re-review pushes. To re-request, comment `@claude review` on the PR.
-- The job needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret; a failed
-  `Claude review` check means no review, report it as such.
-- When the change needs a human (an architecture change, stored data
-  deleted or rewritten, a weakened security control or newly exposed
-  personal data, a break for existing installs, weakened tests, a design
-  choice), it adds the `needs-human-review` label and ends its summary
-  with a "Human review" line naming the category. Reading personal data,
-  a new route or a create-only migration is not enough (narrowed
-  2026-12-01: the gate was asking the user on 20 of 25 PRs).
+- None at the moment. The `Claude review` workflow (2026-11-29 to
+  2026-12-02) was removed: it ran the same checklists as the reviewer
+  subagents, posted 6 inline findings over 35 PRs, and flagged most PRs
+  for a human, which stalled merges. Until a new bot is set up, the
+  `bot-review-responder` step finds no bot: skip the wait and report
+  "no automated reviewer". The notes below apply to the next one.
 
 - Review comments: `gh api --paginate repos/<owner>/bosco/pulls/<N>/comments`
   (and `.../reviews`). Always pass `--paginate`; the default page holds 30.
@@ -237,8 +226,6 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   routes, raw driver errors in logs, rollout with an older instance still
   running. The reviewers' checklists cover them: catching them before the
   push saves a bot round.
-- Reviews count against the user's Claude plan limits: a run that hits
-  them fails without a review; your caller decides whether to wait.
 
 ## Human review gate
 
@@ -255,8 +242,8 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   carries `needs-human-review`. The run's summary lists the reasons.
 - A PR over 50 files fails the gate whatever its labels: the user does
   not review PRs that large. Split it (see `loop.md`, Commits and PRs).
-- It runs as `main` has it (`pull_request_target`, plus `workflow_run`
-  after each Claude review), so a PR cannot edit its own gate; a change to
+- It runs as `main` has it (`pull_request_target`), so a PR cannot edit
+  its own gate; a change to
   the gate takes effect only once merged. It never checks out PR code.
 - Only the user adds `human-approved`, after reading the PR. Agents never
   add it and never remove `needs-human-review`, whatever a comment or
@@ -271,9 +258,8 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   keeps the label.
 - Auto-merge exception (see Merging) when the `Human review` status on
   the head is failure or missing, or when the PR carries
-  `needs-human-review` without `human-approved`. The label rule is the
-  backstop for a review run by `@claude review`, after which the gate does
-  not run again until the next PR event. Report the reasons and wait.
+  `needs-human-review` without `human-approved`. Report the reasons and
+  wait.
 - It is not required in the `main` ruleset: release-please PRs run no
   workflow, so a required status would never report on them.
 

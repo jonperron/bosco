@@ -3,7 +3,7 @@ name: Human review
 # Sets the `Human review` status on a PR's head commit: failure while the PR
 # needs a human and nobody has signed it off. A PR needs a human when it
 # touches a risky path below, comes from a fork, or carries the
-# `needs-human-review` label (set by the Claude review, or by anyone). A PR
+# `needs-human-review` label (added by anyone). A PR
 # over 50 files always fails, sign-off or not: it is too large to review,
 # split it. The user signs off by adding the `human-approved` label: that
 # records a `Human approved` status on the commit the PR had at that moment,
@@ -13,17 +13,12 @@ name: Human review
 # head brings exactly the changes the signed-off head brought, the sign-off
 # moves to the new head and the label stays.
 #
-# pull_request_target and workflow_run run this file as it is on main, so a
+# pull_request_target runs this file as it is on main, so a
 # PR cannot edit the gate that judges it. Never check out or run PR code
 # here: the job holds a write token, fork PRs included.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
-  # Labels the Claude review adds with the job token start no workflow:
-  # judge the PR again once that review is done.
-  workflow_run:
-    workflows: [Claude review]
-    types: [completed]
 
 permissions:
   contents: read
@@ -31,14 +26,13 @@ permissions:
 jobs:
   gate:
     name: Human review gate
-    if: github.event_name == 'pull_request_target' || github.event.workflow_run.pull_requests[0].number
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One run at a time per PR. GitHub still drops an older pending run when
     # a newer one queues, so no run may rely on its own event: each one
     # judges the live labels and statuses.
     concurrency:
-      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -46,7 +40,7 @@ jobs:
       statuses: write
     env:
       GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
       EVENT_ACTION: ${{ github.event.action }}
       EVENT_NAME: ${{ github.event_name }}
       BASE_REF: ${{ github.event.pull_request.base.ref }}
@@ -104,7 +98,6 @@ jobs:
           rule "Database schema, migrations or access" '^packages/db/|^apps/api/src/database/'
           rule "Encryption and keys" '^packages/crypto/|^apps/api/src/crypto/|^apps/api/src/rotate-master-key\.ts$'
           rule "GDPR export and erasure" '^apps/api/src/gdpr/|^modules/[^/]+/src/(.*\.)?gdpr\.ts$'
-          # The Claude review runs once at open: path rules catch later pushes.
           rule "Module manifest: rights a module is granted" '^modules/[^/]+/src/index\.ts$'
           rule "Authentication and sessions" '^apps/api/src/auth/'
           rule "Rights and access control" '^apps/api/src/rights/'
@@ -123,10 +116,10 @@ jobs:
             too_large=1
           fi
           if [ "$(jq -r .isCrossRepository <<<"$pr")" = true ]; then
-            reasons+=("From a fork: the Claude review does not run on forks")
+            reasons+=("From a fork")
           fi
           if grep -qx needs-human-review <<<"$labels"; then
-            reasons+=("Flagged with the needs-human-review label: see the review comments")
+            reasons+=("Flagged with the needs-human-review label")
           fi
 
           # What a commit changes against the base, line numbers included: a
