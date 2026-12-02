@@ -46,8 +46,17 @@ Année précédente et suivante, les totaux et un formulaire pour fixer le
 montant alloué. Seul le manager de l'équipe voit les équipes ; l'API refuse
 tous les autres.
 
-Pas encore à l'écran : les évaluations et le constructeur de plan, la
-section carrière du profil, l'éditeur de parcours.
+**Personnes, bouton « Profil »** (à côté de « 1:1 » et « Plan de formation »).
+La section carrière de la personne : les niveaux de son parcours avec le
+niveau actuel et le niveau visé marqués (lecture seule : le positionnement
+s'édite toujours dans le plan de formation, qu'un bouton ouvre), l'historique
+(une ligne par objectif atteint, du plus récent au plus ancien, avec un bouton vers l'onglet Objectifs) et « Données
+de cette fiche » (nombre de 1:1, d'objectifs et d'actions de formation). Il
+n'y a pas encore d'onglet Profil du socle : la section est son propre
+interrupteur sur la ligne de la personne.
+
+Pas encore à l'écran : les évaluations et le constructeur de plan, l'éditeur
+de parcours.
 
 ## Routes
 
@@ -65,6 +74,14 @@ section carrière du profil, l'éditeur de parcours.
   `on_the_job`), une compétence optionnelle, un texte libre « quand », un coût
   optionnel, un statut (`planned`, `in_progress`, `done`), un brouillon et
   l'année budgétaire `year`.
+- `people/:personId/profile` : `GET`, lecture seule. Le nombre de 1:1 de la
+  personne (ceux que vous pouvez lire, comme dans la liste des 1:1),
+  d'objectifs (toutes années) et d'actions de formation (brouillons
+  compris ; les nombres sont exacts), et les 50 lignes d'historique les plus
+  récentes des objectifs atteints, du plus récent
+  au plus ancien. Ne stocke rien ; réservé au manager actuel de la personne
+  (404 sinon). Les lignes « niveau modifié » ne sont pas servies :
+  `career_placement` ne garde pas d'historique.
 - `teams/:teamId/budgets/:year` : `GET`, `PUT`. L'enveloppe allouée à une
   équipe pour une année, avec les totaux ci-dessous.
 

@@ -40,8 +40,15 @@ your teams; a spent one cannot be removed, and the error message explains it
 Next year, the totals and a form to set the allocated amount. Only the
 team's manager sees teams; the API refuses anyone else.
 
-Not on screen yet: assessments and the plan builder, the profile career
-section, the career path editor.
+**People, "Profile" button** (next to "1:1s" and "Training plan"). The career
+section of the person: the levels of their path with the current and goal
+levels marked (read only: the placement is still edited on the training plan,
+which a button opens), the history (one line per objective done, newest
+first, with a button to the Objectives tab) and "Data on this record" (counts of 1:1s, objectives and training
+items). There is no core Profile tab yet: the section is its own toggle on the
+person row.
+
+Not on screen yet: assessments and the plan builder, the career path editor.
 
 ## Routes
 
@@ -57,6 +64,13 @@ section, the career path editor.
   A title, a type (`course`, `conference`, `mentoring`, `on_the_job`), an
   optional competency, a free "when" text, an optional cost, a status
   (`planned`, `in_progress`, `done`), a draft flag and the budget `year`.
+- `people/:personId/profile`: `GET`, read only. Counts of the person's 1:1s
+  (only those you can read, as in the 1:1s list), objectives (every year) and
+  training items (drafts included; counts are exact), and the 50 newest history
+  lines of objectives done,
+  newest first. Stores nothing; the person's current manager only (404
+  otherwise). "Level changed" lines are not served: `career_placement` keeps
+  no history.
 - `teams/:teamId/budgets/:year`: `GET`, `PUT`. The pool allocated to a team
   for a year, with the totals below.
 

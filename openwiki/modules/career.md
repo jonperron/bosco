@@ -18,7 +18,8 @@ Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
 lists `career`). Slice 2 (objectives) has its backend (API) and its web screen (the Objectives button of
 "My people", shown when `GET /api/modules` lists `career`) implemented. Slice 3 (shared career paths, API only, no UI) is implemented, see
 `docs/career-paths.en.md`. Slice 4 (training plan and team budgets, API and web screens) is
-implemented, see `docs/training-plan.en.md`. Every other slice is not started. Source: the UI
+implemented, see `docs/training-plan.en.md`. Slice 6 (profile career section: read-only
+`GET people/{personId}/profile` and the web section) is implemented, same doc. Every other slice is not started. Source: the UI
 design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
@@ -267,6 +268,8 @@ field or row.
 | Year switcher with any year | Five years: this year and the four before | Keeps the control small; `GET objectives?year=` itself accepts 2000-2100. |
 | Delete an objective | Not offered | The API has no route for it. |
 | Edit a key result's text | Not offered in the UI | `PATCH` exists; the screen only adds and removes key results. |
+| History lines "level changed" in the profile | Not served; only "objective done" lines exist | `career_placement` keeps no history; it would need a new table and migration. |
+| Core Profile tab hosting the career section | The section is its own toggle ("Profile") on the person row | The web app has no core Profile tab yet. |
 | Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |
 
 ## 6. Delivery slices

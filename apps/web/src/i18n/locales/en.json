@@ -471,6 +471,26 @@
       "pick": "Choose…",
       "submit": "Save the path",
       "levelUnknown": "a level no longer on the path"
+    },
+    "profile": {
+      "button": "Profile",
+      "open": "Career profile of {{name}}",
+      "title": "Career profile of {{name}}",
+      "loading": "Loading the career profile…",
+      "path": "Career path",
+      "current": "current level",
+      "goal": "goal",
+      "goalBy": "Goal by {{date}}",
+      "openTraining": "Edit in the training plan",
+      "openObjectives": "See the objectives",
+      "history": "History",
+      "noHistory": "Nothing recorded yet.",
+      "objectiveDone": "{{date}} · objective done: {{title}} ({{year}})",
+      "data": "Data on this record",
+      "oneOnOnes": "1:1s (encrypted notes)",
+      "objectives": "Objectives",
+      "trainingItems": "Training items",
+      "dataNote": "Exporting or erasing this person covers all of these records."
     }
   },
   "today": {

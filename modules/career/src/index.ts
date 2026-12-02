@@ -21,6 +21,8 @@ import { ObjectivesService } from './objectives.service.js';
 import { OneOnOnesController } from './one-on-ones.controller.js';
 import { handOverOneOnOnes, OneOnOnesGdpr } from './one-on-ones.gdpr.js';
 import { archiveHandedOver, OneOnOnesService, PURPOSES } from './one-on-ones.service.js';
+import { ProfileController } from './profile.controller.js';
+import { ProfileService } from './profile.service.js';
 import { TrainingPlanGdpr } from './training-plan.gdpr.js';
 import { TrainingController } from './training.controller.js';
 import { TrainingService } from './training.service.js';
@@ -55,6 +57,7 @@ export const careerModule: ModuleManifest = {
     ObjectivesController,
     GrowthController,
     TrainingController,
+    ProfileController,
   ],
   providers: [
     CareerPathsService,
@@ -62,6 +65,7 @@ export const careerModule: ModuleManifest = {
     ObjectivesService,
     GrowthService,
     TrainingService,
+    ProfileService,
     CareerPathsGdpr,
     OneOnOnesGdpr,
     ObjectivesGdpr,
