@@ -314,6 +314,25 @@
         ],
         "type": "object"
       },
+      "CareerProfileResponse": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ProfileCountsResponse"
+          },
+          "history": {
+            "description": "Newest first.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryLineResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "counts",
+          "history"
+        ],
+        "type": "object"
+      },
       "CellBody": {
         "properties": {
           "description": {
@@ -659,6 +678,36 @@
           "status",
           "version",
           "uptimeSeconds"
+        ],
+        "type": "object"
+      },
+      "HistoryLineResponse": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "objective_done"
+            ],
+            "type": "string"
+          },
+          "on": {
+            "description": "The day it happened.",
+            "format": "date",
+            "type": "string"
+          },
+          "title": {
+            "description": "The objective title.",
+            "type": "string"
+          },
+          "year": {
+            "description": "The objective year.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "on",
+          "title",
+          "year"
         ],
         "type": "object"
       },
@@ -1136,6 +1185,28 @@
           "currentLevelId",
           "targetLevelId",
           "targetDate"
+        ],
+        "type": "object"
+      },
+      "ProfileCountsResponse": {
+        "properties": {
+          "objectives": {
+            "description": "Objectives of every year.",
+            "type": "number"
+          },
+          "oneOnOnes": {
+            "description": "The 1:1s you can read, as the 1:1s list shows.",
+            "type": "number"
+          },
+          "trainingItems": {
+            "description": "Training items of every year, drafts included.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "oneOnOnes",
+          "objectives",
+          "trainingItems"
         ],
         "type": "object"
       },
@@ -4345,6 +4416,54 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/profile": {
+      "get": {
+        "operationId": "ProfileController_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerProfileResponse"
+                }
+              }
+            },
+            "description": "Counts of their career records and the objectives they completed."
+          },
+          "400": {
+            "description": "Invalid id."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed: not someone you manage now."
           }
         },
         "security": [
