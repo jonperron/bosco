@@ -1,7 +1,6 @@
 /*
  * The Bosco look: navy sidebar, one sea-teal accent, white cards on a light page.
- * shortcut: Inter and Space Grotesk are named but not bundled (no third-party font requests,
- * no new dependency); the system font stands in until font files ship with the app.
+ * Inter and Space Grotesk ship with the app (@fontsource-variable, imported in main.tsx).
  */
 :root {
   --ink: #0f1b2d;
@@ -14,8 +13,8 @@
   --accent-hover: #094f4e;
   --accent-on-ink: #5fd3c8;
   --alert: #a33a0a;
-  --body-font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --heading-font: 'Space Grotesk', var(--body-font);
+  --body-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --heading-font: 'Space Grotesk Variable', 'Space Grotesk', var(--body-font);
 }
 
 body {
@@ -56,7 +55,10 @@ h3 {
 }
 
 .app-nav {
+  display: flex;
   flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
   box-sizing: border-box;
   padding: 20px 14px;
   background: var(--ink);
@@ -64,11 +66,17 @@ h3 {
 }
 
 .app-brand {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 4px 12px 20px;
   font-family: var(--heading-font);
   font-size: 22px;
   font-weight: 700;
+}
+
+.app-brand svg {
+  color: var(--accent-on-ink);
 }
 
 .app-nav ul {
@@ -83,6 +91,7 @@ h3 {
 .app-nav a {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 44px;
   padding: 0 12px;
   border-radius: 8px;
@@ -106,8 +115,58 @@ h3 {
   outline-color: var(--accent-on-ink);
 }
 
+/* Side by side: the sidebar keeps the viewport height, so the manager block stays in view. */
+@media (min-width: 800px) {
+  .app-nav {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+/* The signed-in manager, pushed to the bottom of the sidebar. */
+.app-manager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid #23344d;
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.app-avatar,
+.today-avatar,
+.person-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--accent-on-ink);
+  color: var(--ink);
+}
+
+.app-manager-detail {
+  color: #93a1b5;
+}
+
 .app-main {
+  display: flex;
   flex: 999 1 560px;
+  flex-direction: column;
+  gap: 20px;
   min-width: 0;
   box-sizing: border-box;
   padding: 32px clamp(16px, 4vw, 48px);
@@ -120,8 +179,9 @@ h3 {
 }
 
 .app-main > header p {
-  margin: 0 0 20px;
+  margin: 0 0 4px;
   color: var(--ink-muted);
+  font-size: 14px;
 }
 
 .app-main h1 {
@@ -151,6 +211,111 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
+}
+
+/* Today view: a card header with its title and a count or link, aligned on the baseline. */
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.app-main .card-head h2 {
+  margin: 0;
+}
+
+.card-head > span {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.card-head > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.today-rows,
+.today-attention {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.today-rows a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.today-avatar,
+.person-avatar {
+  width: 38px;
+  height: 38px;
+  background: #e3f2f1;
+  color: var(--accent);
+}
+
+.today-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.today-when {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.today-attention li {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--page);
+  color: #3d4757;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.today-attention li.today-warning {
+  background: #fff4ec;
+  color: #b4400b;
+}
+
+.today-attention svg {
+  flex: none;
+}
+
+.today-attention strong {
+  color: var(--ink);
+}
+
+/* The action link: a 44px target without a taller row. */
+.today-attention a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.app-main section p.today-source {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
 }
 
 /* The people and teams lists need the room: they span the whole row. */
@@ -258,35 +423,6 @@ input[readonly] {
   background: var(--page);
 }
 
-/* People list: one row per person, its open form full width under it. */
-#people ul {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-#people li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px solid #eef1f4;
-}
-
-#people li > span {
-  flex: 1 1 260px;
-  overflow-wrap: anywhere;
-}
-
-#people li > button {
-  margin: 0;
-}
-
-#people li > form {
-  flex-basis: 100%;
-  padding-top: 8px;
-}
 /* Teams: the team list beside the open team, under it at phone width. */
 .teams-layout {
   display: grid;

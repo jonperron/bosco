@@ -1,0 +1,101 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { Account } from './auth-panel';
+import { initialsOf } from './initials';
+
+/** A 24x24 stroke icon, decorative: the text beside it carries the meaning. */
+function Icon({ size, children }: { size: number; children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+interface SidebarProps {
+  account: Account | null;
+}
+
+/** The navy sidebar: brand, the screens that exist, and the signed-in manager at the bottom. */
+export default function Sidebar({ account }: SidebarProps) {
+  const { t } = useTranslation();
+
+  // "bosco" is the brand: it stays invariant across locales.
+  return (
+    <nav className="app-nav" aria-label={t('nav.label')}>
+      <span className="app-brand">
+        <Icon size={26}>
+          <circle cx="12" cy="5" r="2" />
+          <path d="M12 7v14M5 12H3a9 9 0 0 0 18 0h-2" />
+        </Icon>
+        bosco
+      </span>
+      <ul>
+        <li>
+          {/* Every screen is a section of this one page: it stays the current page. */}
+          <a href="#home" aria-current="page">
+            <Icon size={18}>
+              <rect x="3" y="4" width="18" height="17" rx="2" />
+              <path d="M3 9h18M8 2v4M16 2v4" />
+            </Icon>
+            {t('nav.home')}
+          </a>
+        </li>
+        {account !== null && (
+          <>
+            <li>
+              <a href="#people">
+                <Icon size={18}>
+                  <circle cx="9" cy="8" r="4" />
+                  <path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6" />
+                </Icon>
+                {t('people.title')}
+              </a>
+            </li>
+            <li>
+              <a href="#teams">
+                <Icon size={18}>
+                  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+                </Icon>
+                {t('teams.title')}
+              </a>
+            </li>
+            <li>
+              <a href="#encryption-key">
+                <Icon size={18}>
+                  <circle cx="7.5" cy="15.5" r="4.5" />
+                  <path d="M10.7 12.3 21 2M16 7l3 3M18 5l2 2" />
+                </Icon>
+                {t('managerKey.title')}
+              </a>
+            </li>
+          </>
+        )}
+      </ul>
+      {account !== null && (
+        <div className="app-manager">
+          <span className="app-avatar" aria-hidden="true">
+            {initialsOf(account.displayName)}
+          </span>
+          <span>
+            {account.displayName}
+            <br />
+            <span className="app-manager-detail">{account.email}</span>
+          </span>
+        </div>
+      )}
+    </nav>
+  );
+}

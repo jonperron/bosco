@@ -122,7 +122,8 @@ describe('PeoplePanel with the notes module', () => {
   it('offers the notes of a person when the module is enabled', async () => {
     mocks.get.mockImplementation(answer);
     render(<PeoplePanel notesEnabled />);
-    const button = await screen.findByRole('button', { name: '1:1 notes on Sam Doe' });
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Sam Doe' }));
+    const button = screen.getByRole('button', { name: '1:1 notes on Sam Doe' });
     await userEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(await screen.findByText('No notes yet.')).toBeTruthy();
@@ -131,7 +132,7 @@ describe('PeoplePanel with the notes module', () => {
   it('hides the notes when the module is off', async () => {
     mocks.get.mockImplementation(answer);
     render(<PeoplePanel />);
-    await screen.findByText(/Sam Doe/);
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Sam Doe' }));
     expect(screen.queryByRole('button', { name: '1:1 notes on Sam Doe' })).toBeNull();
   });
 });

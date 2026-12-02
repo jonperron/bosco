@@ -2,7 +2,7 @@ import type { ApiPaths } from '@bosco/api-client';
 
 import { i18n } from '../src/i18n';
 import PeoplePanel from '../src/people/people-panel';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -41,10 +41,12 @@ function failed(status: number, error: unknown = {}, headers: HeadersInit = {}):
 }
 const ERASED: Result = { response: { status: 204, ok: true, headers: new Headers() } };
 
-async function renderSam() {
+// Export and erase sit behind the row's "More actions" disclosure: open it.
+async function renderSam(more = 'More actions for Sam Doé') {
   mocks.people.mockResolvedValue(ok([sam]));
   render(<PeoplePanel />);
   await waitFor(() => expect(screen.queryByText('Loading your people…')).toBeNull());
+  fireEvent.click(await screen.findByRole('button', { name: more }));
 }
 
 async function openConfirm() {
@@ -174,7 +176,7 @@ describe('PersonRow erase', () => {
   it('is labelled in French', async () => {
     await i18n.changeLanguage('fr');
     const user = userEvent.setup();
-    await renderSam();
+    await renderSam('Plus d’actions pour Sam Doé');
 
     const open = screen.getByRole('button', { name: 'Effacer toutes les données de Sam Doé' });
     await user.click(open);

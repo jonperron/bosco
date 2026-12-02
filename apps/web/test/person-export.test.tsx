@@ -3,7 +3,7 @@ import type { ApiPaths } from '@bosco/api-client';
 import { i18n } from '../src/i18n';
 import { exportFileName } from '../src/people/export-file';
 import PeoplePanel from '../src/people/people-panel';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -46,10 +46,12 @@ function failed(status: number): Result {
 
 const saved: { name: string; href: string }[] = [];
 
-async function renderSam() {
+// Export and erase sit behind the row's "More actions" disclosure: open it.
+async function renderSam(more = 'More actions for Sam Doé') {
   mocks.people.mockResolvedValue(ok([sam]));
   render(<PeoplePanel />);
   await waitFor(() => expect(screen.queryByText('Loading your people…')).toBeNull());
+  fireEvent.click(await screen.findByRole('button', { name: more }));
 }
 
 describe('PersonRow export', () => {
@@ -160,11 +162,8 @@ describe('PersonRow export', () => {
 
   it('is labelled in French', async () => {
     await i18n.changeLanguage('fr');
-    mocks.people.mockResolvedValue(ok([sam]));
-    render(<PeoplePanel />);
+    await renderSam('Plus d’actions pour Sam Doé');
 
-    expect(
-      await screen.findByRole('button', { name: 'Exporter les données de Sam Doé' }),
-    ).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Exporter les données de Sam Doé' })).toBeDefined();
   });
 });

@@ -12,7 +12,7 @@ const apiVersion = (
 test('home page loads in French and shows the API health', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByText('Le socle de votre outillage managérial')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Langue' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.getByText(`Service en bonne santé (v${apiVersion},`)).toBeVisible();
 });
@@ -21,12 +21,12 @@ test('switching to English updates the page and survives a reload', async ({ pag
   await page.goto('/');
   await page.getByRole('button', { name: 'English' }).click();
 
-  await expect(page.getByText('The foundation of your management tooling')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Language' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   await page.reload();
 
-  await expect(page.getByText('The foundation of your management tooling')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Language' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByText(`Service in good health (v${apiVersion},`)).toBeVisible();
 });
@@ -47,7 +47,7 @@ test('a deep link still serves the app', async ({ page }) => {
   expect(response?.status()).toBe(200);
   // A redirect to / would also end on a 200 home page.
   await expect(page).toHaveURL(/\/people\/42$/);
-  await expect(page.getByText('Le socle de votre outillage managérial')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Langue' })).toBeVisible();
 });
 
 test('local mode: the manager adds a person and sees them listed', async ({ page }) => {

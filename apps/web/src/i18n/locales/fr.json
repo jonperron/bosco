@@ -1,6 +1,5 @@
 {
   "home": {
-    "tagline": "Le socle de votre outillage managérial",
     "health": {
       "title": "État du service",
       "loading": "Santé du service en cours de vérification…",
@@ -38,8 +37,11 @@
     "list": {
       "loading": "Chargement de vos personnes…",
       "empty": "Vous ne gérez encore personne.",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "count_one": "{{count}} personne",
+      "count_other": "{{count}} personnes"
     },
+    "more": "Plus d’actions pour {{name}}",
     "form": {
       "name": "Nom",
       "email": "E-mail",
@@ -409,6 +411,32 @@
       "pick": "Choisir…",
       "submit": "Enregistrer le parcours",
       "levelUnknown": "un niveau qui n’est plus dans le parcours"
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Bonjour",
+      "afternoon": "Bonjour",
+      "evening": "Bonsoir"
+    },
+    "greetingWithName": "{{greeting}}, {{name}}",
+    "loading": "Chargement de vos 1:1…",
+    "failed": "Impossible de charger vos 1:1.",
+    "retry": "Réessayer",
+    "upcoming": "Prochains 1:1",
+    "latest": "Derniers 1:1",
+    "allPeople": "Toutes les personnes",
+    "noOneOnOne": "Aucun 1:1 pour l’instant : lancez-en un depuis Mes personnes.",
+    "source": "Source : vos 1:1 du module carrière.",
+    "attention": {
+      "title": "À traiter",
+      "count_one": "{{count}} élément",
+      "count_other": "{{count}} éléments",
+      "weeks_one": "Pas de 1:1 avec {{name}} depuis {{count}} semaine.",
+      "weeks_other": "Pas de 1:1 avec {{name}} depuis {{count}} semaines.",
+      "never": "Pas encore de 1:1 avec {{name}}.",
+      "act": "Voir {{name}} dans Mes personnes",
+      "none": "Rien à traiter."
     }
   }
 }

@@ -316,14 +316,14 @@ describe('AuthPanel', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''));
   });
 
-  it('tells its parent whether a manager is signed in', async () => {
+  it('tells its parent which manager is signed in, or null', async () => {
     signedIn();
-    const onSignedInChange = vi.fn();
+    const onAccountChange = vi.fn();
     const user = userEvent.setup();
-    render(<AuthPanel onSignedInChange={onSignedInChange} />);
+    render(<AuthPanel onAccountChange={onAccountChange} />);
 
-    await waitFor(() => expect(onSignedInChange).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect(onAccountChange).toHaveBeenLastCalledWith(account));
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(onSignedInChange).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect(onAccountChange).toHaveBeenLastCalledWith(null));
   });
 });

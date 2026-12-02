@@ -8,7 +8,8 @@ import { erasePerson } from './people/people-api';
 import { ExportStatus, usePersonExport } from './people/use-person-export';
 import { forgetSignedIn, rememberSignedIn } from './silent-sign-in';
 
-type Account = ApiPaths['/api/auth/me']['get']['responses'][200]['content']['application/json'];
+export type Account =
+  ApiPaths['/api/auth/me']['get']['responses'][200]['content']['application/json'];
 
 type Session =
   | { kind: 'checking' }
@@ -60,12 +61,13 @@ async function signOut(everywhere: boolean): Promise<boolean> {
 }
 
 interface AuthPanelProps {
-  /** Told whenever the session changes, so the page shows manager screens only when signed in. */
-  onSignedInChange?: (signedIn: boolean) => void;
+  /** Told whenever the session changes: the manager signed in, or null. The page shows manager
+   * screens only when signed in. */
+  onAccountChange?: (account: Account | null) => void;
 }
 
 /** Sign-in and sign-out of the manager, from the session cookie the API sets. */
-export default function AuthPanel({ onSignedInChange }: AuthPanelProps) {
+export default function AuthPanel({ onAccountChange }: AuthPanelProps) {
   const { t } = useTranslation();
   const [session, setSession] = useState<Session>({ kind: 'checking' });
   const [problem, setProblem] = useState<Problem | null>(readAuthError);
@@ -90,10 +92,10 @@ export default function AuthPanel({ onSignedInChange }: AuthPanelProps) {
     };
   }, []);
 
-  const signedIn = session.kind === 'signedIn';
+  const account = session.kind === 'signedIn' ? session.account : null;
   useEffect(() => {
-    onSignedInChange?.(signedIn);
-  }, [onSignedInChange, signedIn]);
+    onAccountChange?.(account);
+  }, [onAccountChange, account]);
 
   // The sign-out button is gone once signed out: keep keyboard focus in the panel.
   useEffect(() => {

@@ -73,9 +73,14 @@ export default function PeoplePanel({
 
   return (
     <section id="people">
-      <h2 ref={heading} tabIndex={-1}>
-        {t('people.title')}
-      </h2>
+      <header className="card-head">
+        <h2 ref={heading} tabIndex={-1}>
+          {t('people.title')}
+        </h2>
+        {list?.kind === 'loaded' && (
+          <span>{t('people.list.count', { count: list.people.length })}</span>
+        )}
+      </header>
       <p role="status">{list === null ? t('people.list.loading') : notice}</p>
       {list?.kind === 'failed' && (
         <>

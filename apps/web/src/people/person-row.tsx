@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import OneOnOnesTab from '../career/one-on-ones-tab';
 import TrainingTab from '../career/training-tab';
+import { initialsOf } from '../initials';
 import NotesPanel from '../notes/notes-panel';
 import EraseConfirm from './erase-confirm';
 import HandoverForm from './handover-form';
@@ -47,6 +48,9 @@ export default function PersonRow({
   const eraseButton = useRef<HTMLButtonElement>(null);
   const oneOnOnesButton = useRef<HTMLButtonElement>(null);
   const trainingButton = useRef<HTMLButtonElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const moreId = useId();
   const name = person.displayName;
 
   // The form is gone: give keyboard focus back to the button that opened it.
@@ -59,7 +63,9 @@ export default function PersonRow({
       training: trainingButton,
     }[open ?? 'edit'];
     setOpen(null);
-    opener.current?.focus();
+    // The opener sits in the "More actions" menu, closed meanwhile: its toggle takes focus.
+    const target = opener.current?.closest('[hidden]') ? moreButton : opener;
+    target.current?.focus();
   };
 
   const saveEdit = async (fields: PersonFields): Promise<Problem | null> => {
@@ -104,73 +110,82 @@ export default function PersonRow({
 
   return (
     <li>
-      <span>
-        {name} ({person.email})
-      </span>{' '}
-      <button
-        ref={editButton}
-        type="button"
-        disabled={pending}
-        aria-expanded={open === 'edit'}
-        aria-label={t('people.edit.open', { name })}
-        onClick={() => setOpen(open === 'edit' ? null : 'edit')}
-      >
-        {t('people.edit.button')}
-      </button>{' '}
-      <button
-        ref={handoverButton}
-        type="button"
-        disabled={pending}
-        aria-expanded={open === 'handover'}
-        aria-label={t('people.handover.open', { name })}
-        onClick={() => setOpen(open === 'handover' ? null : 'handover')}
-      >
-        {t('people.handover.button')}
-      </button>{' '}
-      <button
-        type="button"
-        disabled={exported === 'pending'}
-        aria-label={t('people.export.open', { name })}
-        onClick={() => void exportData()}
-      >
-        {t('people.export.button')}
-      </button>{' '}
-      <button
-        ref={eraseButton}
-        type="button"
-        disabled={pending}
-        aria-expanded={open === 'erase'}
-        aria-label={t('people.erase.open', { name })}
-        onClick={() => setOpen(open === 'erase' ? null : 'erase')}
-      >
-        {t('people.erase.button')}
-      </button>
-      {careerEnabled && (
-        <>
-          {' '}
-          <button
-            ref={oneOnOnesButton}
-            type="button"
-            aria-expanded={open === 'oneOnOnes'}
-            aria-label={t('career.open', { name })}
-            onClick={() => setOpen(open === 'oneOnOnes' ? null : 'oneOnOnes')}
-          >
-            {t('career.button')}
-          </button>{' '}
-          <button
-            ref={trainingButton}
-            type="button"
-            aria-expanded={open === 'training'}
-            aria-label={t('career.training.open', { name })}
-            onClick={() => setOpen(open === 'training' ? null : 'training')}
-          >
-            {t('career.training.button')}
-          </button>
-        </>
-      )}
-      {notesEnabled && (
-        <>
-          {' '}
+      <span className="person-avatar" aria-hidden="true">
+        {initialsOf(name)}
+      </span>
+      <span className="person-who">
+        <span className="person-name">{name}</span>
+        <span className="person-email">{person.email}</span>
+      </span>
+      <span className="person-actions">
+        {careerEnabled && (
+          <>
+            <button
+              ref={oneOnOnesButton}
+              type="button"
+              aria-expanded={open === 'oneOnOnes'}
+              aria-label={t('career.open', { name })}
+              onClick={() => setOpen(open === 'oneOnOnes' ? null : 'oneOnOnes')}
+            >
+              {t('career.button')}
+            </button>
+            <button
+              ref={trainingButton}
+              type="button"
+              aria-expanded={open === 'training'}
+              aria-label={t('career.training.open', { name })}
+              onClick={() => setOpen(open === 'training' ? null : 'training')}
+            >
+              {t('career.training.button')}
+            </button>
+          </>
+        )}
+        <button
+          ref={editButton}
+          type="button"
+          disabled={pending}
+          aria-expanded={open === 'edit'}
+          aria-label={t('people.edit.open', { name })}
+          onClick={() => setOpen(open === 'edit' ? null : 'edit')}
+        >
+          {t('people.edit.button')}
+        </button>
+        <button
+          ref={moreButton}
+          type="button"
+          className="person-more-toggle"
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          aria-label={t('people.more', { name })}
+          onClick={() => setMoreOpen(!moreOpen)}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="19" cy="12" r="2" />
+          </svg>
+        </button>
+      </span>
+      <div id={moreId} className="person-more" hidden={!moreOpen}>
+        <button
+          ref={handoverButton}
+          type="button"
+          disabled={pending}
+          aria-expanded={open === 'handover'}
+          aria-label={t('people.handover.open', { name })}
+          onClick={() => setOpen(open === 'handover' ? null : 'handover')}
+        >
+          {t('people.handover.button')}
+        </button>
+        <button
+          type="button"
+          disabled={exported === 'pending'}
+          aria-label={t('people.export.open', { name })}
+          onClick={() => void exportData()}
+        >
+          {t('people.export.button')}
+        </button>
+        {notesEnabled && (
           <button
             type="button"
             aria-expanded={notesOpen}
@@ -179,8 +194,19 @@ export default function PersonRow({
           >
             {t('notes.button')}
           </button>
-        </>
-      )}
+        )}
+        <button
+          ref={eraseButton}
+          type="button"
+          className="person-erase"
+          disabled={pending}
+          aria-expanded={open === 'erase'}
+          aria-label={t('people.erase.open', { name })}
+          onClick={() => setOpen(open === 'erase' ? null : 'erase')}
+        >
+          {t('people.erase.button')}
+        </button>
+      </div>
       <ExportStatus state={exported} name={name} />
       {open === 'erase' && (
         <EraseConfirm

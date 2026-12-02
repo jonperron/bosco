@@ -37,9 +37,10 @@ verified:
 # Web application (React + Vite) and i18n
 
 `apps/web` (`@bosco/web`) is the React 19 + Vite frontend. For now it is a
-single home page that shows the tagline, the Account panel (sign-in and
-sign-out), "My people" and "Teams" while a manager is signed in, a language switch and
-the API health. There is no router: each screen is a section of the home
+single home page, a "Today" view: a localised date and greeting, the
+career 1:1 cards when that module is enabled, "My people" and "Teams" while a
+manager is signed in, then the Account panel (sign-in and sign-out), a
+language switch and the API health. There is no router: each screen is a section of the home
 page. In production it is built to `apps/web/dist` and served by the API
 (see [API application](api.md)).
 
@@ -55,7 +56,8 @@ page. In production it is built to `apps/web/dist` and served by the API
 
 - `HomePage` renders the app shell: a navy sidebar (`nav`, labelled by the
   translated `nav.label`: "Main navigation" in English, "Navigation
-  principale" in French) with the product name and links only to screens
+  principale" in French) with the bosco anchor logo, an icon per entry, the signed-in manager (initials,
+  name, e-mail) at the bottom, and links only to screens
   that exist (Home, and "My people" and "Teams" once signed in, in-page
   `#people` and `#teams` links),
   then the main column with the cards. At phone width the sidebar wraps
@@ -64,8 +66,8 @@ page. In production it is built to `apps/web/dist` and served by the API
   accent (`#0E6E6D`, hover `#094F4E`), white cards with a 1px `#E1E5EA`
   border and 12px radius on a `#F4F6F8` page, inputs and buttons at least
   44px tall, Space Grotesk headings over Inter body text.
-- Fonts are named, not bundled: no third-party font request, the system
-  font stands in when Inter or Space Grotesk is not installed.
+- Inter and Space Grotesk are self-hosted (bundled): no CDN or third-party
+  font request.
 
 ## Talking to the API
 

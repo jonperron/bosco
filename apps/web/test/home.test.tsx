@@ -26,13 +26,27 @@ vi.mock('@bosco/api-client', () => ({
 }));
 
 // The panel has its own tests (auth-panel.test.tsx); here only its placement matters.
+const account = {
+  id: '00000000-0000-4000-8000-000000000001',
+  displayName: 'Alex Martin',
+  email: 'manager@example.com',
+  mode: 'google' as 'google' | 'local',
+  personId: null,
+};
 vi.mock('../src/auth-panel', () => ({
-  default: ({ onSignedInChange }: { onSignedInChange: (signedIn: boolean) => void }) => (
+  default: ({
+    onAccountChange,
+  }: {
+    onAccountChange: (signedIn: typeof account | null) => void;
+  }) => (
     <section aria-label="auth-panel">
-      <button type="button" onClick={() => onSignedInChange(true)}>
+      <button type="button" onClick={() => onAccountChange(account)}>
         mock sign-in
       </button>
-      <button type="button" onClick={() => onSignedInChange(false)}>
+      <button type="button" onClick={() => onAccountChange({ ...account, mode: 'local' })}>
+        mock local mode
+      </button>
+      <button type="button" onClick={() => onAccountChange(null)}>
         mock sign-out
       </button>
     </section>
@@ -41,6 +55,10 @@ vi.mock('../src/auth-panel', () => ({
 // Same for the people panel (people-panel.test.tsx).
 vi.mock('../src/people/people-panel', () => ({
   default: () => <section aria-label="people-panel" />,
+}));
+// And for the today cards (today.test.tsx).
+vi.mock('../src/career/today-cards', () => ({
+  default: () => <section aria-label="today-cards" />,
 }));
 // And for the teams panel (teams-panel.test.tsx).
 vi.mock('../src/teams/teams-panel', () => ({
@@ -59,11 +77,10 @@ describe('HomePage', () => {
     cleanup();
   });
 
-  it('shows the French tagline and a healthy service in French by default', async () => {
+  it('shows the page and a healthy service in French by default', async () => {
     render(<HomePage />);
 
-    expect(screen.getByRole('heading', { name: 'Bosco' })).toBeDefined();
-    expect(await screen.findByText(/socle de votre outillage managérial/)).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Langue' })).toBeDefined();
 
     await waitFor(() => {
       expect(screen.getByText(/démarré il y a 12 s/)).toBeDefined();
@@ -112,6 +129,36 @@ describe('HomePage', () => {
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
   });
 
+  it('shows the bosco brand and hides every nav icon from assistive technology', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    expect(within(nav).getByText('bosco')).toBeDefined();
+    const icons = nav.querySelectorAll('svg');
+    // The brand anchor and one icon per link.
+    expect(icons).toHaveLength(5);
+    icons.forEach((icon) => expect(icon.getAttribute('aria-hidden')).toBe('true'));
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
+  it('shows the signed-in manager at the bottom of the sidebar', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    expect(within(nav).queryByText('Alex Martin')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    expect(within(nav).getByText('Alex Martin')).toBeDefined();
+    expect(within(nav).getByText('manager@example.com')).toBeDefined();
+    expect(within(nav).getByText('AM').getAttribute('aria-hidden')).toBe('true');
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+    expect(within(nav).queryByText('Alex Martin')).toBeNull();
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
   it('returns to the section the manager was on once signed in again', async () => {
     const user = userEvent.setup();
     window.sessionStorage.setItem('bosco.returnHash', '#teams');
@@ -141,8 +188,8 @@ describe('HomePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'English' }));
 
-    expect(await screen.findByText(/foundation of your management tooling/)).toBeDefined();
-    expect(screen.queryByText(/socle de votre outillage/)).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Language' })).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Langue' })).toBeNull();
     expect(document.documentElement.getAttribute('lang')).toBe('en');
   });
 
@@ -168,7 +215,7 @@ describe('HomePage', () => {
     unmount();
     render(<HomePage />);
 
-    expect(await screen.findByText(/foundation of your management tooling/)).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Language' })).toBeDefined();
   });
 
   it('shows an error state when the health call fails', async () => {
@@ -186,6 +233,72 @@ describe('HomePage', () => {
     render(<HomePage />);
 
     expect(await screen.findByText(/Service indisponible/)).toBeDefined();
+  });
+});
+
+describe('HomePage today view', () => {
+  beforeEach(async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 1, 9, 30), toFake: ['Date'] });
+    await i18n.changeLanguage('fr');
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('shows the date and greets the signed-in manager by first name', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    expect(screen.getByText('mardi 1 décembre')).toBeDefined();
+    expect(screen.getByRole('heading', { level: 1, name: 'Bonjour' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Bonjour, Alex' })).toBeDefined();
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
+  it('greets without a name in local mode: its account is a placeholder', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock local mode' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Bonjour' })).toBeDefined();
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+  });
+
+  it('says good evening in English after six', async () => {
+    vi.setSystemTime(new Date(2026, 11, 1, 19, 0));
+    await i18n.changeLanguage('en');
+    render(<HomePage />);
+
+    expect(screen.getByText('Tuesday, December 1')).toBeDefined();
+    expect(screen.getByRole('heading', { level: 1, name: 'Good evening' })).toBeDefined();
+    expect(await screen.findByText(/up for 12 s/)).toBeDefined();
+  });
+
+  it.each([
+    [['career'], true],
+    [['example-notes'], false],
+  ])('with modules %j, shows the 1:1 cards: %s', async (enabled, shown) => {
+    mocks.get.mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === '/api/modules'
+          ? { data: { enabled }, error: undefined }
+          : { data: { status: 'ok', version: '0.0.1', uptimeSeconds: 12 }, error: undefined },
+      )) as never);
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/modules'));
+    if (shown) {
+      expect(await screen.findByRole('region', { name: 'today-cards' })).toBeDefined();
+    } else {
+      expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
+    }
+    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+    expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
   });
 });
 

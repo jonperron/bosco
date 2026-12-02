@@ -25,6 +25,14 @@ toggle when the module is disabled; the screen reads the enabled modules from
 API error codes are shown as translated messages. Encryption needs the master
 key and your own key (Encryption key section).
 
+## The Today view
+
+With the module enabled, the home page shows two cards. "Upcoming 1:1s"
+lists the 1:1s from today on (when none is in the future, it becomes "Last
+1:1s", oldest first). "Needs your attention" lists the people you have had no
+1:1 with for 4 weeks or more, or never; 1:1s of a previous manager do not
+count.
+
 ## What it stores
 
 Per 1:1 with a person: private notes, a shared summary, an agenda and action
