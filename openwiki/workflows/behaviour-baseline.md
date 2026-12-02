@@ -18,7 +18,7 @@ change that moves them shows up as a reviewable diff.
 | File | What it holds | Checked by |
 | --- | --- | --- |
 | `apps/api/openapi.json` | The OpenAPI document of every route, every registered module enabled, keys sorted | `pnpm openapi:check` (CI quality job) |
-| `baseline/schema.sql` | `pg_dump --schema-only --no-owner` of a database built from empty: core migrations, demo seed, then every registered module set up as at API start | `pnpm test:integration` (CI integration job) |
+| `baseline/schema.sql` | `pg_dump --schema-only` of a database built from empty: core migrations, demo seed, then every registered module set up as at API start | `pnpm test:integration` (CI integration job) |
 | `baseline/gdpr-export-demo.json` | `GET /api/people/<id>/export` of seed person 4 (one closed manager attachment) in local mode | `pnpm test:integration` (CI integration job) |
 
 ## How drift is detected
@@ -30,16 +30,27 @@ file fails too.
 
 `pg_dump` runs in a `postgres:19` container (`docker run --network=host`), the image of
 `docker-compose.yml` and of CI, so the dump format matches the server. Docker is needed to run
-the integration suite.
+the integration suite, on Linux: with Docker Desktop (macOS, Windows) the container's
+`localhost` is not the host's. The password reaches the container as `PGPASSWORD`, never on
+the command line.
 
 Normalised, because they change per run or per machine:
 
 - `-- Dumped from/by` version lines and the random `\restrict` / `\unrestrict` keys;
 - module role names, which carry a hash of the database name (`bosco_m_<database>_<module>`);
+- the app user in owner lines (`<app user>`): owners stay, so a table moving between the app
+  and a module role shows;
 - the `pgboss` schema, excluded: it belongs to the job library and has tables named after the
   day;
 - timestamps written during the run (`exportedAt`, `createdAt`, `updatedAt`), replaced by
   `<timestamp of the run>`. Seed dates stay as they are.
+
+## Limits
+
+- The demo seed holds no module data, so the export pins the shape of each module's part
+  (empty lists), not the fields of its records.
+- The schema dump has no rows: the applied migration list is not in it; the migration files
+  in git are the reference.
 
 ## Regenerating after an intended change
 

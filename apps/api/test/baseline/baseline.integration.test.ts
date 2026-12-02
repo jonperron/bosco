@@ -67,12 +67,15 @@ afterAll(async () => {
 function normaliseSchemaDump(dump: string, databaseUrl: string): string {
   // Module role names carry a hash of the throwaway database's name.
   const rolePrefix = moduleRole(databaseUrl, 'x').role.slice(0, -1);
+  // The app user is whoever deployed; owners stay in the dump, owned by a module or by the app.
+  const appUser = new RegExp(`(Owner: |OWNER TO )${new URL(databaseUrl).username}\\b`, 'g');
   return `${dump
     .split('\n')
     // Version headers depend on the image's minor version; \restrict keys are random per dump.
     .filter((line) => !/^-- Dumped (from|by)|^\\(un)?restrict /.test(line))
     .join('\n')
     .replaceAll(rolePrefix, 'bosco_m_<database>_')
+    .replace(appUser, '$1<app user>')
     .trim()}\n`;
 }
 
@@ -90,28 +93,40 @@ describe('behaviour baseline', () => {
   // An hour of slack for a database clock behind this machine's; seed dates are years older.
   const runStartedAt = new Date(Date.now() - 60 * 60 * 1000);
 
-  it('dumps the schema of a fresh install as baseline/schema.sql', async () => {
-    const { stdout } = await promisify(execFile)(
-      'docker',
-      [
-        'run',
-        '--rm',
-        '--network=host',
-        POSTGRES_IMAGE,
-        'pg_dump',
-        '--schema-only',
-        '--no-owner',
-        // pg-boss's own schema, with tables named after the day: the library's, not the contract.
-        '--exclude-schema=pgboss',
-        url,
-      ],
-      { maxBuffer: 16 * 1024 * 1024 },
-    );
+  // A cold pull of the image can take a while; the child is killed with the test.
+  it(
+    'dumps the schema of a fresh install as baseline/schema.sql',
+    { timeout: 120_000 },
+    async () => {
+      const withoutPassword = new URL(url);
+      withoutPassword.password = '';
+      const { stdout } = await promisify(execFile)(
+        'docker',
+        [
+          'run',
+          '--rm',
+          '--network=host',
+          // Name only: docker reads the value from our environment, so it stays off argv and logs.
+          '--env=PGPASSWORD',
+          POSTGRES_IMAGE,
+          'pg_dump',
+          '--schema-only',
+          // pg-boss's own schema, with tables named after the day: the library's, not the contract.
+          '--exclude-schema=pgboss',
+          withoutPassword.toString(),
+        ],
+        {
+          env: { ...process.env, PGPASSWORD: decodeURIComponent(new URL(url).password) },
+          maxBuffer: 16 * 1024 * 1024,
+          timeout: 110_000,
+        },
+      );
 
-    await expect(normaliseSchemaDump(stdout, url)).toMatchFileSnapshot(
-      path.join(BASELINE, 'schema.sql'),
-    );
-  });
+      await expect(normaliseSchemaDump(stdout, url)).toMatchFileSnapshot(
+        path.join(BASELINE, 'schema.sql'),
+      );
+    },
+  );
 
   it('exports a demo person as baseline/gdpr-export-demo.json', async () => {
     const response = await request(app.getHttpServer()).get(
