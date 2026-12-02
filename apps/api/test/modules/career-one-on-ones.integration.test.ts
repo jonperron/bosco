@@ -7,8 +7,9 @@ import { auditLog, moduleRole, type Database } from '@bosco/db';
 import { careerModule } from '@bosco/module-career';
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api, blackBox, type AppUnderTest } from '../api-target.js';
 
 import { WRITE_LIMIT } from '@/auth/write-limit.js';
 import { createApp } from '@/app.factory.js';
@@ -60,7 +61,8 @@ let keyDir: string;
 let fixture: RightsFixture;
 const apps: INestApplication[] = [];
 
-async function startApp(enabled: readonly string[], sharing: boolean): Promise<INestApplication> {
+async function startApp(enabled: readonly string[], sharing: boolean): Promise<AppUnderTest> {
+  if (blackBox) return undefined;
   process.env['ONE_ON_ONE_SHARING'] = String(sharing);
   try {
     const app = await createApp({ registeredModules: [careerModule], enabledModules: enabled });
@@ -78,8 +80,8 @@ function idOf(actor: Actor): string {
   return id;
 }
 
-function as(app: INestApplication, actor: Actor | 'anonymous') {
-  const server = request(app.getHttpServer());
+function as(app: AppUnderTest, actor: Actor | 'anonymous') {
+  const server = api(app);
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -94,7 +96,7 @@ function as(app: INestApplication, actor: Actor | 'anonymous') {
   };
 }
 
-function call(app: INestApplication, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
+function call(app: AppUnderTest, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
   const client = as(app, actor);
   const one = `/one-on-ones/${seeded.id}`;
   switch (route) {
@@ -122,9 +124,9 @@ function call(app: INestApplication, actor: Actor | 'anonymous', route: Route, s
 }
 
 /** A 1:1 by `author` about the target, with notes, a summary, two agenda items and an action. */
-async function seed(app: INestApplication, author: Actor): Promise<Seeded> {
+async function seed(app: AppUnderTest, author: Actor): Promise<Seeded> {
   const client = as(app, author);
-  const key = await request(app.getHttpServer())
+  const key = await api(app)
     .post('/api/manager-key')
     .set('Cookie', fixture.cookies[author])
     .set('Origin', ORIGIN);
@@ -150,8 +152,8 @@ async function seed(app: INestApplication, author: Actor): Promise<Seeded> {
   return { id, agendaIds, actionId: (action.body as { id: string }).id };
 }
 
-async function handOver(app: INestApplication, from: Actor, toEmail: string, seeded: Seeded) {
-  const response = await request(app.getHttpServer())
+async function handOver(app: AppUnderTest, from: Actor, toEmail: string, seeded: Seeded) {
+  const response = await api(app)
     .post(`/api/people/${fixture.targetId}/handover`)
     .set('Cookie', fixture.cookies[from])
     .set('Origin', ORIGIN)
@@ -193,8 +195,9 @@ afterAll(async () => {
   if (keyDir) rmSync(keyDir, { recursive: true, force: true });
 });
 
-describe('active 1:1 of the current manager', () => {
-  let app: INestApplication;
+// Built with ONE_ON_ONE_SHARING on; the URL-mode server keeps the default (off).
+describe.skipIf(blackBox)('active 1:1 of the current manager', () => {
+  let app: AppUnderTest;
   let seeded: Seeded;
   beforeAll(async () => {
     app = await startApp(['career'], true);
@@ -301,7 +304,7 @@ describe('active 1:1 of the current manager', () => {
   });
 
   it('answers a stable code when the manager has no encryption key yet', async () => {
-    await request(app.getHttpServer())
+    await api(app)
       .post(`/api/people/${fixture.targetId}/handover`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -328,7 +331,7 @@ describe('active 1:1 of the current manager', () => {
 });
 
 describe('stored data', () => {
-  let app: INestApplication;
+  let app: AppUnderTest;
   beforeAll(async () => {
     app = await startApp(['career'], false);
   });
@@ -403,7 +406,7 @@ describe('stored data', () => {
   it('keeps a first-tenure 1:1 read-only after a return, even if the event never ran', async () => {
     const seeded = await seed(app, 'current');
     await handOver(app, 'current', 'other@example.test', seeded);
-    const back = await request(app.getHttpServer())
+    const back = await api(app)
       .post(`/api/people/${fixture.targetId}/handover`)
       .set('Cookie', fixture.cookies.other)
       .set('Origin', ORIGIN)
@@ -451,7 +454,9 @@ describe.each([
   { sharing: true, successor: 'read' },
   { sharing: false, successor: 'none' },
 ])('archived after a manager change, sharing $sharing', ({ sharing, successor }) => {
-  let app: INestApplication;
+  // The URL-mode server keeps ONE_ON_ONE_SHARING at its default (off).
+  const runs = blackBox && sharing ? it.skip : it;
+  let app: AppUnderTest;
   let seeded: Seeded;
   // current writes the 1:1 then hands the target over to other: current is now the previous
   // manager and author, other the current manager.
@@ -481,8 +486,8 @@ describe.each([
     ROUTES.map((route) => ({ actor, route, expected: outcome(actor, route) })),
   );
 
-  it('exports the 1:1 decrypted to the current manager only under sharing', async () => {
-    const exported = await request(app.getHttpServer())
+  runs('exports the 1:1 decrypted to the current manager only under sharing', async () => {
+    const exported = await api(app)
       .get(`/api/people/${fixture.targetId}/export`)
       .set('Cookie', fixture.cookies.other);
     expect(exported.status).toBe(200);
@@ -501,7 +506,7 @@ describe.each([
     );
   });
 
-  it.each(ROWS)('$actor × $route → $expected', async ({ actor, route, expected }) => {
+  runs.each(ROWS)('$actor × $route → $expected', async ({ actor, route, expected }) => {
     const response = await call(app, actor, route, seeded);
     if (expected === 'listed' || expected === 'not listed') {
       expect(response.status).toBe(200);
@@ -524,7 +529,8 @@ describe.each([
   });
 });
 
-describe('module disabled', () => {
+// Restarts the in-process app with the module disabled, then enabled again.
+describe.skipIf(blackBox)('module disabled', () => {
   it('answers 404 on its routes and keeps its rows for when it is enabled again', async () => {
     const enabled = await startApp(['career'], false);
     fixture = await buildRightsFixture(db);

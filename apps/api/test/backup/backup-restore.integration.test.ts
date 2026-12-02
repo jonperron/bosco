@@ -18,8 +18,9 @@ import {
 } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -180,7 +181,7 @@ describe('backup and restore scripts', () => {
         email: 'robin@example.test',
       });
       await app.get(ManagerKeysService).create(account.personId);
-      const added = await request(app.getHttpServer())
+      const added = await api(app)
         .post(notesOf(report.id))
         .set('Cookie', cookie)
         .set('Origin', ORIGIN)
@@ -253,10 +254,7 @@ describe('backup and restore scripts', () => {
       expect(await loginOf()).toEqual([{ rolcanlogin: false }]);
       const reopened = await startApp(restoredUrl);
       expect(await loginOf()).toEqual([{ rolcanlogin: true }]);
-      const listed = await request(reopened.getHttpServer())
-        .get(notesOf(report.id))
-        .set('Cookie', cookie)
-        .expect(200);
+      const listed = await api(reopened).get(notesOf(report.id)).set('Cookie', cookie).expect(200);
       expect(listed.body).toEqual([added.body]);
     },
     ROUND_TRIP_TIMEOUT_MS,

@@ -1,5 +1,6 @@
-import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { api } from './api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import type * as AppModuleFile from '@/app.module.js';
@@ -35,9 +36,7 @@ describe('global ValidationPipe', () => {
   it('accepts a body carrying only known fields', async () => {
     runningApp = await createApp({ version: '9.9.9-test' });
 
-    const response = await request(runningApp.getHttpServer())
-      .post('/api/test-echo')
-      .send({ name: 'Ada' });
+    const response = await api(runningApp).post('/api/test-echo').send({ name: 'Ada' });
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ name: 'Ada' });
@@ -46,7 +45,7 @@ describe('global ValidationPipe', () => {
   it('rejects an unknown field with 400', async () => {
     runningApp = await createApp({ version: '9.9.9-test' });
 
-    const response = await request(runningApp.getHttpServer())
+    const response = await api(runningApp)
       .post('/api/test-echo')
       .send({ name: 'Ada', isAdmin: true });
 

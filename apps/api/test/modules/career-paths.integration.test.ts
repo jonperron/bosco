@@ -4,8 +4,9 @@ import { moduleRole, type Database } from '@bosco/db';
 import { careerModule } from '@bosco/module-career';
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { api, blackBox, type AppUnderTest } from '../api-target.js';
 
 import { WRITE_LIMIT } from '@/auth/write-limit.js';
 import { createApp } from '@/app.factory.js';
@@ -86,7 +87,8 @@ let drop: () => Promise<void>;
 let fixture: RightsFixture;
 const apps: INestApplication[] = [];
 
-async function startApp(enabled: readonly string[]): Promise<INestApplication> {
+async function startApp(enabled: readonly string[]): Promise<AppUnderTest> {
+  if (blackBox) return undefined;
   const app = await createApp({ registeredModules: [careerModule], enabledModules: enabled });
   apps.push(app);
   await startEnabledModules(app);
@@ -99,8 +101,8 @@ function idOf(actor: Actor): string {
   return id;
 }
 
-function as(app: INestApplication, actor: Actor | 'anonymous') {
-  const server = request(app.getHttpServer());
+function as(app: AppUnderTest, actor: Actor | 'anonymous') {
+  const server = api(app);
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -115,7 +117,7 @@ function as(app: INestApplication, actor: Actor | 'anonymous') {
   };
 }
 
-function call(app: INestApplication, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
+function call(app: AppUnderTest, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
   const client = as(app, actor);
   const path = `/career-paths/${seeded.pathId}`;
   const [level, nextLevel] = seeded.levelIds;
@@ -204,7 +206,7 @@ async function seed(editor: Actor): Promise<Seeded> {
   return { pathId, levelIds, competencyIds };
 }
 
-async function detail(app: INestApplication, pathId: string): Promise<PathDetail> {
+async function detail(app: AppUnderTest, pathId: string): Promise<PathDetail> {
   const read = await as(app, 'current').get(`/career-paths/${pathId}`);
   expect(read.status).toBe(200);
   return read.body as PathDetail;
@@ -221,7 +223,7 @@ afterAll(async () => {
 });
 
 describe('career paths rights', () => {
-  let app: INestApplication;
+  let app: AppUnderTest;
   beforeAll(async () => {
     app = await startApp(['career']);
     fixture = await buildRightsFixture(db);
@@ -243,7 +245,7 @@ describe('career paths rights', () => {
 });
 
 describe('career paths', () => {
-  let app: INestApplication;
+  let app: AppUnderTest;
   beforeAll(async () => {
     app = await startApp(['career']);
     fixture = await buildRightsFixture(db);
@@ -466,7 +468,7 @@ describe('career paths', () => {
     await as(app, 'other').patch(`/career-paths/${seeded.pathId}/levels/${nextLevel}`, {
       name: 'Lead',
     });
-    const exported = await request(app.getHttpServer())
+    const exported = await api(app)
       .get(`/api/people/${idOf('current')}/export`)
       .set('Cookie', fixture.cookies.current);
     expect(exported.status).toBe(200);
@@ -493,7 +495,8 @@ describe('career paths', () => {
   });
 });
 
-describe('module disabled', () => {
+// Restarts the in-process app with the module disabled, then enabled again.
+describe.skipIf(blackBox)('module disabled', () => {
   it('answers 404 on its routes and keeps its rows for when it is enabled again', async () => {
     await startApp(['career']);
     fixture = await buildRightsFixture(db);

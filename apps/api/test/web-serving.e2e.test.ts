@@ -1,8 +1,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { api } from './api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import type { INestApplication } from '@nestjs/common';
@@ -30,11 +31,11 @@ describe('API serving the web distribution', () => {
   it('serves index.html at / and falls back for client-side routes', async () => {
     runningApp = await createApp({ webDist, version: '9.9.9-test' });
 
-    const root = await request(runningApp.getHttpServer()).get('/');
+    const root = await api(runningApp).get('/');
     expect(root.status).toBe(200);
     expect(root.text).toContain('id="root"');
 
-    const deep = await request(runningApp.getHttpServer()).get('/some/client/route');
+    const deep = await api(runningApp).get('/some/client/route');
     expect(deep.status).toBe(200);
     expect(deep.text).toContain('id="root"');
   });
@@ -43,7 +44,7 @@ describe('API serving the web distribution', () => {
     runningApp = await createApp({ webDist, version: '9.9.9-test' });
 
     for (const pathName of ['/api/nonexistent', '/api/a/b', '/api', '/API/nonexistent']) {
-      const response = await request(runningApp.getHttpServer()).get(pathName);
+      const response = await api(runningApp).get(pathName);
       expect(response.status, `GET ${pathName}`).toBe(404);
       expect(response.text, `GET ${pathName}`).not.toContain('id="root"');
     }
@@ -52,7 +53,7 @@ describe('API serving the web distribution', () => {
   it('keeps registered API routes ahead of the static files', async () => {
     runningApp = await createApp({ webDist, version: '9.9.9-test' });
 
-    const apiRoute = await request(runningApp.getHttpServer()).get('/api/health');
+    const apiRoute = await api(runningApp).get('/api/health');
     expect(apiRoute.status).toBe(200);
     expect(apiRoute.body['status']).toBe('ok');
   });
@@ -80,7 +81,7 @@ describe('API serving a web distribution under a dot-segment path', () => {
   it('falls back to index.html for client-side routes', async () => {
     runningApp = await createApp({ webDist: dottedDist, version: '9.9.9-test' });
 
-    const deep = await request(runningApp.getHttpServer()).get('/people/42');
+    const deep = await api(runningApp).get('/people/42');
     expect(deep.status).toBe(200);
     expect(deep.text).toContain('id="root"');
   });
@@ -89,7 +90,7 @@ describe('API serving a web distribution under a dot-segment path', () => {
     runningApp = await createApp({ webDist: dottedDist, version: '9.9.9-test' });
 
     for (const pathName of ['/.secret', '/.git/config', '/assets/%2e%2e/.secret']) {
-      const response = await request(runningApp.getHttpServer()).get(pathName);
+      const response = await api(runningApp).get(pathName);
       expect(response.text, `GET ${pathName}`).not.toContain('SECRET');
     }
   });

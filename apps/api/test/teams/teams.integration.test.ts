@@ -6,6 +6,8 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { api, inProcess } from '../api-target.js';
+
 import { createApp } from '@/app.factory.js';
 
 import { holdPeopleLock } from '../auth/people-lock-holder.js';
@@ -16,7 +18,7 @@ import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture
 
 const ORIGIN = 'http://localhost:3000';
 
-let app: INestApplication;
+let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let url: string;
@@ -28,7 +30,7 @@ beforeAll(async () => {
   drop = database.drop;
   url = database.url;
   process.env['DATABASE_URL'] = database.url;
-  app = await createApp();
+  app = await inProcess(() => createApp());
 });
 
 afterAll(async () => {
@@ -41,7 +43,7 @@ beforeEach(async () => {
 });
 
 const as = (actor: 'current' | 'previous') => {
-  const server = request(app.getHttpServer());
+  const server = api(app);
   const sign = (test: request.Test) =>
     test.set('Cookie', fixture.cookies[actor]).set('Origin', ORIGIN);
   return {
@@ -72,7 +74,7 @@ describe('team routes', () => {
     { method: 'post', path: `/api/teams/${randomUUID()}/members` },
     { method: 'delete', path: `/api/teams/${randomUUID()}/members/${randomUUID()}` },
   ] as const)('refuses $method $path without a session → 401', async ({ method, path }) => {
-    const response = await request(app.getHttpServer())[method](path).set('Origin', ORIGIN);
+    const response = await api(app)[method](path).set('Origin', ORIGIN);
     expect(response.status).toBe(401);
   });
 

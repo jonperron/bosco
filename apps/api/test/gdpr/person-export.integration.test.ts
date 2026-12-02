@@ -17,8 +17,9 @@ import { fixtureModule } from '@bosco/module-fixture';
 import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -55,9 +56,7 @@ const personOf = (actor: Actor): string => {
 };
 
 const exportAs = (actor: Actor, personId: string) =>
-  request(app.getHttpServer())
-    .get(`/api/people/${personId}/export`)
-    .set('Cookie', fixture.cookies[actor]);
+  api(app).get(`/api/people/${personId}/export`).set('Cookie', fixture.cookies[actor]);
 
 async function asModule(query: string, values: unknown[] = []): Promise<void> {
   const client = new pg.Client({ connectionString: moduleRole(url, 'fixture').connectionString });
@@ -105,9 +104,7 @@ describe('GET /api/people/:id/export', () => {
   );
 
   it('answers 401 without a session', async () => {
-    const response = await request(app.getHttpServer()).get(
-      `/api/people/${fixture.targetId}/export`,
-    );
+    const response = await api(app).get(`/api/people/${fixture.targetId}/export`);
     expect(response.status).toBe(401);
   });
 
@@ -208,12 +205,12 @@ describe('GET /api/people/:id/export', () => {
       'insert into module_fixture.note (person_id, purpose, ciphertext) values ($1, $2, $3)',
       [fixture.targetId, purpose, Buffer.from(sealed)],
     );
-    await request(app.getHttpServer())
+    await api(app)
       .post('/api/manager-key')
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
       .expect(204);
-    await request(app.getHttpServer())
+    await api(app)
       .post(`/api/modules/fixture/notes/${fixture.targetId}`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -230,12 +227,12 @@ describe('GET /api/people/:id/export', () => {
   });
 
   it('fails rather than omit a note in a format this code cannot read', async () => {
-    await request(app.getHttpServer())
+    await api(app)
       .post('/api/manager-key')
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
       .expect(204);
-    await request(app.getHttpServer())
+    await api(app)
       .post(`/api/modules/fixture/notes/${fixture.targetId}`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -253,7 +250,7 @@ describe('GET /api/people/:id/export', () => {
     const current = personOf('current');
     const team = await createOwnedTeam(db, current, 'Platform');
     await appendAuditEntry(db, { actorPersonId: current, action: 'decrypt', module: 'fixture' });
-    await request(app.getHttpServer())
+    await api(app)
       .post('/api/manager-key')
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)

@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 
 import { addTeamMember, createOwnedTeam, moduleRole, type Database } from '@bosco/db';
 import { careerModule } from '@bosco/module-career';
-import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api, inProcess, type AppUnderTest } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { startEnabledModules } from '@/modules/modules.module.js';
@@ -55,7 +55,7 @@ let url: string;
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
-let app: INestApplication;
+let app: AppUnderTest;
 let path: Path;
 
 function idOf(actor: Actor): string {
@@ -65,7 +65,7 @@ function idOf(actor: Actor): string {
 }
 
 function as(actor: Actor | 'anonymous') {
-  const server = request(app.getHttpServer());
+  const server = api(app);
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -169,11 +169,17 @@ beforeAll(async () => {
   process.env['DATABASE_URL'] = url;
   process.env['BOSCO_CURRENCY'] = 'CHF';
   try {
-    app = await createApp({ registeredModules: [careerModule], enabledModules: ['career'] });
+    app = await inProcess(async () => {
+      const built = await createApp({
+        registeredModules: [careerModule],
+        enabledModules: ['career'],
+      });
+      await startEnabledModules(built);
+      return built;
+    });
   } finally {
     delete process.env['BOSCO_CURRENCY'];
   }
-  await startEnabledModules(app);
 });
 
 afterAll(async () => {
@@ -385,7 +391,7 @@ describe('training plan', () => {
   });
 
   it("exports the person's growth records with the module's GDPR export", async () => {
-    const exported = await request(app.getHttpServer())
+    const exported = await api(app)
       .get(`/api/people/${fixture.targetId}/export`)
       .set('Cookie', fixture.cookies.current);
     expect(exported.status).toBe(200);
@@ -400,7 +406,7 @@ describe('training plan', () => {
   });
 
   it('moves every record with the person to their new manager', async () => {
-    const handover = await request(app.getHttpServer())
+    const handover = await api(app)
       .post(`/api/people/${fixture.targetId}/handover`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -444,7 +450,7 @@ describe('training charge to a team that is not yours', () => {
     const route = `${person()}/training-items/${seeded.itemId}`;
     if (spent) expect((await as('current').put(route, item({ status: 'done' }))).status).toBe(200);
     if (owner === 'next') {
-      const handover = await request(app.getHttpServer())
+      const handover = await api(app)
         .post(`/api/people/${fixture.targetId}/handover`)
         .set('Cookie', fixture.cookies.current)
         .set('Origin', ORIGIN)

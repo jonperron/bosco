@@ -6,10 +6,11 @@ import path from 'node:path';
 import { generateMasterKey } from '@bosco/crypto';
 import { createOwnedTeam, type Database } from '@bosco/db';
 import { careerModule } from '@bosco/module-career';
-import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api, inProcess, type AppUnderTest } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { startEnabledModules } from '@/modules/modules.module.js';
@@ -49,11 +50,11 @@ let db: Database;
 let drop: () => Promise<void>;
 let keyDir: string;
 let fixture: RightsFixture;
-let app: INestApplication;
+let app: AppUnderTest;
 let career: Path;
 
 function as(actor: Actor | 'anonymous') {
-  const server = request(app.getHttpServer());
+  const server = api(app);
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -96,7 +97,7 @@ function call(actor: Actor | 'anonymous', route: Route) {
 }
 
 async function createKey(actor: Actor): Promise<void> {
-  const key = await request(app.getHttpServer())
+  const key = await api(app)
     .post('/api/manager-key')
     .set('Cookie', fixture.cookies[actor])
     .set('Origin', ORIGIN);
@@ -171,8 +172,14 @@ beforeAll(async () => {
   const keyFile = path.join(keyDir, 'master-key');
   writeFileSync(keyFile, Buffer.from(await generateMasterKey()).toString('base64'));
   process.env['BOSCO_MASTER_KEY_FILE'] = keyFile;
-  app = await createApp({ registeredModules: [careerModule], enabledModules: ['career'] });
-  await startEnabledModules(app);
+  app = await inProcess(async () => {
+    const built = await createApp({
+      registeredModules: [careerModule],
+      enabledModules: ['career'],
+    });
+    await startEnabledModules(built);
+    return built;
+  });
 });
 
 afterAll(async () => {

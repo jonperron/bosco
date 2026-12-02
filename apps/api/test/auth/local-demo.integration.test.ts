@@ -7,8 +7,9 @@ import {
   type Database,
 } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { AuthService } from '@/auth/auth.service.js';
@@ -73,10 +74,10 @@ describe('demo data in local mode', () => {
 
     expect(managerId).toBe(data.manager.id);
     // Through the routes, as the web app reads them.
-    const me = await request(app.getHttpServer()).get('/api/auth/me');
+    const me = await api(app).get('/api/auth/me');
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({ email: data.manager.email, mode: 'local' });
-    const listed = await request(app.getHttpServer()).get('/api/people');
+    const listed = await api(app).get('/api/people');
     expect(listed.status).toBe(200);
     expect(Array.isArray(listed.body)).toBe(true);
     expect((listed.body as { id: string }[]).map((member) => member.id).sort()).toEqual(
