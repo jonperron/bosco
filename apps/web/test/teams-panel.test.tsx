@@ -78,6 +78,15 @@ async function openPlatform() {
   return user;
 }
 
+/** The rename form waits behind the team's "Rename" button, like a person's "Edit". */
+async function openRename(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = screen.getByRole('button', { name: 'Rename Platform' });
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  await user.click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  return screen.getByRole('form', { name: 'Rename Platform' });
+}
+
 describe('TeamsPanel', () => {
   beforeEach(async () => {
     for (const mock of Object.values(mocks)) mock.mockReset();
@@ -211,6 +220,37 @@ describe('TeamsPanel', () => {
     expect(screen.queryByRole('heading', { name: 'Platform', level: 3 })).toBeNull();
   });
 
+  it('counts the teams in the card header and gives each row an initials avatar', async () => {
+    await renderLoaded();
+
+    const header = screen.getByRole('heading', { name: 'Teams', level: 2 }).parentElement;
+    expect(header?.textContent).toContain('2 teams');
+    const row = screen.getByRole('button', { name: 'Platform' });
+    const avatar = row.querySelector('[aria-hidden="true"]');
+    expect(avatar?.textContent).toBe('P');
+  });
+
+  it('counts the teams in French', async () => {
+    await i18n.changeLanguage('fr');
+    serve([{ id: MOBILE, name: 'Mobile' }], {}, []);
+    render(<TeamsPanel />);
+    await screen.findByText('Mobile');
+
+    const header = screen.getByRole('heading', { name: 'Équipes', level: 2 }).parentElement;
+    expect(header?.textContent).toContain('1 équipe');
+  });
+
+  it('keeps the rename form closed until asked, and counts the members', async () => {
+    const user = await openPlatform();
+
+    const detail = screen.getByRole('region', { name: 'Platform' });
+    expect(within(detail).getByText('1 member')).toBeDefined();
+    expect(screen.queryByRole('form', { name: 'Rename Platform' })).toBeNull();
+    await openRename(user);
+    await user.click(screen.getByRole('button', { name: 'Rename Platform' }));
+    expect(screen.queryByRole('form', { name: 'Rename Platform' })).toBeNull();
+  });
+
   it('a team with no members says so, and nobody left to add says so', async () => {
     const user = userEvent.setup();
     serve(
@@ -288,7 +328,7 @@ describe('TeamsPanel', () => {
     mocks.patch.mockResolvedValue(failed(404));
     answers['/api/teams'] = () => Promise.resolve(ok([{ id: MOBILE, name: 'Mobile' }]));
 
-    const form = screen.getByRole('form', { name: 'Rename Platform' });
+    const form = await openRename(user);
     await user.click(within(form).getByRole('button', { name: 'Rename' }));
 
     expect(await screen.findByText('This team is not among yours any more.')).toBeDefined();
@@ -351,7 +391,7 @@ describe('TeamsPanel', () => {
       Promise.resolve(ok({ id: PLATFORM, name: 'Core', members: [samMember] }));
     answers['/api/teams'] = () => Promise.resolve(ok([{ id: PLATFORM, name: 'Core' }]));
 
-    const form = screen.getByRole('form', { name: 'Rename Platform' });
+    const form = await openRename(user);
     const input = within(form).getByLabelText('Team name');
     await user.clear(input);
     await user.type(input, 'Core');
@@ -363,8 +403,11 @@ describe('TeamsPanel', () => {
     });
     expect(await screen.findByRole('heading', { name: 'Core', level: 3 })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Core' })).toBeDefined();
-    // The form remounts under the new name: focus waits on the team heading.
+    // The form closes on success: focus waits on the team heading.
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Core', level: 3 }));
+    expect(screen.queryByRole('form', { name: 'Rename Core' })).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Rename Core' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('a rename form refuses typing while its save is pending', async () => {
@@ -372,7 +415,7 @@ describe('TeamsPanel', () => {
     let finish: (result: Result) => void = () => undefined;
     mocks.patch.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
 
-    const form = screen.getByRole('form', { name: 'Rename Platform' });
+    const form = await openRename(user);
     await user.click(within(form).getByRole('button', { name: 'Rename' }));
     const input = within(form).getByLabelText('Team name') as HTMLInputElement;
     expect(input.readOnly).toBe(true);

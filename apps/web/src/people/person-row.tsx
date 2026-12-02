@@ -110,14 +110,14 @@ export default function PersonRow({
 
   return (
     <li>
-      <span className="person-avatar" aria-hidden="true">
+      <span className="row-avatar" aria-hidden="true">
         {initialsOf(name)}
       </span>
-      <span className="person-who">
-        <span className="person-name">{name}</span>
-        <span className="person-email">{person.email}</span>
+      <span className="row-who">
+        <span className="row-name">{name}</span>
+        <span className="row-sub">{person.email}</span>
       </span>
-      <span className="person-actions">
+      <span className="row-actions">
         {careerEnabled && (
           <>
             <button
@@ -153,7 +153,7 @@ export default function PersonRow({
         <button
           ref={moreButton}
           type="button"
-          className="person-more-toggle"
+          className="row-more-toggle"
           aria-expanded={moreOpen}
           aria-controls={moreId}
           aria-label={t('people.more', { name })}
@@ -166,7 +166,7 @@ export default function PersonRow({
           </svg>
         </button>
       </span>
-      <div id={moreId} className="person-more" hidden={!moreOpen}>
+      <div id={moreId} className="row-more" hidden={!moreOpen}>
         <button
           ref={handoverButton}
           type="button"
@@ -198,7 +198,7 @@ export default function PersonRow({
         <button
           ref={eraseButton}
           type="button"
-          className="person-erase"
+          className="row-danger"
           disabled={pending}
           aria-expanded={open === 'erase'}
           aria-label={t('people.erase.open', { name })}

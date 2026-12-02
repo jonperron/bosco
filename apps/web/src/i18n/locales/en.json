@@ -126,7 +126,9 @@
     "list": {
       "loading": "Loading your teams…",
       "empty": "You have no team yet.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "count_one": "{{count}} team",
+      "count_other": "{{count}} teams"
     },
     "form": {
       "name": "Team name"
@@ -146,7 +148,9 @@
     },
     "members": {
       "title": "Members",
-      "empty": "No one is in this team yet."
+      "empty": "No one is in this team yet.",
+      "count_one": "{{count}} member",
+      "count_other": "{{count}} members"
     },
     "add": {
       "title": "Add a member",

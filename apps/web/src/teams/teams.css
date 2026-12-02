@@ -1,0 +1,72 @@
+/* Teams: the team list beside the open team, under it at phone width. */
+.teams-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+/* A team row is one toggle button: avatar and name, a soft tint while it is open. */
+.teams-list button {
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  border-bottom: 1px solid #eef1f4;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+
+.teams-list button:hover,
+.teams-list button[aria-pressed='true'],
+.teams-list button[aria-pressed='true']:hover {
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.teams-list button[aria-pressed='true'] .row-avatar {
+  background: var(--accent);
+  color: #fff;
+}
+
+.team-detail {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+
+/* The open team's header: its name, its member count, and the rename toggle. */
+.team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.app-main .team-head h3 {
+  margin: 0;
+}
+
+.team-head > span:not(.row-actions) {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.team-detail h4 {
+  margin: 16px 0 8px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A member row has one action: keep it beside the name on a phone. */
+.team-members .row-who {
+  flex-basis: 120px;
+}

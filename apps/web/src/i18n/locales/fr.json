@@ -126,7 +126,9 @@
     "list": {
       "loading": "Chargement de vos équipes…",
       "empty": "Vous n’avez encore aucune équipe.",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "count_one": "{{count}} équipe",
+      "count_other": "{{count}} équipes"
     },
     "form": {
       "name": "Nom de l’équipe"
@@ -146,7 +148,9 @@
     },
     "members": {
       "title": "Membres",
-      "empty": "Personne n’est encore dans cette équipe."
+      "empty": "Personne n’est encore dans cette équipe.",
+      "count_one": "{{count}} membre",
+      "count_other": "{{count}} membres"
     },
     "add": {
       "title": "Ajouter un membre",

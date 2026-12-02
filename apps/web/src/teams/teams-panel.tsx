@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Problem } from '../people/people-api';
+import { initialsOf } from '../initials';
 import ProblemMessage from '../people/problem-message';
 import TeamDetail from './team-detail';
 import TeamNameForm from './team-name-form';
@@ -64,10 +65,13 @@ export default function TeamsPanel({ careerEnabled = false }: TeamsPanelProps) {
 
   return (
     <section id="teams">
-      <h2 ref={heading} tabIndex={-1}>
-        {t('teams.title')}
-      </h2>
-      <p>{t('teams.scope')}</p>
+      <header className="card-head">
+        <h2 ref={heading} tabIndex={-1}>
+          {t('teams.title')}
+        </h2>
+        {list?.kind === 'loaded' && <span>{t('teams.list.count', { count: teams.length })}</span>}
+      </header>
+      <p className="card-intro">{t('teams.scope')}</p>
       <p role="status">{list === null ? t('teams.list.loading') : notice}</p>
       {list?.kind === 'failed' && (
         <>
@@ -88,7 +92,7 @@ export default function TeamsPanel({ careerEnabled = false }: TeamsPanelProps) {
         <div className="teams-layout">
           <div>
             {teams.length === 0 ? (
-              <p>{t('teams.list.empty')}</p>
+              <p className="list-empty">{t('teams.list.empty')}</p>
             ) : (
               <ul className="teams-list" aria-label={t('teams.title')}>
                 {teams.map((team) => (
@@ -98,7 +102,10 @@ export default function TeamsPanel({ careerEnabled = false }: TeamsPanelProps) {
                       aria-pressed={team.id === openId}
                       onClick={() => setOpenId(team.id === openId ? null : team.id)}
                     >
-                      {team.name}
+                      <span className="row-avatar" aria-hidden="true">
+                        {initialsOf(team.name)}
+                      </span>
+                      <span className="row-name">{team.name}</span>
                     </button>
                   </li>
                 ))}

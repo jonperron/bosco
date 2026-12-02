@@ -141,7 +141,7 @@ h3 {
 
 .app-avatar,
 .today-avatar,
-.person-avatar {
+.row-avatar {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -260,7 +260,7 @@ h3 {
 }
 
 .today-avatar,
-.person-avatar {
+.row-avatar {
   width: 38px;
   height: 38px;
   background: #e3f2f1;
@@ -423,46 +423,6 @@ input[readonly] {
   background: var(--page);
 }
 
-/* Teams: the team list beside the open team, under it at phone width. */
-.teams-layout {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 24px;
-  align-items: start;
-}
-#teams ul {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-.teams-list button {
-  width: 100%;
-  justify-content: flex-start;
-  margin: 0 0 8px;
-}
-.team-detail {
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
-}
-.team-detail h4 {
-  margin: 16px 0 8px;
-  font-size: 14px;
-}
-.team-detail li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid #eef1f4;
-}
-.team-detail li > span {
-  flex: 1 1 160px;
-  overflow-wrap: anywhere;
-}
-.team-detail li > button {
-  margin: 0;
-}
 /* A person's 1:1s: under their row, full width. */
 .one-on-ones {
   flex-basis: 100%;

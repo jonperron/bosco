@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import TeamBudget from '../career/team-budget';
 import type { Person, Problem } from '../people/people-api';
+import { initialsOf } from '../initials';
 import ProblemMessage from '../people/problem-message';
 import AddMemberForm from './add-member-form';
 import TeamNameForm from './team-name-form';
@@ -32,6 +33,7 @@ export default function TeamDetail({
   // While a remove is in flight every remove button waits: two would race on one reload.
   const [pending, setPending] = useState(false);
   const [removeProblem, setRemoveProblem] = useState<Problem | null>(null);
+  const [renaming, setRenaming] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
   const membersHeading = useId();
@@ -73,6 +75,7 @@ export default function TeamDetail({
     const problem = await renameTeam(teamId, name);
     if (problem === 'notFound') await onGone();
     if (problem === null) {
+      setRenaming(false);
       setNotice(t('teams.rename.done', { name }));
       await Promise.all([reload(), onRenamed()]);
       heading.current?.focus(); // the form remounts under the new name, its button gone
@@ -132,33 +135,55 @@ export default function TeamDetail({
 
   return (
     <div className="team-detail" role="region" aria-labelledby={headingId}>
-      <h3 id={headingId} ref={heading} tabIndex={-1}>
-        {team.name}
-      </h3>
+      <header className="team-head">
+        <h3 id={headingId} ref={heading} tabIndex={-1}>
+          {team.name}
+        </h3>
+        <span>{t('teams.members.count', { count: team.members.length })}</span>
+        <span className="row-actions">
+          <button
+            type="button"
+            aria-expanded={renaming}
+            aria-label={t('teams.rename.label', { name: team.name })}
+            onClick={() => setRenaming(!renaming)}
+          >
+            {t('teams.rename.submit')}
+          </button>
+        </span>
+      </header>
       <p role="status">{notice}</p>
-      <TeamNameForm
-        key={team.name}
-        action="rename"
-        label={t('teams.rename.label', { name: team.name })}
-        initial={team.name}
-        onSubmit={rename}
-      />
+      {renaming && (
+        <TeamNameForm
+          key={team.name}
+          action="rename"
+          label={t('teams.rename.label', { name: team.name })}
+          initial={team.name}
+          onSubmit={rename}
+        />
+      )}
       <h4 id={membersHeading}>{t('teams.members.title')}</h4>
       {team.members.length === 0 ? (
-        <p>{t('teams.members.empty')}</p>
+        <p className="list-empty">{t('teams.members.empty')}</p>
       ) : (
-        <ul aria-labelledby={membersHeading}>
+        <ul className="team-members" aria-labelledby={membersHeading}>
           {team.members.map((member) => (
             <li key={member.personId}>
-              <span>{member.displayName}</span>
-              <button
-                type="button"
-                disabled={pending}
-                aria-label={t('teams.remove.label', { name: member.displayName })}
-                onClick={() => void remove(member.personId, member.displayName)}
-              >
-                {t('teams.remove.button')}
-              </button>
+              <span className="row-avatar" aria-hidden="true">
+                {initialsOf(member.displayName)}
+              </span>
+              <span className="row-who">
+                <span className="row-name">{member.displayName}</span>
+              </span>
+              <span className="row-actions">
+                <button
+                  type="button"
+                  disabled={pending}
+                  aria-label={t('teams.remove.label', { name: member.displayName })}
+                  onClick={() => void remove(member.personId, member.displayName)}
+                >
+                  {t('teams.remove.button')}
+                </button>
+              </span>
             </li>
           ))}
         </ul>
@@ -168,7 +193,7 @@ export default function TeamDetail({
       )}
       <h4>{t('teams.add.title')}</h4>
       {candidates.length === 0 ? (
-        <p>{t('teams.add.none')}</p>
+        <p className="list-empty">{t('teams.add.none')}</p>
       ) : (
         <AddMemberForm candidates={candidates} onSubmit={add} />
       )}
