@@ -291,6 +291,32 @@ describe('plan builder', () => {
     expect(response.status).toBe(201);
     expect((response.body as Saved).oneOnOneId).toBe(ids[1]);
     expect(await agendaOf(ids[0] ?? '')).toEqual([]);
+    expect(await agendaOf(ids[1] ?? '')).toEqual([
+      { id: (response.body as Saved).agendaItemId, text: AGENDA, source: 'plan_builder' },
+    ]);
+  });
+
+  it('accepts a competency id in uppercase and counts a differently cased repeat as a duplicate', async () => {
+    await createKey('current');
+    const client = as('current');
+    const upper = career.a.toUpperCase();
+    const saved = await client.post(`${person()}/plan-builder`, plan({ competencyIds: [upper] }));
+    expect(saved.status).toBe(201);
+    expect((await as('current').get(`${person()}/skills`)).body).toHaveLength(1);
+    const repeated = await client.post(
+      `${person()}/plan-builder`,
+      plan({ competencyIds: [career.a, upper] }),
+    );
+    expect(repeated.status).toBe(400);
+  });
+
+  it('reports an unpickable competency before a missing key', async () => {
+    const response = await as('current').post(
+      `${person()}/plan-builder`,
+      plan({ competencyIds: [career.b] }),
+    );
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'skill_not_pickable' });
   });
 
   it.each([
@@ -414,18 +440,26 @@ describe('plan builder', () => {
     // Filled past the write limit's reach: the rows need not open, only count.
     const sql = new pg.Client({ connectionString: url });
     await sql.connect();
+    let agendaRows = 0;
     try {
       await sql.query(
         'INSERT INTO module_career.one_on_one_agenda_item (id, one_on_one_id, position, text) ' +
           "SELECT gen_random_uuid(), $1, g, '\\x00' FROM generate_series(0, 99) AS g",
         [oneOnOneId],
       );
+      const response = await client.post(`${person()}/plan-builder`, plan());
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'too_many_items' });
+      const counted = await sql.query(
+        'SELECT count(*)::int AS n FROM module_career.one_on_one_agenda_item ' +
+          'WHERE one_on_one_id = $1',
+        [oneOnOneId],
+      );
+      agendaRows = (counted.rows[0] as { n: number }).n;
     } finally {
       await sql.end();
     }
-    const response = await client.post(`${person()}/plan-builder`, plan());
-    expect(response.status).toBe(409);
-    expect(response.body).toMatchObject({ code: 'too_many_items' });
+    expect(agendaRows).toBe(100);
     expect((await client.get(`${person()}/skills`)).body).toEqual([]);
     expect((await client.get(`${person()}/training-items`)).body).toEqual([]);
   });

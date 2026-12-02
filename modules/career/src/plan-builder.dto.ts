@@ -22,18 +22,27 @@ export const PLAN_ITEMS_MAX = 20;
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
+/** Postgres returns ids in lowercase: compare and deduplicate them in that form. */
+const lowercase = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.toLowerCase() : value;
+const lowercaseEach = ({ value }: { value: unknown }): unknown =>
+  Array.isArray(value) ? value.map((item: unknown) => lowercase({ value: item })) : value;
+
 const uuid = (description: string) => ApiProperty({ type: String, format: 'uuid', description });
 
 export class GapQuery {
   @uuid('The career path.')
+  @Transform(lowercase)
   @IsUUID()
   pathId!: string;
 
   @uuid('A level of the path: where the person is now.')
+  @Transform(lowercase)
   @IsUUID()
   currentLevelId!: string;
 
   @uuid('A level of the path: the target, whose expected levels the gaps are measured to.')
+  @Transform(lowercase)
   @IsUUID()
   targetLevelId!: string;
 }
@@ -84,6 +93,7 @@ export class PlanBody extends GapQuery {
     maxItems: PICKS_MAX,
     description: 'Competencies to grow, each with a positive gap; saved as draft skills.',
   })
+  @Transform(lowercaseEach)
   @IsArray()
   @ArrayMaxSize(PICKS_MAX)
   @ArrayUnique()
