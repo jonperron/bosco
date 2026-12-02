@@ -94,13 +94,19 @@ function readVersioned(data: Uint8Array, minBodyLength: number): Uint8Array {
   return data.subarray(1);
 }
 
-/** version || nonce || XChaCha20-Poly1305(message, associatedData) */
+/**
+ * version || nonce || XChaCha20-Poly1305(message, associatedData)
+ *
+ * `nonce` is for the test vector generator only (test/vectors): production callers never pass
+ * it, and the package entry point does not export this function.
+ */
 export function sealAead(
   message: string | Uint8Array,
   associatedData: string,
   key: Uint8Array,
+  nonce: Uint8Array = sodium.randombytes_buf(NONCE_BYTES),
 ): Uint8Array {
-  const nonce = sodium.randombytes_buf(NONCE_BYTES);
+  requireLength(nonce, NONCE_BYTES, 'nonce');
   const body = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(
     message,
     associatedData,
@@ -131,12 +137,13 @@ export function openAead(sealed: Uint8Array, associatedData: string, key: Uint8A
   }
 }
 
-/** version || nonce || XChaCha20-Poly1305(managerKey, managerKeyData) */
+/** version || nonce || XChaCha20-Poly1305(managerKey, managerKeyData); `nonce`: see sealAead. */
 export function wrapManagerKey(
   managerKey: Uint8Array,
   ownerId: string,
   masterKey: Uint8Array,
+  nonce?: Uint8Array,
 ): Uint8Array {
   requireLength(managerKey, KEY_BYTES, 'manager key');
-  return sealAead(managerKey, managerKeyData(ownerId), masterKey);
+  return sealAead(managerKey, managerKeyData(ownerId), masterKey, nonce);
 }
