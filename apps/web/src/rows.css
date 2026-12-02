@@ -1,11 +1,14 @@
-/* People list: one row per person, its open form full width under it. */
-#people ul {
+/* List rows shared by the people and teams cards: an avatar, a name over a muted line, and
+   quiet actions. */
+#people ul,
+#teams ul {
   margin: 0 0 8px;
   padding: 0;
   list-style: none;
 }
 
-#people li {
+#people li,
+.team-members > li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -15,7 +18,7 @@
   border-bottom: 1px solid #eef1f4;
 }
 
-.person-who {
+.row-who {
   display: flex;
   flex: 1 1 200px;
   flex-direction: column;
@@ -24,59 +27,59 @@
   overflow-wrap: anywhere;
 }
 
-.person-name {
+.row-name {
   font-size: 14px;
   font-weight: 600;
 }
 
-.person-email {
+.row-sub {
   color: var(--ink-muted);
   font-size: 13px;
 }
 
 /* One or two actions stay in view; the rest wait behind "More actions". */
-.person-actions,
-.person-more {
+.row-actions,
+.row-more {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-left: auto;
 }
 
-.person-more {
+.row-more {
   flex-basis: 100%;
   justify-content: flex-end;
 }
 
-.person-more[hidden] {
+.row-more[hidden] {
   display: none;
 }
 
-.person-actions button,
-.person-more button {
+.row-actions button,
+.row-more button {
   margin: 0;
   border-color: #d5dbe2;
   color: var(--ink);
   font-weight: 500;
 }
 
-.person-actions button:hover:not(:disabled),
-.person-more button:hover:not(:disabled),
-.person-actions button[aria-expanded='true'],
-.person-more button[aria-expanded='true'] {
+.row-actions button:hover:not(:disabled),
+.row-more button:hover:not(:disabled),
+.row-actions button[aria-expanded='true'],
+.row-more button[aria-expanded='true'] {
   border-color: var(--field-line);
   background: #eef1f4;
   color: var(--ink);
 }
 
-.person-actions .person-more-toggle {
+.row-actions .row-more-toggle {
   width: 44px;
   padding: 0;
 }
 
-.person-more button.person-erase,
-.person-more button.person-erase:hover:not(:disabled),
-.person-more button.person-erase[aria-expanded='true'] {
+.row-more button.row-danger,
+.row-more button.row-danger:hover:not(:disabled),
+.row-more button.row-danger[aria-expanded='true'] {
   color: var(--alert);
 }
 
@@ -87,7 +90,8 @@
 
 /* The add and edit forms: small uppercase labels over quiet fields. */
 #people > form label,
-#people li > form label {
+#people li > form label,
+#teams form label {
   color: var(--ink-muted);
   font-size: 12px;
   font-weight: 600;
@@ -97,9 +101,25 @@
 
 /* The fields keep --field-line: the design's #d5dbe2 border is below 3:1 on white. */
 #people > form input,
-#people li > form input {
+#people li > form input,
+#teams form input,
+#teams form select {
   color: var(--ink);
   font-size: 14px;
   letter-spacing: normal;
   text-transform: none;
+}
+
+/* A card's intro sentence and an empty list: muted, quieter than the rows. */
+.app-main section p.card-intro {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.app-main section p.list-empty {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--page);
+  color: var(--ink-muted);
+  font-size: 14px;
 }

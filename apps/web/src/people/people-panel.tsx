@@ -100,7 +100,7 @@ export default function PeoplePanel({
       {list?.kind === 'loaded' && (
         <>
           {list.people.length === 0 ? (
-            <p>{t('people.list.empty')}</p>
+            <p className="list-empty">{t('people.list.empty')}</p>
           ) : (
             <ul>
               {list.people.map((person) => (

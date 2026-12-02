@@ -65,7 +65,10 @@ page. In production it is built to `apps/web/dist` and served by the API
 - `src/app.css` (imported by `main.tsx`) holds the whole look: one sea-teal
   accent (`#0E6E6D`, hover `#094F4E`), white cards with a 1px `#E1E5EA`
   border and 12px radius on a `#F4F6F8` page, inputs and buttons at least
-  44px tall, Space Grotesk headings over Inter body text.
+  44px tall, Space Grotesk headings over Inter body text. `src/rows.css`
+  holds the list rows the people and teams cards share (`row-avatar`,
+  `row-name`, `row-sub`, `row-actions`, `row-more`, `row-danger`) and
+  `src/teams/teams.css` the teams card layout; `main.tsx` imports both.
 - Inter and Space Grotesk are self-hosted (bundled): no CDN or third-party
   font request.
 
@@ -189,9 +192,11 @@ and that Bosco never shows a number per person.
   longer in the team"; elsewhere 404 is "this team is not among yours any
   more".
 - `teams-panel.tsx` has loading, error (with "Try again") and empty states,
-  the team list (one toggle button per team, `aria-pressed` on the open one)
-  and a "New team" form. `team-detail.tsx` shows the open team: a rename
-  form (read-only while its save is pending), the members with a Remove
+  a team count in the card header, the team list (one toggle button per
+  team with an initials avatar, `aria-pressed` on the open one) and a "New
+  team" form. `team-detail.tsx` shows the open team: its member count and a
+  "Rename" toggle (`aria-expanded`) that reveals the rename form (read-only
+  while its save is pending, closed again on success), the members with a Remove
   button each (all disabled while a remove is pending; focus moves to the
   team heading once the row is gone) and the "Add a member" form.
 - A 404 on loading or renaming the open team closes it, announces it and
