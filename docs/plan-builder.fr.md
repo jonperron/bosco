@@ -16,9 +16,8 @@ ouvre le constructeur pour elle ; le plan de formation se recharge après un
 enregistrement.
 
 1. Personne et objectif : le formulaire de parcours (parcours, niveau actuel,
-   niveau visé obligatoire, date visée). Suivant l'enregistre comme
-   placement de la personne, comme « Changer de parcours » sur le plan de
-   formation, puis mesure l'écart.
+   niveau visé obligatoire, date visée). Suivant le garde dans le
+   constructeur, n'enregistre rien, puis mesure l'écart.
 2. Analyse des écarts : par compétence, niveau auto, niveau manager, niveau
    attendu à la cible et écart (« Au niveau », « +1 niveau », « +n niveaux »).
    Les lignes où les niveaux auto et manager diffèrent d'au moins 1 sont
@@ -26,14 +25,16 @@ enregistrement.
    sans niveau attendu dit pourquoi elle ne peut pas être choisie. « Évaluer »
    sur une ligne : saisissez le niveau auto (ce que dit la personne) et le
    vôtre (1 à 5) ; cela remplace la dernière évaluation, datée d'aujourd'hui,
-   et l'écart se recharge.
+   et l'écart se recharge (chaque évaluation est enregistrée aussitôt).
 3. Choisir les compétences à développer : une case à cocher seulement sur les
    lignes à écart positif, 4 au plus (les autres sont désactivées à la limite).
    Les autres lignes disent pourquoi (au niveau, non évaluée, pas de niveau
    attendu). Un message s'affiche si rien ne peut être choisi.
 4. Valider en 1:1 : les compétences choisies (actuel -> cible) et un point
    d'ordre du jour prérempli, modifiable (1 à 500 caractères, vide refusé).
-   Enregistrer est désactivé pendant l'envoi. Les erreurs sont traduites, dont
+   Enregistrer écrit aussi le placement de la personne saisi à l'étape 1, en
+   remplaçant le précédent, comme « Changer de parcours » sur le plan de
+   formation. Enregistrer est désactivé pendant l'envoi. Les erreurs sont traduites, dont
    `skill_not_pickable` et `no_manager_key`.
 
 Les écrans n'ajoutent pas de formations (l'API les accepte, l'écran n'en
@@ -58,14 +59,18 @@ Une compétence sans évaluation, ou sans niveau attendu à la cible, a
 ## Enregistrer
 
 `POST /api/modules/career/people/:personId/plan-builder` avec `pathId`,
-`currentLevelId`, `targetLevelId`, `competencyIds` (0 à 4, uniques),
+`currentLevelId`, `targetLevelId`, `targetDate`, `competencyIds` (0 à 4, uniques),
 `trainingItems` (0 à 20, les champs d'une formation sans `draft`) et
-`agendaText` (1 à 500). Réponse 201 : `skills`, `trainingItems`,
+`agendaText` (1 à 500). `targetDate` est une clé obligatoire : `YYYY-MM-DD`
+ou `null` pour aucune (obligatoire pour qu'une clé omise n'efface pas une
+date saisie avant). Réponse 201 : `skills`, `trainingItems`,
 `oneOnOneId`, `agendaItemId`.
 
 Tout est vérifié d'abord, puis écrit dans une seule transaction ; un refus
-n'écrit rien.
+n'écrit rien, placement compris.
 
+- Le placement de la personne (parcours, niveau actuel, niveau visé, date
+  visée) est créé ou remplacé.
 - Les compétences choisies deviennent des brouillons : niveau actuel =
   min(auto, manager), cible = niveau attendu. Une compétence déjà présente,
   même confirmée, est remplacée et redevient un brouillon.

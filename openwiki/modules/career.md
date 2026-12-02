@@ -126,7 +126,8 @@ actions). The module adds:
 A four-step flow for one person:
 
 1. Person and target: a person the manager currently manages, path, current
-   level, target level, target date.
+   level, target level, target date. Nothing is written yet: the target stays
+   in the builder.
 2. Gap analysis: per competency of the path, the self level, the manager
    level, the expected level at the target, and the gap
    `target - min(self, manager)` ("At level", "+1 level", "+n levels").
@@ -135,14 +136,20 @@ A four-step flow for one person:
    expected level at the target, has no gap and cannot be picked: assess it
    first.
 3. Pick skills to grow: up to 4, only among rows with a positive gap.
-4. Agree in a 1:1: save. Saving writes the picked skills (now -> target) and
+4. Agree in a 1:1: save. Saving writes the person's placement (path, current
+   level, target level, target date; replaces an existing one), the picked skills (now -> target) and
    any training items added in this flow to the person's training plan as
    drafts, and adds one agenda item to the person's next 1:1 (created if
    none is scheduled). The next 1:1 is the manager's earliest active 1:1 with
    the person scheduled from the start of today; else a new one is created.
 
-Implementation notes (web): Next on step 1 saves the placement (as "Change
-the path" on the training plan) before measuring the gap. The web flow does
+Implementation notes (web): Next on step 1 saves nothing; step 2 reads the gap
+with `GET .../plan-builder/gap` using the step 1 values as query params. The
+save `POST .../plan-builder` takes `pathId`, `currentLevelId`, `targetLevelId`
+and `targetDate` (key required, value `null` for none, strict `YYYY-MM-DD`) and
+upserts the placement in the same transaction as the draft skills, training
+items and encrypted agenda item; a refused save (409, 404, 400) writes nothing,
+placement included. Step 2's "Assess" still saves each assessment at once. The web flow does
 not add training items: the API accepts them, the screen sends none, and
 they are added on the training plan. Step 2 offers "Assess" per row.
 
@@ -281,6 +288,7 @@ field or row.
 | History lines "level changed" in the profile | Not served; only "objective done" lines exist | `career_placement` keeps no history; it would need a new table and migration. |
 | Core Profile tab hosting the career section | The section is its own toggle ("Profile") on the person row | The web app has no core Profile tab yet. |
 | Plan builder save is atomic and not idempotent | A second save upserts the same skills, adds the items and an agenda item again; two saves racing with no 1:1 can each create one | Documented shortcut; the web screen disables submit while saving. |
+| Plan builder writes the placement only at the final save | The save body carries `targetDate` (required key, nullable value) and upserts the placement in its transaction; step 1 and step 2 write nothing about it (user decision 2026-12-02) | The manager can abandon the builder without changing the person's path; a required key means an omitted `targetDate` cannot clear a date set earlier. |
 | Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |
 
 ## 6. Delivery slices
