@@ -1,6 +1,7 @@
 import type { Database } from '@bosco/db';
 import { careerModule } from '@bosco/module-career';
 import type { INestApplication } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -126,6 +127,32 @@ describe('career profile of a person', () => {
         },
       ],
     });
+  });
+
+  it('orders the history newest first, then by title, and serves at most 50 lines', async () => {
+    const client = as(app, 'current');
+    const person = `/people/${fixture.targetId}`;
+    for (const title of ['Older one', 'Another older one']) {
+      await created(client.post(`${person}/objectives`, { year: 2025, title, status: 'done' }));
+    }
+    await db.execute(sql`
+      UPDATE module_career.objective SET closed_on = '2025-06-01'
+        WHERE person_id = ${fixture.targetId} AND title IN ('Older one', 'Another older one')
+    `);
+    const answer = await client.get(profile());
+    const titles = (answer.body as { history: { title: string }[] }).history.map(
+      (line) => line.title,
+    );
+    expect(titles).toEqual(['Mentor a joiner', 'Another older one', 'Older one']);
+    await db.execute(sql`
+      INSERT INTO module_career.objective (id, person_id, year, title, status, closed_on)
+        SELECT gen_random_uuid(), ${fixture.targetId}, 2024, 'Bulk ' || n, 'done', '2024-01-01'
+        FROM generate_series(1, 60) AS n
+    `);
+    const capped = await client.get(profile());
+    const body = capped.body as { counts: { objectives: number }; history: unknown[] };
+    expect(body.history).toHaveLength(50);
+    expect(body.counts.objectives).toBe(66);
   });
 
   it('answers zeros and no history for a person with no career data', async () => {

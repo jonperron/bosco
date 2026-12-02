@@ -33,6 +33,9 @@ export class CareerProfileResponse {
   @ApiProperty({ type: ProfileCountsResponse })
   counts!: ProfileCountsResponse;
 
-  @ApiProperty({ type: [HistoryLineResponse], description: 'Newest first.' })
+  @ApiProperty({
+    type: [HistoryLineResponse],
+    description: 'Newest first, at most the 50 newest lines.',
+  })
   history!: HistoryLineResponse[];
 }

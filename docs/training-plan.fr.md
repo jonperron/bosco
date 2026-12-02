@@ -77,7 +77,8 @@ de parcours.
 - `people/:personId/profile` : `GET`, lecture seule. Le nombre de 1:1 de la
   personne (ceux que vous pouvez lire, comme dans la liste des 1:1),
   d'objectifs (toutes années) et d'actions de formation (brouillons
-  compris), et les lignes d'historique des objectifs atteints, du plus récent
+  compris ; les nombres sont exacts), et les 50 lignes d'historique les plus
+  récentes des objectifs atteints, du plus récent
   au plus ancien. Ne stocke rien ; réservé au manager actuel de la personne
   (404 sinon). Les lignes « niveau modifié » ne sont pas servies :
   `career_placement` ne garde pas d'historique.

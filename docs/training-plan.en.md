@@ -66,7 +66,8 @@ Not on screen yet: assessments and the plan builder, the career path editor.
   (`planned`, `in_progress`, `done`), a draft flag and the budget `year`.
 - `people/:personId/profile`: `GET`, read only. Counts of the person's 1:1s
   (only those you can read, as in the 1:1s list), objectives (every year) and
-  training items (drafts included), and the history lines of objectives done,
+  training items (drafts included; counts are exact), and the 50 newest history
+  lines of objectives done,
   newest first. Stores nothing; the person's current manager only (404
   otherwise). "Level changed" lines are not served: `career_placement` keeps
   no history.

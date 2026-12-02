@@ -100,6 +100,11 @@ describe('ProfileSection', () => {
       'Staff engineer',
     ]);
     expect(path.textContent).toContain('Goal by Jun 30, 2027');
+    // Each read names this person, and the path of their placement.
+    for (const route of [PROFILE, PLACEMENT]) {
+      expect(mocks.get).toHaveBeenCalledWith(route, { params: { path: { personId: SAM } } });
+    }
+    expect(mocks.get).toHaveBeenCalledWith(PATH, { params: { path: { pathId: PATH_ID } } });
   });
 
   it('offers the training plan, where the path is edited, and has no form of its own', async () => {

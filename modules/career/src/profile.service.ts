@@ -13,6 +13,9 @@ import type { CareerProfileResponse } from './profile.dto.js';
 import { objective } from './schema.js';
 import { trainingItem } from './training-plan.schema.js';
 
+/** The newest history lines served; the objectives route lists every one by year. */
+export const HISTORY_MAX = 50;
+
 /**
  * The career section of a person's profile. It stores nothing: it counts what the other routes
  * list, so every number traces back to a list the manager can open.
@@ -47,7 +50,8 @@ export class ProfileService {
           isNotNull(objective.closedOn),
         ),
       )
-      .orderBy(desc(objective.closedOn), asc(objective.title));
+      .orderBy(desc(objective.closedOn), asc(objective.title))
+      .limit(HISTORY_MAX);
     return {
       counts: {
         oneOnOnes: oneOnOnes.length,
