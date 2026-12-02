@@ -34,6 +34,7 @@ export default function TeamDetail({
   const [pending, setPending] = useState(false);
   const [removeProblem, setRemoveProblem] = useState<Problem | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [renameSending, setRenameSending] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
   const membersHeading = useId();
@@ -72,13 +73,19 @@ export default function TeamDetail({
 
   const rename = async (name: string): Promise<Problem | null> => {
     attempt();
-    const problem = await renameTeam(teamId, name);
+    setRenameSending(true);
+    let problem: Problem | null;
+    try {
+      problem = await renameTeam(teamId, name);
+    } finally {
+      setRenameSending(false);
+    }
     if (problem === 'notFound') await onGone();
     if (problem === null) {
       setRenaming(false);
       setNotice(t('teams.rename.done', { name }));
       await Promise.all([reload(), onRenamed()]);
-      heading.current?.focus(); // the form remounts under the new name, its button gone
+      heading.current?.focus(); // the form has closed, its button gone
     }
     return problem;
   };
@@ -144,6 +151,7 @@ export default function TeamDetail({
           <button
             type="button"
             aria-expanded={renaming}
+            disabled={renameSending}
             aria-label={t('teams.rename.label', { name: team.name })}
             onClick={() => setRenaming(!renaming)}
           >

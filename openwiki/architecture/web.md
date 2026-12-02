@@ -62,7 +62,7 @@ page. In production it is built to `apps/web/dist` and served by the API
   `#people` and `#teams` links),
   then the main column with the cards. At phone width the sidebar wraps
   above the content.
-- `src/app.css` (imported by `main.tsx`) holds the whole look: one sea-teal
+- `src/app.css` (imported by `main.tsx`) holds the global look: one sea-teal
   accent (`#0E6E6D`, hover `#094F4E`), white cards with a 1px `#E1E5EA`
   border and 12px radius on a `#F4F6F8` page, inputs and buttons at least
   44px tall, Space Grotesk headings over Inter body text. `src/rows.css`

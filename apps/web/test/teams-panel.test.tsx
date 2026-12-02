@@ -224,7 +224,7 @@ describe('TeamsPanel', () => {
     await renderLoaded();
 
     const header = screen.getByRole('heading', { name: 'Teams', level: 2 }).parentElement;
-    expect(header?.textContent).toContain('2 teams');
+    expect(header?.querySelector('span')?.textContent).toBe('2 teams');
     const row = screen.getByRole('button', { name: 'Platform' });
     const avatar = row.querySelector('[aria-hidden="true"]');
     expect(avatar?.textContent).toBe('P');
@@ -237,7 +237,7 @@ describe('TeamsPanel', () => {
     await screen.findByText('Mobile');
 
     const header = screen.getByRole('heading', { name: 'Équipes', level: 2 }).parentElement;
-    expect(header?.textContent).toContain('1 équipe');
+    expect(header?.querySelector('span')?.textContent).toBe('1 équipe');
   });
 
   it('keeps the rename form closed until asked, and counts the members', async () => {
@@ -419,12 +419,16 @@ describe('TeamsPanel', () => {
     await user.click(within(form).getByRole('button', { name: 'Rename' }));
     const input = within(form).getByLabelText('Team name') as HTMLInputElement;
     expect(input.readOnly).toBe(true);
+    // The toggle cannot close the form under a pending save: its outcome would be lost.
+    const toggle = screen.getByRole('button', { name: 'Rename Platform' });
+    expect(toggle.hasAttribute('disabled')).toBe(true);
 
     finish(failed(503));
     expect((await within(form).findByRole('alert')).textContent).toBe(
       'Bosco is busy. Please try again in a moment.',
     );
     expect(input.readOnly).toBe(false);
+    expect(toggle.hasAttribute('disabled')).toBe(false);
   });
 
   it('a team that is no longer mine closes and the list reloads', async () => {
