@@ -1,5 +1,5 @@
 description: "Use when writing tests, implementing new features, or fixing bugs. Covers TDD workflow, coverage targets, and test types."
-paths: "**/*.ts, **/*.tsx"
+paths: "**/*.ts, **/*.tsx, **/*.rs"
 ---
 # Testing
 
@@ -34,3 +34,13 @@ paths: "**/*.ts, **/*.tsx"
   `apps/api/test/auth/throwaway-database.ts`). A forced drop racing a
   closing connection raises an unhandled Postgres 57P01.
 - Close clients on the failure path too (`try`/`finally`).
+
+## Rust (`crates/`)
+- Same rules, through cargo: `cargo test --workspace` (also run by
+  `pnpm test` via turbo); coverage with `cargo llvm-cov`, same 80% floor
+  per crate.
+- Unit tests in a `#[cfg(test)] mod tests` next to the code; integration
+  tests in the crate's `tests/`, against a real Postgres as above (no
+  mocked database).
+- `unwrap`, `expect`, `panic!` and indexing are allowed in tests only
+  (`clippy.toml`); a failing assertion names the case it checks.

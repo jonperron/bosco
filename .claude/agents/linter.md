@@ -10,7 +10,8 @@ model: haiku
 
 1. Identify changed files: `git diff --name-only HEAD`, plus
    `git diff --name-only origin/main...HEAD` when on a PR branch; keep
-   `*.ts`, `*.tsx`, `*.sql` (migrations), `*.md` (guides are bilingual).
+   `*.ts`, `*.tsx`, `*.rs`, `*.sql` (migrations), `*.md` (guides are
+   bilingual).
 2. Run the full lint pipeline, in order (script names [provisional] — use
    the ones that exist):
 
@@ -19,6 +20,15 @@ model: haiku
    pnpm lint
    pnpm i18n:check
    pnpm audit
+   ```
+
+   When Rust files changed (`*.rs`, `Cargo.toml`, `Cargo.lock`), also run
+   (`pnpm lint` runs the first two through turbo):
+
+   ```bash
+   cargo fmt --all --check
+   cargo clippy --locked --workspace --all-targets -- -D warnings
+   cargo deny check     # if cargo-deny is installed; CI always runs it
    ```
 
 3. Collect findings; deduplicate identical messages across workspaces.

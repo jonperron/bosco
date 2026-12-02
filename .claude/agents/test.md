@@ -34,6 +34,12 @@ Commands are [provisional] until lot 1 lands; use the script names that
 exist. Tasks that touch DB, rights, crypto or modules run against a real
 compose Postgres, never a mocked database.
 
+Rust crates (`crates/`): `cargo test --locked -p <crate>` (Red and Green
+as above), `cargo test --locked --workspace` for all; unit tests in a
+`#[cfg(test)] mod tests`, integration tests in the crate's `tests/`.
+Coverage: `cargo llvm-cov --workspace`, same 80 % floor per crate. See the
+Rust section of `.claude/rules/testing.md`.
+
 ## Conventions
 
 - One `describe` per unit under test; test names read
