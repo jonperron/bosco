@@ -312,7 +312,9 @@
       "skill_not_found": "Cette compétence n’existe plus : le plan a été rechargé.",
       "path_not_found": "Ce parcours de carrière n’existe plus.",
       "level_not_found": "Ce niveau ne fait pas partie du parcours.",
-      "competency_not_found": "Cette compétence n’existe plus, ou ne fait pas partie du parcours."
+      "competency_not_found": "Cette compétence n’existe plus, ou ne fait pas partie du parcours.",
+      "objective_not_found": "Cet objectif n’existe plus : rechargez la liste.",
+      "one_on_one_not_linkable": "Seul un de vos 1:1 actifs avec cette personne peut être lié."
     },
     "training": {
       "button": "Plan de formation",
@@ -365,6 +367,60 @@
         "planned": "Prévue",
         "in_progress": "En cours",
         "done": "Terminée"
+      }
+    },
+    "objectives": {
+      "button": "Objectifs",
+      "open": "Objectifs de {{name}}",
+      "title": "Objectifs de {{name}}",
+      "loading": "Chargement des objectifs…",
+      "year": "Année",
+      "note": "La progression n’est jamais agrégée dans les indicateurs d’équipe.",
+      "summary": "{{done}} sur {{total}} atteints",
+      "empty": "Aucun objectif pour {{year}} pour l’instant.",
+      "add": "+ Ajouter un objectif",
+      "due": "Échéance {{date}}",
+      "noDue": "Sans échéance",
+      "set": "Fixé le {{date}}",
+      "progress": "Progression",
+      "percent": "{{progress}} %",
+      "keyResults": "Résultats clés",
+      "noKeyResults": "Aucun résultat clé pour l’instant.",
+      "keyResultForm": "Ajouter un résultat clé à {{title}}",
+      "newKeyResult": "Nouveau résultat clé",
+      "addKeyResult": "Ajouter le résultat clé",
+      "removeKeyResult": "Retirer le résultat clé : {{text}}",
+      "removeButton": "Retirer",
+      "linkedCount_one": "Abordé dans {{count}} 1:1",
+      "linkedCount_other": "Abordé dans {{count}} 1:1",
+      "linked": "1:1 liés",
+      "oneOnOneOf": "1:1 du {{date}}",
+      "hiddenOneOnOne": "Un 1:1 que vous ne pouvez pas ouvrir",
+      "unlink": "Délier : {{oneOnOne}}",
+      "unlinkButton": "Délier",
+      "pickOneOnOne": "1:1 à lier",
+      "link": "Lier le 1:1",
+      "noLinkable": "Aucun 1:1 à lier : démarrez-en un dans l’onglet 1:1.",
+      "edit": "Modifier : {{title}}",
+      "editButton": "Modifier",
+      "field": {
+        "title": "Objectif",
+        "dueOn": "Échéance",
+        "status": "Statut",
+        "progress": "Progression (%)"
+      },
+      "form": {
+        "add": "Ajouter un objectif",
+        "addSubmit": "Ajouter",
+        "edit": "Modifier l’objectif",
+        "editSubmit": "Enregistrer",
+        "cancel": "Annuler"
+      },
+      "status": {
+        "on_track": "En bonne voie",
+        "at_risk": "À risque",
+        "done": "Atteint",
+        "carried_over": "Reporté"
       }
     },
     "budget": {
