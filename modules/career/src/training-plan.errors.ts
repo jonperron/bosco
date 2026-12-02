@@ -49,6 +49,13 @@ export const trainingChargeLocked = () =>
       'stay as they are. A planned item can move to one of your teams; spent money stays.',
   });
 
+export const skillNotPickable = () =>
+  new ConflictException({
+    statusCode: 409,
+    code: 'skill_not_pickable',
+    message: 'Pick only competencies of the path with a positive gap.',
+  });
+
 /** Whether Postgres refused the statement on a foreign key (23503): a referenced row is gone. */
 export function isForeignKeyViolation(error: unknown): boolean {
   const cause: unknown = error instanceof Error ? error.cause : error;

@@ -641,6 +641,90 @@
         ],
         "type": "object"
       },
+      "GapResponse": {
+        "properties": {
+          "currentLevelId": {
+            "description": "A level of the path: where the person is now.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "pathId": {
+            "description": "The career path.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "rows": {
+            "description": "One per competency, in path order.",
+            "items": {
+              "$ref": "#/components/schemas/GapRowResponse"
+            },
+            "type": "array"
+          },
+          "targetLevelId": {
+            "description": "A level of the path: the target, whose expected levels the gaps are measured to.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pathId",
+          "currentLevelId",
+          "targetLevelId",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "GapRowResponse": {
+        "properties": {
+          "assessedOn": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "competencyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expectedLevel": {
+            "description": "At the target; null: not set.",
+            "nullable": true,
+            "type": "number"
+          },
+          "gap": {
+            "description": "expectedLevel - min(selfLevel, managerLevel); null when the competency is not assessed or has no expected level at the target. Only a positive gap can be picked.",
+            "nullable": true,
+            "type": "number"
+          },
+          "managerLevel": {
+            "description": "Null: not assessed.",
+            "nullable": true,
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "selfLevel": {
+            "description": "Null: not assessed.",
+            "nullable": true,
+            "type": "number"
+          },
+          "talkItThrough": {
+            "description": "Self and manager levels differ by one or more.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "competencyId",
+          "name",
+          "selfLevel",
+          "managerLevel",
+          "assessedOn",
+          "expectedLevel",
+          "gap",
+          "talkItThrough"
+        ],
+        "type": "object"
+      },
       "HandoverBody": {
         "properties": {
           "toManagerEmail": {
@@ -1185,6 +1269,150 @@
           "currentLevelId",
           "targetLevelId",
           "targetDate"
+        ],
+        "type": "object"
+      },
+      "PlanBody": {
+        "properties": {
+          "agendaText": {
+            "description": "The agenda item added to the person's next 1:1 (encrypted).",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "competencyIds": {
+            "description": "Competencies to grow, each with a positive gap; saved as draft skills.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "currentLevelId": {
+            "description": "A level of the path: where the person is now.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "pathId": {
+            "description": "The career path.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetLevelId": {
+            "description": "A level of the path: the target, whose expected levels the gaps are measured to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "trainingItems": {
+            "items": {
+              "$ref": "#/components/schemas/PlanTrainingItem"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "pathId",
+          "currentLevelId",
+          "targetLevelId",
+          "competencyIds",
+          "trainingItems",
+          "agendaText"
+        ],
+        "type": "object"
+      },
+      "PlanResponse": {
+        "properties": {
+          "agendaItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "oneOnOneId": {
+            "description": "The 1:1 the agenda item went to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillResponse"
+            },
+            "type": "array"
+          },
+          "trainingItems": {
+            "items": {
+              "$ref": "#/components/schemas/TrainingItemResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills",
+          "trainingItems",
+          "oneOnOneId",
+          "agendaItemId"
+        ],
+        "type": "object"
+      },
+      "PlanTrainingItem": {
+        "properties": {
+          "budgetTeamId": {
+            "description": "The team pool the cost is charged to: one of your teams, or the one already stored. Required with a cost, ignored without one; omitted, it keeps the stored team, else defaults to the person's team when they are in exactly one of yours.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "competencyId": {
+            "description": "Skill.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "costCents": {
+            "description": "In cents of BOSCO_CURRENCY; null: no cost.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "in_progress",
+              "done"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "course",
+              "conference",
+              "mentoring",
+              "on_the_job"
+            ],
+            "type": "string"
+          },
+          "whenText": {
+            "description": "Free text.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "year": {
+            "description": "Budget year.",
+            "maximum": 2100,
+            "minimum": 2000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "year",
+          "title",
+          "type",
+          "status"
         ],
         "type": "object"
       },
@@ -4416,6 +4644,159 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/plan-builder": {
+      "post": {
+        "operationId": "PlanBuilderController_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            },
+            "description": "Draft skills and training items saved, one agenda item added to the next 1:1."
+          },
+          "400": {
+            "description": "Invalid body, or budget_team_required."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, path_not_found, or level_not_found (not in the path). Or competency_not_found, team_not_found."
+          },
+          "409": {
+            "description": "skill_not_pickable, no_manager_key, too_many_items (agenda of the next 1:1 full), too_many_training_items, one_on_one_read_only. Nothing is written."
+          },
+          "429": {
+            "description": "Too many writes from your account; retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "encryption_not_configured."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: career"
+        ]
+      }
+    },
+    "/api/modules/career/people/{personId}/plan-builder/gap": {
+      "get": {
+        "operationId": "PlanBuilderController_gap",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "personId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The career path.",
+            "in": "query",
+            "name": "pathId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A level of the path: where the person is now.",
+            "in": "query",
+            "name": "currentLevelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A level of the path: the target, whose expected levels the gaps are measured to.",
+            "in": "query",
+            "name": "targetLevelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GapResponse"
+                }
+              }
+            },
+            "description": "Per competency of the path, the gap."
+          },
+          "400": {
+            "description": "Invalid query."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "person_not_managed, path_not_found, or level_not_found (not in the path)."
           }
         },
         "security": [

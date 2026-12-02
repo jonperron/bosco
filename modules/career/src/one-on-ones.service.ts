@@ -7,7 +7,7 @@ import {
   type ModuleDatabase,
 } from '@bosco/module-sdk';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, isNull, max } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, max, sql } from 'drizzle-orm';
 
 import { ITEMS_MAX } from './one-on-ones.dto.js';
 import type {
@@ -38,7 +38,13 @@ export const PURPOSES = {
   actionItem: (id: string, itemId: string) => `one_on_one_action_item.text:${id}:${itemId}`,
 };
 
-type Transaction = Parameters<Parameters<ModuleDatabase['transaction']>[0]>[0];
+export type Transaction = Parameters<Parameters<ModuleDatabase['transaction']>[0]>[0];
+
+/** Where the plan builder's agenda item went. */
+export interface PlannedAgendaItem {
+  readonly oneOnOneId: string;
+  readonly agendaItemId: string;
+}
 type Author = Pick<OneOnOneRow, 'personId' | 'managerId'>;
 
 const SUMMARY_COLUMNS = {
@@ -218,15 +224,53 @@ export class OneOnOnesService {
     const sealed = await this.seal(row, text, PURPOSES.agendaItem(id, itemId));
     await this.db.transaction(async (tx) => {
       await this.lockActive(tx, id);
-      const [used] = await tx
-        .select({ items: count(), last: max(agendaItem.position) })
-        .from(agendaItem)
-        .where(eq(agendaItem.oneOnOneId, id));
-      if ((used?.items ?? 0) >= ITEMS_MAX) throw tooManyItems();
-      const position = (used?.last ?? -1) + 1;
-      await tx.insert(agendaItem).values({ id: itemId, oneOnOneId: id, position, text: sealed });
+      await appendAgendaItem(tx, id, itemId, sealed, 'manual');
     });
     return { id: itemId, text, source: 'manual' };
+  }
+
+  /**
+   * The plan builder's agenda item, sealed before anything is written, so a caller without a key
+   * fails (NoManagerKeyError) with nothing stored. It goes to the caller's current or next 1:1
+   * with the person: the earliest active one scheduled from the start of today (database time
+   * zone), else a new one scheduled now. The returned writer adds it inside the caller's
+   * transaction. shortcut: two saves racing with no such 1:1 each create one.
+   */
+  async prepareAgendaItem(
+    personId: string,
+    text: string,
+  ): Promise<(tx: Transaction) => Promise<PlannedAgendaItem>> {
+    const managedSince = (await this.core.people.find(personId))?.managedSince ?? null;
+    if (managedSince === null) throw personNotManaged();
+    const managerId = this.core.managerId();
+    const [next] = await this.db
+      .select({ id: oneOnOne.id })
+      .from(oneOnOne)
+      .where(
+        and(
+          eq(oneOnOne.personId, personId),
+          eq(oneOnOne.managerId, managerId),
+          isNull(oneOnOne.archivedAt),
+          gte(oneOnOne.createdAt, managedSince),
+          gte(oneOnOne.scheduledAt, sql`date_trunc('day', now())`),
+        ),
+      )
+      .orderBy(asc(oneOnOne.scheduledAt), asc(oneOnOne.id))
+      .limit(1);
+    const id = next?.id ?? randomUUID();
+    const itemId = randomUUID();
+    const sealed = await this.seal({ personId, managerId }, text, PURPOSES.agendaItem(id, itemId));
+    return async (tx) => {
+      if (next === undefined) {
+        // A handover may have committed since the check: no new 1:1 for someone handed over.
+        if ((await this.core.people.find(personId)) === null) throw personNotManaged();
+        await tx.insert(oneOnOne).values({ id, personId, managerId, scheduledAt: new Date() });
+      } else {
+        await this.lockActive(tx, id);
+      }
+      await appendAgendaItem(tx, id, itemId, sealed, 'plan_builder');
+      return { oneOnOneId: id, agendaItemId: itemId };
+    };
   }
 
   async reorderAgenda(id: string, itemIds: readonly string[]): Promise<void> {
@@ -354,6 +398,25 @@ function toSummary(
     archivedAt: row.archivedAt?.toISOString() ?? null,
     readOnly: !writable,
   };
+}
+
+/** Appends a sealed item to a locked 1:1's agenda, within the item cap. */
+async function appendAgendaItem(
+  tx: Transaction,
+  id: string,
+  itemId: string,
+  sealed: Uint8Array,
+  source: 'manual' | 'plan_builder',
+): Promise<void> {
+  const [used] = await tx
+    .select({ items: count(), last: max(agendaItem.position) })
+    .from(agendaItem)
+    .where(eq(agendaItem.oneOnOneId, id));
+  if ((used?.items ?? 0) >= ITEMS_MAX) throw tooManyItems();
+  const position = (used?.last ?? -1) + 1;
+  await tx
+    .insert(agendaItem)
+    .values({ id: itemId, oneOnOneId: id, position, text: sealed, source });
 }
 
 /** Archives the person's active 1:1s written by the manager who handed them over. */

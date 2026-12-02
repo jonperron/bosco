@@ -29,7 +29,7 @@ L'onglet a trois parties :
 - Formations prévues : filtre Toutes / Prévue / En cours / Terminée, et
   un tableau (formation, type, compétence, quand (année), coût, statut,
   actions) avec « + Ajouter », Modifier, Supprimer, et « Confirmer » pour les
-  brouillons (ils viendront du futur constructeur de plan). Types : Cours,
+  brouillons (ils viennent du [constructeur de plan](plan-builder.fr.md)). Types : Cours,
   Conférence, Mentorat, En situation de travail. Saisissez le coût comme
   `1200` ou `1 200,50`, dans la devise de l'installation ; il est stocké en
   centimes. « Enveloppe d’équipe imputée » prend par défaut l'équipe de la personne
@@ -55,8 +55,8 @@ de cette fiche » (nombre de 1:1, d'objectifs et d'actions de formation). Il
 n'y a pas encore d'onglet Profil du socle : la section est son propre
 interrupteur sur la ligne de la personne.
 
-Pas encore à l'écran : les évaluations et le constructeur de plan, l'éditeur
-de parcours.
+Pas encore à l'écran : les évaluations et les écrans du constructeur de plan,
+l'éditeur de parcours.
 
 ## Routes
 

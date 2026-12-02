@@ -52,6 +52,37 @@ const toItem = (row: StoredItem): TrainingItemResponse => ({
   draft: row.draft,
 });
 
+export type TrainingItemValues = Awaited<ReturnType<TrainingService['values']>>;
+
+/**
+ * Inserts checked items for a person under the per-person cap (the plan builder reuses it inside
+ * its transaction). shortcut: concurrent creates can pass the cap by a few rows; lock a counter
+ * if it matters.
+ */
+export async function insertTrainingItems(
+  db: Pick<ModuleDatabase, 'insert' | 'select'>,
+  personId: string,
+  values: readonly TrainingItemValues[],
+): Promise<TrainingItemResponse[]> {
+  const [items] = await db
+    .select({ n: count() })
+    .from(trainingItem)
+    .where(eq(trainingItem.personId, personId));
+  if ((items?.n ?? 0) + values.length > TRAINING_ITEMS_MAX) throw tooManyTrainingItems();
+  if (values.length === 0) return [];
+  try {
+    const rows = await db
+      .insert(trainingItem)
+      .values(values.map((value) => ({ id: randomUUID(), personId, ...value })))
+      .returning();
+    return rows.map(toItem);
+  } catch (error) {
+    // A skill removed between the check and the write answers as missing.
+    if (isForeignKeyViolation(error)) throw competencyNotFound();
+    throw error;
+  }
+}
+
 /**
  * Training items, which follow the person (their current manager only, 404 otherwise), and the
  * team pools they are charged to, which only the team's manager reads or sets. Spent and planned
@@ -80,20 +111,9 @@ export class TrainingService {
   async createItem(personId: string, body: TrainingItemBody): Promise<TrainingItemResponse> {
     await this.managed(personId);
     const values = await this.values(personId, body, null);
-    // shortcut: concurrent creates can pass the cap by a few rows; lock a counter if it matters.
-    const [items] = await this.db
-      .select({ n: count() })
-      .from(trainingItem)
-      .where(eq(trainingItem.personId, personId));
-    if ((items?.n ?? 0) >= TRAINING_ITEMS_MAX) throw tooManyTrainingItems();
-    const [row] = await this.write(() =>
-      this.db
-        .insert(trainingItem)
-        .values({ id: randomUUID(), personId, ...values })
-        .returning(),
-    );
+    const [row] = await insertTrainingItems(this.db, personId, [values]);
     if (row === undefined) throw new Error('The training item insert returned no row.');
-    return toItem(row);
+    return row;
   }
 
   async updateItem(
@@ -188,8 +208,9 @@ export class TrainingService {
   /**
    * The row values of a write, checked: the skill exists, and a cost is charged to a team pool
    * of this manager (the stored one may stay, so a new manager can edit an item charged before).
+   * The plan builder checks its items with it before its transaction.
    */
-  private async values(personId: string, body: TrainingItemBody, storedTeamId: string | null) {
+  async values(personId: string, body: TrainingItemBody, storedTeamId: string | null) {
     if (body.competencyId !== null) {
       const [competency] = await this.db
         .select({ id: careerCompetency.id })

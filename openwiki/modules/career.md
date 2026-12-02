@@ -18,8 +18,10 @@ Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
 lists `career`). Slice 2 (objectives) has its backend (API) and its web screen (the Objectives button of
 "My people", shown when `GET /api/modules` lists `career`) implemented. Slice 3 (shared career paths, API only, no UI) is implemented, see
 `docs/career-paths.en.md`. Slice 4 (training plan and team budgets, API and web screens) is
-implemented, see `docs/training-plan.en.md`. Slice 6 (profile career section: read-only
-`GET people/{personId}/profile` and the web section) is implemented, same doc. Every other slice is not started. Source: the UI
+implemented, see `docs/training-plan.en.md`. Slice 5 (plan builder) has its API implemented, see
+`docs/plan-builder.en.md`; its web screens follow. Slice 6 (profile career section: read-only
+`GET people/{personId}/profile` and the web section) is implemented, see
+`docs/training-plan.en.md`. Every other slice is not started. Source: the UI
 design drawn by the
 user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
@@ -129,12 +131,15 @@ A four-step flow for one person:
    level, the expected level at the target, and the gap
    `target - min(self, manager)` ("At level", "+1 level", "+n levels").
    Rows where self and manager differ by one level or more are highlighted
-   ("talk it through before you pick").
+   ("talk it through before you pick"). A row with no assessment, or no
+   expected level at the target, has no gap and cannot be picked: assess it
+   first.
 3. Pick skills to grow: up to 4, only among rows with a positive gap.
 4. Agree in a 1:1: save. Saving writes the picked skills (now -> target) and
    any training items added in this flow to the person's training plan as
    drafts, and adds one agenda item to the person's next 1:1 (created if
-   none is scheduled).
+   none is scheduled). The next 1:1 is the manager's earliest active 1:1 with
+   the person scheduled from the start of today; else a new one is created.
 
 ## 3. Data model
 
@@ -270,6 +275,7 @@ field or row.
 | Edit a key result's text | Not offered in the UI | `PATCH` exists; the screen only adds and removes key results. |
 | History lines "level changed" in the profile | Not served; only "objective done" lines exist | `career_placement` keeps no history; it would need a new table and migration. |
 | Core Profile tab hosting the career section | The section is its own toggle ("Profile") on the person row | The web app has no core Profile tab yet. |
+| Plan builder save is atomic and not idempotent | A second save upserts the same skills, adds the items and an agenda item again; two saves racing with no 1:1 can each create one | Documented shortcut; the web screen disables submit while saving. |
 | Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |
 
 ## 6. Delivery slices

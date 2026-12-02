@@ -51,6 +51,55 @@ const toSkill = (row: typeof skillToGrow.$inferSelect): SkillResponse => ({
   draft: row.draft,
 });
 
+/** 404 unless the path exists (path_not_found) and holds every level (level_not_found). */
+export async function levelsOnPath(
+  db: ModuleDatabase,
+  pathId: string,
+  levelIds: readonly string[],
+): Promise<void> {
+  const [path] = await db
+    .select({ id: careerPath.id })
+    .from(careerPath)
+    .where(eq(careerPath.id, pathId));
+  if (path === undefined) throw pathNotFound();
+  const levels = await db
+    .select({ id: careerLevel.id })
+    .from(careerLevel)
+    .where(and(inArray(careerLevel.id, [...levelIds]), eq(careerLevel.pathId, pathId)));
+  if (levels.length !== new Set(levelIds).size) throw levelNotFound();
+}
+
+/**
+ * Writes one skill to grow, replacing the person's row for that competency (the plan builder
+ * reuses it inside its transaction). The caller has checked the person and the competency.
+ */
+export async function upsertSkill(
+  db: Pick<ModuleDatabase, 'insert'>,
+  personId: string,
+  competencyId: string,
+  body: SkillBody,
+): Promise<SkillResponse> {
+  const values = {
+    nowLevel: body.nowLevel,
+    targetLevel: body.targetLevel,
+    draft: body.draft,
+    updatedAt: NOW,
+  };
+  try {
+    const [row] = await db
+      .insert(skillToGrow)
+      .values({ id: randomUUID(), personId, competencyId, ...values })
+      .onConflictDoUpdate({ target: [skillToGrow.personId, skillToGrow.competencyId], set: values })
+      .returning();
+    if (row === undefined) throw new Error('The skill upsert returned no row.');
+    return toSkill(row);
+  } catch (error) {
+    // The competency went between the check and the write.
+    if (isForeignKeyViolation(error)) throw competencyNotFound();
+    throw error;
+  }
+}
+
 /** Assessments and skills to grow: one row per person and competency. */
 type PerCompetency = typeof assessment | typeof skillToGrow;
 
@@ -78,17 +127,8 @@ export class GrowthService {
 
   async setPlacement(personId: string, body: PlacementBody): Promise<PlacementResponse> {
     await this.managed(personId);
-    const [path] = await this.db
-      .select({ id: careerPath.id })
-      .from(careerPath)
-      .where(eq(careerPath.id, body.pathId));
-    if (path === undefined) throw pathNotFound();
     const levelIds = [body.currentLevelId, body.targetLevelId].filter((id) => id !== null);
-    const levels = await this.db
-      .select({ id: careerLevel.id })
-      .from(careerLevel)
-      .where(and(inArray(careerLevel.id, levelIds), eq(careerLevel.pathId, body.pathId)));
-    if (levels.length !== new Set(levelIds).size) throw levelNotFound();
+    await levelsOnPath(this.db, body.pathId, levelIds);
     const values = {
       pathId: body.pathId,
       currentLevelId: body.currentLevelId,
@@ -165,24 +205,7 @@ export class GrowthService {
 
   async setSkill(personId: string, competencyId: string, body: SkillBody): Promise<SkillResponse> {
     await this.competencyOf(personId, competencyId);
-    const values = {
-      nowLevel: body.nowLevel,
-      targetLevel: body.targetLevel,
-      draft: body.draft,
-      updatedAt: NOW,
-    };
-    const [row] = await this.write(competencyNotFound, () =>
-      this.db
-        .insert(skillToGrow)
-        .values({ id: randomUUID(), personId, competencyId, ...values })
-        .onConflictDoUpdate({
-          target: [skillToGrow.personId, skillToGrow.competencyId],
-          set: values,
-        })
-        .returning(),
-    );
-    if (row === undefined) throw new Error('The skill upsert returned no row.');
-    return toSkill(row);
+    return upsertSkill(this.db, personId, competencyId, body);
   }
 
   removeSkill(personId: string, competencyId: string): Promise<void> {

@@ -25,8 +25,8 @@ They show only while the career module runs.
   A pool of a team that is not yours says so and shows no totals.
 - Planned learning: filter All / Planned / In progress / Done, and a table
   (item, type, skill, when (year), cost, status, actions) with "+ Add",
-  Edit, Remove, and "Confirm" for draft items (drafts come from the future
-  plan builder). Types: Course, Conference, Mentoring, On the job. Type the
+  Edit, Remove, and "Confirm" for draft items (drafts come from the
+  [plan builder](plan-builder.en.md)). Types: Course, Conference, Mentoring, On the job. Type the
   cost as `1200` or `1 200,50`, in the install currency; it is stored in
   cents. "Team pool charged" defaults to the person's team when they are in
   exactly one of your teams.
@@ -48,7 +48,8 @@ first, with a button to the Objectives tab) and "Data on this record" (counts of
 items). There is no core Profile tab yet: the section is its own toggle on the
 person row.
 
-Not on screen yet: assessments and the plan builder, the career path editor.
+Not on screen yet: assessments and the plan builder screens, the career path
+editor.
 
 ## Routes
 
