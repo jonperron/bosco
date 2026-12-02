@@ -17,32 +17,40 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Name: core; Type: SCHEMA; Schema: -; Owner: -
+-- Name: core; Type: SCHEMA; Schema: -; Owner: <app user>
 --
 
 CREATE SCHEMA core;
 
 
+ALTER SCHEMA core OWNER TO <app user>;
+
 --
--- Name: drizzle; Type: SCHEMA; Schema: -; Owner: -
+-- Name: drizzle; Type: SCHEMA; Schema: -; Owner: <app user>
 --
 
 CREATE SCHEMA drizzle;
 
 
+ALTER SCHEMA drizzle OWNER TO <app user>;
+
 --
--- Name: module_career; Type: SCHEMA; Schema: -; Owner: -
+-- Name: module_career; Type: SCHEMA; Schema: -; Owner: <app user>
 --
 
 CREATE SCHEMA module_career;
 
 
+ALTER SCHEMA module_career OWNER TO <app user>;
+
 --
--- Name: module_example_notes; Type: SCHEMA; Schema: -; Owner: -
+-- Name: module_example_notes; Type: SCHEMA; Schema: -; Owner: <app user>
 --
 
 CREATE SCHEMA module_example_notes;
 
+
+ALTER SCHEMA module_example_notes OWNER TO <app user>;
 
 --
 -- Name: btree_gist; Type: EXTENSION; Schema: -; Owner: -
@@ -52,14 +60,14 @@ CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION btree_gist; Type: COMMENT; Schema: -; Owner: -
+-- Name: EXTENSION btree_gist; Type: COMMENT; Schema: -; Owner: 
 --
 
 COMMENT ON EXTENSION btree_gist IS 'support for indexing common datatypes in GiST';
 
 
 --
--- Name: manager_attachment_refuse_cycle(); Type: FUNCTION; Schema: core; Owner: -
+-- Name: manager_attachment_refuse_cycle(); Type: FUNCTION; Schema: core; Owner: <app user>
 --
 
 CREATE FUNCTION core.manager_attachment_refuse_cycle() RETURNS trigger
@@ -95,12 +103,14 @@ END
 $$;
 
 
+ALTER FUNCTION core.manager_attachment_refuse_cycle() OWNER TO <app user>;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- Name: account; Type: TABLE; Schema: core; Owner: -
+-- Name: account; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.account (
@@ -114,8 +124,10 @@ CREATE TABLE core.account (
 );
 
 
+ALTER TABLE core.account OWNER TO <app user>;
+
 --
--- Name: audit_log; Type: TABLE; Schema: core; Owner: -
+-- Name: audit_log; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.audit_log (
@@ -130,8 +142,10 @@ CREATE TABLE core.audit_log (
 );
 
 
+ALTER TABLE core.audit_log OWNER TO <app user>;
+
 --
--- Name: manager_attachment; Type: TABLE; Schema: core; Owner: -
+-- Name: manager_attachment; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.manager_attachment (
@@ -147,8 +161,10 @@ CREATE TABLE core.manager_attachment (
 );
 
 
+ALTER TABLE core.manager_attachment OWNER TO <app user>;
+
 --
--- Name: manager_key; Type: TABLE; Schema: core; Owner: -
+-- Name: manager_key; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.manager_key (
@@ -159,8 +175,10 @@ CREATE TABLE core.manager_key (
 );
 
 
+ALTER TABLE core.manager_key OWNER TO <app user>;
+
 --
--- Name: master_key_state; Type: TABLE; Schema: core; Owner: -
+-- Name: master_key_state; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.master_key_state (
@@ -173,8 +191,10 @@ CREATE TABLE core.master_key_state (
 );
 
 
+ALTER TABLE core.master_key_state OWNER TO <app user>;
+
 --
--- Name: organisation; Type: TABLE; Schema: core; Owner: -
+-- Name: organisation; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.organisation (
@@ -186,8 +206,10 @@ CREATE TABLE core.organisation (
 );
 
 
+ALTER TABLE core.organisation OWNER TO <app user>;
+
 --
--- Name: person; Type: TABLE; Schema: core; Owner: -
+-- Name: person; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.person (
@@ -199,8 +221,10 @@ CREATE TABLE core.person (
 );
 
 
+ALTER TABLE core.person OWNER TO <app user>;
+
 --
--- Name: session; Type: TABLE; Schema: core; Owner: -
+-- Name: session; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.session (
@@ -213,8 +237,10 @@ CREATE TABLE core.session (
 );
 
 
+ALTER TABLE core.session OWNER TO <app user>;
+
 --
--- Name: team; Type: TABLE; Schema: core; Owner: -
+-- Name: team; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.team (
@@ -226,8 +252,10 @@ CREATE TABLE core.team (
 );
 
 
+ALTER TABLE core.team OWNER TO <app user>;
+
 --
--- Name: team_membership; Type: TABLE; Schema: core; Owner: -
+-- Name: team_membership; Type: TABLE; Schema: core; Owner: <app user>
 --
 
 CREATE TABLE core.team_membership (
@@ -242,8 +270,10 @@ CREATE TABLE core.team_membership (
 );
 
 
+ALTER TABLE core.team_membership OWNER TO <app user>;
+
 --
--- Name: __drizzle_migrations; Type: TABLE; Schema: drizzle; Owner: -
+-- Name: __drizzle_migrations; Type: TABLE; Schema: drizzle; Owner: <app user>
 --
 
 CREATE TABLE drizzle.__drizzle_migrations (
@@ -253,8 +283,10 @@ CREATE TABLE drizzle.__drizzle_migrations (
 );
 
 
+ALTER TABLE drizzle.__drizzle_migrations OWNER TO <app user>;
+
 --
--- Name: __drizzle_migrations_id_seq; Type: SEQUENCE; Schema: drizzle; Owner: -
+-- Name: __drizzle_migrations_id_seq; Type: SEQUENCE; Schema: drizzle; Owner: <app user>
 --
 
 CREATE SEQUENCE drizzle.__drizzle_migrations_id_seq
@@ -266,15 +298,17 @@ CREATE SEQUENCE drizzle.__drizzle_migrations_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE drizzle.__drizzle_migrations_id_seq OWNER TO <app user>;
+
 --
--- Name: __drizzle_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: drizzle; Owner: -
+-- Name: __drizzle_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: drizzle; Owner: <app user>
 --
 
 ALTER SEQUENCE drizzle.__drizzle_migrations_id_seq OWNED BY drizzle.__drizzle_migrations.id;
 
 
 --
--- Name: __bosco_migrations; Type: TABLE; Schema: module_career; Owner: -
+-- Name: __bosco_migrations; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.__bosco_migrations (
@@ -284,8 +318,10 @@ CREATE TABLE module_career.__bosco_migrations (
 );
 
 
+ALTER TABLE module_career.__bosco_migrations OWNER TO bosco_m_<database>_career;
+
 --
--- Name: __bosco_migrations_id_seq; Type: SEQUENCE; Schema: module_career; Owner: -
+-- Name: __bosco_migrations_id_seq; Type: SEQUENCE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE SEQUENCE module_career.__bosco_migrations_id_seq
@@ -297,15 +333,17 @@ CREATE SEQUENCE module_career.__bosco_migrations_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE module_career.__bosco_migrations_id_seq OWNER TO bosco_m_<database>_career;
+
 --
--- Name: __bosco_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: module_career; Owner: -
+-- Name: __bosco_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER SEQUENCE module_career.__bosco_migrations_id_seq OWNED BY module_career.__bosco_migrations.id;
 
 
 --
--- Name: assessment; Type: TABLE; Schema: module_career; Owner: -
+-- Name: assessment; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.assessment (
@@ -322,8 +360,10 @@ CREATE TABLE module_career.assessment (
 );
 
 
+ALTER TABLE module_career.assessment OWNER TO bosco_m_<database>_career;
+
 --
--- Name: career_competency; Type: TABLE; Schema: module_career; Owner: -
+-- Name: career_competency; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.career_competency (
@@ -339,8 +379,10 @@ CREATE TABLE module_career.career_competency (
 );
 
 
+ALTER TABLE module_career.career_competency OWNER TO bosco_m_<database>_career;
+
 --
--- Name: career_expectation; Type: TABLE; Schema: module_career; Owner: -
+-- Name: career_expectation; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.career_expectation (
@@ -357,8 +399,10 @@ CREATE TABLE module_career.career_expectation (
 );
 
 
+ALTER TABLE module_career.career_expectation OWNER TO bosco_m_<database>_career;
+
 --
--- Name: career_level; Type: TABLE; Schema: module_career; Owner: -
+-- Name: career_level; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.career_level (
@@ -373,8 +417,10 @@ CREATE TABLE module_career.career_level (
 );
 
 
+ALTER TABLE module_career.career_level OWNER TO bosco_m_<database>_career;
+
 --
--- Name: career_path; Type: TABLE; Schema: module_career; Owner: -
+-- Name: career_path; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.career_path (
@@ -387,8 +433,10 @@ CREATE TABLE module_career.career_path (
 );
 
 
+ALTER TABLE module_career.career_path OWNER TO bosco_m_<database>_career;
+
 --
--- Name: career_placement; Type: TABLE; Schema: module_career; Owner: -
+-- Name: career_placement; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.career_placement (
@@ -403,8 +451,10 @@ CREATE TABLE module_career.career_placement (
 );
 
 
+ALTER TABLE module_career.career_placement OWNER TO bosco_m_<database>_career;
+
 --
--- Name: objective; Type: TABLE; Schema: module_career; Owner: -
+-- Name: objective; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.objective (
@@ -425,8 +475,10 @@ CREATE TABLE module_career.objective (
 );
 
 
+ALTER TABLE module_career.objective OWNER TO bosco_m_<database>_career;
+
 --
--- Name: objective_key_result; Type: TABLE; Schema: module_career; Owner: -
+-- Name: objective_key_result; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.objective_key_result (
@@ -439,8 +491,10 @@ CREATE TABLE module_career.objective_key_result (
 );
 
 
+ALTER TABLE module_career.objective_key_result OWNER TO bosco_m_<database>_career;
+
 --
--- Name: objective_one_on_one; Type: TABLE; Schema: module_career; Owner: -
+-- Name: objective_one_on_one; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.objective_one_on_one (
@@ -452,8 +506,10 @@ CREATE TABLE module_career.objective_one_on_one (
 );
 
 
+ALTER TABLE module_career.objective_one_on_one OWNER TO bosco_m_<database>_career;
+
 --
--- Name: one_on_one; Type: TABLE; Schema: module_career; Owner: -
+-- Name: one_on_one; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.one_on_one (
@@ -469,8 +525,10 @@ CREATE TABLE module_career.one_on_one (
 );
 
 
+ALTER TABLE module_career.one_on_one OWNER TO bosco_m_<database>_career;
+
 --
--- Name: one_on_one_action_item; Type: TABLE; Schema: module_career; Owner: -
+-- Name: one_on_one_action_item; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.one_on_one_action_item (
@@ -483,8 +541,10 @@ CREATE TABLE module_career.one_on_one_action_item (
 );
 
 
+ALTER TABLE module_career.one_on_one_action_item OWNER TO bosco_m_<database>_career;
+
 --
--- Name: one_on_one_agenda_item; Type: TABLE; Schema: module_career; Owner: -
+-- Name: one_on_one_agenda_item; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.one_on_one_agenda_item (
@@ -499,8 +559,10 @@ CREATE TABLE module_career.one_on_one_agenda_item (
 );
 
 
+ALTER TABLE module_career.one_on_one_agenda_item OWNER TO bosco_m_<database>_career;
+
 --
--- Name: skill_to_grow; Type: TABLE; Schema: module_career; Owner: -
+-- Name: skill_to_grow; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.skill_to_grow (
@@ -517,8 +579,10 @@ CREATE TABLE module_career.skill_to_grow (
 );
 
 
+ALTER TABLE module_career.skill_to_grow OWNER TO bosco_m_<database>_career;
+
 --
--- Name: team_budget; Type: TABLE; Schema: module_career; Owner: -
+-- Name: team_budget; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.team_budget (
@@ -532,8 +596,10 @@ CREATE TABLE module_career.team_budget (
 );
 
 
+ALTER TABLE module_career.team_budget OWNER TO bosco_m_<database>_career;
+
 --
--- Name: training_item; Type: TABLE; Schema: module_career; Owner: -
+-- Name: training_item; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE TABLE module_career.training_item (
@@ -557,8 +623,10 @@ CREATE TABLE module_career.training_item (
 );
 
 
+ALTER TABLE module_career.training_item OWNER TO bosco_m_<database>_career;
+
 --
--- Name: __bosco_migrations; Type: TABLE; Schema: module_example_notes; Owner: -
+-- Name: __bosco_migrations; Type: TABLE; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 CREATE TABLE module_example_notes.__bosco_migrations (
@@ -568,8 +636,10 @@ CREATE TABLE module_example_notes.__bosco_migrations (
 );
 
 
+ALTER TABLE module_example_notes.__bosco_migrations OWNER TO bosco_m_<database>_example_notes;
+
 --
--- Name: __bosco_migrations_id_seq; Type: SEQUENCE; Schema: module_example_notes; Owner: -
+-- Name: __bosco_migrations_id_seq; Type: SEQUENCE; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 CREATE SEQUENCE module_example_notes.__bosco_migrations_id_seq
@@ -581,15 +651,17 @@ CREATE SEQUENCE module_example_notes.__bosco_migrations_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE module_example_notes.__bosco_migrations_id_seq OWNER TO bosco_m_<database>_example_notes;
+
 --
--- Name: __bosco_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: module_example_notes; Owner: -
+-- Name: __bosco_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 ALTER SEQUENCE module_example_notes.__bosco_migrations_id_seq OWNED BY module_example_notes.__bosco_migrations.id;
 
 
 --
--- Name: note; Type: TABLE; Schema: module_example_notes; Owner: -
+-- Name: note; Type: TABLE; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 CREATE TABLE module_example_notes.note (
@@ -602,29 +674,31 @@ CREATE TABLE module_example_notes.note (
 );
 
 
+ALTER TABLE module_example_notes.note OWNER TO bosco_m_<database>_example_notes;
+
 --
--- Name: __drizzle_migrations id; Type: DEFAULT; Schema: drizzle; Owner: -
+-- Name: __drizzle_migrations id; Type: DEFAULT; Schema: drizzle; Owner: <app user>
 --
 
 ALTER TABLE ONLY drizzle.__drizzle_migrations ALTER COLUMN id SET DEFAULT nextval('drizzle.__drizzle_migrations_id_seq'::regclass);
 
 
 --
--- Name: __bosco_migrations id; Type: DEFAULT; Schema: module_career; Owner: -
+-- Name: __bosco_migrations id; Type: DEFAULT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.__bosco_migrations ALTER COLUMN id SET DEFAULT nextval('module_career.__bosco_migrations_id_seq'::regclass);
 
 
 --
--- Name: __bosco_migrations id; Type: DEFAULT; Schema: module_example_notes; Owner: -
+-- Name: __bosco_migrations id; Type: DEFAULT; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 ALTER TABLE ONLY module_example_notes.__bosco_migrations ALTER COLUMN id SET DEFAULT nextval('module_example_notes.__bosco_migrations_id_seq'::regclass);
 
 
 --
--- Name: account account_oidc_subject_unique; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: account account_oidc_subject_unique; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.account
@@ -632,7 +706,7 @@ ALTER TABLE ONLY core.account
 
 
 --
--- Name: account account_person_id_unique; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: account account_person_id_unique; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.account
@@ -640,7 +714,7 @@ ALTER TABLE ONLY core.account
 
 
 --
--- Name: account account_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: account account_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.account
@@ -648,7 +722,7 @@ ALTER TABLE ONLY core.account
 
 
 --
--- Name: audit_log audit_log_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: audit_log audit_log_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.audit_log
@@ -656,7 +730,7 @@ ALTER TABLE ONLY core.audit_log
 
 
 --
--- Name: manager_attachment manager_attachment_no_overlap; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: manager_attachment manager_attachment_no_overlap; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.manager_attachment
@@ -664,7 +738,7 @@ ALTER TABLE ONLY core.manager_attachment
 
 
 --
--- Name: manager_attachment manager_attachment_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: manager_attachment manager_attachment_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.manager_attachment
@@ -672,7 +746,7 @@ ALTER TABLE ONLY core.manager_attachment
 
 
 --
--- Name: manager_key manager_key_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: manager_key manager_key_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.manager_key
@@ -680,7 +754,7 @@ ALTER TABLE ONLY core.manager_key
 
 
 --
--- Name: master_key_state master_key_state_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: master_key_state master_key_state_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.master_key_state
@@ -688,7 +762,7 @@ ALTER TABLE ONLY core.master_key_state
 
 
 --
--- Name: organisation organisation_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: organisation organisation_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.organisation
@@ -696,7 +770,7 @@ ALTER TABLE ONLY core.organisation
 
 
 --
--- Name: person person_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: person person_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.person
@@ -704,7 +778,7 @@ ALTER TABLE ONLY core.person
 
 
 --
--- Name: session session_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: session session_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.session
@@ -712,7 +786,7 @@ ALTER TABLE ONLY core.session
 
 
 --
--- Name: team_membership team_membership_no_overlap; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: team_membership team_membership_no_overlap; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.team_membership
@@ -720,7 +794,7 @@ ALTER TABLE ONLY core.team_membership
 
 
 --
--- Name: team_membership team_membership_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: team_membership team_membership_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.team_membership
@@ -728,7 +802,7 @@ ALTER TABLE ONLY core.team_membership
 
 
 --
--- Name: team team_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+-- Name: team team_pkey; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.team
@@ -736,7 +810,7 @@ ALTER TABLE ONLY core.team
 
 
 --
--- Name: __drizzle_migrations __drizzle_migrations_pkey; Type: CONSTRAINT; Schema: drizzle; Owner: -
+-- Name: __drizzle_migrations __drizzle_migrations_pkey; Type: CONSTRAINT; Schema: drizzle; Owner: <app user>
 --
 
 ALTER TABLE ONLY drizzle.__drizzle_migrations
@@ -744,7 +818,7 @@ ALTER TABLE ONLY drizzle.__drizzle_migrations
 
 
 --
--- Name: __bosco_migrations __bosco_migrations_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: __bosco_migrations __bosco_migrations_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.__bosco_migrations
@@ -752,7 +826,7 @@ ALTER TABLE ONLY module_career.__bosco_migrations
 
 
 --
--- Name: assessment assessment_person_id_competency_id_key; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: assessment assessment_person_id_competency_id_key; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.assessment
@@ -760,7 +834,7 @@ ALTER TABLE ONLY module_career.assessment
 
 
 --
--- Name: assessment assessment_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: assessment assessment_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.assessment
@@ -768,7 +842,7 @@ ALTER TABLE ONLY module_career.assessment
 
 
 --
--- Name: career_competency career_competency_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_competency career_competency_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_competency
@@ -776,7 +850,7 @@ ALTER TABLE ONLY module_career.career_competency
 
 
 --
--- Name: career_expectation career_expectation_level_id_competency_id_key; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_expectation career_expectation_level_id_competency_id_key; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_expectation
@@ -784,7 +858,7 @@ ALTER TABLE ONLY module_career.career_expectation
 
 
 --
--- Name: career_expectation career_expectation_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_expectation career_expectation_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_expectation
@@ -792,7 +866,7 @@ ALTER TABLE ONLY module_career.career_expectation
 
 
 --
--- Name: career_level career_level_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_level career_level_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_level
@@ -800,7 +874,7 @@ ALTER TABLE ONLY module_career.career_level
 
 
 --
--- Name: career_path career_path_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_path career_path_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_path
@@ -808,7 +882,7 @@ ALTER TABLE ONLY module_career.career_path
 
 
 --
--- Name: career_placement career_placement_person_id_key; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_placement career_placement_person_id_key; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_placement
@@ -816,7 +890,7 @@ ALTER TABLE ONLY module_career.career_placement
 
 
 --
--- Name: career_placement career_placement_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_placement career_placement_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_placement
@@ -824,7 +898,7 @@ ALTER TABLE ONLY module_career.career_placement
 
 
 --
--- Name: objective_key_result objective_key_result_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: objective_key_result objective_key_result_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.objective_key_result
@@ -832,7 +906,7 @@ ALTER TABLE ONLY module_career.objective_key_result
 
 
 --
--- Name: objective_one_on_one objective_one_on_one_objective_id_one_on_one_id_key; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: objective_one_on_one objective_one_on_one_objective_id_one_on_one_id_key; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.objective_one_on_one
@@ -840,7 +914,7 @@ ALTER TABLE ONLY module_career.objective_one_on_one
 
 
 --
--- Name: objective_one_on_one objective_one_on_one_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: objective_one_on_one objective_one_on_one_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.objective_one_on_one
@@ -848,7 +922,7 @@ ALTER TABLE ONLY module_career.objective_one_on_one
 
 
 --
--- Name: objective objective_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: objective objective_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.objective
@@ -856,7 +930,7 @@ ALTER TABLE ONLY module_career.objective
 
 
 --
--- Name: one_on_one_action_item one_on_one_action_item_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: one_on_one_action_item one_on_one_action_item_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.one_on_one_action_item
@@ -864,7 +938,7 @@ ALTER TABLE ONLY module_career.one_on_one_action_item
 
 
 --
--- Name: one_on_one_agenda_item one_on_one_agenda_item_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: one_on_one_agenda_item one_on_one_agenda_item_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.one_on_one_agenda_item
@@ -872,7 +946,7 @@ ALTER TABLE ONLY module_career.one_on_one_agenda_item
 
 
 --
--- Name: one_on_one one_on_one_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: one_on_one one_on_one_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.one_on_one
@@ -880,7 +954,7 @@ ALTER TABLE ONLY module_career.one_on_one
 
 
 --
--- Name: skill_to_grow skill_to_grow_person_id_competency_id_key; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: skill_to_grow skill_to_grow_person_id_competency_id_key; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.skill_to_grow
@@ -888,7 +962,7 @@ ALTER TABLE ONLY module_career.skill_to_grow
 
 
 --
--- Name: skill_to_grow skill_to_grow_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: skill_to_grow skill_to_grow_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.skill_to_grow
@@ -896,7 +970,7 @@ ALTER TABLE ONLY module_career.skill_to_grow
 
 
 --
--- Name: team_budget team_budget_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: team_budget team_budget_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.team_budget
@@ -904,7 +978,7 @@ ALTER TABLE ONLY module_career.team_budget
 
 
 --
--- Name: team_budget team_budget_team_id_year_key; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: team_budget team_budget_team_id_year_key; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.team_budget
@@ -912,7 +986,7 @@ ALTER TABLE ONLY module_career.team_budget
 
 
 --
--- Name: training_item training_item_pkey; Type: CONSTRAINT; Schema: module_career; Owner: -
+-- Name: training_item training_item_pkey; Type: CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.training_item
@@ -920,7 +994,7 @@ ALTER TABLE ONLY module_career.training_item
 
 
 --
--- Name: __bosco_migrations __bosco_migrations_pkey; Type: CONSTRAINT; Schema: module_example_notes; Owner: -
+-- Name: __bosco_migrations __bosco_migrations_pkey; Type: CONSTRAINT; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 ALTER TABLE ONLY module_example_notes.__bosco_migrations
@@ -928,7 +1002,7 @@ ALTER TABLE ONLY module_example_notes.__bosco_migrations
 
 
 --
--- Name: note note_pkey; Type: CONSTRAINT; Schema: module_example_notes; Owner: -
+-- Name: note note_pkey; Type: CONSTRAINT; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 ALTER TABLE ONLY module_example_notes.note
@@ -936,161 +1010,161 @@ ALTER TABLE ONLY module_example_notes.note
 
 
 --
--- Name: account_email_lower_unique; Type: INDEX; Schema: core; Owner: -
+-- Name: account_email_lower_unique; Type: INDEX; Schema: core; Owner: <app user>
 --
 
 CREATE UNIQUE INDEX account_email_lower_unique ON core.account USING btree (lower(email));
 
 
 --
--- Name: audit_log_occurred_at_index; Type: INDEX; Schema: core; Owner: -
+-- Name: audit_log_occurred_at_index; Type: INDEX; Schema: core; Owner: <app user>
 --
 
 CREATE INDEX audit_log_occurred_at_index ON core.audit_log USING btree (occurred_at);
 
 
 --
--- Name: manager_attachment_current_manager_index; Type: INDEX; Schema: core; Owner: -
+-- Name: manager_attachment_current_manager_index; Type: INDEX; Schema: core; Owner: <app user>
 --
 
 CREATE INDEX manager_attachment_current_manager_index ON core.manager_attachment USING btree (manager_id) WHERE (ended_at IS NULL);
 
 
 --
--- Name: person_email_lower_unique; Type: INDEX; Schema: core; Owner: -
+-- Name: person_email_lower_unique; Type: INDEX; Schema: core; Owner: <app user>
 --
 
 CREATE UNIQUE INDEX person_email_lower_unique ON core.person USING btree (lower(email));
 
 
 --
--- Name: session_account_id_index; Type: INDEX; Schema: core; Owner: -
+-- Name: session_account_id_index; Type: INDEX; Schema: core; Owner: <app user>
 --
 
 CREATE INDEX session_account_id_index ON core.session USING btree (account_id);
 
 
 --
--- Name: session_expires_at_index; Type: INDEX; Schema: core; Owner: -
+-- Name: session_expires_at_index; Type: INDEX; Schema: core; Owner: <app user>
 --
 
 CREATE INDEX session_expires_at_index ON core.session USING btree (expires_at);
 
 
 --
--- Name: assessment_competency_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: assessment_competency_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX assessment_competency_idx ON module_career.assessment USING btree (competency_id);
 
 
 --
--- Name: career_competency_path_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: career_competency_path_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX career_competency_path_idx ON module_career.career_competency USING btree (path_id, "position");
 
 
 --
--- Name: career_expectation_competency_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: career_expectation_competency_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX career_expectation_competency_idx ON module_career.career_expectation USING btree (competency_id);
 
 
 --
--- Name: career_level_path_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: career_level_path_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX career_level_path_idx ON module_career.career_level USING btree (path_id, "position");
 
 
 --
--- Name: objective_key_result_parent_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: objective_key_result_parent_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX objective_key_result_parent_idx ON module_career.objective_key_result USING btree (objective_id);
 
 
 --
--- Name: objective_one_on_one_one_on_one_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: objective_one_on_one_one_on_one_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX objective_one_on_one_one_on_one_idx ON module_career.objective_one_on_one USING btree (one_on_one_id);
 
 
 --
--- Name: objective_person_year_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: objective_person_year_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX objective_person_year_idx ON module_career.objective USING btree (person_id, year);
 
 
 --
--- Name: one_on_one_action_item_parent_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: one_on_one_action_item_parent_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX one_on_one_action_item_parent_idx ON module_career.one_on_one_action_item USING btree (one_on_one_id);
 
 
 --
--- Name: one_on_one_agenda_item_parent_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: one_on_one_agenda_item_parent_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX one_on_one_agenda_item_parent_idx ON module_career.one_on_one_agenda_item USING btree (one_on_one_id);
 
 
 --
--- Name: one_on_one_person_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: one_on_one_person_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX one_on_one_person_idx ON module_career.one_on_one USING btree (person_id, scheduled_at);
 
 
 --
--- Name: skill_to_grow_competency_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: skill_to_grow_competency_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX skill_to_grow_competency_idx ON module_career.skill_to_grow USING btree (competency_id);
 
 
 --
--- Name: training_item_budget_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: training_item_budget_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX training_item_budget_idx ON module_career.training_item USING btree (budget_team_id, year);
 
 
 --
--- Name: training_item_competency_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: training_item_competency_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX training_item_competency_idx ON module_career.training_item USING btree (competency_id);
 
 
 --
--- Name: training_item_person_idx; Type: INDEX; Schema: module_career; Owner: -
+-- Name: training_item_person_idx; Type: INDEX; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 CREATE INDEX training_item_person_idx ON module_career.training_item USING btree (person_id, year);
 
 
 --
--- Name: note_person_idx; Type: INDEX; Schema: module_example_notes; Owner: -
+-- Name: note_person_idx; Type: INDEX; Schema: module_example_notes; Owner: bosco_m_<database>_example_notes
 --
 
 CREATE INDEX note_person_idx ON module_example_notes.note USING btree (person_id, created_at);
 
 
 --
--- Name: manager_attachment manager_attachment_no_cycle; Type: TRIGGER; Schema: core; Owner: -
+-- Name: manager_attachment manager_attachment_no_cycle; Type: TRIGGER; Schema: core; Owner: <app user>
 --
 
 CREATE TRIGGER manager_attachment_no_cycle AFTER INSERT OR UPDATE ON core.manager_attachment FOR EACH ROW EXECUTE FUNCTION core.manager_attachment_refuse_cycle();
 
 
 --
--- Name: account account_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: account account_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.account
@@ -1098,7 +1172,7 @@ ALTER TABLE ONLY core.account
 
 
 --
--- Name: manager_attachment manager_attachment_manager_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: manager_attachment manager_attachment_manager_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.manager_attachment
@@ -1106,7 +1180,7 @@ ALTER TABLE ONLY core.manager_attachment
 
 
 --
--- Name: manager_attachment manager_attachment_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: manager_attachment manager_attachment_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.manager_attachment
@@ -1114,7 +1188,7 @@ ALTER TABLE ONLY core.manager_attachment
 
 
 --
--- Name: manager_key manager_key_manager_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: manager_key manager_key_manager_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.manager_key
@@ -1122,7 +1196,7 @@ ALTER TABLE ONLY core.manager_key
 
 
 --
--- Name: session session_account_id_account_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: session session_account_id_account_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.session
@@ -1130,7 +1204,7 @@ ALTER TABLE ONLY core.session
 
 
 --
--- Name: team team_manager_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: team team_manager_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.team
@@ -1138,7 +1212,7 @@ ALTER TABLE ONLY core.team
 
 
 --
--- Name: team_membership team_membership_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: team_membership team_membership_person_id_person_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.team_membership
@@ -1146,7 +1220,7 @@ ALTER TABLE ONLY core.team_membership
 
 
 --
--- Name: team_membership team_membership_team_id_team_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: -
+-- Name: team_membership team_membership_team_id_team_id_fk; Type: FK CONSTRAINT; Schema: core; Owner: <app user>
 --
 
 ALTER TABLE ONLY core.team_membership
@@ -1154,7 +1228,7 @@ ALTER TABLE ONLY core.team_membership
 
 
 --
--- Name: assessment assessment_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: assessment assessment_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.assessment
@@ -1162,7 +1236,7 @@ ALTER TABLE ONLY module_career.assessment
 
 
 --
--- Name: career_competency career_competency_path_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_competency career_competency_path_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_competency
@@ -1170,7 +1244,7 @@ ALTER TABLE ONLY module_career.career_competency
 
 
 --
--- Name: career_expectation career_expectation_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_expectation career_expectation_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_expectation
@@ -1178,7 +1252,7 @@ ALTER TABLE ONLY module_career.career_expectation
 
 
 --
--- Name: career_expectation career_expectation_level_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_expectation career_expectation_level_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_expectation
@@ -1186,7 +1260,7 @@ ALTER TABLE ONLY module_career.career_expectation
 
 
 --
--- Name: career_level career_level_path_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_level career_level_path_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_level
@@ -1194,7 +1268,7 @@ ALTER TABLE ONLY module_career.career_level
 
 
 --
--- Name: career_placement career_placement_current_level_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_placement career_placement_current_level_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_placement
@@ -1202,7 +1276,7 @@ ALTER TABLE ONLY module_career.career_placement
 
 
 --
--- Name: career_placement career_placement_path_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_placement career_placement_path_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_placement
@@ -1210,7 +1284,7 @@ ALTER TABLE ONLY module_career.career_placement
 
 
 --
--- Name: career_placement career_placement_target_level_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: career_placement career_placement_target_level_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.career_placement
@@ -1218,7 +1292,7 @@ ALTER TABLE ONLY module_career.career_placement
 
 
 --
--- Name: objective_key_result objective_key_result_objective_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: objective_key_result objective_key_result_objective_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.objective_key_result
@@ -1226,7 +1300,7 @@ ALTER TABLE ONLY module_career.objective_key_result
 
 
 --
--- Name: objective_one_on_one objective_one_on_one_objective_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: objective_one_on_one objective_one_on_one_objective_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.objective_one_on_one
@@ -1234,7 +1308,7 @@ ALTER TABLE ONLY module_career.objective_one_on_one
 
 
 --
--- Name: objective_one_on_one objective_one_on_one_one_on_one_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: objective_one_on_one objective_one_on_one_one_on_one_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.objective_one_on_one
@@ -1242,7 +1316,7 @@ ALTER TABLE ONLY module_career.objective_one_on_one
 
 
 --
--- Name: one_on_one_action_item one_on_one_action_item_one_on_one_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: one_on_one_action_item one_on_one_action_item_one_on_one_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.one_on_one_action_item
@@ -1250,7 +1324,7 @@ ALTER TABLE ONLY module_career.one_on_one_action_item
 
 
 --
--- Name: one_on_one_agenda_item one_on_one_agenda_item_one_on_one_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: one_on_one_agenda_item one_on_one_agenda_item_one_on_one_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.one_on_one_agenda_item
@@ -1258,7 +1332,7 @@ ALTER TABLE ONLY module_career.one_on_one_agenda_item
 
 
 --
--- Name: skill_to_grow skill_to_grow_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: skill_to_grow skill_to_grow_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.skill_to_grow
@@ -1266,7 +1340,7 @@ ALTER TABLE ONLY module_career.skill_to_grow
 
 
 --
--- Name: training_item training_item_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: -
+-- Name: training_item training_item_competency_id_fkey; Type: FK CONSTRAINT; Schema: module_career; Owner: bosco_m_<database>_career
 --
 
 ALTER TABLE ONLY module_career.training_item
@@ -1274,14 +1348,14 @@ ALTER TABLE ONLY module_career.training_item
 
 
 --
--- Name: SCHEMA module_career; Type: ACL; Schema: -; Owner: -
+-- Name: SCHEMA module_career; Type: ACL; Schema: -; Owner: <app user>
 --
 
 GRANT ALL ON SCHEMA module_career TO bosco_m_<database>_career;
 
 
 --
--- Name: SCHEMA module_example_notes; Type: ACL; Schema: -; Owner: -
+-- Name: SCHEMA module_example_notes; Type: ACL; Schema: -; Owner: <app user>
 --
 
 GRANT ALL ON SCHEMA module_example_notes TO bosco_m_<database>_example_notes;
