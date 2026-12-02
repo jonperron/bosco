@@ -334,6 +334,59 @@ describe('plan builder', () => {
     ]);
   });
 
+  it('picks from the assessments as they are when the skills are written', async () => {
+    await createKey('current');
+    const locker = new pg.Client({ connectionString: url });
+    await locker.connect();
+    try {
+      // Holds the save in its 1:1 lookup, which comes before its transaction.
+      await locker.query('BEGIN');
+      await locker.query('LOCK TABLE module_career.one_on_one IN ACCESS EXCLUSIVE MODE');
+      // A supertest request is sent when it is awaited, so start it now.
+      const saving = Promise.resolve(call('current', 'save'));
+      let blocked = 0;
+      for (let waited = 0; waited < 100 && blocked === 0; waited += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const waiting = await locker.query(
+          "SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' " +
+            'AND datname = current_database()',
+        );
+        blocked = waiting.rowCount ?? 0;
+      }
+      expect(blocked).toBeGreaterThan(0);
+      await locker.query(
+        'UPDATE module_career.assessment SET self_level = 4, manager_level = 4 ' +
+          'WHERE competency_id = $1',
+        [career.a],
+      );
+      await locker.query('COMMIT');
+      const response = await saving;
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'skill_not_pickable' });
+      await nothingWritten();
+    } finally {
+      await locker.end();
+    }
+  });
+
+  it('saves two plans picking the same skills in opposite orders', async () => {
+    await createKey('current');
+    const client = as('current');
+    const assessed = await client.put(`${person()}/assessments/${career.c}`, {
+      selfLevel: 1,
+      managerLevel: 1,
+      assessedOn: '2026-11-30',
+    });
+    expect(assessed.status).toBe(200);
+    for (let round = 0; round < 5; round += 1) {
+      const responses = await Promise.all([
+        client.post(`${person()}/plan-builder`, plan({ competencyIds: [career.a, career.c] })),
+        client.post(`${person()}/plan-builder`, plan({ competencyIds: [career.c, career.a] })),
+      ]);
+      expect(responses.map((response) => response.status)).toEqual([201, 201]);
+    }
+  });
+
   it('refuses more than four picks', async () => {
     await createKey('current');
     const ids = [career.a, career.b, career.c, randomUUID(), randomUUID()];

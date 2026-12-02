@@ -36,6 +36,49 @@ export function gapOf(
   return expected - Math.min(self, manager);
 }
 
+/** One row per competency of the path: the person's assessment and the expectation at the target. */
+function gapRows(db: Pick<ModuleDatabase, 'select'>, personId: string, query: GapQuery) {
+  return db
+    .select({
+      competencyId: careerCompetency.id,
+      name: careerCompetency.name,
+      selfLevel: assessment.selfLevel,
+      managerLevel: assessment.managerLevel,
+      assessedOn: assessment.assessedOn,
+      expectedLevel: careerExpectation.expectedLevel,
+    })
+    .from(careerCompetency)
+    .leftJoin(
+      assessment,
+      and(eq(assessment.competencyId, careerCompetency.id), eq(assessment.personId, personId)),
+    )
+    .leftJoin(
+      careerExpectation,
+      and(
+        eq(careerExpectation.competencyId, careerCompetency.id),
+        eq(careerExpectation.levelId, query.targetLevelId),
+      ),
+    )
+    .where(eq(careerCompetency.pathId, query.pathId))
+    .orderBy(asc(careerCompetency.position), asc(careerCompetency.id));
+}
+
+function gapResponse(query: GapQuery, rows: Awaited<ReturnType<typeof gapRows>>): GapResponse {
+  return {
+    pathId: query.pathId,
+    currentLevelId: query.currentLevelId,
+    targetLevelId: query.targetLevelId,
+    rows: rows.map((row): GapRowResponse => ({
+      ...row,
+      gap: gapOf(row.expectedLevel, row.selfLevel, row.managerLevel),
+      talkItThrough:
+        row.selfLevel !== null &&
+        row.managerLevel !== null &&
+        Math.abs(row.selfLevel - row.managerLevel) >= 1,
+    })),
+  };
+}
+
 /**
  * The plan builder (openwiki/modules/career.md, 2.6): the gap analysis of a person the caller
  * manages now, on a path towards a target level, and the save that turns the picks into draft
@@ -52,64 +95,24 @@ export class PlanBuilderService {
   ) {}
 
   async gap(personId: string, query: GapQuery): Promise<GapResponse> {
+    await this.check(personId, query);
+    return gapResponse(query, await gapRows(this.db, personId, query));
+  }
+
+  private async check(personId: string, query: GapQuery): Promise<void> {
     if ((await this.core.people.find(personId)) === null) throw personNotManaged();
     await levelsOnPath(this.db, query.pathId, [query.currentLevelId, query.targetLevelId]);
-    const rows = await this.db
-      .select({
-        competencyId: careerCompetency.id,
-        name: careerCompetency.name,
-        selfLevel: assessment.selfLevel,
-        managerLevel: assessment.managerLevel,
-        assessedOn: assessment.assessedOn,
-        expectedLevel: careerExpectation.expectedLevel,
-      })
-      .from(careerCompetency)
-      .leftJoin(
-        assessment,
-        and(eq(assessment.competencyId, careerCompetency.id), eq(assessment.personId, personId)),
-      )
-      .leftJoin(
-        careerExpectation,
-        and(
-          eq(careerExpectation.competencyId, careerCompetency.id),
-          eq(careerExpectation.levelId, query.targetLevelId),
-        ),
-      )
-      .where(eq(careerCompetency.pathId, query.pathId))
-      .orderBy(asc(careerCompetency.position), asc(careerCompetency.id));
-    return {
-      pathId: query.pathId,
-      currentLevelId: query.currentLevelId,
-      targetLevelId: query.targetLevelId,
-      rows: rows.map((row): GapRowResponse => ({
-        ...row,
-        gap: gapOf(row.expectedLevel, row.selfLevel, row.managerLevel),
-        talkItThrough:
-          row.selfLevel !== null &&
-          row.managerLevel !== null &&
-          Math.abs(row.selfLevel - row.managerLevel) >= 1,
-      })),
-    };
   }
 
   /**
-   * Every check runs, and the agenda item is sealed, before the transaction: a refused pick, an
-   * item charged to a team that is not the caller's or a missing key writes nothing. Not
-   * idempotent: a second save upserts the same skills (as drafts again, since their levels come
-   * from this plan), adds the training items again and a second agenda item to the same 1:1 when
-   * it is the current or next one. shortcut: the gap is read before the transaction, so an
-   * assessment changed in between is not seen; the skills are drafts the manager confirms.
+   * Every check runs, and the agenda item is sealed, before the transaction: a missing key, an
+   * item charged to a team that is not the caller's or a refused pick writes nothing. The gap is
+   * read again inside the transaction, so the picks follow the assessments as they are at its start. Not idempotent: a second save upserts the same skills (as drafts again,
+   * since their levels come from this plan), adds the training items again and a second agenda
+   * item to the same 1:1 when it is the current or next one.
    */
   async save(personId: string, body: PlanBody): Promise<PlanResponse> {
-    const { rows } = await this.gap(personId, body);
-    const picks = body.competencyIds.map((competencyId) => {
-      const row = rows.find((candidate) => candidate.competencyId === competencyId);
-      const expected = row?.expectedLevel ?? null;
-      const gap = row?.gap ?? null;
-      if (expected === null || gap === null || gap <= 0) throw skillNotPickable();
-      // now -> target: the lower of the two assessed levels, to the level expected at the target.
-      return { competencyId, nowLevel: expected - gap, targetLevel: expected };
-    });
+    await this.check(personId, body);
     const items = await Promise.all(
       body.trainingItems.map((item) =>
         this.training.values(personId, { ...item, draft: true }, null),
@@ -117,12 +120,25 @@ export class PlanBuilderService {
     );
     const writeAgendaItem = await this.oneOnOnes.prepareAgendaItem(personId, body.agendaText);
     return this.db.transaction(async (tx) => {
-      const skills: SkillResponse[] = [];
+      const { rows } = gapResponse(body, await gapRows(tx, personId, body));
+      // Sorted by competency: two saves upserting the same skills in another order would deadlock.
+      const picks = [...body.competencyIds].sort().map((competencyId) => {
+        const row = rows.find((candidate) => candidate.competencyId === competencyId);
+        const expected = row?.expectedLevel ?? null;
+        const gap = row?.gap ?? null;
+        if (expected === null || gap === null || gap <= 0) throw skillNotPickable();
+        // now -> target: the lower of the two assessed levels, to the level expected at the target.
+        return { competencyId, nowLevel: expected - gap, targetLevel: expected };
+      });
+      const written = new Map<string, SkillResponse>();
       for (const { competencyId, nowLevel, targetLevel } of picks) {
-        skills.push(
+        written.set(
+          competencyId,
           await upsertSkill(tx, personId, competencyId, { nowLevel, targetLevel, draft: true }),
         );
       }
+      // Answered in the order picked, not in the order written.
+      const skills = [...new Set(body.competencyIds)].flatMap((id) => written.get(id) ?? []);
       const trainingItems = await insertTrainingItems(tx, personId, items);
       const placed = await writeAgendaItem(tx);
       return { skills, trainingItems, ...placed };
