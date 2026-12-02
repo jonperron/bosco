@@ -1,5 +1,6 @@
 import { createDatabase, createSession, upsertAccountFromOidc } from '@bosco/db';
-import request from 'supertest';
+
+import { api, assertDisposableDatabase } from './api-target.js';
 
 /** The modules the URL-mode server must enable (BOSCO_MODULES), sorted. */
 const EXPECTED_MODULES = ['career', 'example-notes'];
@@ -9,7 +10,7 @@ const EXPECTED_MODULES = ['career', 'example-notes'];
  * expected modules, or its 404s and empty lists would pass the negative rows for the wrong reason.
  */
 export default async function preflight(): Promise<void> {
-  const db = createDatabase(process.env['DATABASE_URL'] ?? '');
+  const db = createDatabase(assertDisposableDatabase(process.env['DATABASE_URL']));
   try {
     const account = await upsertAccountFromOidc(db, {
       subject: 'sub-preflight',
@@ -17,9 +18,10 @@ export default async function preflight(): Promise<void> {
       displayName: 'Preflight',
     });
     const { token } = await createSession(db, account.id, 60);
-    const response = await request(process.env['BOSCO_API_URL'] ?? '')
+    const response = await api(undefined)
       .get('/api/modules')
-      .set('Cookie', `__Host-bosco_session=${token}`);
+      .set('Cookie', `__Host-bosco_session=${token}`)
+      .timeout(10_000);
     if (response.status !== 200) {
       throw new Error(
         `GET /api/modules answered ${response.status}: does the server use this DATABASE_URL?`,

@@ -10,6 +10,17 @@ export const API_URL = process.env['BOSCO_API_URL'] || undefined;
 /** True in URL mode: no app is built in process, tests talk HTTP to API_URL only. */
 export const blackBox = API_URL !== undefined;
 
+/** URL mode writes to and empties DATABASE_URL: only a database named for tests is accepted. */
+export function assertDisposableDatabase(url: string | undefined): string {
+  // The root .env DATABASE_URL may be a real one.
+  if (url === undefined || !/test|blackbox/i.test(new URL(url).pathname)) {
+    throw new Error(
+      'URL mode empties DATABASE_URL: its database name must contain test or blackbox.',
+    );
+  }
+  return url;
+}
+
 /** The in-process app, undefined in URL mode. */
 export type AppUnderTest = INestApplication | undefined;
 
