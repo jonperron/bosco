@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, moduleRole, runMigrations, type Database } from '@bosco/db';
 import pg from 'pg';
 
-import { blackBox } from '../api-target.js';
+import { assertDisposableDatabase, blackBox } from '../api-target.js';
 
 /**
  * A migrated, empty database for one test file; `drop()` closes `db` and removes it. In URL mode,
@@ -61,12 +61,7 @@ export async function createMigratedDatabase(): Promise<{
  * migration journals and what the server wrote at startup (master key state, organisation).
  */
 async function emptyServerData(db: Database, url: string): Promise<void> {
-  // The .env DATABASE_URL may be a real one: only a database named for tests gets emptied.
-  if (!/test|blackbox/i.test(new URL(url).pathname)) {
-    throw new Error(
-      'URL mode empties DATABASE_URL: its database name must contain test or blackbox.',
-    );
-  }
+  assertDisposableDatabase(url);
   const { rows } = await db.$client.query<{ name: string }>(
     `select format('%I.%I', schemaname, tablename) as name from pg_tables
       where (schemaname = 'core' and tablename not in ('master_key_state', 'organisation'))
