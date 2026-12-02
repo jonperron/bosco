@@ -171,7 +171,10 @@ connecté :
   401, sinon une alerte d'échec ;
 - quand `personId` est renseigné : « Exporter mes données » (les deux modes)
   et, en mode Google seulement, « Supprimer mon compte et mes données »,
-  après une confirmation ; en cas de succès, le manager est déconnecté ;
+  après une confirmation ; en cas de succès, le manager est déconnecté.
+  En mode local, l'API le refuse aussi :
+  `DELETE /api/people/{id}` sur la personne du manager implicite répond 409
+  `local_self_erasure` et ne supprime rien ;
 - après une connexion refusée, `?auth_error=denied` affiche « Ce compte
   n'est pas autorisé à se connecter à cette installation. » et
   `?auth_error=failed` affiche « La connexion a échoué. Veuillez

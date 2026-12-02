@@ -28,6 +28,7 @@ import { NOT_MANAGED } from '../people/people.service.js';
 import { ManagerId, ManagerRoute } from '../rights/manager.guard.js';
 import {
   ERASURE_INCOMPLETE,
+  LOCAL_SELF_ERASURE,
   OWNER_NO_KEY,
   PersonEraseService,
   STILL_MANAGES,
@@ -46,17 +47,18 @@ export class PersonEraseController {
   @ApiBadRequestResponse({ description: 'Invalid id.' })
   @ApiNoContentResponse({
     description:
-      'GDPR erasure of a person you manage now, or of yourself: every row about them, in the ' +
-      'core and in every module, enabled or not, is deleted; the audit log keeps an erase ' +
-      'entry. The 1:1 notes they wrote as a manager are not deleted: re-encrypted for the ' +
-      'current manager of each person they are about, and kept archived. Erasing yourself ends ' +
-      'all your sessions and signs you out.',
+      'GDPR erasure of a person you manage now, or of yourself (Google mode only): every row ' +
+      'about them, in the core and in every module, enabled or not, is deleted; the audit log ' +
+      'keeps an erase entry. The 1:1 notes they wrote as a manager are not deleted: re-encrypted ' +
+      'for the current manager of each person they are about, and kept archived. Erasing ' +
+      'yourself ends all your sessions and signs you out.',
   })
   @ApiNotFoundResponse({ description: NOT_MANAGED })
   @ApiConflictResponse({
     description:
       `${STILL_MANAGES} Code still_manages. Or ${SUBJECT_UNMANAGED} Code ` +
-      `notes_subject_unmanaged. Or ${OWNER_NO_KEY} Code notes_owner_no_key.`,
+      `notes_subject_unmanaged. Or ${OWNER_NO_KEY} Code notes_owner_no_key. Or ` +
+      `${LOCAL_SELF_ERASURE} Code local_self_erasure.`,
   })
   @ApiNotImplementedResponse({ description: NO_MASTER_KEY })
   @ApiServiceUnavailableResponse({
