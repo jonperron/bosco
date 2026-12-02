@@ -14,7 +14,7 @@ export const blackBox = API_URL !== undefined;
 export type AppUnderTest = INestApplication | undefined;
 
 /** Requests to the server under test: API_URL in URL mode, else the in-process app. */
-export function api(app: INestApplication | undefined): ReturnType<typeof request> {
+export function api(app: AppUnderTest): ReturnType<typeof request> {
   if (API_URL !== undefined) return request(API_URL);
   if (app === undefined) throw new Error('No app under test: build it with inProcess() first.');
   return request(app.getHttpServer());

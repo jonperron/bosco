@@ -21,7 +21,7 @@ export async function createMigratedDatabase(): Promise<{
   if (blackBox) {
     // URL mode: fixtures seed the database of the server under test, which migrated it.
     const db = createDatabase(baseUrl);
-    await emptyServerData(db);
+    await emptyServerData(db, baseUrl);
     return { url: baseUrl, db, drop: () => db.$client.end() };
   }
   const name = `bosco_test_${randomUUID().replaceAll('-', '')}`;
@@ -60,7 +60,13 @@ export async function createMigratedDatabase(): Promise<{
  * URL mode: what the previous test file left, emptied, as a fresh database would be. Kept: the
  * migration journals and what the server wrote at startup (master key state, organisation).
  */
-async function emptyServerData(db: Database): Promise<void> {
+async function emptyServerData(db: Database, url: string): Promise<void> {
+  // The .env DATABASE_URL may be a real one: only a database named for tests gets emptied.
+  if (!/test|blackbox/i.test(new URL(url).pathname)) {
+    throw new Error(
+      'URL mode empties DATABASE_URL: its database name must contain test or blackbox.',
+    );
+  }
   const { rows } = await db.$client.query<{ name: string }>(
     `select format('%I.%I', schemaname, tablename) as name from pg_tables
       where (schemaname = 'core' and tablename not in ('master_key_state', 'organisation'))
