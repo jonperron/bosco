@@ -8,7 +8,6 @@ import PlacementForm from './placement-form';
 import { MAX_PICKS, loadGap, loadPlanStart, savePlan } from './plan-builder-api';
 import type { Gap, PlanResult, PlanStart, PlanTarget } from './plan-builder-api';
 import CareerProblemMessage from './problem-message';
-import { savePlacement } from './training-api';
 import type { PlacementFields } from './training-api';
 
 const STEPS = [1, 2, 3, 4] as const;
@@ -94,17 +93,12 @@ export default function PlanBuilder({
 
   const chooseTarget = async (fields: PlacementFields): Promise<CareerProblem | null> => {
     if (fields.targetLevelId === null) return 'level_not_found';
-    // The target and its date are the person's placement: saved, then measured to.
-    const outcome = await savePlacement(personId, fields);
-    if (outcome !== null) return outcome;
-    // Back to step 1 shows what was just saved.
+    // Not written here: the final save writes this target as the placement.
+    // Back to step 1 shows what was chosen.
     if (start?.kind === 'loaded')
       setStart({ kind: 'loaded', value: { ...start.value, placement: fields } });
-    const wanted = {
-      pathId: fields.pathId,
-      currentLevelId: fields.currentLevelId,
-      targetLevelId: fields.targetLevelId,
-    };
+    // Restated so its type narrows to the non-null target checked above.
+    const wanted = { ...fields, targetLevelId: fields.targetLevelId };
     setTarget(wanted);
     setGap(null);
     go(2);

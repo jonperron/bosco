@@ -31,7 +31,7 @@ export const AMOUNT_MAX_CENTS = 1_000_000_000;
 export const YEAR_MIN = 2000;
 export const YEAR_MAX = 2100;
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;

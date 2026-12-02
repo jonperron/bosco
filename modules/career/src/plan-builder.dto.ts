@@ -4,15 +4,18 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsISO8601,
   IsNotEmpty,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
 import { ITEM_MAX_LENGTH } from './one-on-ones.dto.js';
-import { SkillResponse, TrainingItemBody, TrainingItemResponse } from './training-plan.dto.js';
+import { DAY, SkillResponse, TrainingItemBody, TrainingItemResponse } from './training-plan.dto.js';
 
 /** Skills picked in one plan (openwiki/modules/career.md, 2.6 step 3). */
 export const PICKS_MAX = 4;
@@ -87,7 +90,20 @@ export class GapResponse extends GapQuery {
 /** A training item added in the flow: always saved as a draft. */
 export class PlanTrainingItem extends OmitType(TrainingItemBody, ['draft'] as const) {}
 
+/** The plan, with the person's placement it writes: path, levels and target date. */
 export class PlanBody extends GapQuery {
+  // Required, nullable: an omitted key would silently clear a date set earlier.
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: "The placement's target date; null for none. The save writes the placement.",
+  })
+  @ValidateIf((_body: unknown, value: unknown) => value !== null)
+  @Matches(DAY)
+  @IsISO8601({ strict: true })
+  targetDate!: string | null;
+
   @ApiProperty({
     type: [String],
     maxItems: PICKS_MAX,

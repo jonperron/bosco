@@ -1298,6 +1298,12 @@
             "format": "uuid",
             "type": "string"
           },
+          "targetDate": {
+            "description": "The placement's target date; null for none. The save writes the placement.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
           "targetLevelId": {
             "description": "A level of the path: the target, whose expected levels the gaps are measured to.",
             "format": "uuid",
@@ -1315,6 +1321,7 @@
           "pathId",
           "currentLevelId",
           "targetLevelId",
+          "targetDate",
           "competencyIds",
           "trainingItems",
           "agendaText"

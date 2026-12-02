@@ -536,7 +536,7 @@
       "agenda": "1:1 agenda item",
       "agendaDefault": "Agree on the growth plan: {{skills}}",
       "agendaEmpty": "Agree on the growth plan",
-      "saveHint": "Saving adds the picked skills to the training plan as drafts, and this item to your next 1:1 with the person (a new one if none is scheduled).",
+      "saveHint": "Saving sets the person's path and target, adds the picked skills to the training plan as drafts, and this item to your next 1:1 with the person (a new one if none is scheduled).",
       "save": "Save the plan",
       "saving": "Saving…",
       "saved_one": "Plan saved: {{count}} draft skill on the training plan of {{name}}, and an item on your next 1:1.",
