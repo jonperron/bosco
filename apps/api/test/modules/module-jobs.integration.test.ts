@@ -15,8 +15,9 @@ import { Logger, type INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { PgBoss } from 'pg-boss';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { JOBS_SCHEMA, ModuleJobs, moduleQueue, type ModuleJob } from '@/modules/module-jobs.js';
@@ -114,7 +115,7 @@ describe('module enabled', () => {
 
   it('delivers person.handed-over once committed, with the previous manager contract', async () => {
     const kept = await personOf(ids('current'), 'Kept');
-    const response = await request(app.getHttpServer())
+    const response = await api(app)
       .post(`/api/people/${fixture.targetId}/handover`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -165,7 +166,7 @@ describe('module enabled', () => {
   });
 
   it('runs a job with the queuing manager contract, whatever its data claims', async () => {
-    const queued = await request(app.getHttpServer())
+    const queued = await api(app)
       .post(`/api/modules/fixture/jobs/${fixture.targetId}?claim=${ids('current')}`)
       .set('Cookie', fixture.cookies.previous)
       .set('Origin', ORIGIN);
@@ -176,7 +177,7 @@ describe('module enabled', () => {
     expect(run.found).toBeNull();
 
     fixtureRuns.length = 0;
-    await request(app.getHttpServer())
+    await api(app)
       .post(`/api/modules/fixture/jobs/${fixture.targetId}`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -187,7 +188,7 @@ describe('module enabled', () => {
   it('retries a failed job and logs the failure', async () => {
     const warn = vi.spyOn(Logger.prototype, 'warn');
     fixtureFailures.remaining = 1;
-    await request(app.getHttpServer())
+    await api(app)
       .post(`/api/modules/fixture/jobs/${fixture.targetId}`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -240,7 +241,7 @@ describe('module disabled', () => {
 
     const disabled = await startApp([]);
     const moved = await personOf(ids('current'), 'Moved');
-    await request(disabled.getHttpServer())
+    await api(disabled)
       .post(`/api/people/${moved}/handover`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)

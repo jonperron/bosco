@@ -6,8 +6,9 @@ import { generateMasterKey } from '@bosco/crypto';
 import { auditLog, createManagedPerson, managerKey, type Database } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -52,7 +53,7 @@ const managerId = (actor: Actor): string => {
 };
 
 const as = (app: INestApplication, actor: Actor) => {
-  const server = request(app.getHttpServer());
+  const server = api(app);
   return {
     list: (personId: string) => server.get(NOTES(personId)).set('Cookie', fixture.cookies[actor]),
     add: (personId: string, text: unknown) =>
@@ -147,7 +148,7 @@ describe('example-notes enabled', () => {
   }, 60_000);
 
   it('lists the enabled modules for the app', async () => {
-    const response = await request(off.getHttpServer())
+    const response = await api(off)
       .get('/api/modules')
       .set('Cookie', fixture.cookies.current)
       .expect(200);
@@ -261,7 +262,7 @@ describe('example-notes enabled', () => {
   });
 
   it('keeps archived notes read-only: no route edits or deletes a note', async () => {
-    const server = request(off.getHttpServer());
+    const server = api(off);
     for (const method of ['patch', 'put', 'delete'] as const) {
       await server[method](`${NOTES(pat)}/${noteA}`)
         .set('Cookie', fixture.cookies.previous)
@@ -281,7 +282,7 @@ describe('example-notes disabled', () => {
     const disabled = await startApp([]);
     await as(disabled, 'current').list(lee).expect(404);
     await as(disabled, 'current').add(lee, 'refused').expect(404);
-    const modules = await request(disabled.getHttpServer())
+    const modules = await api(disabled)
       .get('/api/modules')
       .set('Cookie', fixture.cookies.current)
       .expect(200);

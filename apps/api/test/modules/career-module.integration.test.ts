@@ -2,8 +2,9 @@ import { moduleRole, type Database } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { EnvValidationError } from '@/config/env.js';
@@ -62,7 +63,7 @@ describe('career module disabled, then enabled', () => {
     const app = await startApp([]);
     expect(app.get(ENABLED_MODULES)).toEqual([]);
     const fixture = await buildRightsFixture(db);
-    const response = await request(app.getHttpServer())
+    const response = await api(app)
       .get('/api/modules/career/')
       .set('Cookie', fixture.cookies.current);
     expect(response.status).toBe(404);

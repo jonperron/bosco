@@ -2,8 +2,9 @@ import { createManagedPerson, type Database } from '@bosco/db';
 import { careerModule } from '@bosco/module-career';
 import type { INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api, blackBox, type AppUnderTest } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { startEnabledModules } from '@/modules/modules.module.js';
@@ -52,15 +53,16 @@ let drop: () => Promise<void>;
 let fixture: RightsFixture;
 const apps: INestApplication[] = [];
 
-async function startApp(enabled: readonly string[]): Promise<INestApplication> {
+async function startApp(enabled: readonly string[]): Promise<AppUnderTest> {
+  if (blackBox) return undefined;
   const app = await createApp({ registeredModules: [careerModule], enabledModules: enabled });
   apps.push(app);
   await startEnabledModules(app);
   return app;
 }
 
-function as(app: INestApplication, actor: Actor | 'anonymous') {
-  const server = request(app.getHttpServer());
+function as(app: AppUnderTest, actor: Actor | 'anonymous') {
+  const server = api(app);
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -75,7 +77,7 @@ function as(app: INestApplication, actor: Actor | 'anonymous') {
   };
 }
 
-function call(app: INestApplication, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
+function call(app: AppUnderTest, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
   const client = as(app, actor);
   const objective = `/objectives/${seeded.id}`;
   switch (route) {
@@ -101,7 +103,7 @@ function call(app: INestApplication, actor: Actor | 'anonymous', route: Route, s
   }
 }
 
-async function createOneOnOne(app: INestApplication, author: Actor, personId: string) {
+async function createOneOnOne(app: AppUnderTest, author: Actor, personId: string) {
   const created = await as(app, author).post(`/people/${personId}/one-on-ones`, {
     scheduledAt: '2026-11-30T09:00:00.000Z',
   });
@@ -110,7 +112,7 @@ async function createOneOnOne(app: INestApplication, author: Actor, personId: st
 }
 
 /** An objective by `author` about the target, with a key result and a linked 1:1. */
-async function seed(app: INestApplication, author: Actor): Promise<Seeded> {
+async function seed(app: AppUnderTest, author: Actor): Promise<Seeded> {
   const client = as(app, author);
   const created = await client.post(`/people/${fixture.targetId}/objectives`, {
     year: 2026,
@@ -129,8 +131,8 @@ async function seed(app: INestApplication, author: Actor): Promise<Seeded> {
   return { id, keyResultId: (keyResult.body as { id: string }).id, linkedId, freeId };
 }
 
-async function handOver(app: INestApplication, from: Actor, toEmail: string) {
-  const response = await request(app.getHttpServer())
+async function handOver(app: AppUnderTest, from: Actor, toEmail: string) {
+  const response = await api(app)
     .post(`/api/people/${fixture.targetId}/handover`)
     .set('Cookie', fixture.cookies[from])
     .set('Origin', ORIGIN)
@@ -139,7 +141,7 @@ async function handOver(app: INestApplication, from: Actor, toEmail: string) {
 }
 
 /** The archive of a handed-over 1:1 runs from the core event, after the handover commits. */
-async function archived(app: INestApplication, author: Actor, oneOnOneId: string) {
+async function archived(app: AppUnderTest, author: Actor, oneOnOneId: string) {
   const deadline = Date.now() + 20_000;
   for (;;) {
     const read = await as(app, author).get(`/one-on-ones/${oneOnOneId}`);
@@ -161,7 +163,7 @@ afterAll(async () => {
 });
 
 describe('objectives of a person the caller manages', () => {
-  let app: INestApplication;
+  let app: AppUnderTest;
   let seeded: Seeded;
   beforeAll(async () => {
     app = await startApp(['career']);
@@ -235,7 +237,7 @@ describe('objectives of a person the caller manages', () => {
   it("puts the person's objectives of every year in their GDPR export", async () => {
     const client = as(app, 'current');
     await client.post(`/people/${fixture.targetId}/objectives`, { year: 2025, title: 'Old one' });
-    const exported = await request(app.getHttpServer())
+    const exported = await api(app)
       .get(`/api/people/${fixture.targetId}/export`)
       .set('Cookie', fixture.cookies.current);
     expect(exported.status).toBe(200);
@@ -247,7 +249,7 @@ describe('objectives of a person the caller manages', () => {
   });
 
   it('erases the objectives, key results and links of an erased person', async () => {
-    const erased = await request(app.getHttpServer())
+    const erased = await api(app)
       .delete(`/api/people/${fixture.targetId}`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN);
@@ -360,7 +362,7 @@ describe('objectives of a person the caller manages', () => {
 });
 
 describe('manager change', () => {
-  let app: INestApplication;
+  let app: AppUnderTest;
   beforeAll(async () => {
     app = await startApp(['career']);
   });
@@ -421,7 +423,8 @@ describe('manager change', () => {
   });
 });
 
-describe('module disabled', () => {
+// Restarts the in-process app with the module disabled, then enabled again.
+describe.skipIf(blackBox)('module disabled', () => {
   it('answers 404 on its routes and keeps its rows for when it is enabled again', async () => {
     const enabled = await startApp(['career']);
     fixture = await buildRightsFixture(db);

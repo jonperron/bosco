@@ -1,7 +1,8 @@
 import { isManagedBy, person, type Database } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api, inProcess } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 
@@ -14,7 +15,7 @@ import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture
 const ORIGIN = 'http://localhost:3000';
 const ROUTE = '/api/people/import';
 
-let app: INestApplication;
+let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let url: string;
@@ -26,7 +27,7 @@ beforeAll(async () => {
   drop = database.drop;
   url = database.url;
   process.env['DATABASE_URL'] = database.url;
-  app = await createApp();
+  app = await inProcess(() => createApp());
 });
 
 afterAll(async () => {
@@ -39,7 +40,7 @@ beforeEach(async () => {
 });
 
 const importAs = (cookie: string, csv: string, contentType = 'text/csv') =>
-  request(app.getHttpServer())
+  api(app)
     .post(ROUTE)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
@@ -197,7 +198,7 @@ describe('POST /api/people/import', () => {
   });
 
   it('refuses a write without the app Origin', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await api(app)
       .post(ROUTE)
       .set('Cookie', fixture.cookies.current)
       .set('Content-Type', 'text/csv')

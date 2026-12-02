@@ -25,8 +25,9 @@ import type { ModuleManifest } from '@bosco/module-sdk';
 import type { INestApplication } from '@nestjs/common';
 import { eq, or } from 'drizzle-orm';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -75,7 +76,7 @@ const personOf = (actor: Actor): string => {
   return id;
 };
 
-const server = (app: INestApplication = off) => request(app.getHttpServer());
+const server = (app: INestApplication = off) => api(app);
 
 const eraseAs = (actor: Actor, personId: string) =>
   server()

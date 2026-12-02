@@ -3,7 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, moduleRole, runMigrations, type Database } from '@bosco/db';
 import pg from 'pg';
 
-/** A migrated, empty database for one test file; `drop()` closes `db` and removes it. */
+import { blackBox } from '../api-target.js';
+
+/**
+ * A migrated, empty database for one test file; `drop()` closes `db` and removes it. In URL mode,
+ * the server's database (DATABASE_URL) instead, kept: test files then run one at a time.
+ */
 export async function createMigratedDatabase(): Promise<{
   url: string;
   db: Database;
@@ -12,6 +17,12 @@ export async function createMigratedDatabase(): Promise<{
   const baseUrl = process.env['DATABASE_URL'];
   if (baseUrl === undefined || baseUrl === '') {
     throw new Error('DATABASE_URL is required by the integration suite (see .env.example).');
+  }
+  if (blackBox) {
+    // URL mode: fixtures seed the database of the server under test, which migrated it.
+    const db = createDatabase(baseUrl);
+    await emptyServerData(db);
+    return { url: baseUrl, db, drop: () => db.$client.end() };
   }
   const name = `bosco_test_${randomUUID().replaceAll('-', '')}`;
   const admin = new pg.Client({ connectionString: baseUrl });
@@ -43,4 +54,17 @@ export async function createMigratedDatabase(): Promise<{
       }
     },
   };
+}
+
+/**
+ * URL mode: what the previous test file left, emptied, as a fresh database would be. Kept: the
+ * migration journals and what the server wrote at startup (master key state, organisation).
+ */
+async function emptyServerData(db: Database): Promise<void> {
+  const { rows } = await db.$client.query<{ name: string }>(
+    `select format('%I.%I', schemaname, tablename) as name from pg_tables
+      where (schemaname = 'core' and tablename not in ('master_key_state', 'organisation'))
+         or (schemaname like 'module\\_%' and tablename <> '__bosco_migrations')`,
+  );
+  if (rows.length > 0) await db.$client.query(`TRUNCATE ${rows.map((row) => row.name).join(', ')}`);
 }

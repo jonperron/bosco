@@ -4,8 +4,9 @@ import path from 'node:path';
 
 import type { Database } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -39,7 +40,7 @@ afterAll(async () => {
 
 describe('without a master key file', () => {
   it('starts, reports encryption unavailable and answers 501 to key creation', async () => {
-    const server = request(app.getHttpServer());
+    const server = api(app);
     const status = await server.get('/api/manager-key').set('Cookie', fixture.cookies.current);
     expect(status.body).toEqual({ hasKey: false, encryptionAvailable: false });
     const created = await server

@@ -1,8 +1,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { api } from './api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import type { INestApplication } from '@nestjs/common';
@@ -30,7 +31,7 @@ describe('security headers', () => {
   it.each(['/api/health', '/'])('are sent on %s, without x-powered-by', async (pathName) => {
     runningApp = await createApp({ webDist, version: '9.9.9-test' });
 
-    const response = await request(runningApp.getHttpServer()).get(pathName);
+    const response = await api(runningApp).get(pathName);
 
     expect(response.status).toBe(200);
     expect(response.headers).not.toHaveProperty('x-powered-by');
@@ -45,7 +46,7 @@ describe('security headers', () => {
   it('keep the Swagger UI on same-origin scripts when the docs are enabled', async () => {
     runningApp = await createApp({ version: '9.9.9-test', apiDocs: true });
 
-    const response = await request(runningApp.getHttpServer()).get('/api/docs');
+    const response = await api(runningApp).get('/api/docs');
 
     expect(response.status).toBe(200);
     expect(response.headers['content-security-policy']).toContain("script-src 'self'");

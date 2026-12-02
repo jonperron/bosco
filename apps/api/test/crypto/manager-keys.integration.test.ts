@@ -2,7 +2,12 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { decrypt, generateMasterKey, masterKeyFingerprint } from '@bosco/crypto';
+import {
+  decrypt,
+  generateMasterKey,
+  loadMasterKeyFromFile,
+  masterKeyFingerprint,
+} from '@bosco/crypto';
 import {
   findManagerKey,
   finishMasterKeyRotation,
@@ -11,8 +16,9 @@ import {
   type Database,
 } from '@bosco/db';
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api, blackBox, inProcess, required } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -23,7 +29,7 @@ import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture
 const ORIGIN = 'http://localhost:3000';
 const PURPOSE = 'test-note:1';
 
-let app: INestApplication;
+let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
@@ -35,13 +41,18 @@ beforeAll(async () => {
   db = database.db;
   drop = database.drop;
   process.env['DATABASE_URL'] = database.url;
+  if (blackBox) {
+    // URL mode: the key of the server under test, from the same BOSCO_MASTER_KEY_FILE.
+    masterKey = await loadMasterKeyFromFile();
+    return;
+  }
   // A generated test key in a throwaway file, as an install mounts one.
   keyDir = mkdtempSync(path.join(tmpdir(), 'bosco-master-key-'));
   masterKey = await generateMasterKey();
   const keyFile = path.join(keyDir, 'master-key');
   writeFileSync(keyFile, Buffer.from(masterKey).toString('base64'));
   process.env['BOSCO_MASTER_KEY_FILE'] = keyFile;
-  app = await createApp();
+  app = await inProcess(() => createApp());
 });
 
 afterAll(async () => {
@@ -56,7 +67,7 @@ beforeEach(async () => {
 });
 
 const as = (actor: 'current' | 'other' | 'unlinked') => {
-  const server = request(app.getHttpServer());
+  const server = api(app);
   return {
     get: () => server.get('/api/manager-key').set('Cookie', fixture.cookies[actor]),
     post: () =>
@@ -78,7 +89,7 @@ const storedKey = async (actor: 'current' | 'other') => {
 
 describe('manager key routes', () => {
   it.each(['get', 'post'] as const)('refuses %s without a session → 401', async (method) => {
-    const server = request(app.getHttpServer());
+    const server = api(app);
     const response = await server[method]('/api/manager-key').set('Origin', ORIGIN);
     expect(response.status).toBe(401);
   });
@@ -122,8 +133,9 @@ describe('manager key routes', () => {
   });
 });
 
-describe('ManagerKeysService', () => {
-  const service = () => app.get(ManagerKeysService);
+// Calls the service through the DI container of the in-process app.
+describe.skipIf(blackBox)('ManagerKeysService', () => {
+  const service = () => required(app).get(ManagerKeysService);
   const text = (bytes: Uint8Array) => Buffer.from(bytes).toString('utf8');
 
   it('round-trips for the owner; the stored key is useless without the master key', async () => {

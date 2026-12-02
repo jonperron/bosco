@@ -4,6 +4,8 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { api } from '../api-target.js';
+
 import { createApp } from '@/app.factory.js';
 import { AuthService } from '@/auth/auth.service.js';
 
@@ -48,14 +50,14 @@ describe('DELETE /api/people/:id in local mode', () => {
     const { personId } = await app.get(AuthService).localAccount();
     if (personId === null) throw new Error('the local manager has no person');
 
-    const response = await request(app.getHttpServer()).delete(`/api/people/${as(personId)}`);
+    const response = await api(app).delete(`/api/people/${as(personId)}`);
 
     expect(response.status).toBe(409);
     expect(response.body).toMatchObject({ code: 'local_self_erasure' });
     expect(await db.select().from(person).where(eq(person.id, personId))).toHaveLength(1);
     expect(await db.select().from(account).where(eq(account.personId, personId))).toHaveLength(1);
     expect(await db.select().from(auditLog).where(eq(auditLog.action, 'erase'))).toEqual([]);
-    expect((await request(app.getHttpServer()).get('/api/auth/me')).status).toBe(200);
+    expect((await api(app).get('/api/auth/me')).status).toBe(200);
   });
 
   it('still erases a person the local manager manages', async () => {

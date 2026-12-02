@@ -3,6 +3,8 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { api } from '../api-target.js';
+
 import { createApp } from '@/app.factory.js';
 import { AuthService } from '@/auth/auth.service.js';
 import { WRITE_LIMIT, WRITE_WINDOW_MS } from '@/auth/write-limit.js';
@@ -56,7 +58,7 @@ describe('local mode', () => {
   ])('resolves /auth/me to the local manager with %s', async (_case, cookie) => {
     const [row] = await db.select().from(account);
 
-    const me = await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie);
+    const me = await api(app).get('/api/auth/me').set('Cookie', cookie);
 
     expect(me.status).toBe(200);
     expect(me.body).toEqual({
@@ -89,7 +91,7 @@ describe('local mode', () => {
   ])(
     'refuses %s with 403: no browser page but the app may act as the manager',
     async (_case, headers) => {
-      const me = await request(app.getHttpServer()).get('/api/auth/me').set(headers);
+      const me = await api(app).get('/api/auth/me').set(headers);
 
       expect(me.status).toBe(403);
     },
@@ -100,7 +102,7 @@ describe('local mode', () => {
     { Host: '[::1]:3000', Origin: 'http://[::1]:3000' },
     { Host: '127.0.0.1:3000', Origin: 'http://127.0.0.1:3000' },
   ])('serves the app on its loopback origin %o', async (headers) => {
-    const me = await request(app.getHttpServer()).get('/api/auth/me').set(headers);
+    const me = await api(app).get('/api/auth/me').set(headers);
 
     expect(me.status).toBe(200);
   });
@@ -111,7 +113,7 @@ describe('local mode', () => {
     ['post', '/api/auth/logout'],
     ['post', '/api/auth/logout-everywhere'],
   ] as const)('answers 404 to %s %s: there is no sign-in', async (method, path) => {
-    const response = await request(app.getHttpServer())[method](path);
+    const response = await api(app)[method](path);
 
     expect(response.status).toBe(404);
     expect(response.headers['set-cookie']).toBeUndefined();

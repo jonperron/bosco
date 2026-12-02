@@ -19,8 +19,9 @@ import type { ModuleManifest } from '@bosco/module-sdk';
 import type { INestApplication } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -78,7 +79,7 @@ const personOf = (actor: Actor): string => {
   if (id === null) throw new Error(`${actor} has no person`);
   return id;
 };
-const server = () => request(app.getHttpServer());
+const server = () => api(app);
 const write = (actor: Actor, route: string, body: object) =>
   server().post(route).set('Cookie', fixture.cookies[actor]).set('Origin', ORIGIN).send(body);
 const eraseAs = (actor: Actor, personId: string) =>

@@ -13,6 +13,8 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { api, blackBox, inProcess, required } from '../api-target.js';
+
 import { createApp } from '@/app.factory.js';
 import { canReadArchivedOneOnOne } from '@/rights/one-on-one.js';
 import { RightsService } from '@/rights/rights.service.js';
@@ -63,7 +65,7 @@ const ROWS = Object.entries(MATRIX).flatMap(([actor, routes]) =>
   })),
 );
 
-let app: INestApplication;
+let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
@@ -73,7 +75,7 @@ beforeAll(async () => {
   db = database.db;
   drop = database.drop;
   process.env['DATABASE_URL'] = database.url;
-  app = await createApp();
+  app = await inProcess(() => createApp());
 });
 
 afterAll(async () => {
@@ -86,7 +88,7 @@ beforeEach(async () => {
 });
 
 function call(actor: Actor, route: Route): request.Test {
-  const server = request(app.getHttpServer());
+  const server = api(app);
   const target = `/api/people/${fixture.targetId}`;
   const sent = {
     list: () => server.get('/api/people'),
@@ -135,7 +137,7 @@ describe('rights matrix: person routes', () => {
   });
 
   it('no session × import → 401', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await api(app)
       .post('/api/people/import')
       .set('Origin', ORIGIN)
       .set('Content-Type', 'text/csv')
@@ -206,7 +208,7 @@ describe('rights matrix: team routes', () => {
   });
 
   function callTeam(actor: Actor, route: TeamRoute): request.Test {
-    const server = request(app.getHttpServer());
+    const server = api(app);
     const target = `/api/teams/${teamId}`;
     const sent = {
       list: () => server.get('/api/teams'),
@@ -246,7 +248,7 @@ describe('rights matrix: team routes', () => {
   });
 
   it('previous × add the target to their own team → 404 (no longer their report)', async () => {
-    const own = await request(app.getHttpServer())
+    const own = await api(app)
       .post('/api/teams')
       .send({ name: 'Own' })
       .set('Cookie', fixture.cookies.previous)
@@ -254,7 +256,7 @@ describe('rights matrix: team routes', () => {
     const ownId = (own.body as { id: string }).id;
     // The 404 must come from the lost attachment, not from a team the caller does not own.
     expect(await findOwnedTeam(db, fixture.personIds.previous ?? '', ownId)).not.toBeNull();
-    const response = await request(app.getHttpServer())
+    const response = await api(app)
       .post(`/api/teams/${ownId}/members`)
       .send({ personId: fixture.targetId })
       .set('Cookie', fixture.cookies.previous)
@@ -312,8 +314,9 @@ describe('rights matrix: archived 1:1 notes written by the previous manager', ()
     ).toBe(false);
   });
 
-  it('reads the setting from ONE_ON_ONE_SHARING, off by default', async () => {
-    const rights = app.get(RightsService);
+  // Reads RightsService from the DI container of the in-process app.
+  it.skipIf(blackBox)('reads the setting from ONE_ON_ONE_SHARING, off by default', async () => {
+    const rights = required(app).get(RightsService);
     expect(
       await rights.canReadArchivedOneOnOne({
         readerId: fixture.personIds.current ?? '',

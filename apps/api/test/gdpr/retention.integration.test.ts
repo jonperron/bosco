@@ -19,8 +19,9 @@ import type { ModuleManifest } from '@bosco/module-sdk';
 import type { INestApplication } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
@@ -108,14 +109,14 @@ const current = () => fixture.personIds.current ?? '';
 
 /** A person `current` managed until `endedDaysAgo`, with an example-notes and a fixture note. */
 async function departedPerson(name: string, endedDaysAgo: number): Promise<string> {
-  const created = await request(on.getHttpServer())
+  const created = await api(on)
     .post('/api/people')
     .set('Cookie', fixture.cookies.current)
     .set('Origin', ORIGIN)
     .send({ displayName: name, email: `${name}@example.test` })
     .expect(201);
   const id = (created.body as { id: string }).id;
-  await request(on.getHttpServer())
+  await api(on)
     .post(`/api/modules/example-notes/people/${id}/notes`)
     .set('Cookie', fixture.cookies.current)
     .set('Origin', ORIGIN)

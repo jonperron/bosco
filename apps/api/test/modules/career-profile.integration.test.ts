@@ -5,6 +5,8 @@ import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { api, blackBox, type AppUnderTest } from '../api-target.js';
+
 import { createApp } from '@/app.factory.js';
 import { startEnabledModules } from '@/modules/modules.module.js';
 
@@ -23,15 +25,16 @@ let drop: () => Promise<void>;
 let fixture: RightsFixture;
 const apps: INestApplication[] = [];
 
-async function startApp(enabled: readonly string[]): Promise<INestApplication> {
+async function startApp(enabled: readonly string[]): Promise<AppUnderTest> {
+  if (blackBox) return undefined;
   const app = await createApp({ registeredModules: [careerModule], enabledModules: enabled });
   apps.push(app);
   await startEnabledModules(app);
   return app;
 }
 
-function as(app: INestApplication, actor: Actor | 'anonymous') {
-  const server = request(app.getHttpServer());
+function as(app: AppUnderTest, actor: Actor | 'anonymous') {
+  const server = api(app);
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -49,7 +52,7 @@ async function created(response: Promise<request.Response>): Promise<string> {
 }
 
 /** Two 1:1s, three objectives over two years (two done), one training item. */
-async function seed(app: INestApplication): Promise<void> {
+async function seed(app: AppUnderTest): Promise<void> {
   const client = as(app, 'current');
   const person = `/people/${fixture.targetId}`;
   for (const scheduledAt of ['2026-10-01T09:00:00.000Z', '2026-11-01T09:00:00.000Z']) {
@@ -90,7 +93,7 @@ afterAll(async () => {
 });
 
 describe('career profile of a person', () => {
-  let app: INestApplication;
+  let app: AppUnderTest;
   beforeAll(async () => {
     app = await startApp(['career']);
   });
@@ -169,7 +172,8 @@ describe('career profile of a person', () => {
   });
 });
 
-describe('module disabled', () => {
+// Restarts the in-process app with the module disabled, then enabled again.
+describe.skipIf(blackBox)('module disabled', () => {
   it('answers 404', async () => {
     await startApp(['career']);
     fixture = await buildRightsFixture(db);

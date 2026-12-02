@@ -4,8 +4,9 @@ import { MODULE_DATABASE, type ModuleDatabase } from '@bosco/module-sdk';
 import type { INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { EnvValidationError } from '@/config/env.js';
@@ -76,9 +77,7 @@ describe('module enabled', () => {
       route === 'list'
         ? '/api/modules/fixture/people'
         : `/api/modules/fixture/people/${fixture.targetId}`;
-    const response = await request(app.getHttpServer())
-      .get(path)
-      .set('Cookie', fixture.cookies[actor]);
+    const response = await api(app).get(path).set('Cookie', fixture.cookies[actor]);
     if (outcome === 'listed' || outcome === 'not listed') {
       expect(response.status).toBe(200);
       const ids = (response.body as { id: string }[]).map((row) => row.id);
@@ -97,12 +96,12 @@ describe('module enabled', () => {
   });
 
   it('answers 401 without a session', async () => {
-    const response = await request(app.getHttpServer()).get('/api/modules/fixture/people');
+    const response = await api(app).get('/api/modules/fixture/people');
     expect(response.status).toBe(401);
   });
 
   it('finds no one for an id that is not a uuid', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await api(app)
       .get('/api/modules/fixture/people/not-a-uuid')
       .set('Cookie', fixture.cookies.current);
     expect(response.status).toBe(404);
@@ -116,7 +115,7 @@ describe('module enabled', () => {
     } finally {
       await owner.end();
     }
-    const response = await request(app.getHttpServer())
+    const response = await api(app)
       .get('/api/modules/fixture/items')
       .set('Cookie', fixture.cookies.current);
     expect(response.status).toBe(200);
@@ -139,13 +138,11 @@ describe('module disabled', () => {
   it('answers 404 on its routes, then serves its kept rows again once re-enabled', async () => {
     const disabled = await startApp([]);
     for (const path of ['/api/modules/fixture/people', '/api/modules/fixture/items']) {
-      const response = await request(disabled.getHttpServer())
-        .get(path)
-        .set('Cookie', fixture.cookies.current);
+      const response = await api(disabled).get(path).set('Cookie', fixture.cookies.current);
       expect(response.status).toBe(404);
     }
     const enabled = await startApp(['fixture']);
-    const response = await request(enabled.getHttpServer())
+    const response = await api(enabled)
       .get('/api/modules/fixture/items')
       .set('Cookie', fixture.cookies.current);
     expect(response.status).toBe(200);
