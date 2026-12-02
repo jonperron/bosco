@@ -15,6 +15,7 @@ local/
 **/dist
 **/coverage
 **/.turbo
+target/
 **/test-results
 **/playwright-report
 packages/api-client/src/gen/

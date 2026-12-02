@@ -8,7 +8,14 @@
       "extra-files": [
         { "type": "json", "path": "apps/api/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "apps/web/package.json", "jsonpath": "$.version" },
-        { "type": "json", "path": "packages/api-client/package.json", "jsonpath": "$.version" }
+        { "type": "json", "path": "packages/api-client/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "crates/bosco-api/package.json", "jsonpath": "$.version" },
+        { "type": "toml", "path": "Cargo.toml", "jsonpath": "$.workspace.package.version" },
+        {
+          "type": "toml",
+          "path": "Cargo.lock",
+          "jsonpath": "$.package[?(@.name.value=='bosco-api')].version"
+        }
       ]
     }
   }

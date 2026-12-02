@@ -9,6 +9,8 @@ dist/
 coverage/
 .vitest/
 .turbo/
+# cargo build output (Rust workspace)
+/target/
 
 # environment
 .env
