@@ -116,8 +116,8 @@ break together once both are in the base.
   code and tests that need it), stacked first; the API and UI that use
   them follow in the next PR. The schema change is then reviewed on its
   own, and the feature PR usually needs no human sign-off.
-- Keep every PR at 50 changed files or fewer: the `Human review` gate
-  fails larger ones and the user will not review them.
+- Keep every PR at 50 changed files or fewer: the user will not review
+  larger ones.
 - Run the profile's "before every commit" checks.
 - Push with `--force-with-lease` whenever you rewrite a pushed branch.
   Never plain `--force`.

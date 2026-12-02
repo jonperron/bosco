@@ -12,8 +12,6 @@ sources:
     resource: repo://.claude/rules/commit-messages.md
   - id: openwiki-source-f321617845759e679ff8cea7
     resource: repo://.claude/rules/testing.md
-  - id: openwiki-source-74470ca052367d6df236d301
-    resource: repo://.github/workflows/human-review.yml
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
 generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
@@ -89,16 +87,8 @@ No automated review bot runs at the moment (`project.md`, Automated PR
 reviewer). When one does, every comment is verified against the code, real
 findings are fixed in one pass, and each comment gets a reply.
 
-The `Human review` status fails while a PR needs a human and lacks the
-`human-approved` label, which only the user adds. Risky paths (core
-database, crypto, GDPR export and erasure, module manifests, auth,
-rights, config, module SDK and core contract,
-dependencies, CI and agent rules, deployment, quality gates), a fork, or
-the `needs-human-review` label make a PR need one; a push removes the
-sign-off, except a rebase that brings exactly the same patches. A PR
-over 50 files always fails: split it, with migrations in their own PR
-ahead of the API and UI that use them. The gate runs as `main` has it,
-so a PR cannot edit its own gate (`project.md`, Human review gate).
+Keep a PR at 50 changed files or fewer, with migrations in their own PR
+ahead of the API and UI that use them.
 
 ## Merging
 

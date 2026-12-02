@@ -137,16 +137,6 @@
           "version": "repo-lines-v1:sha256:1a2de0cd971b6fdc2dbce68a957d6cd6f443e0b8986b4776b06c7fd60ab6c541:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYjg3NGRjYjY0ZGY4ZWMxMGJmNWM1OWVlMWFkNDNkOTZjNzIxYmEwYzM2N2NjZWQyMjY0YjBmMjNmOTkzMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiN2ExZjJhNDkzOTBjZjU2MmQ0MmFlMjJkNTJlYzEyZWI2NjlmOWM4MGE2YTFiZWE2MjM3ZDdiNjAwMTU4ODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4YjBkMDgzOWVmY2UxZTJmZjVhNjcxZjJkMDIxYjc0Y2YzODgyMzRmMGVhNjgyMmFkNTAzYmNlNGJmY2FlM2EifQ"
         }
       ]
-    },
-    {
-      "id": "claim_ae17ba9b4cd849fe92260025fa32f0a2",
-      "statement": "The Human review gate runs through pull_request_target and workflow_run, so it executes the workflow as it is on main.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/human-review.yml#L13-L30",
-          "version": "repo-lines-v1:sha256:236ee9c005f847890e4f31ffef04ec8327271cc2bcbb48e06dad38de0794d779:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNWMyOTJhNTQ1ZmRhN2RkYTJmNjkwYjE4NzMzNmViZDJmMzM2OTNjMmRkZWExZmZhN2JhNDE5NzQ2MTg0NDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YWFmOGE3ZmM1OTZlZTQ2ZDE4OTMzMGMxNGY1MDM2YzBhMTNlZmNhZDUwYzc5ZWRkZmJiYTBhMGFlZWIwNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkYmVkZTJlNjVhNmE3NDlmY2M5ZWJkMWQ1YmQyZTIwNGUxNzA0MTQ5OGY2ZGZkZjZmYTdiZWE3MTQzZjNlZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxNDg3YTExMzFjY2IzYzFlZTEwMjdlYWM5ZGE4NDUyMGMyM2M5ODYyNjFjYzAyMzk4OWY5NDUwZTdiYWY0NTcifQ"
-        }
-      ]
     }
   ],
   "verification": {

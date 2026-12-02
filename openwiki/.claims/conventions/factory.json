@@ -109,20 +109,6 @@
           "version": "repo-lines-v1:sha256:d5a410c40a8539b8841619d0d7a8930b18133337f5435dda9958150392082938:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZjVkMjdlMjBlY2JjNmJiYTkyMGQ2NTFhZjI5NTY4YjZiZDc2OGNiODIyZmQ0OTQ3ZmI5M2Y5ZGM0YWY3M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNDlhZGNjMzE4ZGExNzg2OWExNGY5NDY1ZmQ5NWU4MmM4MWRjYTRiYTM4MWI4OWMyMTczYjA4MzFjN2UwZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNTk4NDAzYTE2MDk0ZDBhYzYxOGQ4MTdiZTVlZmFiOGNhMGI3MzNmNjc4YjFlYWZhM2I5NDdmZTI3YWU5Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
-    },
-    {
-      "id": "claim_e2fcf0072f0d49f8a7c32aea65041acb",
-      "statement": "The Human review status fails while a PR that touches risky paths, changes more than 50 files, comes from a fork or carries needs-human-review lacks the human-approved label.",
-      "evidence": [
-        {
-          "resource": "repo://.claude/factory/project.md#L241-L268",
-          "version": "repo-lines-v1:sha256:72f0a65579cfbe656279eb213c4d2197d79658e40867346248ccecd297105bd9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMmU0MWM2ZTI3ZGIyNmZlYzZkNjFiZjVlZmU3OTBhOWY2ZmNmMDNmYzk3ZjM5OGI1ZWM3OGQ0M2M0NGNiNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1MmU4OGE1OGU1Y2RiYzc3NzZlNzUyZjBiYjBkODZhNDJmZGJjZGY2MDA5ODQ2YjQ4ODI0Y2M1YmVhNjhiN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5Mjc4ZGM1NTEzZTIyZDU5YWU2NmM4ODZhZjVhNDY4ODcxM2M4OWEwMTk5ZmUwMmUwNjI0ZmZmNzA2NDJmYWIifQ"
-        },
-        {
-          "resource": "repo://.github/workflows/human-review.yml",
-          "version": "repo-file-v1:sha256:d2ada91671836a9ff1efbaaf0dbe229ee42cc89862bd23978c597ccd1ee100c6"
-        }
-      ]
     }
   ],
   "verification": {
