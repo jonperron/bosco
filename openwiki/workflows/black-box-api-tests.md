@@ -5,6 +5,7 @@ description: The API integration suite runs in process (createApp and supertest)
 tags: [workflow, testing, api, contract]
 sources:
   - resource: repo://apps/api/test/api-target.ts
+  - resource: repo://apps/api/test/blackbox-preflight.ts
   - resource: repo://apps/api/test/auth/throwaway-database.ts
   - resource: repo://apps/api/vitest.blackbox.config.ts
   - resource: repo://apps/api/vitest.integration.config.ts
@@ -63,7 +64,12 @@ PORT=3100 GOOGLE_AUTH_ENABLED=true GOOGLE_CLIENT_ID=test GOOGLE_CLIENT_SECRET=te
 BOSCO_API_URL=http://localhost:3100 pnpm --filter @bosco/api test:blackbox
 ```
 
-Use a database that holds nothing worth keeping: URL mode empties it before each file.
+URL mode empties that database before each file, so it refuses a database whose name does
+not contain `test` or `blackbox`. Before the first file, `test/blackbox-preflight.ts` signs a
+session in through `DATABASE_URL` and reads `GET /api/modules`: it stops the run unless the
+server accepts that session (same database) and enables exactly `career` and
+`example-notes`. Run the files through `test:blackbox`: a bare `vitest` run without
+`BOSCO_API_URL` stays in process.
 
 ### Cookies over plain HTTP
 

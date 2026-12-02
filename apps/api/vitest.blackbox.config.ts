@@ -48,6 +48,7 @@ export default defineConfig({
     ...integration.test,
     include: ['test/**/*.integration.test.ts', 'test/**/*.e2e.test.ts'],
     exclude: IN_PROCESS_ONLY,
+    globalSetup: ['test/blackbox-preflight.ts'],
     env: { ...integration.test?.env, BOSCO_API_URL: process.env['BOSCO_API_URL'] },
     // Every file seeds the one shared database: run them one at a time.
     fileParallelism: false,
