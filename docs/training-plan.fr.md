@@ -3,12 +3,51 @@
 Le plan de formation garde, pour chaque personne que vous managez, sa place
 sur un parcours de carrière, ses évaluations, les compétences à développer et
 ses formations, plus une enveloppe annuelle par équipe. Rien n'est chiffré
-(voir `openwiki/modules/career.md`, section 4). Cette tranche est uniquement
-l'API, sous `/api/modules/career/` (voir `apps/api/openapi.json`) ; les écrans
-viennent plus tard.
+(voir `openwiki/modules/career.md`, section 4). L'API est sous
+`/api/modules/career/` (voir `apps/api/openapi.json`) ; les écrans sont dans
+[Écrans](#écrans).
 
 Seul le manager actuel de la personne lit et écrit ses données (404 sinon).
 Les budgets d'équipe n'appartiennent qu'au propriétaire de l'équipe.
+
+## Écrans
+
+Ils n'apparaissent que si le module career tourne.
+
+**Mes personnes, bouton « Plan de formation »** (à côté de « 1:1s »).
+L'onglet a trois parties :
+
+- Compétences à développer : le parcours de la personne (parcours, niveau
+  actuel, niveau visé, date cible, avec un formulaire pour la placer sur un
+  parcours ou le changer), puis les compétences à développer (compétence du
+  parcours, niveau actuel vers cible, 1 à 5 points ; formulaire
+  d'ajout/mise à jour, suppression).
+- « Budget <année> » : pour l'année en cours, les totaux (alloué, dépensé,
+  prévu) de chaque enveloppe d'équipe sur laquelle les formations de la
+  personne sont imputées, en lecture seule. L'enveloppe d'une équipe qui
+  n'est pas la vôtre le dit et n'affiche aucun total.
+- Formations prévues : filtre Toutes / Prévue / En cours / Terminée, et
+  un tableau (formation, type, compétence, quand (année), coût, statut,
+  actions) avec « + Ajouter », Modifier, Supprimer, et « Confirmer » pour les
+  brouillons (ils viendront du futur constructeur de plan). Types : Cours,
+  Conférence, Mentorat, En situation de travail. Saisissez le coût comme
+  `1200` ou `1 200,50`, dans la devise de l'installation ; il est stocké en
+  centimes. « Enveloppe d’équipe imputée » prend par défaut l'équipe de la personne
+  quand elle est dans exactement une de vos équipes.
+
+Une formation verrouillée (imputée à l'équipe d'un autre manager après un
+transfert, voir Transfert) garde son coût, son statut et son année ; une
+formation prévue peut passer sur l'une de vos équipes ; une formation
+dépensée ne peut pas être supprimée, et le message d'erreur l'explique (409
+`training_charge_locked`).
+
+**Équipes.** Une équipe ouverte affiche « Budget de formation <année> » avec
+Année précédente et suivante, les totaux et un formulaire pour fixer le
+montant alloué. Seul le manager de l'équipe voit les équipes ; l'API refuse
+tous les autres.
+
+Pas encore à l'écran : les évaluations et le constructeur de plan, la
+section carrière du profil, l'éditeur de parcours.
 
 ## Routes
 

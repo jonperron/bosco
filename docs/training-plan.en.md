@@ -3,11 +3,45 @@
 The training plan keeps, for each person you manage, their place on a career
 path, their assessments, the skills to grow and their training items, plus a
 yearly budget pool per team. None of it is encrypted (see
-`openwiki/modules/career.md`, section 4). This slice is API only, under
-`/api/modules/career/` (see `apps/api/openapi.json`); the screens come later.
+`openwiki/modules/career.md`, section 4). The API lives under
+`/api/modules/career/` (see `apps/api/openapi.json`); the screens are in
+[Screens](#screens).
 
 Only the person's current manager reads and writes their records (404
 otherwise). Team budgets belong to the team's owner only.
+
+## Screens
+
+They show only while the career module runs.
+
+**People, "Training plan" button** (next to "1:1s"). The tab has three parts:
+
+- Skills to grow: the person's career path (path, level now, goal level,
+  target date, with a form to put them on a path or change it), then the
+  skills to grow (competency of the path, level now to target, 1 to 5 dots;
+  add/update form, remove).
+- "Budget for <year>": for the current year, the totals (allocated, spent,
+  planned) of each team pool this person's items are charged to, read only.
+  A pool of a team that is not yours says so and shows no totals.
+- Planned learning: filter All / Planned / In progress / Done, and a table
+  (item, type, skill, when (year), cost, status, actions) with "+ Add",
+  Edit, Remove, and "Confirm" for draft items (drafts come from the future
+  plan builder). Types: Course, Conference, Mentoring, On the job. Type the
+  cost as `1200` or `1 200,50`, in the install currency; it is stored in
+  cents. "Team pool charged" defaults to the person's team when they are in
+  exactly one of your teams.
+
+A locked item (charged to another manager's team after a hand-over, see
+Handover) keeps its cost, status and year; a planned one can move to one of
+your teams; a spent one cannot be removed, and the error message explains it
+(409 `training_charge_locked`).
+
+**Teams.** An opened team shows "Training budget <year>" with Previous and
+Next year, the totals and a form to set the allocated amount. Only the
+team's manager sees teams; the API refuses anyone else.
+
+Not on screen yet: assessments and the plan builder, the profile career
+section, the career path editor.
 
 ## Routes
 
