@@ -482,6 +482,7 @@
       "goal": "goal",
       "goalBy": "Goal by {{date}}",
       "openTraining": "Edit in the training plan",
+      "openObjectives": "See the objectives",
       "history": "History",
       "noHistory": "Nothing recorded yet.",
       "objectiveDone": "{{date}} · objective done: {{title}} ({{year}})",

@@ -50,7 +50,7 @@ tous les autres.
 La section carrière de la personne : les niveaux de son parcours avec le
 niveau actuel et le niveau visé marqués (lecture seule : le positionnement
 s'édite toujours dans le plan de formation, qu'un bouton ouvre), l'historique
-(une ligne par objectif atteint, du plus récent au plus ancien) et « Données
+(une ligne par objectif atteint, du plus récent au plus ancien, avec un bouton vers l'onglet Objectifs) et « Données
 de cette fiche » (nombre de 1:1, d'objectifs et d'actions de formation). Il
 n'y a pas encore d'onglet Profil du socle : la section est son propre
 interrupteur sur la ligne de la personne.

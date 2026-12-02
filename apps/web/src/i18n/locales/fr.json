@@ -482,6 +482,7 @@
       "goal": "niveau visé",
       "goalBy": "Niveau visé d’ici le {{date}}",
       "openTraining": "Modifier dans le plan de formation",
+      "openObjectives": "Voir les objectifs",
       "history": "Historique",
       "noHistory": "Rien d’enregistré pour l’instant.",
       "objectiveDone": "{{date}} · objectif atteint : {{title}} ({{year}})",

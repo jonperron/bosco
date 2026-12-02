@@ -44,7 +44,7 @@ team's manager sees teams; the API refuses anyone else.
 section of the person: the levels of their path with the current and goal
 levels marked (read only: the placement is still edited on the training plan,
 which a button opens), the history (one line per objective done, newest
-first) and "Data on this record" (counts of 1:1s, objectives and training
+first, with a button to the Objectives tab) and "Data on this record" (counts of 1:1s, objectives and training
 items). There is no core Profile tab yet: the section is its own toggle on the
 person row.
 

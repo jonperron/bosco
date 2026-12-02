@@ -258,6 +258,10 @@ export default function PersonRow({
         <ProfileSection
           personId={person.id}
           name={name}
+          onOpenObjectives={() => {
+            setOpen('objectives');
+            objectivesButton.current?.focus(); // the section and its button are about to unmount
+          }}
           onOpenTraining={() => {
             setOpen('training');
             trainingButton.current?.focus(); // the section and its button are about to unmount

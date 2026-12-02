@@ -12,10 +12,17 @@ interface ProfileSectionProps {
   name: string;
   /** Opens the training plan tab, where the path is edited. */
   onOpenTraining: () => void;
+  /** Opens the objectives tab, where the objectives behind the history and the count live. */
+  onOpenObjectives: () => void;
 }
 
 /** The career section of a person's profile: their path, what happened, and the data kept. */
-export default function ProfileSection({ personId, name, onOpenTraining }: ProfileSectionProps) {
+export default function ProfileSection({
+  personId,
+  name,
+  onOpenTraining,
+  onOpenObjectives,
+}: ProfileSectionProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<Loaded<ProfileView> | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -60,7 +67,7 @@ export default function ProfileSection({ personId, name, onOpenTraining }: Profi
       {view?.kind === 'loaded' && (
         <>
           <PathPart view={view.value} name={name} onOpenTraining={onOpenTraining} />
-          <HistoryPart view={view.value} />
+          <HistoryPart view={view.value} onOpenObjectives={onOpenObjectives} />
           <CountsPart view={view.value} />
         </>
       )}
@@ -110,7 +117,13 @@ function PathPart({ view, name, onOpenTraining }: PathPartProps) {
 }
 
 /** What the module recorded about the person, newest first. */
-function HistoryPart({ view }: { view: ProfileView }) {
+function HistoryPart({
+  view,
+  onOpenObjectives,
+}: {
+  view: ProfileView;
+  onOpenObjectives: () => void;
+}) {
   const { t } = useTranslation();
   const formatDay = useFormatDay();
   const headingId = useId();
@@ -133,6 +146,9 @@ function HistoryPart({ view }: { view: ProfileView }) {
           ))}
         </ul>
       )}
+      <button type="button" onClick={onOpenObjectives}>
+        {t('career.profile.openObjectives')}
+      </button>
     </section>
   );
 }

@@ -68,9 +68,16 @@ function serve(extra: Record<string, Result> = {}) {
   };
 }
 
-async function renderSection(onOpenTraining = vi.fn()) {
+async function renderSection(onOpenTraining = vi.fn(), onOpenObjectives = vi.fn()) {
   const user = userEvent.setup();
-  render(<ProfileSection personId={SAM} name="Sam Doe" onOpenTraining={onOpenTraining} />);
+  render(
+    <ProfileSection
+      personId={SAM}
+      name="Sam Doe"
+      onOpenTraining={onOpenTraining}
+      onOpenObjectives={onOpenObjectives}
+    />,
+  );
   await waitFor(() => expect(screen.queryByText('Loading the career profile…')).toBeNull());
   return user;
 }
@@ -113,6 +120,13 @@ describe('ProfileSection', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Edit in the training plan' }));
     expect(onOpenTraining).toHaveBeenCalledOnce();
+  });
+
+  it('links the history and the objectives count to the objectives tab', async () => {
+    const onOpenObjectives = vi.fn();
+    const user = await renderSection(vi.fn(), onOpenObjectives);
+    await user.click(screen.getByRole('button', { name: 'See the objectives' }));
+    expect(onOpenObjectives).toHaveBeenCalledOnce();
   });
 
   it('says so when the person is on no path', async () => {
