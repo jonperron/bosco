@@ -1,0 +1,52 @@
+---
+type: workflow
+title: Behaviour baseline
+description: The committed outputs that pin what the backend does (OpenAPI contract, schema dump of a fresh install, GDPR export of a demo person), how CI catches drift, and how to regenerate them after an intended change.
+tags: [workflow, testing, baseline, openapi, schema, gdpr]
+sources:
+  - resource: repo://apps/api/test/baseline/baseline.integration.test.ts
+  - resource: repo://apps/api/scripts/generate-openapi.mjs
+  - resource: repo://package.json
+---
+
+# Behaviour baseline
+
+Three committed files pin what the backend produces. A rewrite of the backend (the Rust
+migration plan, lot R0) must reproduce them exactly for every ported route, and any other
+change that moves them shows up as a reviewable diff.
+
+| File | What it holds | Checked by |
+| --- | --- | --- |
+| `apps/api/openapi.json` | The OpenAPI document of every route, every registered module enabled, keys sorted | `pnpm openapi:check` (CI quality job) |
+| `baseline/schema.sql` | `pg_dump --schema-only --no-owner` of a database built from empty: core migrations, demo seed, then every registered module set up as at API start | `pnpm test:integration` (CI integration job) |
+| `baseline/gdpr-export-demo.json` | `GET /api/people/<id>/export` of seed person 4 (one closed manager attachment) in local mode | `pnpm test:integration` (CI integration job) |
+
+## How drift is detected
+
+`apps/api/test/baseline/baseline.integration.test.ts` rebuilds the database in a throwaway
+Postgres database, dumps it and exports the person, then compares with the committed files
+through Vitest's `toMatchFileSnapshot`. Any difference fails the test; under `CI` a missing
+file fails too.
+
+`pg_dump` runs in a `postgres:19` container (`docker run --network=host`), the image of
+`docker-compose.yml` and of CI, so the dump format matches the server. Docker is needed to run
+the integration suite.
+
+Normalised, because they change per run or per machine:
+
+- `-- Dumped from/by` version lines and the random `\restrict` / `\unrestrict` keys;
+- module role names, which carry a hash of the database name (`bosco_m_<database>_<module>`);
+- the `pgboss` schema, excluded: it belongs to the job library and has tables named after the
+  day;
+- timestamps written during the run (`exportedAt`, `createdAt`, `updatedAt`), replaced by
+  `<timestamp of the run>`. Seed dates stay as they are.
+
+## Regenerating after an intended change
+
+```bash
+pnpm baseline:update   # builds, regenerates openapi.json, rewrites baseline/*
+git diff apps/api/openapi.json baseline/
+```
+
+Needs `DATABASE_URL` (the root `.env`) pointing at a Postgres that may create databases, and
+Docker. Review the diff and commit it with the change that caused it.

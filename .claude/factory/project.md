@@ -342,14 +342,19 @@ No validator corpus here; the equivalent baseline is the OpenAPI contract and
 the data shape:
 
 - Corpus: the test suite itself is not a baseline. The baseline is
-  (1) the generated `openapi.json` for the API, sorted, one line per element;
-  (2) the Drizzle migration list and the SQL schema dump (`pg_dump --schema-only`)
-    against a database built by replaying all migrations from empty;
-  (3) for later lots, the exported GDPR JSON for the demo person.
+  committed (Rust migration plan, R0) and checked in CI:
+  (1) `apps/api/openapi.json`, key-sorted, checked by `pnpm openapi:check`;
+  (2) `baseline/schema.sql`, the normalised `pg_dump --schema-only` of a
+    database built from empty (core migrations, demo seed, every registered
+    module set up), and (3) `baseline/gdpr-export-demo.json`, the GDPR
+    export of seed person 4; both checked by
+    `apps/api/test/baseline/baseline.integration.test.ts` in
+    `pnpm test:integration`. See `openwiki/workflows/behaviour-baseline.md`.
+- Regenerate on a ref: `pnpm baseline:update` (needs Docker and the
+  root `.env`), then `git diff -- apps/api/openapi.json baseline/`. To
+  compare two refs, run it in a worktree of each and diff the three files;
+  a diff not explained by the change is a regression.
 - Output to compare: one line per element, in definition order, with a set key
   of `path + method` (OpenAPI) or `table.column + constraint` (schema).
-- Harness: a throwaway script in the scratchpad that checks out the ref,
-  builds the app, replays migrations, dumps both outputs, and prints sorted
-  lines. Build it once per ref. Never commit it.
 - Secondary metric: workspace test pass rates printed by `pnpm test --
   --reporter=verbose` per workspace.

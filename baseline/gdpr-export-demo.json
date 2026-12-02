@@ -1,0 +1,50 @@
+{
+  "exportedAt": "<timestamp of the run>",
+  "person": {
+    "id": "00000000-0000-4000-8000-000100000004",
+    "displayName": "Morgan Omega",
+    "email": "morgan.omega@example.com",
+    "createdAt": "<timestamp of the run>",
+    "updatedAt": "<timestamp of the run>"
+  },
+  "account": null,
+  "managerAttachments": [
+    {
+      "managerId": "00000000-0000-4000-8000-000100000003",
+      "startedAt": "2024-01-01T00:00:00.000Z",
+      "endedAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "managerId": "00000000-0000-4000-8000-000100000000",
+      "startedAt": "2025-01-01T00:00:00.000Z",
+      "endedAt": null
+    }
+  ],
+  "teamMemberships": [
+    {
+      "teamId": "00000000-0000-4000-8000-000200000001",
+      "teamName": "Platform",
+      "startedAt": "2025-01-01T00:00:00.000Z",
+      "endedAt": null
+    }
+  ],
+  "ownedTeams": [],
+  "auditEntries": [],
+  "modules": {
+    "career": {
+      "paths": [],
+      "levels": [],
+      "competencies": [],
+      "cells": [],
+      "oneOnOnes": [],
+      "objectives": [],
+      "placement": null,
+      "assessments": [],
+      "skillsToGrow": [],
+      "trainingItems": []
+    },
+    "example-notes": {
+      "notes": []
+    }
+  }
+}
