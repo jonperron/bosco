@@ -3,6 +3,7 @@ use std::fmt;
 
 /// The failure categories of `@bosco/crypto`, kept apart because callers act on them differently.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ErrorKind {
     /// A key, setup or format failure (`CryptoError` in TypeScript).
     Crypto,
