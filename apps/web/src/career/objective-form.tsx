@@ -28,7 +28,10 @@ export default function ObjectiveForm({ objective, onSubmit, onCancel }: Objecti
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (title.trim() === '') return;
+    if (title.trim() === '') {
+      setProblem('invalid');
+      return;
+    }
     setSending(true);
     const outcome = await onSubmit({
       title: title.trim(),
@@ -89,7 +92,8 @@ export default function ObjectiveForm({ objective, onSubmit, onCancel }: Objecti
       <button type="submit" disabled={sending}>
         {t(`career.objectives.form.${action}Submit`)}
       </button>
-      <button type="button" onClick={onCancel}>
+      {/* A write in flight stays visible: cancelling would hide a change still landing. */}
+      <button type="button" disabled={sending} onClick={onCancel}>
         {t('career.objectives.form.cancel')}
       </button>
     </form>

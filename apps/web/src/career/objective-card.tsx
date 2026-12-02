@@ -19,8 +19,8 @@ interface ObjectiveCardProps {
   objective: Objective;
   /** The person's 1:1s I can see: they name the linked ones, the active ones can be linked. */
   oneOnOnes: OneOnOneSummary[];
-  /** A write succeeded, or found the objective gone: the tab reloads. */
-  onChanged: () => Promise<void>;
+  /** A write succeeded, or found the objective gone (the tab says so, the card may unmount). */
+  onChanged: (gone?: CareerProblem) => Promise<void>;
 }
 
 /** One objective: status, progress, key results and the 1:1s it was discussed in. */
@@ -29,7 +29,8 @@ export default function ObjectiveCard({ objective, oneOnOnes, onChanged }: Objec
   const formatDate = useFormatDate();
   const formatDay = useFormatDay();
   const titleId = useId();
-  const [editing, setEditing] = useState(false);
+  // The objective as the edit form opened it: the base its changes are taken from.
+  const [editing, setEditing] = useState<Objective | null>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const [problem, setProblem] = useState<CareerProblem | null>(null);
   const [sending, setSending] = useState(false);
@@ -46,30 +47,46 @@ export default function ObjectiveCard({ objective, oneOnOnes, onChanged }: Objec
   const run = async (call: () => Promise<CareerProblem | null>): Promise<boolean> => {
     setSending(true);
     const outcome = await call();
+    const gone = outcome === 'objective_not_found';
+    setProblem(gone ? null : outcome);
+    // Still sending until the reload lands: a second click would repeat the write.
+    if (outcome === null || gone) await onChanged(gone ? outcome : undefined);
     setSending(false);
-    setProblem(outcome);
-    if (outcome === null || outcome === 'objective_not_found') await onChanged();
     return outcome === null;
   };
 
   // The form, and the focus in it, are gone: give it back to the button that opened it.
   const closeForm = () => {
-    setEditing(false);
+    setEditing(null);
     editButton.current?.focus();
   };
 
   const save = async (fields: ObjectiveFields): Promise<CareerProblem | null> => {
-    const outcome = await updateObjective(id, fields);
-    if (outcome === null) {
+    const base = editing ?? objective;
+    // Only what changed: another tab's edit of the other fields is kept.
+    const changed: Partial<ObjectiveFields> = {
+      ...(fields.title !== base.title && { title: fields.title }),
+      ...(fields.dueOn !== base.dueOn && { dueOn: fields.dueOn }),
+      ...(fields.status !== base.status && { status: fields.status }),
+      ...(fields.progress !== base.progress && { progress: fields.progress }),
+    };
+    if (Object.keys(changed).length === 0) {
       closeForm();
-      await onChanged();
+      return null;
     }
+    const outcome = await updateObjective(id, changed);
+    if (outcome === null) closeForm();
+    if (outcome === 'objective_not_found') await onChanged(outcome);
+    else if (outcome === null) await onChanged();
     return outcome;
   };
 
   const addResult = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (keyResult.trim() === '') return;
+    if (keyResult.trim() === '') {
+      setProblem('invalid');
+      return;
+    }
     if (await run(() => addKeyResult(id, keyResult.trim()))) setKeyResult('');
   };
 
@@ -182,13 +199,15 @@ export default function ObjectiveCard({ objective, oneOnOnes, onChanged }: Objec
       <button
         ref={editButton}
         type="button"
-        aria-expanded={editing}
+        aria-expanded={editing !== null}
         aria-label={t('career.objectives.edit', { title })}
-        onClick={() => setEditing(!editing)}
+        onClick={() => setEditing(editing === null ? objective : null)}
       >
         {t('career.objectives.editButton')}
       </button>
-      {editing && <ObjectiveForm objective={objective} onSubmit={save} onCancel={closeForm} />}
+      {editing !== null && (
+        <ObjectiveForm objective={editing} onSubmit={save} onCancel={closeForm} />
+      )}
     </article>
   );
 }

@@ -313,7 +313,7 @@
       "path_not_found": "This career path is gone.",
       "level_not_found": "This level is not part of the path.",
       "competency_not_found": "This competency is gone, or not part of the path.",
-      "objective_not_found": "This objective is gone: reload the list.",
+      "objective_not_found": "This objective is gone: the list was reloaded.",
       "one_on_one_not_linkable": "Only an active 1:1 of yours with this person can be linked."
     },
     "training": {

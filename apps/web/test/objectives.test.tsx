@@ -209,13 +209,71 @@ describe('ObjectivesTab', () => {
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     expect(mocks.patch).toHaveBeenCalledWith(ONE, {
       params: { path: { id: SHIP } },
-      body: {
-        title: 'Ship the billing service',
-        dueOn: `${YEAR}-06-30`,
-        status: 'at_risk',
-        progress: 55,
-      },
+      // Only what changed: a concurrent edit of the other fields is kept.
+      body: { status: 'at_risk', progress: 55 },
     });
+  });
+
+  it('keeps the edit on the selected year when the year changes while it saves', async () => {
+    objectives[YEAR - 1] = ok([objective(MENTOR, { year: YEAR - 1, title: 'Older goal' })]);
+    let finish: (result: Result) => void = () => undefined;
+    mocks.patch.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
+    const user = await renderTab();
+    await user.click(
+      within(card()).getByRole('button', { name: 'Edit: Ship the billing service' }),
+    );
+    const form = screen.getByRole('form', { name: 'Edit the objective' });
+    await user.selectOptions(within(form).getByLabelText('Status'), 'at_risk');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await user.selectOptions(screen.getByLabelText('Year'), String(YEAR - 1));
+    expect(await screen.findByRole('article', { name: 'Older goal' })).toBeTruthy();
+    finish(done);
+    await waitFor(() => expect(mocks.get.mock.calls.length).toBeGreaterThan(4));
+    expect(screen.getByRole('article', { name: 'Older goal' })).toBeTruthy();
+    expect(screen.queryByRole('article', { name: 'Ship the billing service' })).toBeNull();
+  });
+
+  it('keeps Cancel disabled while the edit saves', async () => {
+    mocks.patch.mockReturnValue(new Promise(() => undefined));
+    const user = await renderTab();
+    await user.click(
+      within(card()).getByRole('button', { name: 'Edit: Ship the billing service' }),
+    );
+    const form = screen.getByRole('form', { name: 'Edit the objective' });
+    await user.selectOptions(within(form).getByLabelText('Status'), 'at_risk');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(within(form).getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true);
+  });
+
+  it('says a blank title is not valid instead of ignoring it', async () => {
+    const user = await renderTab();
+    await user.click(screen.getByRole('button', { name: '+ Add objective' }));
+    const form = screen.getByRole('form', { name: 'Add an objective' });
+    await user.type(within(form).getByLabelText('Objective'), '   ');
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    expect(within(form).getByRole('alert').textContent).toBe('Check what you typed.');
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it('gives the focus back to Add once the add form closes', async () => {
+    const user = await renderTab();
+    const add = screen.getByRole('button', { name: '+ Add objective' });
+    await user.click(add);
+    const form = screen.getByRole('form', { name: 'Add an objective' });
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(add);
+  });
+
+  it('keeps the add form draft when the year changes', async () => {
+    const user = await renderTab();
+    await user.click(screen.getByRole('button', { name: '+ Add objective' }));
+    const form = screen.getByRole('form', { name: 'Add an objective' });
+    await user.type(within(form).getByLabelText('Objective'), 'Draft goal');
+    await user.selectOptions(screen.getByLabelText('Year'), String(YEAR - 1));
+    await waitFor(() => expect(screen.queryByText('Loading the objectives…')).toBeNull());
+    expect(
+      within(screen.getByRole('form', { name: 'Add an objective' })).getByLabelText('Objective'),
+    ).toHaveProperty('value', 'Draft goal');
   });
 
   it('gives the focus back to Edit once the edit is saved', async () => {
@@ -237,21 +295,38 @@ describe('ObjectivesTab', () => {
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     expect(mocks.patch).toHaveBeenCalledWith(ONE, {
       params: { path: { id: SHIP } },
-      body: expect.objectContaining({ dueOn: null }),
+      body: { dueOn: null },
     });
   });
 
-  it('shows a refused edit in the form, translated', async () => {
+  it('says an objective found gone, once the list reloads without it', async () => {
     mocks.patch.mockResolvedValue(failed(404, 'objective_not_found'));
     const user = await renderTab();
     await user.click(
       within(card()).getByRole('button', { name: 'Edit: Ship the billing service' }),
     );
     const form = screen.getByRole('form', { name: 'Edit the objective' });
+    await user.selectOptions(within(form).getByLabelText('Status'), 'at_risk');
+    // Handed over meanwhile: the reload no longer lists it, and its card goes.
+    objectives = { [YEAR]: ok([]) };
     await user.click(within(form).getByRole('button', { name: 'Save' }));
-    expect((await within(form).findByRole('alert')).textContent).toBe(
-      'This objective is gone: reload the list.',
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This objective is gone: the list was reloaded.',
     );
+    expect(screen.queryByRole('article', { name: 'Ship the billing service' })).toBeNull();
+  });
+
+  it('closes an unchanged edit without a request', async () => {
+    const user = await renderTab();
+    await user.click(
+      within(card()).getByRole('button', { name: 'Edit: Ship the billing service' }),
+    );
+    const loads = mocks.get.mock.calls.length;
+    const form = screen.getByRole('form', { name: 'Edit the objective' });
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('form', { name: 'Edit the objective' })).toBeNull();
+    expect(mocks.patch).not.toHaveBeenCalled();
+    expect(mocks.get.mock.calls.length).toBe(loads);
   });
 
   it('adds and removes a key result', async () => {

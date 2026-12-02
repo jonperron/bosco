@@ -45,7 +45,10 @@ export function createObjective(
   );
 }
 
-export function updateObjective(id: string, body: ObjectiveFields): Promise<CareerProblem | null> {
+export function updateObjective(
+  id: string,
+  body: Partial<ObjectiveFields>,
+): Promise<CareerProblem | null> {
   return write(() => apiClient.PATCH(ONE, { params: { path: { id } }, body }));
 }
 

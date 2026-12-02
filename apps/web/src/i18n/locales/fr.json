@@ -313,7 +313,7 @@
       "path_not_found": "Ce parcours de carrière n’existe plus.",
       "level_not_found": "Ce niveau ne fait pas partie du parcours.",
       "competency_not_found": "Cette compétence n’existe plus, ou ne fait pas partie du parcours.",
-      "objective_not_found": "Cet objectif n’existe plus : rechargez la liste.",
+      "objective_not_found": "Cet objectif n’existe plus : la liste a été rechargée.",
       "one_on_one_not_linkable": "Seul un de vos 1:1 actifs avec cette personne peut être lié."
     },
     "training": {

@@ -23,30 +23,45 @@ export default function ObjectivesTab({ personId, name }: ObjectivesTabProps) {
   const [year, setYear] = useState(currentYear);
   const [view, setView] = useState<Loaded<ObjectivesView> | null>(null);
   const [adding, setAdding] = useState(false);
+  // An objective found gone by a write: said here, as its card unmounts on the reload.
+  const [notice, setNotice] = useState<CareerProblem | null>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
 
   // Only the latest load may set the view: an older answer (another year) arriving late is dropped.
   const latestLoad = useRef(0);
+  // A write that lands after a year switch reloads the year shown, not the one it started in.
+  const shownYear = useRef(year);
   const reload = useCallback(async () => {
     const load = ++latestLoad.current;
-    const loaded = await loadObjectivesView(personId, year);
+    const loaded = await loadObjectivesView(personId, shownYear.current);
     if (load === latestLoad.current) setView(loaded);
-  }, [personId, year]);
+  }, [personId]);
 
   useEffect(() => {
+    shownYear.current = year;
     void reload();
     return () => {
       latestLoad.current += 1;
     };
-  }, [reload]);
+  }, [reload, year]);
+
+  const refresh = async (gone?: CareerProblem) => {
+    setNotice(gone ?? null);
+    await reload();
+  };
+
+  const closeAdd = () => {
+    setAdding(false);
+    addButton.current?.focus(); // the form, and the focus in it, are gone
+  };
 
   const add = async (fields: ObjectiveFields): Promise<CareerProblem | null> => {
     const outcome = await createObjective(personId, year, fields);
     if (outcome === null) {
-      setAdding(false);
+      closeAdd();
       await reload();
-      heading.current?.focus(); // the form, and the focus in it, are gone
     }
     return outcome;
   };
@@ -104,19 +119,24 @@ export default function ObjectivesTab({ personId, name }: ObjectivesTabProps) {
                   key={objective.id}
                   objective={objective}
                   oneOnOnes={view.value.oneOnOnes}
-                  onChanged={reload}
+                  onChanged={refresh}
                 />
               ))}
             </>
           )}
-          <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-            {t('career.objectives.add')}
-          </button>
-          {adding && (
-            <ObjectiveForm objective={null} onSubmit={add} onCancel={() => setAdding(false)} />
-          )}
         </>
       )}
+      {notice !== null && <CareerProblemMessage problem={notice} />}
+      {/* Outside the loaded view: a year switch reloads the list but keeps a draft being typed. */}
+      <button
+        ref={addButton}
+        type="button"
+        aria-expanded={adding}
+        onClick={() => setAdding(!adding)}
+      >
+        {t('career.objectives.add')}
+      </button>
+      {adding && <ObjectiveForm objective={null} onSubmit={add} onCancel={closeAdd} />}
     </div>
   );
 }
