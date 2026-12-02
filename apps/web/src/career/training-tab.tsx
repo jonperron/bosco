@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import BudgetTotals from './budget-totals';
 import type { CareerProblem, Loaded } from './one-on-ones-api';
+import PlanBuilder from './plan-builder';
 import CareerProblemMessage from './problem-message';
 import SkillsSection from './skills-section';
 import { loadTrainingView } from './training-api';
@@ -21,6 +22,7 @@ export default function TrainingTab({ personId, name }: TrainingTabProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
   const budgetHeading = useId();
+  const [building, setBuilding] = useState(false);
 
   // Only the latest load may set the view: an older answer arriving late is dropped.
   const latestLoad = useRef(0);
@@ -42,6 +44,17 @@ export default function TrainingTab({ personId, name }: TrainingTabProps) {
       <h3 id={headingId} ref={heading} tabIndex={-1}>
         {t('career.training.title', { name })}
       </h3>
+      <button
+        type="button"
+        aria-expanded={building}
+        aria-label={t('career.training.buildPlanOpen', { name })}
+        onClick={() => setBuilding(!building)}
+      >
+        {t('career.training.buildPlan')}
+      </button>
+      {building && (
+        <PlanBuilder personId={personId} name={name} focusOnOpen onSaved={() => void reload()} />
+      )}
       <p role="status">{view === null ? t('career.training.loading') : ''}</p>
       {view?.kind === 'failed' && (
         <>

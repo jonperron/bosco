@@ -60,6 +60,10 @@ vi.mock('../src/people/people-panel', () => ({
 vi.mock('../src/career/today-cards', () => ({
   default: () => <section aria-label="today-cards" />,
 }));
+// And for the plan builder (plan-builder.test.tsx).
+vi.mock('../src/career/plan-builder-panel', () => ({
+  default: () => <section aria-label="plan-builder" />,
+}));
 // And for the teams panel (teams-panel.test.tsx).
 vi.mock('../src/teams/teams-panel', () => ({
   default: () => <section aria-label="teams-panel" />,
@@ -297,6 +301,8 @@ describe('HomePage today view', () => {
     } else {
       expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
     }
+    expect(screen.queryByRole('region', { name: 'plan-builder' }) !== null).toBe(shown);
+    expect(screen.queryByRole('link', { name: 'Construire un plan' }) !== null).toBe(shown);
     await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
     expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
   });

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { apiClient } from './api';
 import AuthPanel from './auth-panel';
 import type { Account } from './auth-panel';
+import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
 import { changeLanguage } from './i18n';
 import { loadEnabledModules } from './modules-api';
@@ -103,7 +104,7 @@ export default function HomePage() {
   // stay invariant across locales by convention, not by omission.
   return (
     <div className="app-shell">
-      <Sidebar account={account} />
+      <Sidebar account={account} careerEnabled={signedIn && modules.includes('career')} />
       <main id="home" className="app-main">
         <header>
           <p className="today-date">{dateLine}</p>
@@ -126,6 +127,7 @@ export default function HomePage() {
                 notesEnabled={modules.includes('example-notes')}
                 careerEnabled={modules.includes('career')}
               />
+              {modules.includes('career') && <PlanBuilderPanel />}
               <TeamsPanel careerEnabled={modules.includes('career')} />
             </>
           )}

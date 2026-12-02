@@ -479,3 +479,21 @@ input[readonly] {
   border-radius: 999px;
   font-size: 12px;
 }
+
+/* Plan builder: the step list, and the rows to talk through (the text says it too). */
+.plan-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-left: 1.25rem;
+  color: var(--ink-muted);
+}
+
+.plan-steps [aria-current='step'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.gap-talk {
+  background: #fff4e5;
+}
