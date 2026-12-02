@@ -152,7 +152,7 @@ export default function HomePage() {
                 notesEnabled={modules.includes('example-notes')}
                 careerEnabled={modules.includes('career')}
               />
-              <TeamsPanel />
+              <TeamsPanel careerEnabled={modules.includes('career')} />
               <ManagerKeyPanel />
             </>
           )}

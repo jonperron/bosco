@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TeamBudget from '../career/team-budget';
 import type { Person, Problem } from '../people/people-api';
 import ProblemMessage from '../people/problem-message';
 import AddMemberForm from './add-member-form';
@@ -14,10 +15,17 @@ interface TeamDetailProps {
   onRenamed: () => Promise<void>;
   /** The team is not mine (any more): the panel closes it and reloads its list. */
   onGone: () => Promise<void>;
+  /** The career module runs: the team's training budget is shown. */
+  careerEnabled?: boolean;
 }
 
 /** One team I own: its name, its members, and the people I manage to add to it. */
-export default function TeamDetail({ teamId, onRenamed, onGone }: TeamDetailProps) {
+export default function TeamDetail({
+  teamId,
+  onRenamed,
+  onGone,
+  careerEnabled = false,
+}: TeamDetailProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<TeamView | null>(null);
   const [notice, setNotice] = useState('');
@@ -164,6 +172,7 @@ export default function TeamDetail({ teamId, onRenamed, onGone }: TeamDetailProp
       ) : (
         <AddMemberForm candidates={candidates} onSubmit={add} />
       )}
+      {careerEnabled && <TeamBudget teamId={teamId} />}
     </div>
   );
 }

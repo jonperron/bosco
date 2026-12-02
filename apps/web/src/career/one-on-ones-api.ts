@@ -22,6 +22,17 @@ const CODES = [
   'no_manager_key',
   'one_on_one_unreadable',
   'encryption_not_configured',
+  'training_item_not_found',
+  'too_many_training_items',
+  'training_charge_locked',
+  'budget_team_required',
+  'team_not_found',
+  'invalid_year',
+  'placement_not_found',
+  'skill_not_found',
+  'path_not_found',
+  'level_not_found',
+  'competency_not_found',
 ] as const;
 type Code = (typeof CODES)[number];
 
@@ -46,7 +57,7 @@ function problemOf({ error, response }: Answer): CareerProblem {
 
 export type Loaded<T> = { kind: 'loaded'; value: T } | { kind: 'failed'; problem: CareerProblem };
 
-async function load<T>(call: () => Promise<Answer & { data?: T }>): Promise<Loaded<T>> {
+export async function load<T>(call: () => Promise<Answer & { data?: T }>): Promise<Loaded<T>> {
   try {
     const answer = await call();
     if (answer.data !== undefined) return { kind: 'loaded', value: answer.data };
@@ -58,7 +69,7 @@ async function load<T>(call: () => Promise<Answer & { data?: T }>): Promise<Load
 }
 
 /** Runs one write and maps its answer: null when it succeeded. */
-async function write(call: () => Promise<Answer>): Promise<CareerProblem | null> {
+export async function write(call: () => Promise<Answer>): Promise<CareerProblem | null> {
   try {
     const answer = await call();
     return answer.response.ok ? null : problemOf(answer);

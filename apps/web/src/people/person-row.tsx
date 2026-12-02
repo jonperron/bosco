@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import OneOnOnesTab from '../career/one-on-ones-tab';
+import TrainingTab from '../career/training-tab';
 import NotesPanel from '../notes/notes-panel';
 import EraseConfirm from './erase-confirm';
 import HandoverForm from './handover-form';
@@ -34,7 +35,9 @@ export default function PersonRow({
   notesEnabled = false,
 }: PersonRowProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState<'edit' | 'handover' | 'erase' | 'oneOnOnes' | null>(null);
+  const [open, setOpen] = useState<'edit' | 'handover' | 'erase' | 'oneOnOnes' | 'training' | null>(
+    null,
+  );
   const [notesOpen, setNotesOpen] = useState(false);
   // While a write is in flight its form stays open: closing it would hide a change still landing.
   const [pending, setPending] = useState(false);
@@ -43,6 +46,7 @@ export default function PersonRow({
   const handoverButton = useRef<HTMLButtonElement>(null);
   const eraseButton = useRef<HTMLButtonElement>(null);
   const oneOnOnesButton = useRef<HTMLButtonElement>(null);
+  const trainingButton = useRef<HTMLButtonElement>(null);
   const name = person.displayName;
 
   // The form is gone: give keyboard focus back to the button that opened it.
@@ -52,6 +56,7 @@ export default function PersonRow({
       handover: handoverButton,
       erase: eraseButton,
       oneOnOnes: oneOnOnesButton,
+      training: trainingButton,
     }[open ?? 'edit'];
     setOpen(null);
     opener.current?.focus();
@@ -151,6 +156,15 @@ export default function PersonRow({
             onClick={() => setOpen(open === 'oneOnOnes' ? null : 'oneOnOnes')}
           >
             {t('career.button')}
+          </button>{' '}
+          <button
+            ref={trainingButton}
+            type="button"
+            aria-expanded={open === 'training'}
+            aria-label={t('career.training.open', { name })}
+            onClick={() => setOpen(open === 'training' ? null : 'training')}
+          >
+            {t('career.training.button')}
           </button>
         </>
       )}
@@ -188,6 +202,7 @@ export default function PersonRow({
         />
       )}
       {open === 'oneOnOnes' && careerEnabled && <OneOnOnesTab personId={person.id} name={name} />}
+      {open === 'training' && careerEnabled && <TrainingTab personId={person.id} name={name} />}
       {open === 'handover' && (
         <HandoverForm
           label={t('people.handover.open', { name })}

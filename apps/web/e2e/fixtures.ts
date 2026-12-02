@@ -12,7 +12,10 @@ export const test = base.extend<{ pageProblems: void }>({
         // Signed out, /api/auth/me answers 401 by design; Chromium logs every non-2xx load.
         const signedOutCheck =
           message.location().url.endsWith('/api/auth/me') && message.text().includes('401');
-        if (message.type() === 'error' && !signedOutCheck) {
+        // A person on no career path: the placement answers 404 placement_not_found by design.
+        const notPlaced =
+          message.location().url.endsWith('/placement') && message.text().includes('404');
+        if (message.type() === 'error' && !signedOutCheck && !notPlaced) {
           problems.push(`console: ${message.text()}`);
         }
       });
