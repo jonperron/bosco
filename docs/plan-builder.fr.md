@@ -2,9 +2,42 @@
 
 Le constructeur de plan transforme une analyse d'écarts en plan enregistré
 pour une personne : compétences à développer, formations et un point d'ordre
-du jour de 1:1. Cette page couvre l'API ; les écrans suivent. Seul le manager
+du jour de 1:1. La première partie est le guide des écrans,
+le reste est la référence de l'API. Seul le manager
 actuel de la personne l'utilise (404 sinon). Voir aussi le
 [plan de formation](training-plan.fr.md).
+
+## Utiliser les écrans
+
+L'entrée « Construire un plan » du menu n'apparaît que si le module career
+est activé. Choisissez une de vos personnes, puis suivez quatre étapes. Un
+bouton « Construire un plan » sur l'onglet Plan de formation de la personne
+ouvre le constructeur pour elle ; le plan de formation se recharge après un
+enregistrement.
+
+1. Personne et objectif : le formulaire de parcours (parcours, niveau actuel,
+   niveau visé obligatoire, date visée). Suivant l'enregistre comme
+   placement de la personne, comme « Changer de parcours » sur le plan de
+   formation, puis mesure l'écart.
+2. Analyse des écarts : par compétence, niveau auto, niveau manager, niveau
+   attendu à la cible et écart (« Au niveau », « +1 niveau », « +n niveaux »).
+   Les lignes où les niveaux auto et manager diffèrent d'au moins 1 sont
+   surlignées : « parlez-en avant de choisir ». Une ligne sans évaluation ou
+   sans niveau attendu dit pourquoi elle ne peut pas être choisie. « Évaluer »
+   sur une ligne : saisissez le niveau auto (ce que dit la personne) et le
+   vôtre (1 à 5) ; cela remplace la dernière évaluation, datée d'aujourd'hui,
+   et l'écart se recharge.
+3. Choisir les compétences à développer : une case à cocher seulement sur les
+   lignes à écart positif, 4 au plus (les autres sont désactivées à la limite).
+   Les autres lignes disent pourquoi (au niveau, non évaluée, pas de niveau
+   attendu). Un message s'affiche si rien ne peut être choisi.
+4. Valider en 1:1 : les compétences choisies (actuel -> cible) et un point
+   d'ordre du jour prérempli, modifiable (1 à 500 caractères, vide refusé).
+   Enregistrer est désactivé pendant l'envoi. Les erreurs sont traduites, dont
+   `skill_not_pickable` et `no_manager_key`.
+
+Les écrans n'ajoutent pas de formations (l'API les accepte, l'écran n'en
+envoie aucune) : ajoutez-les sur le plan de formation comme avant.
 
 ## Analyse d'écarts
 

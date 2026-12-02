@@ -1,9 +1,37 @@
 # Plan builder (career module)
 
 The plan builder turns a gap analysis into a saved plan for one person: skills
-to grow, training items and a 1:1 agenda item. This page covers the API; the
-web screens follow. Only the person's current manager uses it (404
+to grow, training items and a 1:1 agenda item. The first part is the user guide to the
+screens, the rest is the API reference. Only the person's current manager uses it (404
 otherwise). Related: [training plan](training-plan.en.md).
+
+## Using the screens
+
+The "Plan builder" sidebar entry appears only when the career module is
+enabled. Pick one of your people, then follow four steps. A "Build a plan"
+button on the person's Training plan tab opens the builder for that person;
+the training plan reloads after a save.
+
+1. Person and target: the career path form (path, current level, target level
+   required, target date). Next saves it as the person's placement, like
+   "Change the path" on the training plan, then measures the gap.
+2. Gap analysis: per competency, self level, manager level, expected level at
+   the target and gap ("At level", "+1 level", "+n levels"). Rows where self
+   and manager differ by 1 or more are highlighted: "talk it through before
+   you pick". A row with no assessment or no expected level says why it cannot
+   be picked. "Assess" on a row: type the self level (what the person said)
+   and your own level (1 to 5); it replaces the last assessment, dated today,
+   and the gap reloads.
+3. Pick skills to grow: a checkbox only on rows with a positive gap, at most 4
+   (the others are disabled at the cap). Other rows say why (at level, not
+   assessed, no expected level). A message shows when nothing can be picked.
+4. Agree in a 1:1: the picked skills (now -> target) and a 1:1 agenda item
+   prefilled from them, editable (1 to 500 characters, blank refused). Save is
+   disabled while saving. Errors are translated, including
+   `skill_not_pickable` and `no_manager_key`.
+
+The screens do not add training items (the API accepts them, the screen sends
+none): add them on the training plan as before.
 
 ## Gap analysis
 

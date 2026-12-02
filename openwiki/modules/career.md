@@ -18,8 +18,8 @@ Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
 lists `career`). Slice 2 (objectives) has its backend (API) and its web screen (the Objectives button of
 "My people", shown when `GET /api/modules` lists `career`) implemented. Slice 3 (shared career paths, API only, no UI) is implemented, see
 `docs/career-paths.en.md`. Slice 4 (training plan and team budgets, API and web screens) is
-implemented, see `docs/training-plan.en.md`. Slice 5 (plan builder) has its API implemented, see
-`docs/plan-builder.en.md`; its web screens follow. Slice 6 (profile career section: read-only
+implemented, see `docs/training-plan.en.md`. Slice 5 (plan builder, API and web screens) is implemented, see
+`docs/plan-builder.en.md`. Slice 6 (profile career section: read-only
 `GET people/{personId}/profile` and the web section) is implemented, see
 `docs/training-plan.en.md`. Every other slice is not started. Source: the UI
 design drawn by the
@@ -140,6 +140,11 @@ A four-step flow for one person:
    drafts, and adds one agenda item to the person's next 1:1 (created if
    none is scheduled). The next 1:1 is the manager's earliest active 1:1 with
    the person scheduled from the start of today; else a new one is created.
+
+Implementation notes (web): Next on step 1 saves the placement (as "Change
+the path" on the training plan) before measuring the gap. The web flow does
+not add training items: the API accepts them, the screen sends none, and
+they are added on the training plan. Step 2 offers "Assess" per row.
 
 ## 3. Data model
 
