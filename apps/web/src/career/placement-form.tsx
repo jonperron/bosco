@@ -15,6 +15,9 @@ interface PlacementFormProps {
   /** Resolves to null on success. */
   onSubmit: (fields: PlacementFields) => Promise<CareerProblem | null>;
   onCancel?: () => void;
+  /** The plan builder needs a target level to measure gaps to. */
+  targetRequired?: boolean;
+  submitLabel?: string;
 }
 
 /** Puts the person on a career path: the path, their level now and the goal. */
@@ -24,6 +27,8 @@ export default function PlacementForm({
   path,
   onSubmit,
   onCancel,
+  targetRequired = false,
+  submitLabel,
 }: PlacementFormProps) {
   const { t } = useTranslation();
   const [pathId, setPathId] = useState(placement?.pathId ?? paths[0]?.id ?? '');
@@ -57,7 +62,7 @@ export default function PlacementForm({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pathId === '' || currentLevelId === '') return;
+    if (pathId === '' || currentLevelId === '' || (targetRequired && targetLevelId === '')) return;
     setSending(true);
     const outcome = await onSubmit({
       pathId,
@@ -100,6 +105,7 @@ export default function PlacementForm({
       <label>
         {t('career.placement.target')}
         <select
+          required={targetRequired}
           value={targetLevelId}
           disabled={levels === null}
           onChange={(event) => setTargetLevelId(event.target.value)}
@@ -122,7 +128,7 @@ export default function PlacementForm({
       </label>
       {problem !== null && <CareerProblemMessage problem={problem} />}
       <button type="submit" disabled={sending || levels === null}>
-        {t('career.placement.submit')}
+        {submitLabel ?? t('career.placement.submit')}
       </button>
       {onCancel !== undefined && (
         <button type="button" onClick={onCancel}>

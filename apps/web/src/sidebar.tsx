@@ -26,10 +26,12 @@ function Icon({ size, children }: { size: number; children: ReactNode }) {
 
 interface SidebarProps {
   account: Account | null;
+  /** The career module runs: its Career & training screens are listed. */
+  careerEnabled?: boolean;
 }
 
 /** The navy sidebar: brand, the screens that exist, and the signed-in manager at the bottom. */
-export default function Sidebar({ account }: SidebarProps) {
+export default function Sidebar({ account, careerEnabled = false }: SidebarProps) {
   const { t } = useTranslation();
 
   // "bosco" is the brand: it stays invariant across locales.
@@ -72,6 +74,16 @@ export default function Sidebar({ account }: SidebarProps) {
                 {t('teams.title')}
               </a>
             </li>
+            {careerEnabled && (
+              <li>
+                <a href="#plan-builder">
+                  <Icon size={18}>
+                    <path d="M4 20 10 14l4 4 6-8M14 10h6v6" />
+                  </Icon>
+                  {t('career.plan.title')}
+                </a>
+              </li>
+            )}
             <li>
               <a href="#encryption-key">
                 <Icon size={18}>

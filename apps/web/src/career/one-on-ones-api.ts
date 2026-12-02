@@ -35,6 +35,7 @@ const CODES = [
   'competency_not_found',
   'objective_not_found',
   'one_on_one_not_linkable',
+  'skill_not_pickable',
 ] as const;
 type Code = (typeof CODES)[number];
 

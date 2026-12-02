@@ -1,4 +1,5 @@
 import { expect, test as base } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 /**
  * Fails any test whose page logs a console error or throws: CSP violations
@@ -26,5 +27,16 @@ export const test = base.extend<{ pageProblems: void }>({
     { auto: true },
   ],
 });
+
+/**
+ * The manager key outlives a run, and specs running in parallel race to create it: through the
+ * request API, a 409 (already there) is fine and is not logged as a page console error.
+ */
+export async function ensureManagerKey(page: Page, baseURL: string | undefined): Promise<void> {
+  const created = await page.request.post('/api/manager-key', {
+    headers: { Origin: baseURL ?? '' },
+  });
+  expect([204, 409]).toContain(created.status());
+}
 
 export { expect };

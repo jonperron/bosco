@@ -314,7 +314,8 @@
       "level_not_found": "Ce niveau ne fait pas partie du parcours.",
       "competency_not_found": "Cette compétence n’existe plus, ou ne fait pas partie du parcours.",
       "objective_not_found": "Cet objectif n’existe plus : la liste a été rechargée.",
-      "one_on_one_not_linkable": "Seul un de vos 1:1 actifs avec cette personne peut être lié."
+      "one_on_one_not_linkable": "Seul un de vos 1:1 actifs avec cette personne peut être lié.",
+      "skill_not_pickable": "Une compétence choisie n’a plus d’écart positif : revenez à l’analyse des écarts."
     },
     "training": {
       "button": "Plan de formation",
@@ -367,7 +368,9 @@
         "planned": "Prévue",
         "in_progress": "En cours",
         "done": "Terminée"
-      }
+      },
+      "buildPlan": "Construire un plan",
+      "buildPlanOpen": "Construire un plan pour {{name}}"
     },
     "objectives": {
       "button": "Objectifs",
@@ -491,6 +494,54 @@
       "objectives": "Objectifs",
       "trainingItems": "Actions de formation",
       "dataNote": "Exporter ou supprimer cette personne couvre toutes ces données."
+    },
+    "plan": {
+      "title": "Construire un plan",
+      "person": "Personne",
+      "steps": "Étapes de construction du plan",
+      "step1": "Personne et objectif",
+      "step2": "Analyse des écarts",
+      "step3": "Choisir les compétences à développer",
+      "step4": "Valider en 1:1",
+      "stepTitle": "{{name}} · étape {{step}} sur 4 : {{title}}",
+      "loading": "Chargement des parcours de carrière…",
+      "loadingGap": "Chargement de l’analyse des écarts…",
+      "next": "Suivant",
+      "back": "Retour",
+      "gapHint": "Les lignes où l’auto-évaluation et la vôtre diffèrent d’un niveau ou plus sont surlignées : parlez-en avant de choisir.",
+      "noRows": "Ce parcours n’a pas encore de compétence.",
+      "gapTable": "Analyse des écarts",
+      "competency": "Compétence",
+      "self": "Auto-évaluation",
+      "manager": "Manager",
+      "expected": "Attendu à l’objectif",
+      "gap": "Écart",
+      "atLevel": "Au niveau",
+      "up_one": "+{{count}} niveau",
+      "up_other": "+{{count}} niveaux",
+      "notAssessed": "Pas encore évaluée : évaluez-la d’abord pour pouvoir la choisir.",
+      "noExpected": "Aucun niveau attendu à l’objectif : elle ne peut pas être choisie.",
+      "talk": "Les deux évaluations diffèrent : parlez-en avant de choisir.",
+      "assess": "Évaluer : {{name}}",
+      "assessButton": "Évaluer",
+      "selfField": "Auto-évaluation (ce que la personne a dit)",
+      "managerField": "Votre niveau",
+      "assessSubmit": "Enregistrer l’évaluation",
+      "pickLegend": "Choisissez jusqu’à {{max}} compétences avec un écart",
+      "pickedCount_one": "{{count}} sur {{max}} choisie",
+      "pickedCount_other": "{{count}} sur {{max}} choisies",
+      "pickedList": "Compétences à développer",
+      "pickedSkill": "{{name}} : niveau {{now}} → {{target}}",
+      "noPicks": "Aucune compétence choisie : seul le point d’ordre du jour sera enregistré.",
+      "agenda": "Point de l’ordre du jour du 1:1",
+      "agendaDefault": "Valider le plan de développement : {{skills}}",
+      "agendaEmpty": "Valider le plan de développement",
+      "saveHint": "L’enregistrement ajoute les compétences choisies au plan de formation en brouillon, et ce point à votre prochain 1:1 avec la personne (un nouveau s’il n’y en a pas de prévu).",
+      "save": "Enregistrer le plan",
+      "saving": "Enregistrement…",
+      "saved_one": "Plan enregistré : {{count}} compétence en brouillon dans le plan de formation de {{name}}, et un point à votre prochain 1:1.",
+      "saved_other": "Plan enregistré : {{count}} compétences en brouillon dans le plan de formation de {{name}}, et un point à votre prochain 1:1.",
+      "noPickable": "Aucune compétence n’a d’écart positif : évaluez les compétences, ou visez un niveau plus élevé."
     }
   },
   "today": {

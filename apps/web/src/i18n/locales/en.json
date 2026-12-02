@@ -314,7 +314,8 @@
       "level_not_found": "This level is not part of the path.",
       "competency_not_found": "This competency is gone, or not part of the path.",
       "objective_not_found": "This objective is gone: the list was reloaded.",
-      "one_on_one_not_linkable": "Only an active 1:1 of yours with this person can be linked."
+      "one_on_one_not_linkable": "Only an active 1:1 of yours with this person can be linked.",
+      "skill_not_pickable": "A picked skill has no positive gap any more: go back to the gap analysis."
     },
     "training": {
       "button": "Training plan",
@@ -367,7 +368,9 @@
         "planned": "Planned",
         "in_progress": "In progress",
         "done": "Done"
-      }
+      },
+      "buildPlan": "Build a plan",
+      "buildPlanOpen": "Build a plan for {{name}}"
     },
     "objectives": {
       "button": "Objectives",
@@ -491,6 +494,54 @@
       "objectives": "Objectives",
       "trainingItems": "Training items",
       "dataNote": "Exporting or erasing this person covers all of these records."
+    },
+    "plan": {
+      "title": "Plan builder",
+      "person": "Person",
+      "steps": "Plan builder steps",
+      "step1": "Person and target",
+      "step2": "Gap analysis",
+      "step3": "Pick skills to grow",
+      "step4": "Agree in a 1:1",
+      "stepTitle": "{{name}} · step {{step}} of 4: {{title}}",
+      "loading": "Loading the career paths…",
+      "loadingGap": "Loading the gap analysis…",
+      "next": "Next",
+      "back": "Back",
+      "gapHint": "Rows where self and manager differ by one level or more are highlighted: talk it through before you pick.",
+      "noRows": "This path has no competency yet.",
+      "gapTable": "Gap analysis",
+      "competency": "Competency",
+      "self": "Self",
+      "manager": "Manager",
+      "expected": "Expected at target",
+      "gap": "Gap",
+      "atLevel": "At level",
+      "up_one": "+{{count}} level",
+      "up_other": "+{{count}} levels",
+      "notAssessed": "Not assessed yet: assess it first, then it can be picked.",
+      "noExpected": "No expected level at the target: it cannot be picked.",
+      "talk": "Self and manager differ: talk it through before you pick.",
+      "assess": "Assess: {{name}}",
+      "assessButton": "Assess",
+      "selfField": "Self level (as the person said)",
+      "managerField": "Your level",
+      "assessSubmit": "Save the assessment",
+      "pickLegend": "Pick up to {{max}} skills with a gap",
+      "pickedCount_one": "{{count}} of {{max}} picked",
+      "pickedCount_other": "{{count}} of {{max}} picked",
+      "pickedList": "Skills to grow",
+      "pickedSkill": "{{name}}: level {{now}} → {{target}}",
+      "noPicks": "No skill picked: only the agenda item will be saved.",
+      "agenda": "1:1 agenda item",
+      "agendaDefault": "Agree on the growth plan: {{skills}}",
+      "agendaEmpty": "Agree on the growth plan",
+      "saveHint": "Saving adds the picked skills to the training plan as drafts, and this item to your next 1:1 with the person (a new one if none is scheduled).",
+      "save": "Save the plan",
+      "saving": "Saving…",
+      "saved_one": "Plan saved: {{count}} draft skill on the training plan of {{name}}, and an item on your next 1:1.",
+      "saved_other": "Plan saved: {{count}} draft skills on the training plan of {{name}}, and an item on your next 1:1.",
+      "noPickable": "No skill has a positive gap: assess the competencies, or aim at a higher level."
     }
   },
   "today": {

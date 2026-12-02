@@ -1,22 +1,17 @@
 import { randomUUID } from 'node:crypto';
 
-import { expect, test } from './fixtures';
+import { ensureManagerKey, expect, test } from './fixtures';
 
 test('local mode: the manager sets an objective, adds a key result and links a 1:1', async ({
   page,
+  baseURL,
 }) => {
   // Unique per run: the e2e database may outlive one run.
   const run = randomUUID().slice(0, 8);
   const person = `Objectif ${run}`;
   await page.goto('/');
 
-  // The manager key outlives a run too: create it only the first time.
-  const key = page.locator('#encryption-key');
-  const create = key.getByRole('button', { name: 'Créer ma clé de chiffrement' });
-  const ready = key.getByText('Votre clé de chiffrement est en place.');
-  await expect(create.or(ready)).toBeVisible();
-  if (await create.isVisible()) await create.click();
-  await expect(ready).toBeVisible();
+  await ensureManagerKey(page, baseURL);
 
   const addPerson = page.getByRole('form', { name: 'Ajouter une personne' });
   await addPerson.getByLabel('Nom').fill(person);
