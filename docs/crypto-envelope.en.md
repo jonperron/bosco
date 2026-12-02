@@ -44,6 +44,13 @@ manager. This guide explains the scheme and the API a module uses.
 - `loadMasterKeyFromFile()` reads the master key from the file named by
   `BOSCO_MASTER_KEY_FILE`; a file larger than 256 bytes is refused.
 - Every failure throws a `CryptoError`; its message never contains a key.
+  `decrypt` throws `CiphertextNotOpenedError` when the ciphertext does not
+  open (wrong key or purpose, tampered, truncated), and
+  `UnsupportedFormatError` when its leading format byte is missing or names
+  a version this release does not read. The data may be intact: never drop
+  a field on `UnsupportedFormatError`. After a rollback across a format
+  change, erasures and exports that touch newer-format data fail until the
+  newer release is deployed again.
 
 ## Decisions
 

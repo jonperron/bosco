@@ -117,7 +117,8 @@ Un champ qui ne s'ouvre plus (altéré, ou scellé sous un autre objectif) est
 abandonné au lieu de bloquer l'effacement : les notes privées ou le résumé
 partagé sont vidés, un point d'ordre du jour ou une action est supprimé. Le
 journal d'audit reçoit une ligne `discard` sans contenu. Toute autre panne
-de chiffrement (clé maître ou clé de manager cassée) fait échouer
+de chiffrement (clé maître ou clé de manager cassée, ou champ d'une version de format que
+cette version ne lit pas) fait échouer
 l'effacement par un 503 et n'abandonne rien.
 
 Limites acceptées : une écriture du manager qui efface, pendant l'effacement,

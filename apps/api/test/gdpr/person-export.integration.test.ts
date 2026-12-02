@@ -229,6 +229,26 @@ describe('GET /api/people/:id/export', () => {
     expect(text).not.toContain(Buffer.from(sealed).toString('base64'));
   });
 
+  it('fails rather than omit a note in a format this code cannot read', async () => {
+    await request(app.getHttpServer())
+      .post('/api/manager-key')
+      .set('Cookie', fixture.cookies.current)
+      .set('Origin', ORIGIN)
+      .expect(204);
+    await request(app.getHttpServer())
+      .post(`/api/modules/fixture/notes/${fixture.targetId}`)
+      .set('Cookie', fixture.cookies.current)
+      .set('Origin', ORIGIN)
+      .send({ text: 'current manager note' })
+      .expect(201);
+    // A version byte from a later release, as after a rollback past a format change.
+    await asModule('update module_fixture.note set ciphertext = set_byte(ciphertext, 0, 255)');
+
+    const response = await exportAs('current', fixture.targetId);
+    expect(response.status).toBe(500);
+    expect(await db.select().from(auditLog).where(eq(auditLog.action, 'export'))).toEqual([]);
+  });
+
   it('lets a manager export themselves, with their account and teams, and no secret', async () => {
     const current = personOf('current');
     const team = await createOwnedTeam(db, current, 'Platform');

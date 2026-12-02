@@ -143,8 +143,8 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
     core re-encrypts their notes for the current manager of each person
     they are about, under the same module-bound purpose, and writes a
     `reencrypt` audit row per field, or a content-free `discard` row for a
-    dropped one. Any other crypto failure (a broken master or manager key)
-    fails the erasure with 503 and drops nothing. The new owner becomes the
+    dropped one. Any other crypto failure (a broken master or manager key, or a field in a format version this
+    release does not read) fails the erasure with 503 and drops nothing. The new owner becomes the
     author and reads the notes whatever `ONE_ON_ONE_SHARING` says. It refuses with 409
     `notes_subject_unmanaged` (a person has no current manager), 409
     `notes_owner_no_key` (that manager has no key yet: they create it, then the erasure is

@@ -103,7 +103,7 @@ A field that no longer opens (tampered, or sealed under another purpose) is
 dropped instead of blocking the erasure: private notes or shared summary are
 cleared, an agenda item or action item is deleted. The audit log gets a
 `discard` row with no content. Any other crypto failure (a broken master or
-manager key) fails the erasure with 503 and drops nothing.
+manager key, or a field in a format version this release does not read) fails the erasure with 503 and drops nothing.
 
 Accepted limits: a write by the erasing manager during an erasure can
 survive it, and free text that names a person (in another person's notes,

@@ -2,6 +2,7 @@ export {
   CiphertextNotOpenedError,
   CryptoError,
   FORMAT_VERSION,
+  UnsupportedFormatError,
   type EncryptionContext,
   type StoredCiphertext,
 } from './format.js';

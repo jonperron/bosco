@@ -29,10 +29,20 @@ export class CryptoError extends Error {
 
 /**
  * decrypt: the manager key unwrapped, but the ciphertext does not open with it (another
- * manager's, another purpose, or tampered). Any other CryptoError is a key or setup failure.
+ * manager's, another purpose, tampered or truncated). Any other CryptoError, an
+ * UnsupportedFormatError included, is a key, setup or format failure.
  */
 export class CiphertextNotOpenedError extends CryptoError {
   override name = 'CiphertextNotOpenedError';
+}
+
+/**
+ * The leading format byte is missing or names a version this code does not read (for example
+ * data written by a later release, after a rollback). Not a CiphertextNotOpenedError: such data
+ * may well be intact, so a caller that drops what does not open must fail instead.
+ */
+export class UnsupportedFormatError extends CryptoError {
+  override name = 'UnsupportedFormatError';
 }
 
 /** Every public entry point awaits this, so a WASM load failure is a CryptoError too. */
@@ -71,11 +81,15 @@ function withVersion(body: Uint8Array): Uint8Array {
 }
 
 function readVersioned(data: Uint8Array, minBodyLength: number): Uint8Array {
-  if (data.length < 1 + minBodyLength) {
-    throw new CryptoError('malformed input: too short');
+  // The version first: a short input of another version is still one this code cannot read.
+  if (data.length === 0) {
+    throw new UnsupportedFormatError('malformed input: no format version');
   }
   if (data[0] !== FORMAT_VERSION) {
-    throw new CryptoError(`unsupported format version ${data[0]}`);
+    throw new UnsupportedFormatError(`unsupported format version ${data[0]}`);
+  }
+  if (data.length < 1 + minBodyLength) {
+    throw new CryptoError('malformed input: too short');
   }
   return data.subarray(1);
 }

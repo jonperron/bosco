@@ -133,7 +133,10 @@ ciphertexts) exists in `@bosco/crypto` but is not wired to any command yet.
 - Every failure is a `CryptoError` whose message never contains key
   material. `CiphertextNotOpenedError` (a subclass) is raised only by the
   content step of `decrypt`, which tells a ciphertext that does not open
-  from a key failure.
+  from a key failure. `UnsupportedFormatError` (also a `CryptoError`, not a
+  `CiphertextNotOpenedError`) is raised when the leading format byte is
+  missing or names a version this release does not read; the data may be
+  intact, so callers must never drop it.
 
 ## Tests
 

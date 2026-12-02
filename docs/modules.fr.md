@@ -155,7 +155,8 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
     ses notes pour le manager actuel de chaque personne concernée, sous le
     même objectif lié au module, et écrit une ligne d'audit `reencrypt` par
     champ, ou une ligne `discard` sans contenu pour un champ abandonné. Toute
-    autre panne de chiffrement (clé maître ou clé de manager cassée) fait
+    autre panne de chiffrement (clé maître ou clé de manager cassée, ou champ d'une version de format que
+    cette version ne lit pas) fait
     échouer l'effacement par un 503 et n'abandonne rien. Le nouveau
     propriétaire devient l'auteur et lit les notes quelle que soit la valeur
     de `ONE_ON_ONE_SHARING`. Il refuse par 409 `notes_subject_unmanaged` (une personne n'a pas

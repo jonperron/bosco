@@ -409,4 +409,20 @@ describe('a field that no longer opens', () => {
     expect((await storedOneOnOne())?.managerId).toBe(other);
     expect(await db.select().from(auditLog).where(eq(auditLog.action, 'discard'))).toEqual([]);
   });
+
+  it('is not what a format this code cannot read is: the erasure fails and drops nothing', async () => {
+    // A version byte from a later release, as after a rollback past a format change.
+    await asModule('example-notes', 'update note set ciphertext = set_byte(ciphertext, 0, 255)');
+    const other = personOf('other');
+    const before = await storedNotes();
+
+    const response = await eraseAs('other', other);
+    expect(response.status).toBe(503);
+    expect(response.body).toMatchObject({ code: 'erasure_incomplete' });
+
+    expect(await db.select().from(person).where(eq(person.id, other))).toHaveLength(1);
+    expect(await storedNotes()).toEqual(before);
+    expect((await storedOneOnOne())?.managerId).toBe(other);
+    expect(await db.select().from(auditLog).where(eq(auditLog.action, 'discard'))).toEqual([]);
+  });
 });

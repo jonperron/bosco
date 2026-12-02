@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import { CiphertextNotOpenedError } from '@bosco/crypto';
+import { CiphertextNotOpenedError, CryptoError } from '@bosco/crypto';
 import {
   appendAuditEntry,
   createModuleDatabase,
@@ -234,8 +234,10 @@ export class PersonEraseService {
       // Drizzle wraps the driver error: its Postgres code sits on the cause.
       const source: unknown = error instanceof Error && error.cause ? error.cause : error;
       const code = source instanceof Object && 'code' in source ? String(source.code) : 'none';
-      // The module's message may carry personal data: log the module and the driver code only.
-      this.logger.error(`GDPR erasure failed in module ${manifest.name} (code ${code})`);
+      // The module's message may carry personal data: log the module, the driver code and, for a
+      // crypto failure, its class (an UnsupportedFormatError points at a rollback), nothing else.
+      const kind = error instanceof CryptoError ? `, ${error.name}` : '';
+      this.logger.error(`GDPR erasure failed in module ${manifest.name} (code ${code}${kind})`);
       throw new ServiceUnavailableException({
         statusCode: 503,
         code: 'erasure_incomplete',

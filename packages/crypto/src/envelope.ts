@@ -12,6 +12,7 @@ import {
   sodiumReady,
   type EncryptionContext,
   type StoredCiphertext,
+  UnsupportedFormatError,
   wrapManagerKey,
 } from './format.js';
 
@@ -118,6 +119,8 @@ export async function decrypt(
     try {
       return openAead(ciphertext, contentData(context), managerKey);
     } catch (error) {
+      // A format this code cannot read is not "does not open": the data may be intact.
+      if (error instanceof UnsupportedFormatError) throw error;
       if (error instanceof CryptoError)
         throw new CiphertextNotOpenedError(error.message, { cause: error });
       throw error;
