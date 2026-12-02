@@ -8,8 +8,13 @@ import TeamNameForm from './team-name-form';
 import { createTeam, loadTeams } from './teams-api';
 import type { TeamList } from './teams-api';
 
+interface TeamsPanelProps {
+  /** The career module runs: each team shows its training budget. */
+  careerEnabled?: boolean;
+}
+
 /** "Teams": the teams the signed-in manager owns, one open at a time. */
-export default function TeamsPanel() {
+export default function TeamsPanel({ careerEnabled = false }: TeamsPanelProps) {
   const { t } = useTranslation();
   const [list, setList] = useState<TeamList | null>(null);
   const [notice, setNotice] = useState('');
@@ -108,7 +113,13 @@ export default function TeamsPanel() {
             />
           </div>
           {openTeam !== undefined && (
-            <TeamDetail key={openTeam.id} teamId={openTeam.id} onRenamed={renamed} onGone={gone} />
+            <TeamDetail
+              key={openTeam.id}
+              teamId={openTeam.id}
+              onRenamed={renamed}
+              onGone={gone}
+              careerEnabled={careerEnabled}
+            />
           )}
         </div>
       )}

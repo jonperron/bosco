@@ -9,3 +9,10 @@ export function useFormatDate(): (isoDateTime: string) => string {
   });
   return (isoDateTime) => format.format(new Date(isoDateTime));
 }
+
+/** Formats an API calendar day ("2027-06-30") in the current language, with no time zone shift. */
+export function useFormatDay(): (isoDate: string) => string {
+  const { i18n } = useTranslation();
+  const format = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeZone: 'UTC' });
+  return (isoDate) => format.format(new Date(`${isoDate}T00:00:00Z`));
+}
