@@ -142,6 +142,8 @@ ciphertexts) exists in `@bosco/crypto` but is not wired to any command yet.
 
 - `packages/crypto/test/envelope.test.ts`, `master-key-file.test.ts`: the
   format, tampering, wrong owner or purpose, rotation, file loading.
+- `packages/crypto/test/vectors.test.ts`: the committed format v3 test
+  vectors; see [Crypto test vectors](crypto-test-vectors.md).
 - `apps/api/test/crypto/`: key creation and its answers, startup under a
   mismatched key, running without a master key, rotation and resume.
 - `apps/api/test/modules/core-contract.test.ts`: the contract's rights and
