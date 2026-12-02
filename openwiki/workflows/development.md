@@ -8,8 +8,6 @@ sources:
     resource: repo://.claude/factory/project.md
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
-  - id: openwiki-source-a2f4abc06f837a45024baadd
-    resource: repo://.github/workflows/claude-review.yml
   - id: openwiki-source-74470ca052367d6df236d301
     resource: repo://.github/workflows/human-review.yml
   - id: openwiki-source-46fa34397e41ebf7491c7359
@@ -124,12 +122,8 @@ and the pnpm version from `packageManager`.
 
 ## Pull request reviews
 
-- **`claude-review.yml`** (Claude review): runs the Claude Code action on a
-  PR opened, reopened or marked ready (not drafts, forks or Dependabot),
-  and again when someone comments `@claude review`. It posts as
-  `github-actions[bot]` and may add the `needs-human-review` label.
 - **`human-review.yml`** (Human review gate): runs from `main`
-  (`pull_request_target`, `workflow_run`), so a PR cannot edit its own
+  (`pull_request_target`), so a PR cannot edit its own
   gate. Its status fails while a PR needs a human and lacks the
   `human-approved` label. See [Conventions](../conventions/factory.md#automated-review).
 
