@@ -21,6 +21,10 @@ allow = [
   "Zlib",
 ]
 confidence-threshold = 0.93
+# libFuzzer is NCSA (permissive, Apache-2.0-compatible); only the fuzz crate uses it, never
+# shipped (crates/bosco-crypto/fuzz, checked by the CI fuzz job)
+exceptions = [{ allow = ["NCSA"], crate = "libfuzzer-sys" }]
+unused-license-exception = "allow"
 # the list is set ahead of the axum/tokio/sqlx dependencies of later lots
 unused-allowed-license = "allow"
 

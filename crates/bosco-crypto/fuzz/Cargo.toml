@@ -1,0 +1,32 @@
+# cargo-fuzz targets for the untrusted parsers of bosco-crypto. Its own workspace: libfuzzer
+# needs a nightly toolchain, the main workspace stays on the stable pin (CI job `fuzz`).
+[package]
+name = "bosco-crypto-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+bosco-crypto = { path = ".." }
+libfuzzer-sys = "0.4.13"
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "decrypt"
+path = "fuzz_targets/decrypt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "master_key_file"
+path = "fuzz_targets/master_key_file.rs"
+test = false
+doc = false
+bench = false

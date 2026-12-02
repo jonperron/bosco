@@ -1,0 +1,11 @@
+{
+  "name": "@bosco/crypto-rs",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "build": "cargo build --locked -p bosco-crypto",
+    "lint": "cargo fmt -p bosco-crypto --check && cargo clippy --locked -p bosco-crypto --all-targets -- -D warnings",
+    "test": "cargo test --locked -p bosco-crypto",
+    "vectors:generate": "UPDATE_CRYPTO_VECTORS=1 cargo test --locked -p bosco-crypto --lib vectors::generate && prettier --write vectors"
+  }
+}

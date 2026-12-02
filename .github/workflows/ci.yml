@@ -79,6 +79,42 @@ jobs:
       - name: Licences, advisories, bans, sources
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
 
+  fuzz:
+    name: Fuzz bosco-crypto parsers (nightly, 60 s per target)
+    runs-on: ubuntu-latest
+    env:
+      # libFuzzer needs nightly; dated so a nightly regression cannot turn CI red overnight.
+      FUZZ_TOOLCHAIN: nightly-2026-12-01
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchains (stable pin for the crate, dated nightly for cargo-fuzz)
+        run: |
+          rustup toolchain install
+          rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+
+      - name: Format
+        run: cargo fmt --manifest-path crates/bosco-crypto/fuzz/Cargo.toml --check
+
+      - name: Licences, advisories, bans, sources (fuzz crate)
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          manifest-path: crates/bosco-crypto/fuzz/Cargo.toml
+
+      - name: Run every target
+        working-directory: crates/bosco-crypto/fuzz
+        # cargo fuzz has no --locked: this fails first if Cargo.lock is not current.
+        run: |
+          cargo +"$FUZZ_TOOLCHAIN" metadata --locked --format-version 1 > /dev/null
+          for target in $(cargo +"$FUZZ_TOOLCHAIN" fuzz list); do
+            cargo +"$FUZZ_TOOLCHAIN" fuzz run "$target" -- -max_total_time=60
+          done
+
   integration:
     name: Integration tests (PostgreSQL)
     runs-on: ubuntu-latest
