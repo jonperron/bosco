@@ -148,10 +148,14 @@ export function connectStubIssuer(url: string): StubIssuer {
 // until stopped, for a server started with the same value.
 if (import.meta.main) {
   const url = new URL(process.env['BOSCO_TEST_OIDC_ISSUER'] ?? 'http://127.0.0.1:4100');
-  const stub = await startStubIssuer({
-    host: url.hostname.replace(/^\[(.*)\]$/, '$1'),
-    port: Number(url.port),
-  });
+  const host = url.hostname.replace(/^\[(.*)\]$/, '$1');
+  // POST /grants mints any identity: never listen beyond the loopback interface.
+  if (host !== '127.0.0.1' && host !== '::1') {
+    throw new Error(
+      'BOSCO_TEST_OIDC_ISSUER must be http://127.0.0.1:<port> or http://[::1]:<port>',
+    );
+  }
+  const stub = await startStubIssuer({ host, port: Number(url.port) });
   console.log(`Stub OIDC issuer listening at ${stub.issuer} (client id ${STUB_CLIENT_ID})`);
   const stop = () => void stub.close().then(() => process.exit(0));
   process.on('SIGINT', stop);
