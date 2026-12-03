@@ -379,6 +379,8 @@ static DOTENV_PATTERN: LazyLock<Result<Regex, regex::Error>> =
 /// `\r` expanded in double quotes only, lines that do not match skipped.
 pub fn parse_dotenv(source: &str) -> Result<HashMap<String, String>, regex::Error> {
     let pattern = DOTENV_PATTERN.as_ref().map_err(Clone::clone)?;
+    // JavaScript's `\s` skips a byte order mark (Windows editors write one); Rust's does not.
+    let source = source.strip_prefix('\u{feff}').unwrap_or(source);
     let source = source.replace("\r\n", "\n").replace('\r', "\n");
     let mut vars = HashMap::new();
     for line in pattern.captures_iter(&source) {

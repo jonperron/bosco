@@ -482,6 +482,15 @@ fn the_env_file_is_parsed_like_node_dotenv() {
 }
 
 #[test]
+fn the_env_file_keeps_its_first_line_after_a_byte_order_mark() {
+    let parsed = super::parse_dotenv("\u{feff}DATABASE_URL=postgres://x/db\nPORT=1\n").unwrap();
+    assert_eq!(
+        parsed.get("DATABASE_URL").map(String::as_str),
+        Some("postgres://x/db")
+    );
+}
+
+#[test]
 fn a_missing_env_file_is_normal() {
     let file = scratch_dir("dotenv-missing").join("absent.env");
     let process = [("DATABASE_URL".to_owned(), DATABASE_URL.to_owned())];

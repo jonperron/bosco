@@ -6,7 +6,10 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath, URL } from 'node:url';
+
+/* global fetch */
 
 /** The apps/api files that run in URL mode against the routes ported to Rust. */
 const FILES = [
@@ -37,7 +40,7 @@ async function waitForHealth(url, server) {
     } catch {
       // Not listening yet: try again.
     }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await sleep(100);
   }
   throw new Error('bosco-api did not answer /api/health within 10 s');
 }
@@ -97,7 +100,11 @@ try {
   if (server.exitCode === null) {
     const exited = new Promise((resolve) => server.once('exit', resolve));
     server.kill('SIGTERM');
-    await exited;
+    // A server that ignores SIGTERM for 5 s is killed.
+    if ((await Promise.race([exited, sleep(5000, 'timeout')])) === 'timeout') {
+      server.kill('SIGKILL');
+      await exited;
+    }
   }
   rmSync(scratch, { recursive: true, force: true });
 }
