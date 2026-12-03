@@ -34,11 +34,20 @@ enregistrement.
    d'ordre du jour prérempli, modifiable (1 à 500 caractères, vide refusé).
    Enregistrer écrit aussi le placement de la personne saisi à l'étape 1, en
    remplaçant le précédent, comme « Changer de parcours » sur le plan de
-   formation. Enregistrer est désactivé pendant l'envoi. Les erreurs sont traduites, dont
+   formation. Enregistrer est désactivé pendant l'envoi. Le message de succès
+   ajoute le nombre de formations en brouillon. Les erreurs sont traduites, dont
    `skill_not_pickable` et `no_manager_key`.
 
-Les écrans n'ajoutent pas de formations (l'API les accepte, l'écran n'en
-envoie aucune) : ajoutez-les sur le plan de formation comme avant.
+L'étape 4 permet aussi d'ajouter, modifier et supprimer des formations (20 au
+plus). Elles restent dans le constructeur, sans rien écrire, jusqu'à
+l'enregistrement final, qui les envoie dans `trainingItems` ; l'API les écrit
+en brouillon avec les compétences choisies, le placement et le point d'ordre
+du jour, dans une seule transaction. Le formulaire est celui du plan de
+formation (titre, type, compétence facultative, année, quand, coût, enveloppe
+d'équipe, statut), avec deux différences : la compétence est limitée à celles
+choisies à l'étape 3 (un lien vers une compétence décochée ensuite est
+supprimé au retour à l'étape 4), et un coût exige une enveloppe d'équipe
+choisie explicitement (pas de défaut « équipe de la personne »).
 
 ## Analyse d'écarts
 
