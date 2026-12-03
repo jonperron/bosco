@@ -27,6 +27,8 @@ pub struct MasterKeyRotationResult {
 pub enum MasterKeyRotationError {
     #[error("the old and new master keys are the same key")]
     SameKey,
+    #[error("--batch-size must be a positive integer")]
+    ZeroBatchSize,
     #[error("cannot rewrap the key of manager {manager}: it opens under neither key file")]
     Unopenable { manager: Uuid },
     /// The old key file is not the master key the database is under.
@@ -128,6 +130,10 @@ pub async fn rotate_master_key(
     let new_fingerprint = new_master_key.fingerprint()?;
     if same_bytes(&old_fingerprint, &new_fingerprint) {
         return Err(MasterKeyRotationError::SameKey);
+    }
+    // A zero batch reads no rows: the run would finish without rewrapping anything.
+    if batch_size == 0 {
+        return Err(MasterKeyRotationError::ZeroBatchSize);
     }
     // Fails before any change when a stored key opens under neither file (wrong old key file).
     let mut tx = manager_keys::begin_manager_key_transaction(pool).await?;

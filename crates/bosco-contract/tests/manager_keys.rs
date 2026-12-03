@@ -425,6 +425,11 @@ async fn rotation_resumes_and_refuses_wrong_files() {
         for name in ["m1", "m2", "m3"] {
             keys.create(&manager(&pool, name).await).await.unwrap();
         }
+        let zero = rotate_master_key(&pool, &a, &b, 0).await;
+        assert!(
+            matches!(zero, Err(MasterKeyRotationError::ZeroBatchSize)),
+            "zero batch"
+        );
         let same = rotate_master_key(&pool, &a, &a, 100).await;
         assert!(
             matches!(same, Err(MasterKeyRotationError::SameKey)),
