@@ -11,6 +11,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use sqlx::{AssertSqlSafe, Connection, PgConnection, PgPool};
 
+pub mod fixture;
+
 fn unique_name() -> String {
     static COUNTER: AtomicU32 = AtomicU32::new(0);
     let nanos = SystemTime::now()
@@ -50,7 +52,11 @@ where
     // A spawned task turns a panic into a JoinError, so the close and drop below still run.
     let outcome = tokio::spawn(async move {
         let pool = bosco_db::connect(&url).await.unwrap();
-        bosco_db::migrate(&pool).await.unwrap();
+        if let Err(error) = bosco_db::migrate(&pool).await {
+            // Close before the panic, or the drop below races the pool's connections.
+            pool.close().await;
+            panic!("migrating the throwaway database failed: {error}");
+        }
         let run = tokio::spawn(body(pool.clone())).await;
         pool.close().await;
         if let Err(error) = run {
