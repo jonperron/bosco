@@ -91,15 +91,26 @@
 //! ```
 
 mod gdpr;
+mod key_rotation;
+mod keys;
 mod proofs;
 mod rights;
 mod sign_in;
 
 pub use bosco_db::accounts::OidcIdentity;
+pub use bosco_crypto::{CryptoError, MasterKey, Plaintext, load_master_key_from_file};
 pub use gdpr::{
     ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
     ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
     MODULE_ERASE_TIMEOUT, PersonExport, RetentionFailed, RetentionService, RetentionSettings,
+};
+pub use key_rotation::{
+    DEFAULT_ROTATION_BATCH_SIZE, MasterKeyRotationError, MasterKeyRotationResult,
+    rotate_master_key, rotate_master_key_at,
+};
+pub use keys::{
+    KEY_EXISTS, KeyError, MASTER_KEY_RETRY_AFTER_SECONDS, ManagerKeyStatus, ManagerKeys,
+    MasterKeyStartupError, NO_MANAGER_KEY, NO_MASTER_KEY, load_master_key,
 };
 pub use proofs::{ArchivedOneOnOneRead, Managed, ManagerContext, ManagerOf, PersonId, TeamId};
 pub use rights::{

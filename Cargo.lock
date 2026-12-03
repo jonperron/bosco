@@ -205,6 +205,7 @@ name = "bosco-contract"
 version = "0.0.1"
 dependencies = [
  "bosco-contract",
+ "bosco-crypto",
  "bosco-db",
  "regex",
  "serde",
