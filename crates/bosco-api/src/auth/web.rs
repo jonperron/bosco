@@ -28,7 +28,9 @@ const LENIENT_URL_SAFE: GeneralPurpose = GeneralPurpose::new(
 
 /// One-time secrets of a login in progress, kept in a short-lived cookie until the callback.
 /// Field names and order are Nest's, so a login started on one server ends on the other.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+// No Debug outside tests: it holds the state, the nonce and the PKCE verifier.
+#[derive(Serialize)]
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 #[serde(rename_all = "camelCase")]
 pub struct LoginTransaction {
     pub state: String,
@@ -144,8 +146,13 @@ pub fn redirect(location: &str, cookies: &[String]) -> Response {
         Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
     for cookie in cookies {
-        if let Ok(value) = HeaderValue::from_str(cookie) {
-            headers.append(SET_COOKIE, value);
+        match HeaderValue::from_str(cookie) {
+            Ok(value) => {
+                headers.append(SET_COOKIE, value);
+            }
+            // Unreachable with the base64url and hex values set here; never a sign-in
+            // redirect that silently lacks its session cookie.
+            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         }
     }
     response

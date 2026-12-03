@@ -122,15 +122,22 @@ pub async fn login(State(google): State<AuthState>, RawQuery(query): RawQuery) -
         .collect();
     let silent = silent_values.len() == 1 && silent_values.first().is_some_and(|v| v == "1");
     let started = google.provider.start_login(silent).await;
-    let Ok((url, transaction)) = started else {
-        return google.to_web_app(Some("failed"), &[]);
+    let (url, transaction) = match started {
+        Ok(started) => started,
+        Err(failure) => {
+            tracing::warn!("Sign-in could not start: {failure:?}");
+            return google.to_web_app(Some("failed"), &[]);
+        }
     };
     match transaction.encode() {
         Ok(value) => {
             let cookie = set_cookie(TRANSACTION_COOKIE, &value, LOGIN_TRANSACTION_SECONDS);
             redirect(&url, &[cookie])
         }
-        Err(_) => google.to_web_app(Some("failed"), &[]),
+        Err(error) => {
+            tracing::warn!("Sign-in could not start: {error}");
+            google.to_web_app(Some("failed"), &[])
+        }
     }
 }
 
