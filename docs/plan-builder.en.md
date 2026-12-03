@@ -29,11 +29,18 @@ the training plan reloads after a save.
    prefilled from them, editable (1 to 500 characters, blank refused). Save
    also writes the person's placement from step 1, replacing the previous
    one, like "Change the path" on the training plan. Save is
-   disabled while saving. Errors are translated, including
+   disabled while saving. The success message adds the count of draft training
+   items. Errors are translated, including
    `skill_not_pickable` and `no_manager_key`.
 
-The screens do not add training items (the API accepts them, the screen sends
-none): add them on the training plan as before.
+Step 4 also lets you add, edit and remove training items (up to 20). They stay
+in the builder, nothing is written, until the final save, which sends them in
+`trainingItems`; the API writes them as drafts with the picked skills, the
+placement and the agenda item in one transaction. The form is the training
+plan's (title, type, optional skill, year, when, cost, team pool, status), with
+three differences: the skill is limited to the skills picked in step 3 (a link
+to a skill unpicked later is dropped when you return to step 4), and a cost
+needs a team pool picked explicitly (no "person's team" default).
 
 ## Gap analysis
 

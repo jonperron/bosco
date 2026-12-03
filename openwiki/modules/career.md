@@ -149,9 +149,13 @@ save `POST .../plan-builder` takes `pathId`, `currentLevelId`, `targetLevelId`
 and `targetDate` (key required, value `null` for none, strict `YYYY-MM-DD`) and
 upserts the placement in the same transaction as the draft skills, training
 items and encrypted agenda item; a refused save (409, 404, 400) writes nothing,
-placement included. Step 2's "Assess" still saves each assessment at once. The web flow does
-not add training items: the API accepts them, the screen sends none, and
-they are added on the training plan. Step 2 offers "Assess" per row.
+placement included. Step 2's "Assess" still saves each assessment at once. Step 4 adds, edits and
+removes training items (up to 20) in the builder state; nothing is written
+until the final save, which sends them in `trainingItems`. The item form is the
+training plan tab's, except that the skill is limited to the skills picked in
+step 3 (a link to a skill unpicked later is dropped when returning to step 4)
+and a cost needs a team pool picked explicitly (no "person's team" default).
+The success message adds the count of draft items. Step 2 offers "Assess" per row.
 
 ## 3. Data model
 
