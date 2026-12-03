@@ -185,6 +185,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # turbo builds every crate in parallel; parallel rustup auto-installs race on one download
+      - name: Rust toolchain (pinned by rust-toolchain.toml)
+        run: rustup toolchain install
+
       - name: Install Chromium
         run: pnpm --filter @bosco/web exec playwright install --with-deps chromium
 
