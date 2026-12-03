@@ -32,7 +32,8 @@ Naming a person proves nothing. The proofs are different:
 | `ArchivedOneOnOneRead` | the manager may read the archived 1:1 notes an author wrote about a person | `canReadArchivedOneOnOne` |
 
 Their fields are private, they have no public constructor, no `Deserialize`
-(the crate has no serde dependency) and no `Clone` (except `ManagerContext`):
+(the crate uses serde only to serialise the GDPR export document; no proof
+derives `Serialize` or `Deserialize`) and no `Clone` (except `ManagerContext`):
 a proof answers for the check it came from and is not kept for later
 requests. Each proof carries the manager it was checked for, so a service
 never pairs one manager's proof with another's context.

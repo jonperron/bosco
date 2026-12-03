@@ -90,9 +90,15 @@
 //! }
 //! ```
 
+mod gdpr;
 mod proofs;
 mod rights;
 
+pub use gdpr::{
+    ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
+    ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
+    PersonExport, RetentionFailed, RetentionService, RetentionSettings,
+};
 pub use proofs::{ArchivedOneOnOneRead, Managed, ManagerContext, ManagerOf, PersonId, TeamId};
 pub use rights::{
     ArchivedOneOnOne, RightsError, RightsService, SESSION_LIFETIME_SECONDS, local_manager_identity,

@@ -11,9 +11,14 @@ publish.workspace = true
 [dependencies]
 bosco-db = { path = "../bosco-db" }
 regex = "1"
+# The GDPR export document is serialised here (Serialize only: a proof never deserialises).
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres"] }
 thiserror = "2"
-uuid = "1"
+time = "0.3"
+tracing = "0.1.44"
+uuid = { version = "1", features = ["serde"] }
 
 [dev-dependencies]
 # The tests bind uuids and open connections themselves: not left to bosco-db's features.

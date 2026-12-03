@@ -1,0 +1,323 @@
+//! GDPR export and erasure of one person, core side (port of `apps/api/src/gdpr/`, lot R4
+//! step 6). No route yet; statuses and codes the routes must answer are in [`GdprError`].
+//!
+//! Module seam (R5): the modules' GDPR hooks belong to R5's `Module` trait, not built here.
+//! Each service takes the module step as a closure, called at the point Nest runs its module
+//! hooks; the callers pass a no-op until R5 exists.
+//!
+//! - Export: the closure returns the `modules` section (by module name); it runs after the core
+//!   snapshot and before the `export` audit entry, so no export leaves without its trace.
+//! - Erase: the closure gets an [`ErasureStep`] and runs after the checks, under the people
+//!   lock, before the core rows go (Nest's `beforeCore`: the 1:1 note handover, then every
+//!   module's erase). Its error rolls the core back and comes out unchanged: R5 maps a module
+//!   failure to [`GdprError::ErasureIncomplete`]; [`ErasureStep::note_owners`] refuses with
+//!   [`GdprError::SubjectUnmanaged`].
+//!
+//! What R5's erase step must keep (Nest does): every wait bounded, since the people lock is held
+//! meanwhile (Nest: `MODULE_ERASE_TIMEOUT_MS`, 5 s per statement on each module's connection),
+//! and every module erase idempotent, since the modules run on their own connections: a core
+//! failure after them leaves them erased, and the retry runs them again. Erasing a manager also
+//! drops their key: the erase route must not be wired before the note handover is.
+
+mod export;
+mod retention;
+
+use std::collections::HashMap;
+use std::future::Future;
+
+use bosco_db::DriverError;
+use bosco_db::access::{self, AccessError};
+use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
+use bosco_db::people_lock::PeopleLockError;
+use bosco_db::person_erase::{self, Eraser, ErasureError, ErasureRefusal};
+use bosco_db::person_export::read_person_core_export;
+use serde_json::{Map, Value};
+use sqlx::PgPool;
+use time::OffsetDateTime;
+
+use crate::proofs::{Managed, ManagerContext, PersonId};
+use crate::rights::{RightsError, RightsService};
+
+pub use export::{
+    ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership, ExportedPerson,
+    ExportedTeam, JsTime, PersonExport,
+};
+pub use retention::{RetentionFailed, RetentionService, RetentionSettings};
+
+/// Whom a GDPR export or erasure is about, with the proof the manager may ask: themselves, or a
+/// person they manage now (Nest: "the person's current manager, or the person themselves").
+#[derive(Debug)]
+pub enum GdprSubject {
+    Myself(ManagerContext),
+    Managed(Managed<PersonId>),
+}
+
+impl GdprSubject {
+    /// The subject for a request naming `person`. [`RightsError::NotFound`] is Nest's 404
+    /// `NOT_MANAGED` ("No such person among the people you manage.").
+    pub async fn resolve(
+        rights: &RightsService,
+        manager: &ManagerContext,
+        person: PersonId,
+    ) -> Result<Self, RightsError> {
+        if manager.person_id() == person {
+            return Ok(Self::Myself(manager.clone()));
+        }
+        Ok(Self::Managed(rights.managed(manager, person).await?))
+    }
+
+    /// The manager asking, then the person the request is about.
+    fn ids(&self) -> (PersonId, PersonId) {
+        match self {
+            Self::Myself(manager) => (manager.person_id(), manager.person_id()),
+            Self::Managed(proof) => (proof.manager(), proof.subject()),
+        }
+    }
+}
+
+/// What the module step of an export or erasure is called with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GdprCall {
+    /// The manager acting; `None` for the retention purge (system).
+    pub actor: Option<PersonId>,
+    /// The person exported or erased.
+    pub person: PersonId,
+}
+
+/// The module step of an erasure: who erases whom, and the core checks the step may need.
+/// Built only by the erasure, once its rights checks passed.
+#[derive(Debug, Clone)]
+pub struct ErasureStep {
+    call: GdprCall,
+    pool: PgPool,
+}
+
+impl ErasureStep {
+    pub fn call(&self) -> GdprCall {
+        self.call
+    }
+
+    /// For the 1:1 note handover: the current manager of each person the erased manager's
+    /// notes are about, or [`GdprError::SubjectUnmanaged`] if one has none, before anything
+    /// moves. Whether each owner has a key is the key service's check (Nest's
+    /// `notes_owner_no_key`), not done here.
+    pub async fn note_owners(
+        &self,
+        subjects: &[PersonId],
+    ) -> Result<HashMap<PersonId, PersonId>, GdprError> {
+        let mut owners = HashMap::new();
+        for &subject in subjects {
+            if owners.contains_key(&subject) {
+                continue;
+            }
+            let owner = access::current_manager_of(&self.pool, subject.0)
+                .await?
+                .ok_or(GdprError::SubjectUnmanaged)?;
+            owners.insert(subject, PersonId(owner));
+        }
+        Ok(owners)
+    }
+}
+
+/// Why a GDPR export or erasure failed. The route maps each variant to Nest's status and body
+/// `{ statusCode, code, message }` (table in `openwiki/architecture/rust-contract-gdpr.md`).
+#[derive(Debug, thiserror::Error)]
+pub enum GdprError {
+    /// 404 `NOT_MANAGED`, no code: the manager is not the person and does not manage them now
+    /// (re-checked under the lock, so a handover since the proof lands here).
+    #[error("not managed")]
+    NotManaged,
+    /// 409 `still_manages`.
+    #[error("this person still manages someone")]
+    StillManages,
+    /// 409 `local_self_erasure`: local mode's one manager cannot be erased.
+    #[error("the local manager cannot be erased")]
+    LocalSelfErasure,
+    /// 409 `notes_subject_unmanaged`.
+    #[error("a person the 1:1 notes are about has no manager")]
+    SubjectUnmanaged,
+    /// 503 `erasure_incomplete`: a module could not erase; nothing of the core was deleted.
+    #[error("a module could not erase its data")]
+    ErasureIncomplete,
+    /// 503 `people_writes_busy`, `Retry-After: 5`.
+    #[error("another people write is in progress")]
+    PeopleWritesBusy,
+    /// Retention purge only: the person was attached or signed up again meanwhile.
+    #[error("the person has not departed")]
+    NotDeparted,
+    /// 500. Log [`GdprError::code`], not the error itself.
+    #[error(transparent)]
+    Access(AccessError),
+    /// 500. Log [`GdprError::code`], not the error itself.
+    #[error(transparent)]
+    Database(#[from] DriverError),
+}
+
+impl GdprError {
+    /// The stable code for logs and the purge's audit entry (Nest's `failureCode`); never a
+    /// message, which may quote personal data.
+    pub fn code(&self) -> String {
+        let code = match self {
+            Self::NotManaged => "not_managed",
+            Self::StillManages => "still_manages",
+            Self::LocalSelfErasure => "local_self_erasure",
+            Self::SubjectUnmanaged => "notes_subject_unmanaged",
+            Self::ErasureIncomplete => "erasure_incomplete",
+            Self::PeopleWritesBusy => "people_writes_busy",
+            Self::NotDeparted => "not_departed",
+            Self::Access(AccessError::Query(error)) | Self::Database(error) => {
+                return error.code().unwrap_or_else(|| "error".to_owned());
+            }
+            Self::Access(_) => "error",
+        };
+        code.to_owned()
+    }
+}
+
+// Not `#[from]`: the lock and query cases have their own variants.
+impl From<AccessError> for GdprError {
+    fn from(error: AccessError) -> Self {
+        match error {
+            AccessError::PeopleLock(lock) => lock.into(),
+            AccessError::Query(error) => Self::Database(error),
+            other => Self::Access(other),
+        }
+    }
+}
+
+impl From<PeopleLockError> for GdprError {
+    fn from(error: PeopleLockError) -> Self {
+        match error {
+            PeopleLockError::Busy => Self::PeopleWritesBusy,
+            PeopleLockError::Query(error) => Self::Database(error),
+        }
+    }
+}
+
+impl From<ErasureError> for GdprError {
+    fn from(error: ErasureError) -> Self {
+        match error {
+            ErasureError::Refused(ErasureRefusal::NotManaged) => Self::NotManaged,
+            ErasureError::Refused(ErasureRefusal::StillManages) => Self::StillManages,
+            ErasureError::Refused(ErasureRefusal::NotDeparted) => Self::NotDeparted,
+            ErasureError::PeopleLock(lock) => lock.into(),
+            ErasureError::Access(access) => access.into(),
+            ErasureError::Query(error) => Self::Database(error),
+        }
+    }
+}
+
+impl From<sqlx::Error> for GdprError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error.into())
+    }
+}
+
+/// GDPR export and erasure of one person.
+#[derive(Debug, Clone)]
+pub struct GdprService {
+    pool: PgPool,
+}
+
+impl GdprService {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+
+    /// The export of the subject: the core rows in one snapshot, then `modules`' section, then
+    /// an `export` audit entry; the document is answered only once that entry is stored.
+    pub async fn export<F, Fut>(
+        &self,
+        subject: &GdprSubject,
+        modules: F,
+    ) -> Result<PersonExport, GdprError>
+    where
+        F: FnOnce(GdprCall) -> Fut,
+        Fut: Future<Output = Result<Map<String, Value>, GdprError>>,
+    {
+        let (manager, person) = subject.ids();
+        let core = read_person_core_export(&self.pool, manager.0, person.0)
+            .await?
+            .ok_or(GdprError::NotManaged)?;
+        let modules = modules(GdprCall {
+            actor: Some(manager),
+            person,
+        })
+        .await?;
+        append_audit_entry(
+            &self.pool,
+            &AuditEntry {
+                actor_person_id: Some(manager.0),
+                action: AuditAction::Export,
+                subject_person_id: Some(person.0),
+                module: None,
+                purpose: None,
+            },
+        )
+        .await?;
+        Ok(PersonExport::new(OffsetDateTime::now_utc(), core, modules))
+    }
+
+    /// Erases the subject: every core row about them (the audit log keeps an `erase` entry),
+    /// after `before_core` (the module step). `local_manager` is local mode's one manager
+    /// (`None` in Google mode): never erased, since the install would lose its manager. The
+    /// subject is consumed: the proof answers for this erasure only.
+    pub async fn erase<F, Fut>(
+        &self,
+        subject: GdprSubject,
+        local_manager: Option<PersonId>,
+        before_core: F,
+    ) -> Result<(), GdprError>
+    where
+        F: FnOnce(ErasureStep) -> Fut,
+        Fut: Future<Output = Result<(), GdprError>>,
+    {
+        let (manager, person) = subject.ids();
+        if local_manager == Some(person) {
+            return Err(GdprError::LocalSelfErasure);
+        }
+        self.erase_as(
+            person,
+            Eraser::Manager(manager.0),
+            Some(manager),
+            before_core,
+        )
+        .await
+    }
+
+    /// The retention purge's erasure, with no actor: only a person departed before the date,
+    /// checked again under the people lock ([`GdprError::NotDeparted`] otherwise).
+    pub(crate) async fn erase_departed<F, Fut>(
+        &self,
+        person: PersonId,
+        departed_before: OffsetDateTime,
+        before_core: F,
+    ) -> Result<(), GdprError>
+    where
+        F: FnOnce(ErasureStep) -> Fut,
+        Fut: Future<Output = Result<(), GdprError>>,
+    {
+        let eraser = Eraser::RetentionPurge { departed_before };
+        self.erase_as(person, eraser, None, before_core).await
+    }
+
+    async fn erase_as<F, Fut>(
+        &self,
+        person: PersonId,
+        eraser: Eraser,
+        actor: Option<PersonId>,
+        before_core: F,
+    ) -> Result<(), GdprError>
+    where
+        F: FnOnce(ErasureStep) -> Fut,
+        Fut: Future<Output = Result<(), GdprError>>,
+    {
+        let checked = person_erase::begin_person_erasure(&self.pool, person.0, eraser).await?;
+        // On error the checked erasure drops: its transaction rolls back, the lock goes.
+        let call = GdprCall { actor, person };
+        let pool = self.pool.clone();
+        before_core(ErasureStep { call, pool }).await?;
+        checked.erase_core().await?.commit().await?;
+        Ok(())
+    }
+}
