@@ -115,6 +115,18 @@ async fn older_nest_install_is_handed_over_then_migrated_to_the_end() {
             7,
             "Drizzle's journal untouched"
         );
+        let recovery_key: Option<String> = sqlx::query_scalar(
+            "select column_name::text from information_schema.columns \
+             where table_schema = 'core' and table_name = 'manager_key' \
+             and column_name = 'recovery_key'",
+        )
+        .fetch_optional(&pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            recovery_key, None,
+            "0007 ran: the recovery key column is gone"
+        );
         pool.close().await;
     })
     .await;
@@ -274,6 +286,35 @@ async fn unknown_drizzle_migration_is_refused() {
 
         assert!(
             matches!(&outcome, Err(DbError::UnknownDrizzleMigration { hash }) if hash == "beef"),
+            "{outcome:?}"
+        );
+        assert!(
+            !table_exists(&pool, "public._sqlx_migrations").await,
+            "nothing recorded"
+        );
+        pool.close().await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn drizzle_journal_with_a_gap_is_refused() {
+    with_databases(|[url]| async move {
+        migrate_with_nest(&url);
+        let pool = connect(&url).await.unwrap();
+        // Remove 0003's row: 0004 onwards stay listed.
+        sqlx::raw_sql(
+            "delete from drizzle.__drizzle_migrations \
+             where id = (select id from drizzle.__drizzle_migrations order by id offset 3 limit 1)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let outcome = migrate(&pool).await;
+
+        assert!(
+            matches!(outcome, Err(DbError::DrizzleJournalGap { missing: 3 })),
             "{outcome:?}"
         );
         assert!(

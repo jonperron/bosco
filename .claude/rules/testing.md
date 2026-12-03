@@ -36,8 +36,9 @@ paths: "**/*.ts, **/*.tsx, **/*.rs"
 - Close clients on the failure path too (`try`/`finally`).
 
 ## Rust (`crates/`)
-- Same rules, through cargo: `cargo test --workspace` (also run by
-  `pnpm test` via turbo); coverage with `cargo llvm-cov`, same 80% floor
+- Same rules, through cargo: `cargo test --workspace` (turbo's `pnpm test`
+  runs the unit tests only; integration tests need the compose database
+  and run in the CI rust job); coverage with `cargo llvm-cov`, same 80% floor
   per crate.
 - Unit tests in a `#[cfg(test)] mod tests` next to the code; integration
   tests in the crate's `tests/`, against a real Postgres as above (no

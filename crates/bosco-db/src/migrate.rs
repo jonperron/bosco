@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
@@ -36,7 +37,8 @@ pub async fn migrate(pool: &PgPool) -> Result<(), DbError> {
 pub async fn migrate_with_lock_wait(pool: &PgPool, max_wait: Duration) -> Result<(), DbError> {
     // A session lock belongs to one connection: the whole run uses this one, off the pool.
     let mut conn = pool.acquire().await?.detach();
-    // lock_timeout bounds the advisory lock wait too; reset so the migrations keep no limit.
+    // lock_timeout bounds the advisory lock wait, and each migration's lock waits: one blocked
+    // past it rolls back its own transaction and fails the run, releasing the lock.
     sqlx::query("select set_config('lock_timeout', $1, false)")
         .bind(format!("{}ms", max_wait.as_millis().max(1))) // 0 would mean no limit
         .execute(&mut conn)
@@ -50,7 +52,6 @@ pub async fn migrate_with_lock_wait(pool: &PgPool, max_wait: Duration) -> Result
                 _ => DbError::Query(error),
             },
         )?;
-    sqlx::query("reset lock_timeout").execute(&mut conn).await?;
     let migrator = migrator();
     if let Some(version) = last_drizzle_version(&mut conn, &migrator).await? {
         // `run_direct` is what `skip` and `run` call; through `Acquire` the future is not `Send`
@@ -81,16 +82,27 @@ async fn last_drizzle_version(
     let hashes: Vec<String> = sqlx::query_scalar("select hash from drizzle.__drizzle_migrations")
         .fetch_all(&mut *conn)
         .await?;
-    let mut last = None;
+    let mut applied = BTreeSet::new();
     for hash in hashes {
         let version = migrator
             .iter()
             .find(|migration| sha256_hex(migration.sql.as_str()) == hash)
             .map(|migration| migration.version)
             .ok_or(DbError::UnknownDrizzleMigration { hash })?;
-        last = last.max(Some(version));
+        applied.insert(version);
     }
-    Ok(last)
+    let Some(&last) = applied.last() else {
+        return Ok(None);
+    };
+    // Skipping up to `last` marks every earlier file applied: refuse if Drizzle missed one.
+    let missing = migrator
+        .iter()
+        .map(|migration| migration.version)
+        .find(|version| *version < last && !applied.contains(version));
+    match missing {
+        Some(missing) => Err(DbError::DrizzleJournalGap { missing }),
+        None => Ok(Some(last)),
+    }
 }
 
 /// Drizzle's migration hash: lowercase hex sha256 of the whole file.
