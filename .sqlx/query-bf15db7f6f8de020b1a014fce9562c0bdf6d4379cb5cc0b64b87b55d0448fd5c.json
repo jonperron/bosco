@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select p.id from core.person p where p.created_at < $1\n           and not exists (select 1 from core.account a where a.person_id = p.id)\n           and not exists (select 1 from core.manager_attachment m where m.person_id = p.id\n                           and (m.ended_at is null or m.ended_at >= $1))\n           and not exists (select 1 from core.manager_attachment m where m.manager_id = p.id\n                           and m.ended_at is null)\n           and not exists (select 1 from core.team t where t.manager_person_id = p.id)\n         order by p.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.person",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bf15db7f6f8de020b1a014fce9562c0bdf6d4379cb5cc0b64b87b55d0448fd5c"
+}

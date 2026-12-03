@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from core.team_membership\n             where team_id in (select id from core.team where manager_person_id = $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "213bd175a8e6fa2db6aaaa9f19274f4b146dfaf1058b9db3e14d4b097473fc2b"
+}

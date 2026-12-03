@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from core.manager_attachment where person_id = $1 or manager_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a20ffca745800e5369ae0b6be37ff7322add99b2160f33b5c73db39cb8b5374"
+}
