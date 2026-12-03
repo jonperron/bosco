@@ -137,8 +137,21 @@ cargo test --locked --workspace
 cargo deny check                # licences, RustSec, bans; CI always runs it
 ```
 
-The toolchain is pinned by `rust-toolchain.toml` (rustup installs it). Lot
-R3 adds the sqlx offline check (`cargo sqlx prepare --check`) with sqlx.
+The toolchain is pinned by `rust-toolchain.toml` (rustup installs it).
+`cargo test --workspace` runs `bosco-db`'s integration tests: they need
+`DATABASE_URL` (compose Postgres), `pnpm install` (the Nest migrator they
+compare with) and docker (`pg_dump` in the `postgres:19` image); turbo's
+`pnpm test` runs only its unit tests. `sqlx::query!` is checked against
+the committed `.sqlx/` cache (`SQLX_OFFLINE=true` in CI). After a query
+change, regenerate it against a database migrated from
+`packages/db/migrations`, with the sqlx-cli version of `Cargo.lock`
+(`cargo install sqlx-cli --version <v> --locked --no-default-features
+--features postgres`):
+
+```bash
+sqlx migrate run --source packages/db/migrations
+cargo sqlx prepare --workspace -- --all-targets   # CI: --check fails on drift
+```
 
 `pnpm test:e2e` needs Chromium once per machine:
 `pnpm --filter @bosco/web exec playwright install chromium`. If it cannot be

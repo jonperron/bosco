@@ -1,0 +1,10 @@
+{
+  "name": "@bosco/db-rs",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "build": "cargo build --locked -p bosco-db",
+    "lint": "cargo fmt -p bosco-db --check && cargo clippy --locked -p bosco-db --all-targets -- -D warnings",
+    "test": "cargo test --locked -p bosco-db --lib"
+  }
+}
