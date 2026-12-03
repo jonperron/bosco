@@ -19,7 +19,9 @@ pub enum ManagerKeyError {
     #[error("the database is under another master key: restart with the current master key file")]
     MasterKeyMismatch,
     /// A rotation runs or was interrupted, or a lock or statement went past its bound (5 s lock
-    /// wait, 30 s statement) inside a manager key transaction.
+    /// wait, 30 s statement) inside a manager key transaction. Any lock timeout (55P03) or
+    /// cancelled statement (57014) maps here, also from a caller's own executor: the batch
+    /// reads and swaps run on the caller's transaction, so the mapping cannot be narrower.
     #[error("a master key rotation or a key write is in progress; try again shortly")]
     MasterKeyBusy,
     #[error("database query failed: {0}")]
@@ -39,7 +41,7 @@ impl ManagerKeyError {
 
 impl From<sqlx::Error> for ManagerKeyError {
     fn from(error: sqlx::Error) -> Self {
-        // Only manager key transactions bound their waits, so only they raise these two.
+        // The bounds of begin_manager_key_transaction; see MasterKeyBusy.
         match error.as_database_error().and_then(|db| db.code()) {
             Some(code) if code == LOCK_NOT_AVAILABLE || code == QUERY_CANCELED => {
                 Self::MasterKeyBusy
@@ -240,6 +242,8 @@ pub async fn finish_master_key_rotation(
 }
 
 /// One page of wrapped keys in manager order, after `after_manager_id` (`None`: from the start).
+/// A rotation batch passes the transaction of [`begin_manager_key_transaction`], so its waits
+/// stay bounded; [`replace_wrapped_key`] likewise.
 pub async fn list_manager_keys_after(
     executor: impl PgExecutor<'_>,
     after_manager_id: Option<Uuid>,
