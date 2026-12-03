@@ -93,7 +93,9 @@
 mod gdpr;
 mod proofs;
 mod rights;
+mod sign_in;
 
+pub use bosco_db::accounts::OidcIdentity;
 pub use gdpr::{
     ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
     ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
@@ -114,4 +116,5 @@ pub mod validation;
 // `deny.toml` bans a direct `bosco-api` -> `bosco-db` dependency.
 pub use bosco_db::modules::is_module_name;
 pub use bosco_db::{DbError, DriverError, accounts, connect, migrate, sessions};
+pub use sign_in::{SignInError, sign_in};
 pub use sqlx::PgPool;

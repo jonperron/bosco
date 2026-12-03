@@ -9,6 +9,8 @@ use bosco_contract::is_module_name;
 use regex::Regex;
 use url::Url;
 
+use crate::auth::issuer::resolve_oidc_issuer;
+
 /// Every variable the socle declares in the environment.
 pub const ENV_KEYS: [&str; 18] = [
     "PORT",
@@ -61,6 +63,8 @@ pub struct Env {
     pub google_workspace_domain: Option<String>,
     /// Public origin of the install, no trailing slash.
     pub public_url: Option<String>,
+    /// The OIDC issuer: Google, or the test-only stub of `BOSCO_TEST_OIDC_ISSUER`.
+    pub oidc_issuer: String,
     pub master_key_file: Option<String>,
     pub modules: Vec<String>,
     pub currency: String,
@@ -342,28 +346,38 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
         .get("GOOGLE_WORKSPACE_DOMAIN")
         .and_then(|value| parse_domain(value, &mut issues));
     let setting = |key: &str| settings.get(key).map(|value| (*value).to_owned());
+    let oidc_issuer = google.and_then(|google| {
+        resolve_oidc_issuer(vars, google)
+            .map_err(|issue| issues.push(issue))
+            .ok()
+    });
 
-    match (port, api_docs, sharing, google) {
-        (Some(port), Some(api_docs), Some(sharing), Some(google)) if issues.is_empty() => Ok(Env {
-            port,
-            host,
-            web_dist: parse_optional_path(raw("WEB_DIST")),
-            api_docs_enabled: api_docs,
-            one_on_one_sharing: sharing,
-            database_url: database_url.to_owned(),
-            google_auth_enabled: google,
-            google_client_id: setting("GOOGLE_CLIENT_ID"),
-            google_client_secret: setting("GOOGLE_CLIENT_SECRET"),
-            google_workspace_domain: domain,
-            public_url,
-            master_key_file: parse_optional_path(raw("BOSCO_MASTER_KEY_FILE")),
-            modules,
-            currency: currency.to_owned(),
-            audit_log_retention_days: audit_days,
-            departed_people_retention_days: departed_days,
-            module_retention_days: module_days,
-            job_retention_days: job_days,
-        }),
+    match (port, api_docs, sharing, google, oidc_issuer) {
+        (Some(port), Some(api_docs), Some(sharing), Some(google), Some(oidc_issuer))
+            if issues.is_empty() =>
+        {
+            Ok(Env {
+                port,
+                host,
+                web_dist: parse_optional_path(raw("WEB_DIST")),
+                api_docs_enabled: api_docs,
+                one_on_one_sharing: sharing,
+                database_url: database_url.to_owned(),
+                google_auth_enabled: google,
+                google_client_id: setting("GOOGLE_CLIENT_ID"),
+                google_client_secret: setting("GOOGLE_CLIENT_SECRET"),
+                google_workspace_domain: domain,
+                public_url,
+                oidc_issuer,
+                master_key_file: parse_optional_path(raw("BOSCO_MASTER_KEY_FILE")),
+                modules,
+                currency: currency.to_owned(),
+                audit_log_retention_days: audit_days,
+                departed_people_retention_days: departed_days,
+                module_retention_days: module_days,
+                job_retention_days: job_days,
+            })
+        }
         _ => Err(EnvValidationError { issues }),
     }
 }

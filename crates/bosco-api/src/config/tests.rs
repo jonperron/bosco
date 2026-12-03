@@ -512,3 +512,17 @@ fn an_unreadable_env_file_stops_the_start() {
         "{found:?}"
     );
 }
+
+#[test]
+fn the_oidc_issuer_is_google_unless_the_test_override_passes_its_guard() {
+    assert_eq!(
+        valid(&google(&[])).oidc_issuer,
+        "https://accounts.google.com"
+    );
+    let stub = ("BOSCO_TEST_OIDC_ISSUER", "http://127.0.0.1:4100");
+    let accepted = valid(&google(&[stub, ("NODE_ENV", "test")]));
+    assert_eq!(accepted.oidc_issuer, "http://127.0.0.1:4100");
+    assert!(single_issue(&google(&[stub])).contains("needs NODE_ENV=test"));
+    let local = vars(&[stub, ("NODE_ENV", "test")]);
+    assert!(single_issue(&local).contains("GOOGLE_AUTH_ENABLED is not true"));
+}

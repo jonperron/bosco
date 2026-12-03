@@ -1,8 +1,8 @@
 ---
 type: application
 title: Rust API crate (bosco-api, axum)
-description: The Rust port of apps/api (migration lot R4) - step 1 (environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels), step 2a (session extractors, write limiter, error mapping, session routes), and the OpenAPI comparison with the Nest contract.
-tags: [api, rust, axum, configuration, security, health, openapi, migration, sessions, auth]
+description: The Rust port of apps/api (migration lot R4) - step 1 (environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels), step 2a (session extractors, write limiter, error mapping, session routes), step 2b (Google OIDC sign-in: login, callback, test-only issuer override), and the OpenAPI comparison with the Nest contract.
+tags: [api, rust, axum, configuration, security, health, openapi, migration, sessions, auth, oidc]
 sources:
   - resource: repo://crates/bosco-api/Cargo.toml
   - resource: repo://crates/bosco-api/src/main.rs
@@ -18,6 +18,11 @@ sources:
   - resource: repo://crates/bosco-api/src/session/write_limit.rs
   - resource: repo://crates/bosco-api/tests/session.rs
   - resource: repo://deny.toml
+  - resource: repo://crates/bosco-api/src/auth/mod.rs
+  - resource: repo://crates/bosco-api/src/auth/oidc.rs
+  - resource: repo://crates/bosco-api/src/auth/web.rs
+  - resource: repo://crates/bosco-api/src/auth/issuer.rs
+  - resource: repo://crates/bosco-contract/src/sign_in.rs
   - resource: repo://crates/bosco-api/tests/openapi_contract.rs
   - resource: repo://crates/bosco-api/scripts/blackbox.mjs
 ---
@@ -33,8 +38,8 @@ black-box files against the Rust binary.
 Step 1 covers the configuration, the health route, the web distribution, the security
 headers and the log levels. Step 2a adds the database connection (migrated at startup, as
 Nest does), the session extractors, the write limiter, the error mapping and the session
-routes that need no identity provider. OIDC sign-in (login, callback) and every other route
-come in the next steps.
+routes. Step 2b adds Google sign-in (`GET /api/auth/login`, `GET /api/auth/callback`), on
+the same pool. Every other route comes in the next steps.
 
 ## Layout
 
@@ -47,6 +52,10 @@ come in the next steps.
 | `src/logging.rs` | Log levels | `logger: ['error', 'warn', 'log']` in `createApp` |
 | `src/error.rs` | `ApiError`: Nest's statuses and bodies, one exhaustive `IntoResponse` match | Nest's built-in exceptions |
 | `src/session/` | `SignedIn` and `Manager` extractors, `GoogleModeOnly`, cookie and origin checks, `WriteLimiter`, the session routes | `src/auth/session.guard.ts`, `write-limit.ts`, `auth.controller.ts`, `src/rights/manager.guard.ts` |
+| `src/auth/mod.rs` | Login and callback handlers, domain check, display-name fallback | `src/auth/auth.controller.ts`, `auth.service.ts` |
+| `src/auth/oidc.rs` | Discovery, authorization URL, code grant, ID token checks | `openid-client` calls of `AuthService` |
+| `src/auth/web.rs` | Cookies, transaction cookie content, redirects as Express writes them | `COOKIE_BASE`, `readCookie`, `toDisplayName` |
+| `src/auth/issuer.rs` | `BOSCO_TEST_OIDC_ISSUER` guard | `src/auth/test-issuer.ts` |
 | `src/openapi.rs` | utoipa document (OpenAPI 3.1), served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` |
 | `tests/openapi_contract.rs` | Compares that document with `apps/api/openapi.json` | `pnpm openapi:check` |
 
@@ -92,6 +101,45 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
   `apps/web/dist` of the checkout when it exists, else none.
 - Logs: error, warn and info on; debug and trace off; no variable changes them. Colours only
   on a terminal.
+
+## Sign-in
+
+Same wire contract as Nest, so a login started on one server can end on the other:
+
+- `GET /api/auth/login[?silent=1]` redirects (302) to the issuer's authorization endpoint
+  with `response_type=code`, `scope=openid email profile`, PKCE S256, `state`, `nonce`
+  (32 random bytes each, base64url, as `openid-client`), `hd` (a hint only) and, with
+  `silent=1` alone, `prompt=none`. It sets `__Host-bosco_oidc`: base64url of
+  `{"state","nonce","codeVerifier","silent"}`, `Max-Age=600; Path=/; HttpOnly; Secure;
+  SameSite=Lax`. Discovery failure: back to `PUBLIC_URL/?auth_error=failed`.
+- `GET /api/auth/callback` always clears the transaction cookie. Checks in `openid-client`'s
+  order: one value per parameter, `iss` if sent, the state, then `error` (a silent sign-in's
+  `login_required`, `interaction_required`, `consent_required` or
+  `account_selection_required` lands signed out, no error), then the code. The code grant
+  uses `client_secret_post` and the registered redirect URI. The ID token must be RS256,
+  signed by a key of the issuer's JWKS (an unknown `kid` refetches it, at most once a
+  minute: Google rotates keys), with `iss`, `aud` (and `azp`), `exp`/`nbf` (30 s tolerance),
+  `iat`, `sub` and the nonce checked. Then `email_verified` must be the boolean `true` and
+  `hd` the company domain (any case); otherwise `?auth_error=denied` (silent: signed out).
+- `bosco_contract::sign_in` creates the account at first login (or updates it), purges
+  expired sessions, ends the browser's previous session, and opens a new one: the same
+  `core.session` row as Nest (`sha256(token)` hex), cookie `__Host-bosco_session` with
+  `Max-Age=3600`. An email or person held by another account is `denied`; a database or
+  people-lock failure is `failed`.
+- `openidconnect` does discovery, the authorization URL and the JWKS keys; the claims are
+  checked on the raw JSON because its typed claims reject a token whose `email_verified` or
+  `name` has another type, where Nest denies it or falls back to the email.
+- Every request to the issuer has a 5 s connect and 10 s total timeout, follows no
+  redirect, and must be https unless the issuer is the test stub. TLS roots: the system
+  store (`rustls-tls-native-roots`).
+- Logs name the failure kind only (`Sign-in failed: TokenRequest`), never a token, claim or
+  driver message.
+- Local mode: both routes answer Nest's guard 404 `{"message":"Not Found","statusCode":404}`.
+- `BOSCO_TEST_OIDC_ISSUER` follows the contract of
+  [black-box API tests](../workflows/black-box-api-tests.md): read with the other variables
+  (`.env` included, as Nest's dotenv), refused at startup unless `NODE_ENV` is exactly
+  `test`, Google mode is on and the value is `http://127.0.0.1:<port>` or
+  `http://[::1]:<port>`; a warning names the issuer at startup.
 
 ## Sessions (step 2a)
 
@@ -156,20 +204,19 @@ and `personId` schemas by hand, and the `Retry-After` header is a plain `integer
 
 ```bash
 pnpm --filter @bosco/api-rs test:blackbox             # local mode
-pnpm --filter @bosco/api-rs test:blackbox -- --google # Google mode
+DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco \
+  pnpm --filter @bosco/api-rs test:blackbox -- --google # Google mode, sign-in tests too
 ```
 
 `scripts/blackbox.mjs` builds the binary, creates a throwaway `bosco_blackbox_*` database
 on the compose Postgres (`DATABASE_URL`, else the root `.env`; dropped without FORCE at the
 end), starts the binary on it on a free loopback port with a `WEB_DIST` under a dot segment,
-and runs in URL mode
-(`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
+and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 [black-box API tests](../workflows/black-box-api-tests.md)):
 `test/health.e2e.test.ts`, `test/security-headers.e2e.test.ts` and
-`test/web-serving.e2e.test.ts`; with `--google`, also `test/auth/auth.integration.test.ts`
-filtered to `GET /api/auth/me` and `POST /api/auth/logout*` (4 run; 14 skip without
-`BOSCO_TEST_OIDC_ISSUER`, as they sign in first; the 47 login and callback tests are left
-out until OIDC is ported). The TS workspaces must be built first
+`test/web-serving.e2e.test.ts`; with `--google`, it also starts the standalone stub issuer
+on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
+and runs the whole `test/auth/auth.integration.test.ts`. The TS workspaces must be built first
 (`pnpm exec turbo run build --filter='@bosco/api^...'`). `local-mode.integration.test.ts`
 needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mode skips three tests that need in-process options
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`
