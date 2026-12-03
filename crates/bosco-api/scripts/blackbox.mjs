@@ -94,7 +94,11 @@ try {
   );
   status = run.status ?? 1;
 } finally {
-  server.kill('SIGTERM');
+  if (server.exitCode === null) {
+    const exited = new Promise((resolve) => server.once('exit', resolve));
+    server.kill('SIGTERM');
+    await exited;
+  }
   rmSync(scratch, { recursive: true, force: true });
 }
 process.exit(status);
