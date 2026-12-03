@@ -27,10 +27,25 @@ const BASELINE = path.resolve(import.meta.dirname, '../../../../baseline');
 // Person 4 of the seed: changed manager once, so the export carries a closed attachment.
 const EXPORTED_PERSON = demoData().people[3];
 
+// The seed's dates are fixed (2024-2025, packages/db/src/seed.ts): a later one was written by
+// the run, whatever the clocks say. Raise it if the seed ever gets later dates.
+const SEED_CUTOFF = new Date('2026-01-01T00:00:00Z');
+
 let url: string;
 let drop: () => Promise<void>;
 let app: INestApplication;
 let keyDir: string;
+// Restored in afterAll: vitest may reuse the worker for another integration file.
+const ENV_KEYS = [
+  'DATABASE_URL',
+  'BOSCO_MASTER_KEY_FILE',
+  'GOOGLE_AUTH_ENABLED',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'GOOGLE_WORKSPACE_DOMAIN',
+  'PUBLIC_URL',
+];
+const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 beforeAll(async () => {
   const database = await createMigratedDatabase();
@@ -38,15 +53,7 @@ beforeAll(async () => {
   await seedDemoData(database.db);
   process.env['DATABASE_URL'] = url;
   // Local mode, as a demo install runs: the seeded manager is the local account's person.
-  for (const key of [
-    'GOOGLE_AUTH_ENABLED',
-    'GOOGLE_CLIENT_ID',
-    'GOOGLE_CLIENT_SECRET',
-    'GOOGLE_WORKSPACE_DOMAIN',
-    'PUBLIC_URL',
-  ]) {
-    delete process.env[key];
-  }
+  for (const key of ENV_KEYS.slice(2)) delete process.env[key];
   keyDir = mkdtempSync(path.join(tmpdir(), 'bosco-baseline-key-'));
   const keyFile = path.join(keyDir, 'master-key');
   writeFileSync(keyFile, Buffer.from(await generateMasterKey()).toString('base64'));
@@ -54,14 +61,23 @@ beforeAll(async () => {
   // Every registered module, as the OpenAPI contract: one baseline for every install.
   app = await createApp({ enabledModules: REGISTERED_MODULES.map((module) => module.name) });
   await startEnabledModules(app);
-});
+}, 120_000);
 
 afterAll(async () => {
-  await app?.close();
-  await drop?.();
-  delete process.env['BOSCO_MASTER_KEY_FILE'];
-  if (keyDir) rmSync(keyDir, { recursive: true, force: true });
-});
+  try {
+    try {
+      await app?.close();
+    } finally {
+      await drop?.();
+    }
+  } finally {
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    if (keyDir) rmSync(keyDir, { recursive: true, force: true });
+  }
+}, 30_000);
 
 /** Drops what changes from one run or machine to the next, so only schema changes show. */
 function normaliseSchemaDump(dump: string, databaseUrl: string): string {
@@ -87,19 +103,16 @@ function normaliseSchemaDump(dump: string, databaseUrl: string): string {
 }
 
 /** Replaces the values a rerun changes (timestamps of the run) with a placeholder. */
-function normaliseExport(body: unknown, runStartedAt: Date): unknown {
+function normaliseExport(body: unknown): unknown {
   return JSON.parse(JSON.stringify(body), (_key, value: unknown) =>
     // Written during this run, not by the seed: their value is the clock's.
-    typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) && new Date(value) >= runStartedAt
+    typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) && new Date(value) >= SEED_CUTOFF
       ? '<timestamp of the run>'
       : value,
   );
 }
 
 describe('behaviour baseline', () => {
-  // An hour of slack for a database clock behind this machine's; seed dates are years older.
-  const runStartedAt = new Date(Date.now() - 60 * 60 * 1000);
-
   // A cold pull of the image can take a while; the child is killed with the test.
   it(
     'dumps the schema of a fresh install as baseline/schema.sql',
@@ -142,7 +155,7 @@ describe('behaviour baseline', () => {
 
     expect(response.status).toBe(200);
     await expect(
-      `${JSON.stringify(normaliseExport(response.body, runStartedAt), null, 2)}\n`,
+      `${JSON.stringify(normaliseExport(response.body), null, 2)}\n`,
     ).toMatchFileSnapshot(path.join(BASELINE, 'gdpr-export-demo.json'));
   });
 });
