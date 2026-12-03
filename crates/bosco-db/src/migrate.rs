@@ -53,7 +53,7 @@ pub async fn migrate_with_lock_wait(pool: &PgPool, max_wait: Duration) -> Result
         .map_err(
             |error| match error.as_database_error().and_then(|db| db.code()) {
                 Some(code) if code == LOCK_NOT_AVAILABLE => DbError::MigrationLockTimeout,
-                _ => DbError::Query(error),
+                _ => DbError::from(error),
             },
         )?;
     let migrator = migrator();

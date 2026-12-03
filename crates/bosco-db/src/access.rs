@@ -7,7 +7,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::people_lock::{PeopleLockError, lock_people_writes};
-use crate::violated_constraint;
+use crate::{DriverError, violated_constraint};
 
 /// A row of `core.person`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,7 +47,7 @@ pub enum AccessError {
     #[error(transparent)]
     PeopleLock(#[from] PeopleLockError),
     #[error("database query failed: {0}")]
-    Query(sqlx::Error),
+    Query(DriverError),
 }
 
 impl From<sqlx::Error> for AccessError {
@@ -55,7 +55,7 @@ impl From<sqlx::Error> for AccessError {
         match violated_constraint(&error) {
             Some("manager_attachment_no_cycle") => Self::ManagerCycle,
             Some("person_email_lower_unique") => Self::PersonEmailConflict,
-            _ => Self::Query(error),
+            _ => Self::Query(error.into()),
         }
     }
 }

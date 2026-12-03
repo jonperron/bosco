@@ -7,6 +7,7 @@ use sqlx::PgExecutor;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::DriverError;
 use crate::accounts::Account;
 use crate::migrate::sha256_hex;
 
@@ -19,7 +20,13 @@ pub enum SessionError {
     #[error("cannot draw a random session token: {0}")]
     Random(getrandom::Error),
     #[error("database query failed: {0}")]
-    Query(#[from] sqlx::Error),
+    Query(#[from] DriverError),
+}
+
+impl From<sqlx::Error> for SessionError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Query(error.into())
+    }
 }
 
 /// A session just opened. The raw token is never stored: this is the only time it can be read.
