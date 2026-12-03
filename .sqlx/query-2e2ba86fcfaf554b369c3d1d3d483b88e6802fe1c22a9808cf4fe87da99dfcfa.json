@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into core.audit_log (actor_person_id, action, subject_person_id, module, purpose)\n         values ($1, $2, $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2e2ba86fcfaf554b369c3d1d3d483b88e6802fe1c22a9808cf4fe87da99dfcfa"
+}

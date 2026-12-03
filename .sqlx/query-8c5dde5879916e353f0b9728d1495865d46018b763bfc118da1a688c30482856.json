@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update core.manager_key set wrapped_key = $3, updated_at = now()\n         where manager_person_id = $1 and wrapped_key = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8c5dde5879916e353f0b9728d1495865d46018b763bfc118da1a688c30482856"
+}

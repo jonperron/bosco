@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select fingerprint from core.master_key_state",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fingerprint",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "core.master_key_state",
+            "name": "fingerprint"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5c8562cc5230ecfc9cffd9882cf8fc2b59ae80d64777dab5de8d4dc859ad1453"
+}
