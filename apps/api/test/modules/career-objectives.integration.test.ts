@@ -61,6 +61,14 @@ async function startApp(enabled: readonly string[]): Promise<AppUnderTest> {
   return app;
 }
 
+/** Closes an app once its tests are done: an idle app still holds its pools and pg-boss's. */
+async function closeApp(app: INestApplication | undefined): Promise<void> {
+  // Unknown or already closed (a beforeAll that failed leaves it unset): nothing to close.
+  if (app === undefined || !apps.includes(app)) return;
+  apps.splice(apps.indexOf(app), 1);
+  await app.close();
+}
+
 function as(app: AppUnderTest, actor: Actor | 'anonymous') {
   const server = api(app);
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
@@ -158,7 +166,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const app of apps) await app.close();
+  for (const app of [...apps]) await closeApp(app);
   await drop?.();
 });
 
@@ -168,6 +176,7 @@ describe('objectives of a person the caller manages', () => {
   beforeAll(async () => {
     app = await startApp(['career']);
   });
+  afterAll(() => closeApp(app));
   beforeEach(async () => {
     fixture = await buildRightsFixture(db);
     seeded = await seed(app, 'current');
@@ -366,6 +375,7 @@ describe('manager change', () => {
   beforeAll(async () => {
     app = await startApp(['career']);
   });
+  afterAll(() => closeApp(app));
   beforeEach(async () => {
     fixture = await buildRightsFixture(db);
   });
@@ -433,8 +443,11 @@ describe.skipIf(blackBox)('module disabled', () => {
     for (const route of ROUTES) {
       expect((await call(disabled, 'current', route, seeded)).status).toBe(404);
     }
+    await closeApp(enabled);
+    await closeApp(disabled);
     const again = await startApp(['career']);
     const list = await as(again, 'current').get(`/people/${fixture.targetId}/objectives?year=2026`);
     expect(list.body).toMatchObject([{ id: seeded.id }]);
+    await closeApp(again);
   });
 });

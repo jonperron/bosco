@@ -41,7 +41,9 @@ async function startApp(enabled: readonly string[], sharing = false): Promise<IN
   }
 }
 
-async function closeApp(app: INestApplication): Promise<void> {
+async function closeApp(app: INestApplication | undefined): Promise<void> {
+  // Unknown or already closed (a beforeAll that failed leaves it unset): nothing to close.
+  if (app === undefined || !apps.includes(app)) return;
   apps.splice(apps.indexOf(app), 1);
   await app.close();
 }
@@ -146,6 +148,10 @@ describe('example-notes enabled', () => {
     await as(off, 'current').handOver(pat, 'other');
     await waitArchived(noteB);
   }, 60_000);
+  afterAll(async () => {
+    await closeApp(on);
+    await closeApp(off);
+  });
 
   it('lists the enabled modules for the app', async () => {
     const response = await api(off)
@@ -298,6 +304,7 @@ describe('example-notes disabled', () => {
     const listed = await as(again, 'current').list(lee).expect(200);
     expect(listed.body).toEqual([{ ...added.body, archived: true }]);
     await as(again, 'current').add(lee, 'too late').expect(404);
+    await closeApp(again);
   }, 40_000);
 });
 
@@ -322,6 +329,7 @@ describe('example-notes tenures', () => {
       ['First tenure', true],
       ['Second tenure', false],
     ]);
+    await closeApp(app);
   }, 60_000);
 
   it('archives notes handed over twice while the module is disabled', async () => {
@@ -336,5 +344,6 @@ describe('example-notes tenures', () => {
     const again = await startApp(['example-notes']);
     const listed = await as(again, 'current').list(ben).expect(200);
     expect(textsByState(listed.body)).toEqual([['Before', true]]);
+    await closeApp(again);
   }, 60_000);
 });

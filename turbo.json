@@ -26,6 +26,12 @@
       "dependsOn": ["^build"],
       "cache": false,
       "passThroughEnv": ["DATABASE_URL"]
+    },
+    // After the db suite: both suites share one Postgres and its 100 connections.
+    "@bosco/api#test:integration": {
+      "dependsOn": ["^build", "@bosco/db#test:integration"],
+      "cache": false,
+      "passThroughEnv": ["DATABASE_URL"]
     }
   }
 }
