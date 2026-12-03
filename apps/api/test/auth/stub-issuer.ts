@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -18,20 +18,26 @@ export interface StubGrant {
 /**
  * A local OpenID provider: discovery, JWKS and token endpoints, enough for the authorization
  * code flow with PKCE. The authorization endpoint is never called: tests read the state, nonce
- * and challenge from the login redirect and register a code with `grant`.
+ * and challenge from the login redirect and register a code with `grant` (`POST /grants` when
+ * the stub runs as its own process, for a separately started server).
  */
 export interface StubIssuer {
   readonly issuer: string;
-  grant(code: string, codeChallenge: string, grant: StubGrant): void;
+  grant(code: string, codeChallenge: string, grant: StubGrant): Promise<void>;
   close(): Promise<void>;
 }
 
 export const STUB_CLIENT_ID = 'test-client-id';
 
-export async function startStubIssuer(): Promise<StubIssuer> {
+/** Starts the stub on 127.0.0.1, on a free port unless `listen` names the host and port. */
+export async function startStubIssuer(
+  listen: { host: string; port: number } = { host: '127.0.0.1', port: 0 },
+): Promise<StubIssuer> {
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const foreign = await generateKeyPair('RS256');
-  const jwk = { ...(await exportJWK(publicKey)), kid: 'stub', alg: 'RS256', use: 'sig' };
+  // A fresh kid per start: a server that cached an earlier stub's JWKS refetches on a kid miss.
+  const kid = randomUUID();
+  const jwk = { ...(await exportJWK(publicKey)), kid, alg: 'RS256', use: 'sig' };
   const grants = new Map<string, { challenge: string; grant: StubGrant }>();
   let issuer = '';
 
@@ -46,7 +52,7 @@ export async function startStubIssuer(): Promise<StubIssuer> {
     const { grant } = pending;
     const now = Math.floor(Date.now() / 1000);
     const idToken = await new SignJWT({ ...grant.claims })
-      .setProtectedHeader({ alg: 'RS256', kid: 'stub' })
+      .setProtectedHeader({ alg: 'RS256', kid })
       .setIssuer(issuer)
       .setAudience(grant.audience ?? STUB_CLIENT_ID)
       .setIssuedAt(now - 5)
@@ -55,13 +61,23 @@ export async function startStubIssuer(): Promise<StubIssuer> {
     return [200, { access_token: 'stub-access', token_type: 'Bearer', id_token: idToken }];
   }
 
+  function register(body: string): [number, unknown] {
+    const { code, codeChallenge, grant } = JSON.parse(body) as {
+      code: string;
+      codeChallenge: string;
+      grant: StubGrant;
+    };
+    grants.set(code, { challenge: codeChallenge, grant });
+    return [204, null];
+  }
+
   const server: Server = createServer((request, response) => {
     const chunks: Buffer[] = [];
     request.on('data', (chunk: Buffer) => chunks.push(chunk));
     request.on('end', () => {
       const reply = ([status, body]: [number, unknown]) => {
         response.writeHead(status, { 'content-type': 'application/json' });
-        response.end(JSON.stringify(body));
+        response.end(body === null ? undefined : JSON.stringify(body));
       };
       const path = new URL(request.url ?? '/', issuer).pathname;
       if (path === '/.well-known/openid-configuration') {
@@ -84,17 +100,60 @@ export async function startStubIssuer(): Promise<StubIssuer> {
         token(new URLSearchParams(Buffer.concat(chunks).toString())).then(reply, () =>
           reply([500, { error: 'server_error' }]),
         );
+      } else if (path === '/grants' && request.method === 'POST') {
+        try {
+          reply(register(Buffer.concat(chunks).toString()));
+        } catch {
+          reply([400, { error: 'invalid_request' }]);
+        }
       } else {
         reply([404, { error: 'not_found' }]);
       }
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(listen.port, listen.host, resolve);
+  });
+  const host = listen.host.includes(':') ? `[${listen.host}]` : listen.host;
+  issuer = `http://${host}:${(server.address() as AddressInfo).port}`;
 
   return {
     issuer,
-    grant: (code, codeChallenge, grant) => grants.set(code, { challenge: codeChallenge, grant }),
+    grant: async (code, codeChallenge, grant) => {
+      grants.set(code, { challenge: codeChallenge, grant });
+    },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
+}
+
+/** The stub started as its own process (URL mode): grants go over HTTP. */
+export function connectStubIssuer(url: string): StubIssuer {
+  const issuer = new URL(url).origin;
+  return {
+    issuer,
+    grant: async (code, codeChallenge, grant) => {
+      const response = await fetch(`${issuer}/grants`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code, codeChallenge, grant }),
+      });
+      if (response.status !== 204) throw new Error(`stub issuer answered ${response.status}`);
+    },
+    close: async () => {},
+  };
+}
+
+// `node test/auth/stub-issuer.ts` (pnpm stub-issuer): listens where BOSCO_TEST_OIDC_ISSUER says,
+// until stopped, for a server started with the same value.
+if (import.meta.main) {
+  const url = new URL(process.env['BOSCO_TEST_OIDC_ISSUER'] ?? 'http://127.0.0.1:4100');
+  const stub = await startStubIssuer({
+    host: url.hostname.replace(/^\[(.*)\]$/, '$1'),
+    port: Number(url.port),
+  });
+  console.log(`Stub OIDC issuer listening at ${stub.issuer} (client id ${STUB_CLIENT_ID})`);
+  const stop = () => void stub.close().then(() => process.exit(0));
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
 }
