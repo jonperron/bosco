@@ -15,6 +15,8 @@ const IN_PROCESS_ONLY = [
   'test/crypto/master-key-startup.integration.test.ts',
   'test/modules/career-migration-upgrade.integration.test.ts',
   'test/modules/core-contract-audit.integration.test.ts',
+  // Run docker pg_dump on a database the test builds and an in-process app.
+  'test/baseline/baseline.integration.test.ts',
   // Build the app with options a running server does not take (version, webDist, apiDocs).
   'test/health.e2e.test.ts',
   'test/security-headers.e2e.test.ts',
