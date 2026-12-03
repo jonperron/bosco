@@ -7,7 +7,8 @@ license.workspace = true
 publish.workspace = true
 
 # shortcut: depends on bosco-db for the rights queries; R5 splits the module-facing part out so
-# module crates never depend on bosco-db (cargo-deny ban).
+# module crates never depend on bosco-db (cargo-deny ban). The split also keeps the master key
+# operations (load_master_key*, MasterKey, rotate_master_key*, ManagerKeys::new) core-only.
 [dependencies]
 bosco-crypto = { path = "../bosco-crypto" }
 bosco-db = { path = "../bosco-db" }
