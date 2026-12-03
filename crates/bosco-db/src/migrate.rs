@@ -29,6 +29,10 @@ fn migrator() -> Migrator {
 /// implementation queue. A database Nest migrated is handed over first: the migrations in
 /// Drizzle's journal are recorded as applied in `_sqlx_migrations`, with the sqlx checksum,
 /// without running them. Drizzle's own table is left untouched, for a rollback to Nest.
+///
+/// A database this function migrates from empty has no Drizzle journal, so Nest cannot run on
+/// it: rolling back such an install to Nest is not supported (decided 2026-12-03, no live
+/// install exists).
 pub async fn migrate(pool: &PgPool) -> Result<(), DbError> {
     migrate_with_lock_wait(pool, LOCK_WAIT).await
 }
