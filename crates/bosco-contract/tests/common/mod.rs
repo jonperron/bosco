@@ -3,7 +3,8 @@
 //! a test crate cannot share another crate's `tests/` module.
 // A failed setup step should abort the test; clippy.toml's in-tests allowances do not reach a
 // support module.
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+// Each test crate uses only part of it.
+#![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::future::Future;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -40,6 +41,15 @@ where
     F: FnOnce(PgPool) -> Fut + Send + 'static,
     Fut: Future<Output = ()> + Send + 'static,
 {
+    with_migrated_database(|pool, _| body(pool)).await;
+}
+
+/// As [`with_migrated_pool`], also giving the database URL (for a tool such as the Nest seed).
+pub async fn with_migrated_database<F, Fut>(body: F)
+where
+    F: FnOnce(PgPool, String) -> Fut + Send + 'static,
+    Fut: Future<Output = ()> + Send + 'static,
+{
     let base = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL is required by the integration tests (see .env.example)");
     let name = unique_name();
@@ -57,7 +67,7 @@ where
             pool.close().await;
             panic!("migrating the throwaway database failed: {error}");
         }
-        let run = tokio::spawn(body(pool.clone())).await;
+        let run = tokio::spawn(body(pool.clone(), url)).await;
         pool.close().await;
         if let Err(error) = run {
             std::panic::resume_unwind(error.into_panic());

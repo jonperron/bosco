@@ -171,9 +171,13 @@ version = "0.0.1"
 dependencies = [
  "bosco-db",
  "regex",
+ "serde",
+ "serde_json",
  "sqlx",
  "thiserror",
+ "time",
  "tokio",
+ "tracing",
  "uuid",
 ]
 

@@ -17,6 +17,9 @@ sources:
 
 # GDPR and audit (lot 8)
 
+The Rust port of the export, erasure and retention services (lot R4 step 6)
+is described in [GDPR core in Rust](rust-contract-gdpr.md).
+
 Lot 8 of the socle v0 delivers the GDPR export of one person, cascade
 erasure, configurable retention and the audit log of access to private data.
 It is built in subtasks; this page records what exists and the decisions the
