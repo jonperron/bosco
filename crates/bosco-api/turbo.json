@@ -26,7 +26,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/Cargo.toml",
         "$TURBO_ROOT$/Cargo.lock",
-        "$TURBO_ROOT$/rust-toolchain.toml"
+        "$TURBO_ROOT$/rust-toolchain.toml",
+        "$TURBO_ROOT$/apps/api/openapi.json"
       ]
     }
   }

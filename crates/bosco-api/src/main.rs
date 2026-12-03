@@ -1,1 +1,135 @@
-fn main() {}
+//! Composition root: loads the environment once, then listens. A port of `apps/api/src/main.ts`
+//! for what lot R4 step 1 covers (config, health, web distribution, security headers, logs).
+
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::path::Path;
+use std::process::ExitCode;
+
+use bosco_api::app::{AppOptions, build_app, resolve_web_dist};
+use bosco_api::config::{Env, EnvValidationError, load_env_from};
+use bosco_api::logging::init_logging;
+use tokio::net::TcpListener;
+use tracing::{error, info, warn};
+
+#[derive(Debug, thiserror::Error)]
+enum StartupError {
+    #[error(transparent)]
+    Env(#[from] EnvValidationError),
+    #[error("could not resolve WEB_DIST: {0}")]
+    WebDist(std::io::Error),
+    #[error("could not listen on port {port}: {source}")]
+    Listen { port: u16, source: std::io::Error },
+    #[error("the server stopped: {0}")]
+    Serve(std::io::Error),
+}
+
+fn main() -> ExitCode {
+    init_logging();
+    let runtime = match tokio::runtime::Runtime::new() {
+        Ok(runtime) => runtime,
+        Err(source) => {
+            error!("could not start the async runtime: {source}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match runtime.block_on(run()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(StartupError::Env(invalid)) => {
+            for issue in invalid.issues {
+                error!("{issue}");
+            }
+            ExitCode::FAILURE
+        }
+        Err(other) => {
+            error!("{other}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run() -> Result<(), StartupError> {
+    // Non-UTF-8 values stay present (lossy): validation then reports them like any bad value.
+    let process = std::env::vars_os().map(|(key, value)| {
+        (
+            key.to_string_lossy().into_owned(),
+            value.to_string_lossy().into_owned(),
+        )
+    });
+    let env = load_env_from(Path::new(".env"), process)?;
+    if env.api_docs_enabled {
+        warn!("API_DOCS_ENABLED: the Swagger UI is not ported yet; /api/docs-json is served");
+    }
+    let app = build_app(AppOptions {
+        version: env!("CARGO_PKG_VERSION"),
+        web_dist: resolve_web_dist(env.web_dist.as_deref()).map_err(StartupError::WebDist)?,
+        api_docs: env.api_docs_enabled,
+    });
+    let listener = listen(&env).await.map_err(|source| StartupError::Listen {
+        port: env.port,
+        source,
+    })?;
+    // Local mode forces a loopback HOST; its container (compose profile `local`) shares the
+    // host's network, so that loopback is the machine's own and nothing else reaches it.
+    let shown = match env.host.as_deref() {
+        None => "localhost".to_owned(),
+        Some(host) if host.contains(':') => format!("[{host}]"),
+        Some(host) => host.to_owned(),
+    };
+    let mode = if env.google_auth_enabled {
+        "Google sign-in"
+    } else {
+        "local mode"
+    };
+    info!(
+        "Bosco API listening on http://{shown}:{}/api ({mode})",
+        env.port
+    );
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .map_err(StartupError::Serve)
+}
+
+/// `HOST` when set (a name resolves); else every interface, IPv6 first like Node, IPv4 when the
+/// machine has no IPv6.
+async fn listen(env: &Env) -> std::io::Result<TcpListener> {
+    if let Some(host) = env.host.as_deref() {
+        return TcpListener::bind((host, env.port)).await;
+    }
+    let any_v6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), env.port);
+    match TcpListener::bind(any_v6).await {
+        Ok(listener) => Ok(listener),
+        Err(_) => {
+            let any_v4 = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), env.port);
+            TcpListener::bind(any_v4).await
+        }
+    }
+}
+
+/// Ctrl-C or SIGTERM (docker stop) ends the server once in-flight requests finish.
+async fn shutdown_signal() {
+    let interrupt = async {
+        if let Err(source) = tokio::signal::ctrl_c().await {
+            error!("could not listen for Ctrl-C: {source}");
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(source) => {
+                error!("could not listen for SIGTERM: {source}");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        () = interrupt => {}
+        () = terminate => {}
+    }
+}
