@@ -94,3 +94,9 @@ mod rights;
 
 pub use proofs::{ArchivedOneOnOneRead, Managed, ManagerContext, ManagerOf, PersonId, TeamId};
 pub use rights::{ArchivedOneOnOne, RightsError, RightsService, SESSION_LIFETIME_SECONDS};
+
+// People and teams (lot R4 step 4).
+pub mod people;
+pub mod people_csv;
+pub mod teams;
+pub mod validation;

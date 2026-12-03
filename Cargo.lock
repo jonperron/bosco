@@ -168,6 +168,7 @@ name = "bosco-contract"
 version = "0.0.1"
 dependencies = [
  "bosco-db",
+ "regex",
  "sqlx",
  "thiserror",
  "tokio",
