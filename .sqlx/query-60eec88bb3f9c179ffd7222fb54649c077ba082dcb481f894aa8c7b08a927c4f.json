@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into core.manager_attachment (person_id, manager_id, started_at)\n             select person_id, manager_id, $3 from unnest($1::uuid[], $2::uuid[])\n               as v(person_id, manager_id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "60eec88bb3f9c179ffd7222fb54649c077ba082dcb481f894aa8c7b08a927c4f"
+}

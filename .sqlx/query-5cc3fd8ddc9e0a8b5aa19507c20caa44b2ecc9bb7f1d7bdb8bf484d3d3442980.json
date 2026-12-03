@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update core.person p set display_name = v.display_name, updated_at = now()\n             from unnest($1::uuid[], $2::text[]) as v(id, display_name) where p.id = v.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5cc3fd8ddc9e0a8b5aa19507c20caa44b2ecc9bb7f1d7bdb8bf484d3d3442980"
+}

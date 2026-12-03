@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tm.person_id, p.display_name, tm.started_at\n         from core.team_membership tm join core.person p on p.id = tm.person_id\n         where tm.team_id = $2 and tm.ended_at is null\n           and exists (select 1 from core.manager_attachment m where m.person_id = tm.person_id\n                       and m.manager_id = $1 and m.ended_at is null)\n         order by p.display_name, p.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "person_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.team_membership",
+            "name": "person_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "core.person",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "core.team_membership",
+            "name": "started_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2cd69f20e936dcae9730b9926c0c9a076efe73882d6367ba7bea286ac0b2b12d"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update core.manager_attachment set ended_at = $1, updated_at = now()\n             where person_id = any($2::uuid[]) and ended_at is null",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "143a90ca470416ca293fad274546073d9aa031ec8979970f270243b179d6dfe4"
+}
