@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select exists (select 1 from core.person p where p.id = $2 and p.created_at < $1\n                   and not exists (select 1 from core.account a where a.person_id = p.id)\n                   and not exists (select 1 from core.manager_attachment m\n                                   where m.person_id = p.id\n                                   and (m.ended_at is null or m.ended_at >= $1))\n                   and not exists (select 1 from core.manager_attachment m\n                                   where m.manager_id = p.id and m.ended_at is null)\n                   and not exists (select 1 from core.team t where t.manager_person_id = p.id))\n                   as \"departed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "departed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "57aff099f604dbf607a6723f79e1871b8941b97e5de5cfd51123768626c7d48a"
+}

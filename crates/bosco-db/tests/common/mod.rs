@@ -105,6 +105,22 @@ pub fn migrate_with_nest(url: &str) {
     );
 }
 
+/// Seeds the demo data into `url` with the Nest seeder (`pnpm db:seed`).
+pub fn seed_with_nest(url: &str) {
+    run(
+        Command::new("pnpm")
+            .args(["--filter", "@bosco/db", "db:seed"])
+            .current_dir(workspace_root())
+            .env("DATABASE_URL", url),
+        "pnpm db:seed",
+    );
+}
+
+/// A file of the repository, read as text.
+pub fn read_repo_file(path: &str) -> String {
+    std::fs::read_to_string(workspace_root().join(path)).unwrap()
+}
+
 /// Migrates `url` with Drizzle up to the first `count` migrations only: an install that last
 /// ran an older Nest release.
 pub fn migrate_with_drizzle_up_to(url: &str, count: usize) {

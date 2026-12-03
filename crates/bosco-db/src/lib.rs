@@ -11,6 +11,8 @@ pub mod manager_keys;
 mod migrate;
 pub mod people_import;
 pub mod people_lock;
+pub mod person_erase;
+pub mod person_export;
 pub mod sessions;
 pub mod teams;
 

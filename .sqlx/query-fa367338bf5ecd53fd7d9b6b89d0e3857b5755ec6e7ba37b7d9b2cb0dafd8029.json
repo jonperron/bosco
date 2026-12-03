@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select manager_id, started_at, ended_at from core.manager_attachment\n         where person_id = $1 order by started_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "manager_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.manager_attachment",
+            "name": "manager_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "core.manager_attachment",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "core.manager_attachment",
+            "name": "ended_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "fa367338bf5ecd53fd7d9b6b89d0e3857b5755ec6e7ba37b7d9b2cb0dafd8029"
+}
