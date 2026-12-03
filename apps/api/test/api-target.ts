@@ -16,6 +16,16 @@ export const blackBox = API_URL !== undefined;
  */
 export const STUB_ISSUER_URL = process.env['BOSCO_TEST_OIDC_ISSUER'] || undefined;
 
+/**
+ * URL mode: the WEB_DIST directory of the server under test (BOSCO_BLACKBOX_WEB_DIST), which must
+ * sit under a dot segment. The web-serving tests write their fixture files into it; unset, they
+ * are skipped.
+ */
+export const BLACKBOX_WEB_DIST = process.env['BOSCO_BLACKBOX_WEB_DIST'] || undefined;
+
+/** False in URL mode against a server started without a web distribution to write into. */
+export const servesWebDist = !blackBox || BLACKBOX_WEB_DIST !== undefined;
+
 /** URL mode writes to and empties DATABASE_URL: only a database named for tests is accepted. */
 export function assertDisposableDatabase(url: string | undefined): string {
   // The root .env DATABASE_URL may be a real one.

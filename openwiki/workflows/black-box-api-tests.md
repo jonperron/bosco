@@ -12,6 +12,7 @@ sources:
   - resource: repo://apps/api/vitest.blackbox.config.ts
   - resource: repo://apps/api/vitest.integration.config.ts
   - resource: repo://apps/api/package.json
+  - resource: repo://crates/bosco-api/scripts/blackbox.mjs
 ---
 
 # Black-box API tests (URL mode)
@@ -125,15 +126,24 @@ of incoming cookies.
 
 - Whole files, listed with their reason in `IN_PROCESS_ONLY` (`vitest.blackbox.config.ts`):
   files that talk to no server, build the app with options a running server does not take
-  (version, web build, API docs, local mode, no master key), run `pg_dump` in docker on a
+  (local mode, no master key), mock the app module or spy on its logger, run `pg_dump` in docker on a
   database of their own (the behaviour baseline), register the test-only fixture
   module, restart the app between module configurations, or read its DI container.
 - Single tests or blocks, marked `skipIf(blackBox)` with a one-line reason: two sign-in tests
   that spy on the server's own classes (logger, `AuthService`), the unreachable-issuer test
   (a second app), the `ONE_ON_ONE_SHARING` on variants, module disabled/enabled restarts, and
-  calls to services from the DI container. The other sign-in tests run in URL mode when
+  calls to services from the DI container, closing the app, and `API_DOCS_ENABLED` (the
+  health route's docs-on case and the Swagger UI). The other sign-in tests run in URL mode when
   `BOSCO_TEST_OIDC_ISSUER` is set, and are skipped otherwise (2026-12-03, Nest: 161 skipped
   without it, 107 with it).
+- The web-serving tests (`web-serving.e2e`, the `/` row of `security-headers.e2e`) unless
+  `BOSCO_BLACKBOX_WEB_DIST` names the `WEB_DIST` directory of the server under test, under a
+  dot segment: they write their fixture files (`index.html`, `.secret`, `.git/config`) into
+  it. In URL mode `health.e2e` expects the version of `apps/api/package.json`.
+
+The Rust API runs the files it already serves through
+`pnpm --filter @bosco/api-rs test:blackbox`, which starts the binary with such a directory;
+see [Rust API crate](../architecture/rust-api.md).
 
 A new test that needs the in-process app wraps it in `inProcess(...)` and marks itself
 skipped in URL mode; `required(app)` reads the app inside such a test.

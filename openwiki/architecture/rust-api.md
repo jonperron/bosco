@@ -12,6 +12,7 @@ sources:
   - resource: repo://crates/bosco-api/src/logging.rs
   - resource: repo://crates/bosco-api/src/openapi.rs
   - resource: repo://crates/bosco-api/tests/openapi_contract.rs
+  - resource: repo://crates/bosco-api/scripts/blackbox.mjs
 ---
 
 # Rust API crate (`bosco-api`)
@@ -83,3 +84,20 @@ paths not yet ported. The test fails on any difference outside its `ACCEPTED` li
 the only accepted line is `/openapi` (`3.0.0` in Nest, `3.1.0` from utoipa, as the plan
 asks). To match Nest, `openapi.rs` adds `parameters: []` to every operation and an empty
 response `description`, which utoipa drops.
+
+## Black-box files against Rust
+
+```bash
+pnpm --filter @bosco/api-rs test:blackbox             # local mode
+pnpm --filter @bosco/api-rs test:blackbox -- --google # Google mode
+```
+
+`scripts/blackbox.mjs` builds the binary, starts it on a free loopback port with a
+placeholder `DATABASE_URL` and a `WEB_DIST` under a dot segment, and runs in URL mode
+(`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
+[black-box API tests](../workflows/black-box-api-tests.md)):
+`test/health.e2e.test.ts`, `test/security-headers.e2e.test.ts` and
+`test/web-serving.e2e.test.ts`. URL mode skips three tests that need in-process options
+(closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`
+read Nest internals or mount a test-only controller: their Rust counterparts are the unit
+tests of `src/logging.rs` and, for request bodies, the steps that add body routes.
