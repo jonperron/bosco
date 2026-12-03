@@ -58,10 +58,41 @@ jobs:
   rust:
     name: Rust fmt, clippy, deny, tests
     runs-on: ubuntu-latest
+    # bosco-db's integration tests need the database, the Nest migrator (pnpm) and docker
+    # (pg_dump in the postgres:19 image, preinstalled on the runner).
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: bosco
+          POSTGRES_PASSWORD: bosco
+          POSTGRES_DB: bosco
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bosco -d bosco"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://bosco:bosco@localhost:5432/bosco
+      # sqlx::query! checks against the committed .sqlx/ cache, not this (unmigrated) database.
+      SQLX_OFFLINE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        # pnpm version comes from the packageManager field of package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Toolchain (pinned by rust-toolchain.toml)
         run: rustup toolchain install
@@ -75,7 +106,6 @@ jobs:
       - name: Tests
         run: cargo test --locked --workspace
 
-      # sqlx offline check (cargo sqlx prepare --check) arrives with sqlx in lot R3
       - name: Licences, advisories, bans, sources
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
 
