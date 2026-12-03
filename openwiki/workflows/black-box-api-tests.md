@@ -83,7 +83,8 @@ of incoming cookies.
 
 - Whole files, listed with their reason in `IN_PROCESS_ONLY` (`vitest.blackbox.config.ts`):
   files that talk to no server, build the app with options a running server does not take
-  (version, web build, API docs, local mode, no master key), register the test-only fixture
+  (version, web build, API docs, local mode, no master key), run `pg_dump` in docker on a
+  database of their own (the behaviour baseline), register the test-only fixture
   module, restart the app between module configurations, or read its DI container.
 - Single tests or blocks, marked `skipIf(blackBox)` with a one-line reason: sign-in through
   the in-process OIDC stub issuer (the server has no configurable issuer), the
