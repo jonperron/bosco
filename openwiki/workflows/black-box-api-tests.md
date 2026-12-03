@@ -49,6 +49,7 @@ The server and the test run share the same environment for these values:
 | `GOOGLE_AUTH_ENABLED=true`, `GOOGLE_CLIENT_SECRET` | any test values | - |
 | `GOOGLE_CLIENT_ID` | `test-client-id` (the stub's client) | - |
 | `BOSCO_TEST_OIDC_ISSUER` | the stub issuer, for example `http://127.0.0.1:4100` | the same value |
+| `NODE_ENV=test` | required with `BOSCO_TEST_OIDC_ISSUER` | - |
 | `GOOGLE_WORKSPACE_DOMAIN=example.test`, `PUBLIC_URL=http://localhost:3000` | as in `TEST_ENV` | - |
 | `BOSCO_MODULES=career,example-notes`, `BOSCO_CURRENCY=CHF` | required | - |
 | `ONE_ON_ONE_SHARING` | unset (off) | - |
@@ -63,7 +64,7 @@ export BOSCO_TEST_OIDC_ISSUER=http://127.0.0.1:4100
 # Stub issuer: in its own shell, before the server, kept running as long as the server.
 pnpm --filter @bosco/api stub-issuer
 # Server: in another shell, with the same three variables exported.
-PORT=3100 GOOGLE_AUTH_ENABLED=true GOOGLE_CLIENT_ID=test-client-id GOOGLE_CLIENT_SECRET=test \
+NODE_ENV=test PORT=3100 GOOGLE_AUTH_ENABLED=true GOOGLE_CLIENT_ID=test-client-id GOOGLE_CLIENT_SECRET=test \
   GOOGLE_WORKSPACE_DOMAIN=example.test PUBLIC_URL=http://localhost:3000 \
   BOSCO_MODULES=career,example-notes BOSCO_CURRENCY=CHF \
   pnpm --filter @bosco/api start
@@ -94,7 +95,8 @@ The server reads `BOSCO_TEST_OIDC_ISSUER` outside its env schema (`src/auth/test
 called from `main.ts`): it is not in `.env.example` nor in any install guide. Unset, the issuer
 is Google. Set, the server refuses to start unless all of these hold:
 
-- `NODE_ENV` is not `production` (the Docker image sets it, so no packaged install can use it);
+- `NODE_ENV` is exactly `test` (an allow-list: the Docker image sets `production`, and an
+  install that leaves it unset is refused too);
 - `GOOGLE_AUTH_ENABLED` is true (local mode has no issuer, a set-but-unused value is refused);
 - the value is an origin `http://127.0.0.1:<port>` or `http://[::1]:<port>`: plain HTTP, a
   loopback IP literal (no name such as `localhost`), an explicit port, no path, query or

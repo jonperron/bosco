@@ -4,7 +4,7 @@ import { GOOGLE_ISSUER } from '@/auth/auth.service.js';
 import { resolveOidcIssuer, TEST_OIDC_ISSUER_KEY } from '@/auth/test-issuer.js';
 import { EnvValidationError } from '@/config/env.js';
 
-const resolve = (value: string | undefined, nodeEnv?: string, google = true) =>
+const resolve = (value: string | undefined, nodeEnv: string | undefined = 'test', google = true) =>
   resolveOidcIssuer({ [TEST_OIDC_ISSUER_KEY]: value, NODE_ENV: nodeEnv }, google);
 
 function refusal(run: () => unknown): string {
@@ -29,7 +29,6 @@ describe('resolveOidcIssuer', () => {
     [' http://[::1]:4100 ', 'http://[::1]:4100'],
   ])('accepts the loopback stub %s', (value, issuer) => {
     expect(resolve(value)).toBe(issuer);
-    expect(resolve(value, 'test')).toBe(issuer);
   });
 
   it.each([
@@ -48,12 +47,16 @@ describe('resolveOidcIssuer', () => {
     expect(refusal(() => resolve(value))).toContain(TEST_OIDC_ISSUER_KEY);
   });
 
-  it('refuses any override when NODE_ENV is production (the Docker image)', () => {
-    expect(refusal(() => resolve('http://127.0.0.1:4100', 'production'))).toContain('production');
-  });
+  it.each(['production', 'development', '', undefined])(
+    'refuses any override unless NODE_ENV is test, here %j (the Docker image sets production)',
+    (nodeEnv) => {
+      const environment = { [TEST_OIDC_ISSUER_KEY]: 'http://127.0.0.1:4100', NODE_ENV: nodeEnv };
+      expect(refusal(() => resolveOidcIssuer(environment, true))).toContain('NODE_ENV=test');
+    },
+  );
 
   it('refuses an override in local mode, where nothing would read it', () => {
-    expect(refusal(() => resolve('http://127.0.0.1:4100', undefined, false))).toContain(
+    expect(refusal(() => resolve('http://127.0.0.1:4100', 'test', false))).toContain(
       'GOOGLE_AUTH_ENABLED',
     );
   });
