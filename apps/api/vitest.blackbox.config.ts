@@ -17,10 +17,6 @@ const IN_PROCESS_ONLY = [
   'test/modules/core-contract-audit.integration.test.ts',
   // Run docker pg_dump on a database the test builds and an in-process app.
   'test/baseline/baseline.integration.test.ts',
-  // Build the app with options a running server does not take (version, webDist, apiDocs).
-  'test/health.e2e.test.ts',
-  'test/security-headers.e2e.test.ts',
-  'test/web-serving.e2e.test.ts',
   // Mock the app module or spy on its logger.
   'test/validation.e2e.test.ts',
   'test/logger-levels.e2e.test.ts',
