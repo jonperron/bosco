@@ -181,3 +181,22 @@ pub fn schema_dump(url: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+
+/// Runs `body` with a pool on a fresh database migrated by `bosco_db::migrate`, and the
+/// database's URL; closes the pool afterwards, also when `body` panics.
+pub async fn with_migrated_pool<F, Fut>(body: F)
+where
+    F: FnOnce(sqlx::PgPool, String) -> Fut + Send + 'static,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    with_databases(|[url]| async move {
+        let pool = bosco_db::connect(&url).await.unwrap();
+        bosco_db::migrate(&pool).await.unwrap();
+        let outcome = tokio::spawn(body(pool.clone(), url)).await;
+        pool.close().await;
+        if let Err(error) = outcome {
+            std::panic::resume_unwind(error.into_panic());
+        }
+    })
+    .await;
+}

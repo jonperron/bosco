@@ -1,7 +1,11 @@
 //! Bosco core data for the Rust backend: the Postgres pool and the migrator over the
-//! migrations of `packages/db` (Drizzle's files, read as they are).
+//! migrations of `packages/db` (Drizzle's files, read as they are), and the core queries.
 
+pub mod access;
+pub mod accounts;
 mod migrate;
+pub mod people_lock;
+pub mod sessions;
 
 use std::time::Duration;
 
@@ -38,4 +42,9 @@ pub async fn connect(database_url: &str) -> Result<PgPool, DbError> {
         .connect(database_url)
         .await
         .map_err(DbError::Connect)
+}
+
+/// The constraint a Postgres error names (a unique index, a check, or the cycle trigger).
+fn violated_constraint(error: &sqlx::Error) -> Option<&str> {
+    error.as_database_error()?.constraint()
 }

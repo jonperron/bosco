@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update core.team_membership set ended_at = $3, updated_at = now()\n         where person_id = $1 and ended_at is null\n           and team_id in (select id from core.team where manager_person_id = $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "77df97b130228b837178473253d52b224f92d02409e0bb21a4116b64c4ff662c"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into core.manager_attachment (person_id, manager_id) values ($1, $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "64f2148c75720baebe99e496ae8c0f321d4b1217f83d588b0a38b1c67cb74dd6"
+}

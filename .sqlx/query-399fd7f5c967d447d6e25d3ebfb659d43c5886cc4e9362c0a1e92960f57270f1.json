@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select person_id as \"person_id!\" from core.account\n         where lower(email) = lower($1) and person_id is not null",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "person_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.account",
+            "name": "person_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "399fd7f5c967d447d6e25d3ebfb659d43c5886cc4e9362c0a1e92960f57270f1"
+}

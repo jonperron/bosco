@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select exists (\n             select 1 from core.manager_attachment\n             where person_id = $1 and manager_id = $2 and ended_at is not null\n           ) as \"was!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "was!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "532afcffb75fb2bac426e56022f0aef3882e2d3c33f950dd9a8affaa5b55e928"
+}

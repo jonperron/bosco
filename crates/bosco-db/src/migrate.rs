@@ -8,7 +8,7 @@ use sqlx::{Connection, PgConnection, PgPool};
 use crate::DbError;
 
 /// SQLSTATE `lock_not_available`, raised when `lock_timeout` expires.
-const LOCK_NOT_AVAILABLE: &str = "55P03";
+pub(crate) const LOCK_NOT_AVAILABLE: &str = "55P03";
 
 /// How long `migrate` waits for another instance's run; the migrations take seconds.
 const LOCK_WAIT: Duration = Duration::from_secs(300);
@@ -110,7 +110,7 @@ async fn last_drizzle_version(
 }
 
 /// Drizzle's migration hash: lowercase hex sha256 of the whole file.
-fn sha256_hex(sql: &str) -> String {
+pub(crate) fn sha256_hex(sql: &str) -> String {
     Sha256::digest(sql.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))

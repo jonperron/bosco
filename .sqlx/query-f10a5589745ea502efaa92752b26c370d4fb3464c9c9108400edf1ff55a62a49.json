@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select started_at from core.manager_attachment\n         where person_id = $1 and manager_id = $2 and ended_at is null limit 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "core.manager_attachment",
+            "name": "started_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f10a5589745ea502efaa92752b26c370d4fb3464c9c9108400edf1ff55a62a49"
+}
