@@ -40,7 +40,10 @@ fn decode_uri_component(raw: &str) -> Option<String> {
     let mut rest = raw.as_bytes();
     while let Some((&byte, tail)) = rest.split_first() {
         if byte == b'%' {
-            let pair = tail.get(..2)?;
+            // Two hex digits exactly: from_str_radix alone would take a leading `+`.
+            let pair = tail
+                .get(..2)
+                .filter(|pair| pair.iter().all(u8::is_ascii_hexdigit))?;
             let hex = std::str::from_utf8(pair).ok()?;
             bytes.push(u8::from_str_radix(hex, 16).ok()?);
             rest = tail.get(2..)?;
@@ -123,7 +126,8 @@ mod tests {
 
     #[test]
     fn reads_the_session_cookie_like_nest() {
-        let cases: [(&str, Option<&str>); 7] = [
+        let cases: [(&str, Option<&str>); 8] = [
+            ("__Host-bosco_session=%+1", None),
             ("", None),
             ("a=1; __Host-bosco_session=tok%20en; b=2", Some("tok en")),
             (" __Host-bosco_session = abc ", Some("abc")),

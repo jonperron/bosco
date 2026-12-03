@@ -28,6 +28,8 @@ enum StartupError {
     Listen { port: u16, source: std::io::Error },
     #[error(transparent)]
     Database(#[from] DbError),
+    #[error("PUBLIC_URL is not set: Google sign-in needs it")]
+    NoPublicUrl,
     #[error("could not create the local manager's account: {0}")]
     LocalAccount(#[from] AccountError),
 }
@@ -113,14 +115,16 @@ async fn connect_auth(env: &Env) -> Result<AuthState, StartupError> {
     let pool = connect(&env.database_url).await?;
     migrate(&pool).await?;
     let sharing = env.one_on_one_sharing;
-    let (mode, rights) = match env.public_url.as_ref() {
-        Some(public_url) if env.google_auth_enabled => (
+    // Fail closed: Google mode without its origin never falls back to local mode.
+    let (mode, rights) = match (env.google_auth_enabled, env.public_url.as_ref()) {
+        (true, Some(public_url)) => (
             AuthMode::Google {
                 public_url: public_url.clone(),
             },
             RightsService::new(pool.clone(), sharing),
         ),
-        _ => {
+        (true, None) => return Err(StartupError::NoPublicUrl),
+        (false, _) => {
             let account = upsert_account_from_oidc(&pool, &local_manager_identity()).await?;
             (
                 AuthMode::Local { account },
