@@ -286,7 +286,11 @@ fn committed_rust_vectors_match_the_generator() {
             "UPDATE_CRYPTO_VECTORS must not be set in CI"
         );
         let text = serde_json::to_string_pretty(&built).expect("serialize");
-        std::fs::write(repo_path(RUST_VECTORS), format!("{text}\n")).expect("write vectors");
+        // Write then rename, so an interrupted run never leaves half a file behind.
+        let target = repo_path(RUST_VECTORS);
+        let partial = target.with_extension("json.partial");
+        std::fs::write(&partial, format!("{text}\n")).expect("write vectors");
+        std::fs::rename(&partial, &target).expect("replace vectors");
     }
     assert_eq!(
         read_vectors(RUST_VECTORS),

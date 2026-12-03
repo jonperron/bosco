@@ -17,6 +17,10 @@ libfuzzer-sys = "0.4.13"
 [workspace]
 members = ["."]
 
+# The main workspace's clippy lints do not fit a harness, which reports failures by panicking.
+[lints.rust]
+unsafe_code = "forbid"
+
 [[bin]]
 name = "decrypt"
 path = "fuzz_targets/decrypt.rs"
