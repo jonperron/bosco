@@ -13,6 +13,7 @@ workspace = true
 axum = "0.8.9"
 base64 = "0.22"
 bosco-contract = { version = "0.0.1", path = "../bosco-contract" }
+bosco-db = { version = "0.0.1", path = "../bosco-db" }
 httpdate = "1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["server", "server-graceful", "service", "tokio"] }

@@ -177,6 +177,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "bosco-contract",
+ "bosco-db",
  "httpdate",
  "hyper",
  "hyper-util",
