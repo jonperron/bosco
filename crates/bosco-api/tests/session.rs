@@ -70,6 +70,7 @@ fn app(state: AuthState) -> Router {
         web_dist: None,
         api_docs: false,
         auth: Some(state),
+        google: None,
     })
     .merge(probe)
 }

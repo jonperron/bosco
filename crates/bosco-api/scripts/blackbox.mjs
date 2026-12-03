@@ -1,5 +1,6 @@
 // Runs the black-box files the Rust API serves so far against the bosco-api binary (URL mode).
 // Usage: pnpm --filter @bosco/api-rs test:blackbox [-- --google]
+// --google also runs the sign-in tests, signing in through the standalone stub issuer.
 // See openwiki/architecture/rust-api.md.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -19,13 +20,8 @@ const FILES = [
   'test/security-headers.e2e.test.ts',
   'test/web-serving.e2e.test.ts',
 ];
-
-/**
- * Google mode only: the auth file, filtered to the session routes. Their rows that need a
- * sign-in skip without BOSCO_TEST_OIDC_ISSUER; the login and callback rows are not ported yet.
- */
-const AUTH_FILE = 'test/auth/auth.integration.test.ts';
-const AUTH_ROUTES = '^(GET /api/auth/me|POST /api/auth/logout)';
+/** Google mode only: they sign in through the stub issuer, against the server's database. */
+const GOOGLE_FILES = ['test/auth/auth.integration.test.ts'];
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const google = process.argv.includes('--google');
@@ -75,6 +71,53 @@ await admin(`CREATE DATABASE "${databaseName}"`);
 // No FORCE (testing.md): the server and the test pools are closed by then.
 const dropDatabase = () => admin(`DROP DATABASE IF EXISTS "${databaseName}"`);
 
+/** Polls `url` until it answers 2xx, for at most 10 s. */
+async function waitFor(url, isAlive) {
+  for (let attempt = 0; attempt < 100 && isAlive(); attempt += 1) {
+    try {
+      if ((await fetch(url)).ok) return true;
+    } catch {
+      // Not listening yet: try again.
+    }
+    await sleep(100);
+  }
+  return false;
+}
+
+/** The standalone stub issuer on a free loopback port; resolves once discovery answers. */
+async function startStubIssuer() {
+  const issuer = `http://127.0.0.1:${await freePort()}`;
+  const stub = spawn(
+    process.execPath,
+    ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'test/auth/stub-issuer.ts'],
+    {
+      cwd: path.join(root, 'apps', 'api'),
+      env: { ...ambient, BOSCO_TEST_OIDC_ISSUER: issuer },
+      stdio: 'inherit',
+    },
+  );
+  let alive = true;
+  const exited = new Promise((resolve) => {
+    stub.once('exit', () => {
+      alive = false;
+      resolve();
+    });
+  });
+  if (!(await waitFor(`${issuer}/.well-known/openid-configuration`, () => alive))) {
+    stub.kill('SIGKILL');
+    await exited;
+    throw new Error('the stub issuer did not answer within 10 s');
+  }
+  const stop = async () => {
+    stub.kill('SIGTERM');
+    if ((await Promise.race([exited, sleep(5000, 'timeout')])) === 'timeout') {
+      stub.kill('SIGKILL');
+      await exited;
+    }
+  };
+  return { issuer, stop };
+}
+
 // The dot segment checks that deep links still work under one (~/.local, .claude/worktrees).
 const scratch = mkdtempSync(path.join(tmpdir(), 'bosco-api-blackbox-'));
 const webDist = path.join(scratch, '.web', 'dist');
@@ -100,6 +143,8 @@ async function startServer(port) {
     DATABASE_URL: databaseUrl.href,
     HOST: '127.0.0.1',
     ...(google && {
+      NODE_ENV: 'test',
+      BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
       GOOGLE_AUTH_ENABLED: 'true',
       GOOGLE_CLIENT_ID: 'test-client-id',
       GOOGLE_CLIENT_SECRET: 'test-client-secret',
@@ -134,11 +179,27 @@ async function startServer(port) {
   if (!early) {
     server.kill('SIGKILL');
     await exited;
+    await teardown();
     rmSync(scratch, { recursive: true, force: true });
     await dropDatabase();
     throw new Error('bosco-api did not answer /api/health within 10 s');
   }
   return { failed: early };
+}
+
+let stubIssuer;
+/** Everything Google mode set up, torn down after the server stopped. */
+async function teardown() {
+  await stubIssuer?.stop();
+}
+if (google) {
+  try {
+    stubIssuer = await startStubIssuer();
+  } catch (error) {
+    rmSync(scratch, { recursive: true, force: true });
+    await dropDatabase();
+    throw error;
+  }
 }
 
 // Another process can take the port between the probe and the bind: retry once on a new port.
@@ -148,6 +209,7 @@ if (started.failed) {
   started = await startServer(await freePort());
 }
 if (started.failed) {
+  await teardown();
   rmSync(scratch, { recursive: true, force: true });
   await dropDatabase();
   console.error(`bosco-api exited early (${JSON.stringify(started.failed)})`);
@@ -165,6 +227,9 @@ function vitest(args) {
       'exec',
       'vitest',
       'run',
+      // DATABASE_URL from the environment: the Google files seed the server's database.
+      '--config',
+      'vitest.integration.config.ts',
       '--coverage.enabled=false',
       // The files share one server, one database and one WEB_DIST: no concurrent fixture writes.
       '--no-file-parallelism',
@@ -178,6 +243,9 @@ function vitest(args) {
         BOSCO_API_URL: url,
         BOSCO_BLACKBOX_WEB_DIST: webDist,
         DATABASE_URL: databaseUrl.href,
+        ...(google && {
+          BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
+        }),
       },
     },
   );
@@ -186,10 +254,7 @@ function vitest(args) {
 
 let status = 1;
 try {
-  status = vitest(FILES);
-  if (status === 0 && google) {
-    status = vitest(['--config', 'vitest.integration.config.ts', '-t', AUTH_ROUTES, AUTH_FILE]);
-  }
+  status = vitest(google ? [...FILES, ...GOOGLE_FILES] : FILES);
 } finally {
   server.kill('SIGTERM');
   // A server that ignores SIGTERM for 5 s is killed.
@@ -197,6 +262,7 @@ try {
     server.kill('SIGKILL');
     await exited;
   }
+  await teardown();
   rmSync(scratch, { recursive: true, force: true });
   await dropDatabase();
 }

@@ -11,6 +11,8 @@ use utoipa::{Modify, OpenApi};
 #[openapi(
     paths(
         crate::health::get_health,
+        crate::auth::login,
+        crate::auth::callback,
         crate::session::routes::me,
         crate::session::routes::logout,
         crate::session::routes::logout_everywhere,

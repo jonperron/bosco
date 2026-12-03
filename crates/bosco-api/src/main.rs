@@ -8,12 +8,14 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use bosco_api::app::{AppOptions, build_app, resolve_web_dist};
+use bosco_api::auth::GoogleSignIn;
+use bosco_api::auth::issuer::GOOGLE_ISSUER;
 use bosco_api::config::{Env, EnvValidationError, load_env_from};
 use bosco_api::logging::init_logging;
 use bosco_api::serve::{HEADER_READ_TIMEOUT, SHUTDOWN_GRACE, serve};
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
 use bosco_contract::accounts::{AccountError, upsert_account_from_oidc};
-use bosco_contract::{DbError, RightsService, connect, local_manager_identity, migrate};
+use bosco_contract::{DbError, PgPool, RightsService, connect, local_manager_identity, migrate};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tracing::{error, info, warn};
@@ -24,9 +26,11 @@ enum StartupError {
     Env(#[from] EnvValidationError),
     #[error("could not resolve WEB_DIST: {0}")]
     WebDist(std::io::Error),
+    #[error("could not set up the OIDC client: {0}")]
+    Oidc(#[from] openidconnect::reqwest::Error),
     #[error("could not listen on port {port}: {source}")]
     Listen { port: u16, source: std::io::Error },
-    #[error(transparent)]
+    #[error("could not open the database: {0}")]
     Database(#[from] DbError),
     #[error("PUBLIC_URL is not set: Google sign-in needs it")]
     NoPublicUrl,
@@ -76,6 +80,7 @@ async fn run() -> Result<(), StartupError> {
         version: env!("CARGO_PKG_VERSION"),
         web_dist,
         api_docs: env.api_docs_enabled,
+        google: google_sign_in(&env, &auth.pool)?,
         auth: Some(auth),
     });
     let listener = listen(&env).await.map_err(|source| StartupError::Listen {
@@ -138,6 +143,37 @@ async fn connect_auth(env: &Env) -> Result<AuthState, StartupError> {
         pool,
         write_limiter: Arc::new(WriteLimiter::default()),
     })
+}
+
+/// Google mode's sign-in, on the sessions' pool; `None` in local mode.
+fn google_sign_in(env: &Env, pool: &PgPool) -> Result<Option<GoogleSignIn>, StartupError> {
+    if !env.google_auth_enabled {
+        return Ok(None);
+    }
+    let (Some(client_id), Some(client_secret), Some(domain), Some(public_url)) = (
+        env.google_client_id.clone(),
+        env.google_client_secret.clone(),
+        env.google_workspace_domain.clone(),
+        env.public_url.clone(),
+    ) else {
+        // validate_env requires all four in Google mode.
+        return Ok(None);
+    };
+    if env.oidc_issuer != GOOGLE_ISSUER {
+        warn!(
+            "Test OIDC issuer override: signing in through {}, not Google",
+            env.oidc_issuer
+        );
+    }
+    let sign_in = GoogleSignIn::new(
+        env.oidc_issuer.clone(),
+        client_id,
+        client_secret,
+        domain,
+        public_url,
+        pool.clone(),
+    )?;
+    Ok(Some(sign_in))
 }
 
 /// `HOST` when set (a name resolves); else every interface, IPv6 first like Node, IPv4 when the

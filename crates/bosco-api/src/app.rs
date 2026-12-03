@@ -16,6 +16,7 @@ use serde_json::json;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 
+use crate::auth::{self, GoogleSignIn};
 use crate::health::{HealthState, get_health};
 use crate::openapi;
 use crate::session::{self, AuthState};
@@ -56,6 +57,8 @@ pub struct AppOptions {
     pub api_docs: bool,
     /// Sessions and the session routes; `None` builds the app without them (no database).
     pub auth: Option<AuthState>,
+    /// Google sign-in; `None` in local mode, where its routes answer 404.
+    pub google: Option<GoogleSignIn>,
 }
 
 /// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
@@ -76,7 +79,9 @@ pub fn build_app(options: AppOptions) -> Router {
         version: options.version,
         started: Instant::now(),
     };
-    let mut router = Router::new().route("/api/health", get(get_health).with_state(health));
+    let mut router = Router::new()
+        .route("/api/health", get(get_health).with_state(health))
+        .merge(auth::routes(options.google));
     if options.api_docs {
         router = router.route("/api/docs-json", get(docs_json));
     }
