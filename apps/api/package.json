@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:blackbox": "vitest run --config vitest.blackbox.config.ts",
+    "stub-issuer": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/auth/stub-issuer.ts",
     "start": "node dist/main.js",
     "rotate-master-key": "node --env-file-if-exists=../../.env dist/rotate-master-key.js"
   },

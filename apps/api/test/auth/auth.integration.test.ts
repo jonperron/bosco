@@ -4,12 +4,17 @@ import type { JWTPayload } from 'jose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { api, blackBox, inProcess } from '../api-target.js';
+import { api, blackBox, inProcess, STUB_ISSUER_URL } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { AuthService } from '@/auth/auth.service.js';
 
-import { startStubIssuer, type StubGrant, type StubIssuer } from './stub-issuer.js';
+import {
+  connectStubIssuer,
+  startStubIssuer,
+  type StubGrant,
+  type StubIssuer,
+} from './stub-issuer.js';
 import { holdPeopleLock } from './people-lock-holder.js';
 import { createMigratedDatabase } from './throwaway-database.js';
 
@@ -19,8 +24,11 @@ const DENIED = 'http://localhost:3000/?auth_error=denied';
 const FAILED = 'http://localhost:3000/?auth_error=failed';
 const ORIGIN = 'http://localhost:3000';
 
-// Signs in through the in-process stub issuer: a separately started server uses its own issuer.
-const viaStubIssuer = it.skipIf(blackBox);
+// URL mode signs in through the standalone stub issuer (BOSCO_TEST_OIDC_ISSUER); without it the
+// separately started server trusts Google, and these tests cannot sign in.
+const viaStubIssuer = it.skipIf(blackBox && STUB_ISSUER_URL === undefined);
+// Spies on the server's own classes: only the in-process app can be observed that way.
+const inProcessOnly = it.skipIf(blackBox);
 
 let stub: StubIssuer;
 let app: INestApplication | undefined;
@@ -30,7 +38,10 @@ let url: string;
 let codes = 0;
 
 beforeAll(async () => {
-  stub = await startStubIssuer();
+  stub =
+    blackBox && STUB_ISSUER_URL !== undefined
+      ? connectStubIssuer(STUB_ISSUER_URL)
+      : await startStubIssuer();
   const database = await createMigratedDatabase();
   db = database.db;
   drop = database.drop;
@@ -86,7 +97,7 @@ async function signIn(
   const location = new URL(login.headers['location'] as string);
   const transaction = cookieNamed(login, '__Host-bosco_oidc=')?.split(';')[0] ?? '';
   const code = `code-${++codes}`;
-  stub.grant(code, location.searchParams.get('code_challenge') ?? '', {
+  await stub.grant(code, location.searchParams.get('code_challenge') ?? '', {
     ...options,
     claims: { nonce: options.nonce ?? location.searchParams.get('nonce'), ...claims },
   });
@@ -289,7 +300,7 @@ describe('GET /api/auth/callback', () => {
     expect(await db.select().from(account)).toEqual([]);
   });
 
-  viaStubIssuer(
+  inProcessOnly(
     'fails, logging no driver message, when the database refuses the account',
     async () => {
       // A NUL byte is valid JSON but Postgres refuses it in text: a real database error. In the
@@ -454,7 +465,7 @@ describe('GET /api/auth/callback', () => {
     },
   );
 
-  viaStubIssuer('fails, opening no session, when ending the previous session fails', async () => {
+  inProcessOnly('fails, opening no session, when ending the previous session fails', async () => {
     const first = await signIn(identity());
     const logout = vi
       .spyOn(AuthService.prototype, 'logout')

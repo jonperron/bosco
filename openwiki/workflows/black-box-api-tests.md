@@ -1,12 +1,14 @@
 ---
 type: workflow
 title: Black-box API tests (URL mode)
-description: The API integration suite runs in process (createApp and supertest) or, with BOSCO_API_URL set, over HTTP against a separately started server sharing its Postgres database; how to run each mode and what URL mode skips.
+description: The API integration suite runs in process (createApp and supertest) or, with BOSCO_API_URL set, over HTTP against a separately started server sharing its Postgres database; how to run each mode, the standalone stub issuer and the test-only BOSCO_TEST_OIDC_ISSUER override, and what URL mode skips.
 tags: [workflow, testing, api, contract]
 sources:
   - resource: repo://apps/api/test/api-target.ts
   - resource: repo://apps/api/test/blackbox-preflight.ts
   - resource: repo://apps/api/test/auth/throwaway-database.ts
+  - resource: repo://apps/api/test/auth/stub-issuer.ts
+  - resource: repo://apps/api/src/auth/test-issuer.ts
   - resource: repo://apps/api/vitest.blackbox.config.ts
   - resource: repo://apps/api/vitest.integration.config.ts
   - resource: repo://apps/api/package.json
@@ -44,7 +46,9 @@ The server and the test run share the same environment for these values:
 | --- | --- | --- |
 | `DATABASE_URL` | its database | the same database, seeded directly |
 | `BOSCO_MASTER_KEY_FILE` | its master key | the same file (`manager-keys` reads the key) |
-| `GOOGLE_AUTH_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | any test values | - |
+| `GOOGLE_AUTH_ENABLED=true`, `GOOGLE_CLIENT_SECRET` | any test values | - |
+| `GOOGLE_CLIENT_ID` | `test-client-id` (the stub's client) | - |
+| `BOSCO_TEST_OIDC_ISSUER` | the stub issuer, for example `http://127.0.0.1:4100` | the same value |
 | `GOOGLE_WORKSPACE_DOMAIN=example.test`, `PUBLIC_URL=http://localhost:3000` | as in `TEST_ENV` | - |
 | `BOSCO_MODULES=career,example-notes`, `BOSCO_CURRENCY=CHF` | required | - |
 | `ONE_ON_ONE_SHARING` | unset (off) | - |
@@ -55,8 +59,11 @@ Example, against a Nest server built in the same checkout:
 pnpm build
 export DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco_blackbox
 export BOSCO_MASTER_KEY_FILE=/path/to/test-master-key
-# Server: in another shell, with the same two variables exported.
-PORT=3100 GOOGLE_AUTH_ENABLED=true GOOGLE_CLIENT_ID=test GOOGLE_CLIENT_SECRET=test \
+export BOSCO_TEST_OIDC_ISSUER=http://127.0.0.1:4100
+# Stub issuer: in its own shell, before the server, kept running as long as the server.
+pnpm --filter @bosco/api stub-issuer
+# Server: in another shell, with the same three variables exported.
+PORT=3100 GOOGLE_AUTH_ENABLED=true GOOGLE_CLIENT_ID=test-client-id GOOGLE_CLIENT_SECRET=test \
   GOOGLE_WORKSPACE_DOMAIN=example.test PUBLIC_URL=http://localhost:3000 \
   BOSCO_MODULES=career,example-notes BOSCO_CURRENCY=CHF \
   pnpm --filter @bosco/api start
@@ -68,8 +75,41 @@ URL mode empties that database before each file, so it refuses a database whose 
 not contain `test` or `blackbox`. Before the first file, `test/blackbox-preflight.ts` signs a
 session in through `DATABASE_URL` and reads `GET /api/modules`: it stops the run unless the
 server accepts that session (same database) and enables exactly `career` and
-`example-notes`. Run the files through `test:blackbox`: a bare `vitest` run without
+`example-notes`; with `BOSCO_TEST_OIDC_ISSUER` set, it also checks that `GET /api/auth/login`
+redirects to that issuer as `test-client-id`. Run the files through `test:blackbox`: a bare `vitest` run without
 `BOSCO_API_URL` stays in process.
+
+### Stub issuer and the test-only issuer override
+
+The sign-in tests need an OpenID provider that mints the ID tokens they choose (forged,
+expired, other audience, wrong domain). In process, `startStubIssuer()`
+(`test/auth/stub-issuer.ts`) runs one on a free loopback port and the app is built with
+`createApp({ oidcIssuer })`. In URL mode the same stub runs as its own process
+(`pnpm --filter @bosco/api stub-issuer`, `node` type stripping, listening where
+`BOSCO_TEST_OIDC_ISSUER` says), and the tests register each authorization code over
+`POST /grants` (`connectStubIssuer`). Each start publishes a new signing key under a new
+`kid`; restart the server with the stub, since a cached JWKS is refetched only after a minute.
+
+The server reads `BOSCO_TEST_OIDC_ISSUER` outside its env schema (`src/auth/test-issuer.ts`,
+called from `main.ts`): it is not in `.env.example` nor in any install guide. Unset, the issuer
+is Google. Set, the server refuses to start unless all of these hold:
+
+- `NODE_ENV` is not `production` (the Docker image sets it, so no packaged install can use it);
+- `GOOGLE_AUTH_ENABLED` is true (local mode has no issuer, a set-but-unused value is refused);
+- the value is an origin `http://127.0.0.1:<port>` or `http://[::1]:<port>`: plain HTTP, a
+  loopback IP literal (no name such as `localhost`), an explicit port, no path, query or
+  credentials. Only a process on the API's own host can serve it, and that process could
+  already read the database and the master key.
+
+It logs a warning naming the issuer at startup. Discovery stays lazy (first login) and is
+retried after a failure, so the stub may also start after the server.
+
+Contract for another server implementation (the Rust `bosco-api`, R4 step 2): the same name,
+`BOSCO_TEST_OIDC_ISSUER`; the same accepted values and refusals as above (startup error, not
+a silent fallback to Google); plain-HTTP discovery, token and JWKS requests allowed for that
+issuer only; ID tokens checked exactly as for Google (signature against the issuer's JWKS,
+issuer, audience = `GOOGLE_CLIENT_ID`, expiry, nonce); a JWKS refetch on an unknown `kid`.
+A Rust build may additionally compile the override out of release builds.
 
 ### Cookies over plain HTTP
 
@@ -86,10 +126,12 @@ of incoming cookies.
   (version, web build, API docs, local mode, no master key), run `pg_dump` in docker on a
   database of their own (the behaviour baseline), register the test-only fixture
   module, restart the app between module configurations, or read its DI container.
-- Single tests or blocks, marked `skipIf(blackBox)` with a one-line reason: sign-in through
-  the in-process OIDC stub issuer (the server has no configurable issuer), the
-  `ONE_ON_ONE_SHARING` on variants, module disabled/enabled restarts, and calls to services
-  from the DI container.
+- Single tests or blocks, marked `skipIf(blackBox)` with a one-line reason: two sign-in tests
+  that spy on the server's own classes (logger, `AuthService`), the unreachable-issuer test
+  (a second app), the `ONE_ON_ONE_SHARING` on variants, module disabled/enabled restarts, and
+  calls to services from the DI container. The other sign-in tests run in URL mode when
+  `BOSCO_TEST_OIDC_ISSUER` is set, and are skipped otherwise (2026-12-03, Nest: 161 skipped
+  without it, 107 with it).
 
 A new test that needs the in-process app wraps it in `inProcess(...)` and marks itself
 skipped in URL mode; `required(app)` reads the app inside such a test.

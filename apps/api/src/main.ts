@@ -9,7 +9,8 @@ import { Logger } from '@nestjs/common';
 import { assertMasterKeyMatchesState, MASTER_KEY } from './crypto/master-key.js';
 import { createApp, readPackageVersion } from './app.factory.js';
 import { EnvValidationError, loadEnv } from './config/env.js';
-import { AuthService } from './auth/auth.service.js';
+import { AuthService, GOOGLE_ISSUER } from './auth/auth.service.js';
+import { resolveOidcIssuer } from './auth/test-issuer.js';
 import { DATABASE } from './database/database.module.js';
 import { startEnabledModules } from './modules/modules.module.js';
 
@@ -23,10 +24,15 @@ async function bootstrap(): Promise<void> {
   const packageDir = path.dirname(createRequire(__filename).resolve('../package.json'));
   const env = loadEnv(path.join(packageDir, '.env'));
   const version = readPackageVersion(__filename);
+  const oidcIssuer = resolveOidcIssuer(process.env, env.GOOGLE_AUTH_ENABLED);
+  if (oidcIssuer !== GOOGLE_ISSUER) {
+    logger.warn(`Test OIDC issuer override: signing in through ${oidcIssuer}, not Google`);
+  }
   const app = await createApp({
     version,
     webDist: env.WEB_DIST,
     apiDocs: env.API_DOCS_ENABLED,
+    oidcIssuer,
     enabledModules: env.BOSCO_MODULES,
   });
   // Advisory-locked: instances starting together queue, and only one applies each migration.

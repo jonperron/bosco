@@ -63,7 +63,7 @@ committed contract, and [Web application](web.md) for the client side.
 
 | File | Role |
 | --- | --- |
-| `src/main.ts` | Composition root: loads `.env`, reads the package version, calls `createApp`, applies the core migrations, checks the master key, starts the enabled modules (their migrations and job workers), listens on `PORT`. |
+| `src/main.ts` | Composition root: loads `.env`, reads the package version, resolves the OIDC issuer (Google; the test-only `BOSCO_TEST_OIDC_ISSUER` of `src/auth/test-issuer.ts`, see [black-box tests](../workflows/black-box-api-tests.md)), calls `createApp`, applies the core migrations, checks the master key, starts the enabled modules (their migrations and job workers), listens on `PORT`. |
 | `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts`, the tests and the OpenAPI generator. |
 | `src/app.module.ts` | `registerAppModule(version, oidcIssuer, enabledModules)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `CryptoModule`, `PeopleModule`, `TeamsModule`, `ModulesModule.register(enabledModules)`). |
 | `src/rotate-master-key.ts` | Entry of the master key rotation command (no HTTP route). |

@@ -10,6 +10,12 @@ export const API_URL = process.env['BOSCO_API_URL'] || undefined;
 /** True in URL mode: no app is built in process, tests talk HTTP to API_URL only. */
 export const blackBox = API_URL !== undefined;
 
+/**
+ * URL mode: the standalone stub issuer the server signs in through (`pnpm stub-issuer`, same
+ * BOSCO_TEST_OIDC_ISSUER as the server). Unset, the sign-in tests are skipped in URL mode.
+ */
+export const STUB_ISSUER_URL = process.env['BOSCO_TEST_OIDC_ISSUER'] || undefined;
+
 /** URL mode writes to and empties DATABASE_URL: only a database named for tests is accepted. */
 export function assertDisposableDatabase(url: string | undefined): string {
   // The root .env DATABASE_URL may be a real one.

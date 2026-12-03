@@ -51,7 +51,12 @@ export default defineConfig({
     include: ['test/**/*.integration.test.ts', 'test/**/*.e2e.test.ts'],
     exclude: IN_PROCESS_ONLY,
     globalSetup: ['test/blackbox-preflight.ts'],
-    env: { ...integration.test?.env, BOSCO_API_URL: process.env['BOSCO_API_URL'] },
+    env: {
+      ...integration.test?.env,
+      BOSCO_API_URL: process.env['BOSCO_API_URL'],
+      // Optional: the standalone stub issuer the server signs in through (auth tests).
+      BOSCO_TEST_OIDC_ISSUER: process.env['BOSCO_TEST_OIDC_ISSUER'] ?? '',
+    },
     // Every file seeds the one shared database: run them one at a time.
     fileParallelism: false,
     // The code under test runs in another process: coverage here would measure nothing.
