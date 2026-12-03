@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "with inserted as (\n               insert into core.person (display_name, email)\n               select * from unnest($1::text[], $2::text[])\n               returning id\n             )\n             insert into core.manager_attachment (person_id, manager_id) select id, $3 from inserted",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b2cfd700d0e5194aaffbb099ab4b8ddc18f7504becc809f6d264cf1ee11b9638"
+}

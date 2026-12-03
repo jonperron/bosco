@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "with added as (\n             insert into core.team_membership (team_id, person_id, started_at)\n             values ($1, $2, clock_timestamp()) returning person_id, started_at\n           )\n           select added.person_id, p.display_name, added.started_at\n           from added join core.person p on p.id = added.person_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "person_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.team_membership",
+            "name": "person_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "core.person",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "core.team_membership",
+            "name": "started_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "66bfe9fbdf21d70fbeb8c8141f887f13e1fb23a2483a44069adb22e5589b2e1a"
+}

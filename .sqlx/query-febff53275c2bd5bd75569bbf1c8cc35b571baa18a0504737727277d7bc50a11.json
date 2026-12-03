@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select person_id, manager_id from core.manager_attachment\n             where person_id = any($1::uuid[]) and ended_at is null",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "person_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.manager_attachment",
+            "name": "person_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "manager_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.manager_attachment",
+            "name": "manager_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "febff53275c2bd5bd75569bbf1c8cc35b571baa18a0504737727277d7bc50a11"
+}
