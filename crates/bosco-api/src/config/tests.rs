@@ -449,7 +449,7 @@ fn the_env_file_fills_gaps_and_the_process_environment_wins() {
     let file = dir.join(".env");
     std::fs::write(
         &file,
-        "DATABASE_URL=postgres://file/db\nPORT=4000\nnot a line\n",
+        "DATABASE_URL=postgres://u:pa$word@file/db\nPORT=4000\nnot a line\n",
     )
     .unwrap();
     let process = [("PORT".to_owned(), "5000".to_owned())];
@@ -458,8 +458,27 @@ fn the_env_file_fills_gaps_and_the_process_environment_wins() {
         Err(error) => panic!("{error}"),
     };
     std::fs::remove_dir_all(&dir).unwrap();
-    assert_eq!(env.database_url, "postgres://file/db");
+    assert_eq!(
+        env.database_url, "postgres://u:pa$word@file/db",
+        "no $ expansion"
+    );
     assert_eq!(env.port, 5000);
+}
+
+#[test]
+fn the_env_file_is_parsed_like_node_dotenv() {
+    let source = "# comment\r\nexport A=pa$word${B}\nB = 'single $X' # note\nC=\"line\\none\"\n\
+                  D=`tick`\nE: colon\nF=unquoted # trailing\nG=\n";
+    let parsed = super::parse_dotenv(source).unwrap();
+    let get = |key: &str| parsed.get(key).map(String::as_str);
+    assert_eq!(get("A"), Some("pa$word${B}"), "no $ expansion");
+    assert_eq!(get("B"), Some("single $X"));
+    assert_eq!(get("C"), Some("line\none"), "double quotes expand \\n");
+    assert_eq!(get("D"), Some("tick"));
+    assert_eq!(get("E"), Some("colon"));
+    assert_eq!(get("F"), Some("unquoted"));
+    assert_eq!(get("G"), Some(""));
+    assert_eq!(parsed.len(), 7, "{parsed:?}");
 }
 
 #[test]

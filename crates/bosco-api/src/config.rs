@@ -3,8 +3,10 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
+use std::sync::LazyLock;
 
 use bosco_db::modules::is_module_name;
+use regex::Regex;
 use url::Url;
 
 /// Every variable the socle declares in the environment.
@@ -366,33 +368,57 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
     }
 }
 
+/// One assignment of a `.env` file: the `LINE` pattern of Node's dotenv 16 (`lib/main.js`),
+/// with `\w` spelled ASCII as in JavaScript.
+const DOTENV_LINE: &str = r#"(?m)(?:^|^)\s*(?:export\s+)?([A-Za-z0-9_.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)"#;
+
+static DOTENV_PATTERN: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| Regex::new(DOTENV_LINE));
+
+/// Parses a `.env` file as Node's dotenv does: no `$VAR` expansion, quotes removed, `\n` and
+/// `\r` expanded in double quotes only, lines that do not match skipped.
+pub fn parse_dotenv(source: &str) -> Result<HashMap<String, String>, regex::Error> {
+    let pattern = DOTENV_PATTERN.as_ref().map_err(Clone::clone)?;
+    let source = source.replace("\r\n", "\n").replace('\r', "\n");
+    let mut vars = HashMap::new();
+    for line in pattern.captures_iter(&source) {
+        let Some(key) = line.get(1) else { continue };
+        let raw = line.get(2).map_or("", |value| value.as_str().trim());
+        let quote = raw
+            .chars()
+            .next()
+            .filter(|first| matches!(first, '\'' | '"' | '`'));
+        let value = match quote {
+            Some(quote) if raw.len() >= 2 && raw.ends_with(quote) => {
+                raw.get(1..raw.len() - 1).unwrap_or_default()
+            }
+            _ => raw,
+        };
+        let value = if quote == Some('"') {
+            value.replace("\\n", "\n").replace("\\r", "\r")
+        } else {
+            value.to_owned()
+        };
+        vars.insert(key.as_str().to_owned(), value);
+    }
+    Ok(vars)
+}
+
 /// Reads the optional `.env` file at `path`, then validates it merged under `process`: a
 /// variable already set in the process environment wins, as with Nest's dotenv. A missing file
-/// is normal (most deployments have none); lines that do not parse are skipped, as dotenv does.
+/// is normal (most deployments have none).
 pub fn load_env_from(
     path: &Path,
     process: impl IntoIterator<Item = (String, String)>,
 ) -> Result<Env, EnvValidationError> {
-    let unreadable = |error: dotenvy::Error| EnvValidationError {
+    let unreadable = |error: &dyn std::fmt::Display| EnvValidationError {
         issues: vec![format!("could not read .env file: {error}")],
     };
-    let mut vars = HashMap::new();
-    match dotenvy::from_path_iter(path) {
-        Ok(entries) => {
-            for entry in entries {
-                match entry {
-                    Ok((key, value)) => {
-                        vars.insert(key, value);
-                    }
-                    Err(dotenvy::Error::LineParse(..)) => {}
-                    // A read error repeats on every next call: stop at the first one.
-                    Err(error) => return Err(unreadable(error)),
-                }
-            }
-        }
-        Err(dotenvy::Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(unreadable(error)),
-    }
+    let mut vars = match std::fs::read(path) {
+        Ok(bytes) => parse_dotenv(&String::from_utf8_lossy(&bytes)).map_err(|e| unreadable(&e))?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => HashMap::new(),
+        Err(error) => return Err(unreadable(&error)),
+    };
     vars.extend(process);
     validate_env(&vars)
 }

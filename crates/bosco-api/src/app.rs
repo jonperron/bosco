@@ -80,6 +80,8 @@ pub fn build_app(options: AppOptions) -> Router {
     let web_dist = options.web_dist;
     router
         .fallback(move |request: Request| fallback(web_dist.clone(), request))
+        // Express answers its 404 for a known path with another method, never a 405.
+        .method_not_allowed_fallback(|request: Request| async move { not_found(&request) })
         .layer(map_response(security_headers))
 }
 
@@ -135,7 +137,12 @@ async fn fallback(web_dist: Option<PathBuf>, request: Request) -> Response {
             let served = if has_dot_segment(request.uri().path()) {
                 index.oneshot(request).await
             } else {
-                ServeDir::new(dir).fallback(index).oneshot(request).await
+                ServeDir::new(dir)
+                    // Its redirect keeps a leading `//`: a protocol-relative Location.
+                    .redirect_to_trailing_slash(false)
+                    .fallback(index)
+                    .oneshot(request)
+                    .await
             };
             match served {
                 Ok(response) => response.into_response(),

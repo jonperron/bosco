@@ -214,3 +214,38 @@ fn an_explicit_web_dist_becomes_absolute() {
     let absolute = super::resolve_web_dist(Some("/srv/web")).unwrap().unwrap();
     assert_eq!(absolute, PathBuf::from("/srv/web"));
 }
+
+#[tokio::test]
+async fn a_wrong_method_on_a_route_answers_the_nest_404() {
+    let app = app(None, false);
+    let response = send(&app, Method::POST, "/api/health").await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(
+        json_body(response).await["message"],
+        "Cannot POST /api/health"
+    );
+    assert_eq!(
+        send(&app, Method::HEAD, "/api/health").await.status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        send(&app, Method::HEAD, "/api/nope").await.status(),
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn a_directory_is_never_redirected_so_no_protocol_relative_location() {
+    let dist = WebDist::new("redirect");
+    let app = app(Some(&dist.dist), false);
+    for uri in ["//assets", "/assets", "//assets/"] {
+        let response = get(&app, uri).await;
+        assert!(
+            !response.status().is_redirection(),
+            "GET {uri}: {}",
+            response.status()
+        );
+        assert!(response.headers().get("location").is_none(), "GET {uri}");
+        assert!(text(response).await.contains("id=\"root\""), "GET {uri}");
+    }
+}

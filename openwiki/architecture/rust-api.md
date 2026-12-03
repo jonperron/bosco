@@ -52,8 +52,9 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
   (http only on `localhost`, `127.0.0.1`, `[::1]`), the domain is lowercased; `HOST` unset
   listens on every interface (IPv6 first, IPv4 when the machine has no IPv6, as Node does).
 - `.env` is read from the working directory (Nest reads `apps/api/.env`); a variable set
-  in the process environment wins, a missing file is normal, lines that do not parse are
-  skipped as dotenv does, and an unreadable file stops the start.
+  in the process environment wins, a missing file is normal, and an unreadable file stops
+  the start. `parse_dotenv` ports the line pattern of Node's dotenv 16: no `$VAR`
+  expansion, quotes removed, `\n` expanded in double quotes only, other lines skipped.
 
 ## HTTP behaviour
 
@@ -62,11 +63,23 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
 - Unmatched requests: GET and HEAD outside `/api` (any case) serve a file of the web
   distribution, else its `index.html`; a path with a dot segment, percent-encoded or not,
   never reaches a dotfile and gets `index.html` too. Everything else answers Nest's 404 body
-  `{"message":"Cannot GET /x","error":"Not Found","statusCode":404}`.
+  `{"message":"Cannot GET /x","error":"Not Found","statusCode":404}`, also for another
+  method on a known path (`POST /api/health`), where axum would answer 405.
+- Differences from Express static, not part of the contract: no `ETag` and no
+  `Cache-Control: public, max-age=0`, and a directory without a trailing slash is not
+  redirected (tower-http would keep a leading `//`, a protocol-relative `Location`); it
+  gets the SPA like any unknown path.
 - The web distribution is `WEB_DIST` (relative to the working directory), else
   `apps/web/dist` of the checkout when it exists, else none.
 - Logs: error, warn and info on; debug and trace off; no variable changes them. Colours only
   on a terminal.
+
+## Not yet ported
+
+Before any route that reads data or signs in: the local-mode guards of the Nest
+`SessionGuard` (exact `Host` and `Origin`, refusal of `X-Forwarded-For`, `Forwarded`,
+`Via`), and connection timeouts (`axum::serve` sets no header-read timeout, where Node closes
+a request whose headers take more than 60 s).
 
 ## Run it
 

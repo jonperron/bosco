@@ -1,6 +1,7 @@
 //! Composition root: loads the environment once, then listens. A port of `apps/api/src/main.ts`
 //! for what lot R4 step 1 covers (config, health, web distribution, security headers, logs).
 
+use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::Path;
 use std::process::ExitCode;
@@ -98,11 +99,17 @@ async fn listen(env: &Env) -> std::io::Result<TcpListener> {
     }
     let any_v6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), env.port);
     match TcpListener::bind(any_v6).await {
-        Ok(listener) => Ok(listener),
-        Err(_) => {
+        // A port in use or a denied port is the answer; anything else means no IPv6 here.
+        Err(error)
+            if !matches!(
+                error.kind(),
+                ErrorKind::AddrInUse | ErrorKind::PermissionDenied
+            ) =>
+        {
             let any_v4 = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), env.port);
             TcpListener::bind(any_v4).await
         }
+        bound => bound,
     }
 }
 
