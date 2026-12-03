@@ -204,6 +204,8 @@ importers:
 
   crates/bosco-crypto: {}
 
+  crates/bosco-db: {}
+
   modules/career:
     dependencies:
       '@bosco/module-sdk':

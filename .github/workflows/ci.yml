@@ -115,6 +115,43 @@ jobs:
             cargo +"$FUZZ_TOOLCHAIN" fuzz run "$target" -- -max_total_time=60
           done
 
+  sqlx-cache:
+    name: sqlx offline cache matches the queries
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: bosco
+          POSTGRES_PASSWORD: bosco
+          POSTGRES_DB: bosco
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bosco -d bosco"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://bosco:bosco@localhost:5432/bosco
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (pinned by rust-toolchain.toml)
+        run: rustup toolchain install
+
+      # Same version as the sqlx crate in Cargo.lock.
+      - name: sqlx-cli
+        run: cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres
+
+      - name: Migrate from packages/db/migrations
+        run: sqlx migrate run --source packages/db/migrations
+
+      - name: Regenerate .sqlx/ and fail on drift
+        run: cargo sqlx prepare --workspace --check -- --all-targets
+
   integration:
     name: Integration tests (PostgreSQL)
     runs-on: ubuntu-latest

@@ -11,6 +11,7 @@
         { "type": "json", "path": "packages/api-client/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "crates/bosco-api/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "crates/bosco-crypto/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "crates/bosco-db/package.json", "jsonpath": "$.version" },
         { "type": "toml", "path": "Cargo.toml", "jsonpath": "$.workspace.package.version" },
         {
           "type": "toml",
@@ -26,6 +27,11 @@
           "type": "toml",
           "path": "crates/bosco-crypto/fuzz/Cargo.lock",
           "jsonpath": "$.package[?(@.name.value=='bosco-crypto')].version"
+        },
+        {
+          "type": "toml",
+          "path": "Cargo.lock",
+          "jsonpath": "$.package[?(@.name.value=='bosco-db')].version"
         }
       ]
     }
