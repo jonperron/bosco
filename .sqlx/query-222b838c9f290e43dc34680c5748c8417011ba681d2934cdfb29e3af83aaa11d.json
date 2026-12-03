@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into core.manager_key (manager_person_id, wrapped_key) values ($1, $2)\n         on conflict (manager_person_id) do nothing",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "222b838c9f290e43dc34680c5748c8417011ba681d2934cdfb29e3af83aaa11d"
+}

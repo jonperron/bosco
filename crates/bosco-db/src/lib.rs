@@ -3,9 +3,11 @@
 
 pub mod access;
 pub mod accounts;
+pub mod audit_log;
 pub mod csv;
 mod error;
 pub mod managed_people_import;
+pub mod manager_keys;
 mod migrate;
 pub mod people_import;
 pub mod people_lock;

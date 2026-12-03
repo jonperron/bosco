@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select fingerprint, rotating from core.master_key_state for share",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fingerprint",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "core.master_key_state",
+            "name": "fingerprint"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "rotating",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "core.master_key_state",
+            "name": "rotating"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "dc5539c1f7a84a38c1106510546fe0c3ea4d7375bbe6a7a712ad95db4786f7f0"
+}
