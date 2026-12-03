@@ -6,11 +6,19 @@ import GapTable, { gapLabel, rowNote } from './gap-table';
 import type { CareerProblem, Loaded } from './one-on-ones-api';
 import PlacementForm from './placement-form';
 import { MAX_PICKS, loadGap, loadPlanStart, savePlan } from './plan-builder-api';
-import type { Gap, PlanResult, PlanStart, PlanTarget } from './plan-builder-api';
+import type { Gap, PlanBody, PlanResult, PlanStart, PlanTarget } from './plan-builder-api';
+import PlanItems from './plan-items';
+import type { PlanItem } from './plan-items';
 import CareerProblemMessage from './problem-message';
-import type { PlacementFields } from './training-api';
+import type { PlacementFields, TrainingItemFields } from './training-api';
 
 const STEPS = [1, 2, 3, 4] as const;
+
+/** Every item of the flow is saved as a draft: the API takes no draft field. */
+function planItem(fields: TrainingItemFields): PlanBody['trainingItems'][number] {
+  const { year, title, type, competencyId, whenText, costCents, budgetTeamId, status } = fields;
+  return { year, title, type, competencyId, whenText, costCents, budgetTeamId, status };
+}
 type Step = (typeof STEPS)[number];
 
 interface PlanBuilderProps {
@@ -38,6 +46,8 @@ export default function PlanBuilder({
   const [target, setTarget] = useState<PlanTarget | null>(null);
   const [gap, setGap] = useState<Loaded<Gap> | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  // Kept here until the save, which writes them as drafts.
+  const [items, setItems] = useState<PlanItem[]>([]);
   const [agendaText, setAgendaText] = useState('');
   // Until the manager types in it, the agenda text follows the picks.
   const [agendaEdited, setAgendaEdited] = useState(false);
@@ -110,6 +120,14 @@ export default function PlanBuilder({
   const pickedRows = rows.filter((row) => picked.includes(row.competencyId));
 
   const toAgree = () => {
+    // An item may only grow a picked skill: a link to one unpicked since goes.
+    setItems((kept) =>
+      kept.map((item) =>
+        item.fields.competencyId === null || picked.includes(item.fields.competencyId)
+          ? item
+          : { ...item, fields: { ...item.fields, competencyId: null } },
+      ),
+    );
     if (!agendaEdited) {
       const skills = pickedRows.map((row) => row.name).join(', ');
       setAgendaText(
@@ -135,7 +153,7 @@ export default function PlanBuilder({
     const outcome = await savePlan(personId, {
       ...target,
       competencyIds: picked,
-      trainingItems: [],
+      trainingItems: items.map(({ fields }) => planItem(fields)),
       agendaText: agendaText.trim(),
     });
     inFlight.current = false;
@@ -255,10 +273,14 @@ export default function PlanBuilder({
       )}
 
       {step === 4 && saved !== null && (
-        <p role="status">{t('career.plan.saved', { count: saved.skills.length, name })}</p>
+        <p role="status">
+          {t('career.plan.saved', { count: saved.skills.length, name })}
+          {saved.trainingItems.length > 0 &&
+            ` ${t('career.plan.savedItems', { count: saved.trainingItems.length })}`}
+        </p>
       )}
       {step === 4 && saved === null && (
-        <form aria-label={t('career.plan.step4')} onSubmit={(event) => void save(event)}>
+        <>
           {pickedRows.length === 0 ? (
             <p>{t('career.plan.noPicks')}</p>
           ) : (
@@ -274,27 +296,37 @@ export default function PlanBuilder({
               ))}
             </ul>
           )}
-          <label>
-            {t('career.plan.agenda')}
-            <textarea
-              required
-              maxLength={500}
-              value={agendaText}
-              onChange={(event) => {
-                setAgendaEdited(true);
-                setAgendaText(event.target.value);
-              }}
-            />
-          </label>
-          <p>{t('career.plan.saveHint')}</p>
-          {problem !== null && <CareerProblemMessage problem={problem} />}
-          <button type="button" disabled={saving} onClick={() => go(3)}>
-            {t('career.plan.back')}
-          </button>
-          <button type="submit" disabled={saving}>
-            {saving ? t('career.plan.saving') : t('career.plan.save')}
-          </button>
-        </form>
+          <PlanItems
+            items={items}
+            onChange={setItems}
+            competencies={pickedRows.map((row) => ({ id: row.competencyId, name: row.name }))}
+            teams={start?.kind === 'loaded' ? start.value.teams : []}
+            disabled={saving}
+            headingLevel={headingLevel === 3 ? 4 : 5}
+          />
+          <form aria-label={t('career.plan.step4')} onSubmit={(event) => void save(event)}>
+            <label>
+              {t('career.plan.agenda')}
+              <textarea
+                required
+                maxLength={500}
+                value={agendaText}
+                onChange={(event) => {
+                  setAgendaEdited(true);
+                  setAgendaText(event.target.value);
+                }}
+              />
+            </label>
+            <p>{t('career.plan.saveHint')}</p>
+            {problem !== null && <CareerProblemMessage problem={problem} />}
+            <button type="button" disabled={saving} onClick={() => go(3)}>
+              {t('career.plan.back')}
+            </button>
+            <button type="submit" disabled={saving}>
+              {saving ? t('career.plan.saving') : t('career.plan.save')}
+            </button>
+          </form>
+        </>
       )}
     </section>
   );

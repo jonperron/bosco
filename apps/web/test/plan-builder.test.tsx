@@ -17,6 +17,7 @@ const PATH_ID = '00000000-0000-4000-8000-000000000601';
 const LEVEL_1 = '00000000-0000-4000-8000-000000000611';
 const LEVEL_2 = '00000000-0000-4000-8000-000000000612';
 const competency = (n: number) => `00000000-0000-4000-8000-00000000062${n}`;
+const TEAM = '00000000-0000-4000-8000-000000000701';
 
 const PLACEMENT = '/api/modules/career/people/{personId}/placement';
 const PATHS = '/api/modules/career/career-paths';
@@ -101,6 +102,7 @@ function serve(extra: Record<string, Result> = {}) {
       ...edited,
     }),
     [GAP]: ok(gap(ROWS)),
+    '/api/teams': ok([{ id: TEAM, name: 'Platform' }]),
     ...extra,
   };
 }
@@ -265,6 +267,100 @@ describe('PlanBuilder', () => {
     expect(document.activeElement).toBe(heading());
   });
 
+  const itemForm = () => screen.getByRole('form', { name: 'Add a training item' });
+  const itemList = () => screen.getByRole('list', { name: 'Training items to add' });
+
+  async function addItem(
+    user: ReturnType<typeof userEvent.setup>,
+    title: string,
+    extra: { skill?: string; cost?: string; team?: string } = {},
+  ) {
+    await user.click(screen.getByRole('button', { name: '+ Add' }));
+    const form = itemForm();
+    await user.type(within(form).getByLabelText('Item'), title);
+    if (extra.skill !== undefined)
+      await user.selectOptions(within(form).getByLabelText('Skill'), extra.skill);
+    if (extra.cost !== undefined) await user.type(within(form).getByLabelText('Cost'), extra.cost);
+    if (extra.team !== undefined)
+      await user.selectOptions(within(form).getByLabelText('Team pool charged'), extra.team);
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+  }
+
+  it('adds, edits and removes training items, writing nothing until the save', async () => {
+    const user = await toAgree();
+    await user.click(screen.getByRole('button', { name: '+ Add' }));
+    // Only the picked skills can be linked.
+    const skills = within(itemForm()).getByLabelText('Skill') as HTMLSelectElement;
+    expect([...skills.options].map((option) => option.text)).toEqual(['No skill', 'Design']);
+    await user.click(within(itemForm()).getByRole('button', { name: 'Cancel' }));
+    await addItem(user, 'Testing course', { skill: 'Design', cost: '1200', team: 'Platform' });
+    expect(itemList().textContent).toContain('Testing course');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Training items' }));
+    await addItem(user, 'Conference');
+    await user.click(screen.getByRole('button', { name: 'Edit: Testing course' }));
+    const edit = screen.getByRole('form', { name: 'Edit the training item' });
+    await user.clear(within(edit).getByLabelText('Item'));
+    await user.type(within(edit).getByLabelText('Item'), 'Design course');
+    await user.click(within(edit).getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Remove: Conference' }));
+    expect(within(itemList()).getAllByRole('listitem')).toHaveLength(1);
+    expect(itemList().textContent).toContain('Design course');
+    expect(mocks.post).not.toHaveBeenCalled();
+    mocks.post.mockResolvedValue(
+      ok({ skills: [{}], trainingItems: [{}], oneOnOneId: 'o', agendaItemId: 'a' }, 201),
+    );
+    await user.click(screen.getByRole('button', { name: 'Save the plan' }));
+    expect(mocks.post).toHaveBeenCalledWith(PLAN, {
+      params: { path: { personId: SAM } },
+      body: expect.objectContaining({
+        trainingItems: [
+          {
+            year: new Date().getFullYear(),
+            title: 'Design course',
+            type: 'course',
+            competencyId: competency(2),
+            whenText: '',
+            costCents: 120000,
+            budgetTeamId: TEAM,
+            status: 'planned',
+          },
+        ],
+      }),
+    });
+    expect(await screen.findByText(/1 draft training item/)).toBeTruthy();
+  });
+
+  it('unlinks an item from a skill no longer picked', async () => {
+    const user = await toAgree();
+    await addItem(user, 'Design course', { skill: 'Design' });
+    expect(itemList().textContent).toContain('Design course · Course · Design · No cost');
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await user.click(screen.getByRole('checkbox', { name: /Design/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Mentoring/ }));
+    await user.click(next());
+    expect(itemList().textContent).toContain('Design course · Course · No skill · No cost');
+    await user.click(screen.getByRole('button', { name: 'Save the plan' }));
+    expect(mocks.post).toHaveBeenCalledWith(PLAN, {
+      params: { path: { personId: SAM } },
+      body: expect.objectContaining({
+        trainingItems: [expect.objectContaining({ title: 'Design course', competencyId: null })],
+      }),
+    });
+  });
+
+  it('asks for the team pool of an item with a cost', async () => {
+    const user = await toAgree();
+    await addItem(user, 'Paid course', { cost: '50' });
+    // The browser refuses the form: the team is required once a cost is typed.
+    const team = within(itemForm()).getByLabelText('Team pool charged') as HTMLSelectElement;
+    expect(team.required).toBe(true);
+    expect(team.validity.valueMissing).toBe(true);
+    expect(screen.queryByRole('list', { name: 'Training items to add' })).toBeNull();
+    await user.selectOptions(within(itemForm()).getByLabelText('Team pool charged'), 'Platform');
+    await user.click(within(itemForm()).getByRole('button', { name: 'Add' }));
+    expect(itemList().textContent).toContain('Paid course');
+  });
+
   it('keeps the agenda text in step with the picks until the manager edits it', async () => {
     const user = await toAgree();
     const agenda = () => screen.getByLabelText('1:1 agenda item') as HTMLTextAreaElement;
@@ -290,8 +386,14 @@ describe('PlanBuilder', () => {
   it.each([
     ['skill_not_pickable', 'A picked skill has no positive gap any more'],
     ['no_manager_key', 'Create your encryption key first'],
+    ['too_many_training_items', 'This training plan holds the most items allowed'],
+    ['team_not_found', 'This team is not one of yours'],
+    ['budget_team_required', 'A cost needs a team pool'],
+    ['competency_not_found', 'This competency is gone'],
+    ['invalid_year', 'This year is out of range'],
+    [undefined, 'Check what you typed'],
   ])('translates the %s refusal', async (code, message) => {
-    mocks.post.mockResolvedValue(failed(409, code));
+    mocks.post.mockResolvedValue(failed(code === undefined ? 400 : 409, code));
     const user = await toAgree();
     await user.click(screen.getByRole('button', { name: 'Save the plan' }));
     expect((await screen.findByRole('alert')).textContent).toContain(message);

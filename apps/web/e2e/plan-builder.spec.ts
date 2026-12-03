@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { ensureManagerKey, expect, test } from './fixtures';
 
-test('local mode: the manager assesses, picks a skill and saves a plan', async ({
+test('local mode: the manager assesses, picks a skill, adds a training item, saves a plan', async ({
   page,
   baseURL,
 }) => {
@@ -11,6 +11,7 @@ test('local mode: the manager assesses, picks a skill and saves a plan', async (
   const person = `Plan ${run}`;
   const pathName = `Parcours ${run}`;
   const testing = `Tests ${run}`;
+  const training = `Atelier ${run}`;
   await page.goto('/');
 
   const headers = { Origin: baseURL ?? '' };
@@ -65,18 +66,28 @@ test('local mode: the manager assesses, picks a skill and saves a plan', async (
   await expect(row).toContainText('parlez-en avant de choisir');
   await builder.getByRole('button', { name: 'Suivant' }).click();
 
-  // Step 3: pick; step 4: agree and save.
+  // Step 3: pick; step 4: add a training item, agree and save.
   await builder.getByRole('checkbox', { name: new RegExp(testing) }).check();
   await builder.getByRole('button', { name: 'Suivant' }).click();
   await expect(builder.getByLabel('Point de l’ordre du jour du 1:1')).toHaveValue(
     `Valider le plan de développement : ${testing}`,
   );
+  await builder.getByRole('button', { name: '+ Ajouter' }).click();
+  const item = builder.getByRole('form', { name: 'Ajouter une formation' });
+  await item.getByLabel('Formation', { exact: true }).fill(training);
+  await item.getByLabel('Compétence').selectOption({ label: testing });
+  await item.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  const added = builder.getByRole('list', { name: 'Formations à ajouter' });
+  await expect(added).toContainText(training);
   await builder.getByRole('button', { name: 'Enregistrer le plan' }).click();
   await expect(builder.getByRole('status')).toContainText('Plan enregistré : 1 compétence');
+  await expect(builder.getByRole('status')).toContainText('1 formation ajoutée en brouillon');
 
   // The training plan reloaded: the picked skill is there, as a draft, now 2 towards 4.
   const skills = tab.getByRole('list', { name: 'Compétences à développer' }).first();
   await expect(skills).toContainText(`${testing}`);
   await expect(skills).toContainText('niveau 2 vers 4');
   await expect(skills).toContainText('brouillon');
+  // The training item too, as a draft.
+  await expect(tab.getByRole('row', { name: new RegExp(training) })).toContainText('brouillon');
 });
