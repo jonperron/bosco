@@ -1,0 +1,164 @@
+//! The axum application: routes, security headers, the built frontend and its SPA fallback.
+//! A port of `apps/api/src/app.factory.ts`.
+
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use axum::Json;
+use axum::Router;
+use axum::extract::Request;
+use axum::http::header::{HeaderName, HeaderValue};
+use axum::http::{Method, StatusCode};
+use axum::middleware::map_response;
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use serde_json::json;
+use tower::ServiceExt;
+use tower_http::services::{ServeDir, ServeFile};
+
+use crate::health::{HealthState, get_health};
+use crate::openapi;
+
+/// Helmet's headers as the Nest API configures them: its default CSP without
+/// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
+/// install) and HSTS without `includeSubDomains` (the app does not own its subdomains).
+const SECURITY_HEADERS: [(&str, &str); 12] = [
+    (
+        "content-security-policy",
+        "default-src 'self';base-uri 'self';font-src 'self' https: data:;\
+         form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';\
+         script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline'",
+    ),
+    ("cross-origin-opener-policy", "same-origin"),
+    ("cross-origin-resource-policy", "same-origin"),
+    ("origin-agent-cluster", "?1"),
+    ("referrer-policy", "no-referrer"),
+    ("strict-transport-security", "max-age=31536000"),
+    ("x-content-type-options", "nosniff"),
+    ("x-dns-prefetch-control", "off"),
+    ("x-download-options", "noopen"),
+    ("x-frame-options", "SAMEORIGIN"),
+    ("x-permitted-cross-domain-policies", "none"),
+    ("x-xss-protection", "0"),
+];
+
+/// Where the default web distribution sits in the repository: `apps/web/dist`.
+const SIBLING_WEB_DIST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web/dist");
+
+/// What the application is built from; `main` fills it from the environment.
+pub struct AppOptions {
+    /// Version reported by the health route.
+    pub version: &'static str,
+    /// Directory of the built frontend to serve; `None` keeps the API only.
+    pub web_dist: Option<PathBuf>,
+    /// Serve the OpenAPI document at `/api/docs-json`.
+    pub api_docs: bool,
+}
+
+/// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
+/// first, then `apps/web/dist` of this repository when it exists, else none.
+pub fn resolve_web_dist(web_dist: Option<&str>) -> std::io::Result<Option<PathBuf>> {
+    match web_dist {
+        Some(dir) => std::path::absolute(dir).map(Some),
+        None => {
+            let sibling = Path::new(SIBLING_WEB_DIST);
+            Ok(sibling.is_dir().then(|| sibling.to_path_buf()))
+        }
+    }
+}
+
+/// Builds the application, without listening.
+pub fn build_app(options: AppOptions) -> Router {
+    let health = HealthState {
+        version: options.version,
+        started: Instant::now(),
+    };
+    let mut router = Router::new().route("/api/health", get(get_health).with_state(health));
+    if options.api_docs {
+        router = router.route("/api/docs-json", get(docs_json));
+    }
+    let web_dist = options.web_dist;
+    router
+        .fallback(move |request: Request| fallback(web_dist.clone(), request))
+        .layer(map_response(security_headers))
+}
+
+async fn docs_json() -> Response {
+    match openapi::document() {
+        Ok(document) => Json(document).into_response(),
+        Err(error) => {
+            tracing::error!("could not build the OpenAPI document: {error}");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
+}
+
+async fn security_headers(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    for (name, value) in SECURITY_HEADERS {
+        headers.insert(
+            HeaderName::from_static(name),
+            HeaderValue::from_static(value),
+        );
+    }
+    response
+}
+
+/// `/api` and below, in any case (Express routes ignore case).
+fn is_api_path(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    bytes.len() >= 4
+        && bytes
+            .get(..4)
+            .is_some_and(|start| start.eq_ignore_ascii_case(b"/api"))
+        && matches!(bytes.get(4), None | Some(b'/'))
+}
+
+/// A segment starting with a dot, once percent-decoded: such files are never served.
+fn has_dot_segment(path: &str) -> bool {
+    percent_encoding::percent_decode_str(path)
+        .decode_utf8_lossy()
+        .split('/')
+        .any(|segment| segment.starts_with('.'))
+}
+
+/// Unmatched requests: a file of the web distribution, the SPA's `index.html` for client-side
+/// routes (GET and HEAD outside `/api`), else Nest's JSON 404.
+async fn fallback(web_dist: Option<PathBuf>, request: Request) -> Response {
+    let spa = matches!(*request.method(), Method::GET | Method::HEAD)
+        && !is_api_path(request.uri().path());
+    match web_dist {
+        Some(dir) if spa => {
+            let index = ServeFile::new(dir.join("index.html"));
+            // Dotfiles stay private, as with Express static `dotfiles: 'ignore'`: their path
+            // falls through to the SPA like any unknown route.
+            let served = if has_dot_segment(request.uri().path()) {
+                index.oneshot(request).await
+            } else {
+                ServeDir::new(dir).fallback(index).oneshot(request).await
+            };
+            match served {
+                Ok(response) => response.into_response(),
+                Err(infallible) => match infallible {},
+            }
+        }
+        _ => not_found(&request),
+    }
+}
+
+/// The body Nest answers for a route it does not know.
+fn not_found(request: &Request) -> Response {
+    let target = request
+        .uri()
+        .path_and_query()
+        .map_or("/", |target| target.as_str());
+    let body = json!({
+        "message": format!("Cannot {} {target}", request.method()),
+        "error": "Not Found",
+        "statusCode": 404,
+    });
+    (StatusCode::NOT_FOUND, Json(body)).into_response()
+}
+
+#[cfg(test)]
+mod tests;
