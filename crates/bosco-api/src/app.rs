@@ -8,7 +8,7 @@ use axum::Json;
 use axum::Router;
 use axum::extract::Request;
 use axum::http::header::{HeaderName, HeaderValue};
-use axum::http::{Method, StatusCode};
+use axum::http::{Method, StatusCode, Uri};
 use axum::middleware::map_response;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -78,11 +78,26 @@ pub fn build_app(options: AppOptions) -> Router {
         router = router.route("/api/docs-json", get(docs_json));
     }
     let web_dist = options.web_dist;
-    router
-        .fallback(move |request: Request| fallback(web_dist.clone(), request))
-        // Express answers its 404 for a known path with another method, never a 405.
-        .method_not_allowed_fallback(|request: Request| async move { not_found(&request) })
+    // Routes alone: their misses (404, 405) are answered by `fallback`, with the original target.
+    let routes = router;
+    Router::new()
+        .fallback(move |request: Request| fallback(routes.clone(), web_dist.clone(), request))
         .layer(map_response(security_headers))
+}
+
+/// Express routes ignore case and a trailing slash: `/API/Health/` reaches `/api/health`.
+fn normalize_api_uri(uri: &Uri) -> Option<Uri> {
+    let path = uri.path();
+    let trimmed = path
+        .strip_suffix('/')
+        .filter(|rest| !rest.is_empty())
+        .unwrap_or(path);
+    let normalized = trimmed.to_ascii_lowercase();
+    let target = match uri.query() {
+        Some(query) => format!("{normalized}?{query}"),
+        None => normalized,
+    };
+    target.parse().ok()
 }
 
 async fn docs_json() -> Response {
@@ -126,9 +141,23 @@ fn has_dot_segment(path: &str) -> bool {
 
 /// Unmatched requests: a file of the web distribution, the SPA's `index.html` for client-side
 /// routes (GET and HEAD outside `/api`), else Nest's JSON 404.
-async fn fallback(web_dist: Option<PathBuf>, request: Request) -> Response {
-    let spa = matches!(*request.method(), Method::GET | Method::HEAD)
-        && !is_api_path(request.uri().path());
+async fn fallback(routes: Router, web_dist: Option<PathBuf>, request: Request) -> Response {
+    if is_api_path(request.uri().path()) {
+        let (mut parts, body) = request.into_parts();
+        let original = Request::from_parts(parts.clone(), axum::body::Body::empty());
+        if let Some(uri) = normalize_api_uri(&parts.uri) {
+            parts.uri = uri;
+        }
+        let response = match routes.oneshot(Request::from_parts(parts, body)).await {
+            Ok(response) => response,
+            Err(infallible) => match infallible {},
+        };
+        return match response.status() {
+            StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED => not_found(&original),
+            _ => response,
+        };
+    }
+    let spa = matches!(*request.method(), Method::GET | Method::HEAD);
     match web_dist {
         Some(dir) if spa => {
             let index = ServeFile::new(dir.join("index.html"));
