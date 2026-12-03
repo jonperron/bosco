@@ -2,6 +2,7 @@
 
 use sqlx::{PgConnection, Postgres, Transaction};
 
+use crate::DriverError;
 use crate::migrate::LOCK_NOT_AVAILABLE;
 
 /// What can go wrong while taking the people-writes lock.
@@ -11,7 +12,13 @@ pub enum PeopleLockError {
     #[error("another people write is in progress; try again shortly")]
     Busy,
     #[error("database query failed: {0}")]
-    Query(#[from] sqlx::Error),
+    Query(#[from] DriverError),
+}
+
+impl From<sqlx::Error> for PeopleLockError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Query(error.into())
+    }
 }
 
 /// Every writer of people and manager attachments (CSV import, manual entry, handover, first
@@ -30,7 +37,7 @@ pub(crate) async fn lock_people_writes(
         .map_err(
             |error| match error.as_database_error().and_then(|db| db.code()) {
                 Some(code) if code == LOCK_NOT_AVAILABLE => PeopleLockError::Busy,
-                _ => PeopleLockError::Query(error),
+                _ => PeopleLockError::from(error),
             },
         )?;
     // The bound covers this wait only: later row locks keep the session default.

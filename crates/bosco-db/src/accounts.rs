@@ -5,7 +5,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::people_lock::{PeopleLockError, lock_people_writes};
-use crate::violated_constraint;
+use crate::{DriverError, violated_constraint};
 
 /// A row of `core.account`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,7 +41,7 @@ pub enum AccountError {
     #[error(transparent)]
     PeopleLock(#[from] PeopleLockError),
     #[error("database query failed: {0}")]
-    Query(sqlx::Error),
+    Query(DriverError),
 }
 
 impl From<sqlx::Error> for AccountError {
@@ -49,7 +49,7 @@ impl From<sqlx::Error> for AccountError {
         match violated_constraint(&error) {
             Some("account_email_lower_unique") => Self::EmailConflict,
             Some("account_person_id_unique") => Self::PersonLinked,
-            _ => Self::Query(error),
+            _ => Self::Query(error.into()),
         }
     }
 }
@@ -78,11 +78,8 @@ pub async fn upsert_account_from_oidc(
 /// SQLSTATE `deadlock_detected`.
 const DEADLOCK_DETECTED: &str = "40P01";
 
-fn is_deadlock(error: &sqlx::Error) -> bool {
-    error
-        .as_database_error()
-        .and_then(|db| db.code())
-        .is_some_and(|code| code == DEADLOCK_DETECTED)
+fn is_deadlock(error: &DriverError) -> bool {
+    error.code().is_some_and(|code| code == DEADLOCK_DETECTED)
 }
 
 async fn upsert_once(pool: &PgPool, identity: &OidcIdentity) -> Result<Account, AccountError> {
