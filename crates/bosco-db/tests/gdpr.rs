@@ -10,6 +10,7 @@ use std::future::Future;
 use bosco_db::access::{Handover, create_managed_person, hand_over_person};
 use bosco_db::accounts::{OidcIdentity, upsert_account_from_oidc};
 use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
+use bosco_db::people_lock::PeopleLockError;
 use bosco_db::person_erase::{
     Eraser, ErasureError, ErasureRefusal, begin_person_erasure, find_departed_people,
 };
@@ -255,11 +256,14 @@ async fn a_manager_exports_themselves_with_account_teams_and_own_activity() {
 #[tokio::test]
 async fn erasure_is_refused_to_a_manager_who_does_not_manage_the_person() {
     with_fixture(|f| async move {
-        for (manager, person) in [
+        // Other erasing Current, who manages Target: not their report, checked first.
+        let rows = [
             (f.other, f.target),
             (f.previous, f.target),
             (f.current, Uuid::nil()),
-        ] {
+            (f.other, f.current),
+        ];
+        for (manager, person) in rows {
             let refused = begin_person_erasure(&f.pool, person, Eraser::Manager(manager)).await;
             assert!(
                 matches!(
@@ -610,6 +614,25 @@ async fn the_purge_never_lists_a_person_who_manages_someone_or_owns_a_team() {
                 refused.err()
             );
         }
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn erasure_gives_up_within_the_bound_while_another_people_write_holds_the_lock() {
+    with_fixture(|f| async move {
+        let holder = begin_person_erasure(&f.pool, f.target, Eraser::Manager(f.current))
+            .await
+            .unwrap();
+        let started = std::time::Instant::now();
+        let busy = begin_person_erasure(&f.pool, f.target, Eraser::Manager(f.current)).await;
+        assert!(
+            matches!(busy, Err(ErasureError::PeopleLock(PeopleLockError::Busy))),
+            "{:?}",
+            busy.err()
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
+        drop(holder);
     })
     .await;
 }

@@ -111,10 +111,12 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn decoded(text: &str) -> String {
+/// Percent-decoded like `decodeURIComponent`: bytes that are not UTF-8 are refused, not replaced.
+fn decoded(text: &str) -> Result<String, ModuleError> {
     percent_encoding::percent_decode_str(text)
-        .decode_utf8_lossy()
-        .into_owned()
+        .decode_utf8()
+        .map(|text| text.into_owned())
+        .map_err(|_| ModuleError::InvalidUrl)
 }
 
 /// Derives the module's role and credentials from the app's connection string. The role name
@@ -126,13 +128,14 @@ pub fn module_role(app_connection_string: &str, name: &str) -> Result<ModuleRole
         return Err(ModuleError::InvalidName(name.to_owned()));
     }
     let mut url = Url::parse(app_connection_string).map_err(|_| ModuleError::InvalidUrl)?;
-    let app_user = decoded(url.username());
-    let app_password = decoded(url.password().unwrap_or(""));
+    let app_user = decoded(url.username())?;
+    let app_password = decoded(url.password().unwrap_or(""))?;
     if app_password.is_empty() {
         return Err(ModuleError::MissingPassword);
     }
     // libpq connects to the database named after the user when the URL names none.
-    let database = match decoded(url.path().trim_start_matches('/')) {
+    let path = url.path();
+    let database = match decoded(path.strip_prefix('/').unwrap_or(path))? {
         named if !named.is_empty() => named,
         _ => app_user,
     };
@@ -261,9 +264,8 @@ async fn provision_role(conn: &mut PgConnection, identity: &ModuleRole) -> Resul
         Some(false) => {}
     }
     ddl(conn, format!(r#"alter role "{role}" {ROLE_RESET}"#)).await?;
-    let password = Url::parse(&identity.connection_string)
-        .map(|url| decoded(url.password().unwrap_or("")))
-        .map_err(|_| ModuleError::InvalidUrl)?;
+    let url = Url::parse(&identity.connection_string).map_err(|_| ModuleError::InvalidUrl)?;
+    let password = decoded(url.password().unwrap_or(""))?;
     // The verifier is base64, digits, ':' and '$' only, never a quote.
     let verifier = scram_verifier(&password)?;
     ddl(
@@ -405,6 +407,24 @@ mod tests {
         assert_eq!(
             hex(&derived),
             "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc"
+        );
+    }
+
+    #[test]
+    fn pbkdf2_matches_the_published_4096_iteration_vector() {
+        let derived = pbkdf2_sha256(b"password", b"salt", 4096).unwrap();
+        assert_eq!(
+            hex(&derived),
+            "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a"
+        );
+    }
+
+    #[test]
+    fn refuses_a_password_that_is_not_utf8_once_decoded() {
+        let refused = module_role("postgres://app:%ff@host/db", "notes");
+        assert!(
+            matches!(refused, Err(ModuleError::InvalidUrl)),
+            "{refused:?}"
         );
     }
 
