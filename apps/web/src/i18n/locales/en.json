@@ -370,7 +370,8 @@
         "done": "Done"
       },
       "buildPlan": "Build a plan",
-      "buildPlanOpen": "Build a plan for {{name}}"
+      "buildPlanOpen": "Build a plan for {{name}}",
+      "chooseTeam": "Choose a team"
     },
     "objectives": {
       "button": "Objectives",
@@ -536,12 +537,17 @@
       "agenda": "1:1 agenda item",
       "agendaDefault": "Agree on the growth plan: {{skills}}",
       "agendaEmpty": "Agree on the growth plan",
-      "saveHint": "Saving sets the person's path and target, adds the picked skills to the training plan as drafts, and this item to your next 1:1 with the person (a new one if none is scheduled).",
+      "saveHint": "Saving sets the person's path and target, adds the picked skills and the training items above to the training plan as drafts, and this item to your next 1:1 with the person (a new one if none is scheduled).",
       "save": "Save the plan",
       "saving": "Saving…",
       "saved_one": "Plan saved: {{count}} draft skill on the training plan of {{name}}, and an item on your next 1:1.",
       "saved_other": "Plan saved: {{count}} draft skills on the training plan of {{name}}, and an item on your next 1:1.",
-      "noPickable": "No skill has a positive gap: assess the competencies, or aim at a higher level."
+      "noPickable": "No skill has a positive gap: assess the competencies, or aim at a higher level.",
+      "items": "Training items",
+      "itemList": "Training items to add",
+      "noItems": "No training item added: add some here, or later on the training plan.",
+      "savedItems_one": "{{count}} draft training item added.",
+      "savedItems_other": "{{count}} draft training items added."
     }
   },
   "today": {

@@ -14,8 +14,8 @@ export interface Choice {
 }
 
 interface TrainingItemFormProps {
-  /** The item to edit; null to add one. */
-  item: TrainingItem | null;
+  /** The item to edit (stored, or kept by the plan builder until its save); null to add one. */
+  item: TrainingItem | TrainingItemFields | null;
   /** The competencies of the person's path, to pick the skill from. */
   competencies: Choice[];
   /** My teams: the pools a cost can be charged to. */
@@ -23,6 +23,8 @@ interface TrainingItemFormProps {
   /** Resolves to null on success. */
   onSubmit: (fields: TrainingItemFields) => Promise<CareerProblem | null>;
   onCancel: () => void;
+  /** A cost needs a team picked here: no default team (the plan builder). */
+  teamRequired?: boolean;
 }
 
 /** The option picked, narrowed to the known values. */
@@ -37,6 +39,7 @@ export default function TrainingItemForm({
   teams,
   onSubmit,
   onCancel,
+  teamRequired = false,
 }: TrainingItemFormProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(item?.title ?? '');
@@ -149,9 +152,18 @@ export default function TrainingItemForm({
       {Number.isNaN(costCents) && <p role="alert">{t('career.training.badCost')}</p>}
       <label>
         {t('career.training.field.team')}
-        <select value={teamId} onChange={(event) => setTeamId(event.target.value)}>
+        <select
+          value={teamId}
+          // The API's rule, mirrored: the browser asks for a team; the server stays the authority.
+          required={teamRequired && costCents !== null}
+          onChange={(event) => setTeamId(event.target.value)}
+        >
           <option value="">
-            {foreignTeam ? t('career.training.keepTeam') : t('career.training.defaultTeam')}
+            {teamRequired
+              ? t('career.training.chooseTeam')
+              : foreignTeam
+                ? t('career.training.keepTeam')
+                : t('career.training.defaultTeam')}
           </option>
           {teams.map((team) => (
             <option key={team.id} value={team.id}>
