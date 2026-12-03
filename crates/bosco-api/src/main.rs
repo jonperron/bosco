@@ -5,11 +5,15 @@ use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::Path;
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use bosco_api::app::{AppOptions, build_app, resolve_web_dist};
 use bosco_api::config::{Env, EnvValidationError, load_env_from};
 use bosco_api::logging::init_logging;
 use bosco_api::serve::{HEADER_READ_TIMEOUT, SHUTDOWN_GRACE, serve};
+use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
+use bosco_contract::accounts::{AccountError, upsert_account_from_oidc};
+use bosco_contract::{DbError, RightsService, connect, local_manager_identity, migrate};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tracing::{error, info, warn};
@@ -22,6 +26,10 @@ enum StartupError {
     WebDist(std::io::Error),
     #[error("could not listen on port {port}: {source}")]
     Listen { port: u16, source: std::io::Error },
+    #[error(transparent)]
+    Database(#[from] DbError),
+    #[error("could not create the local manager's account: {0}")]
+    LocalAccount(#[from] AccountError),
 }
 
 fn main() -> ExitCode {
@@ -60,10 +68,13 @@ async fn run() -> Result<(), StartupError> {
     if env.api_docs_enabled {
         warn!("API_DOCS_ENABLED: the Swagger UI is not ported yet; /api/docs-json is served");
     }
+    let web_dist = resolve_web_dist(env.web_dist.as_deref()).map_err(StartupError::WebDist)?;
+    let auth = connect_auth(&env).await?;
     let app = build_app(AppOptions {
         version: env!("CARGO_PKG_VERSION"),
-        web_dist: resolve_web_dist(env.web_dist.as_deref()).map_err(StartupError::WebDist)?,
+        web_dist,
         api_docs: env.api_docs_enabled,
+        auth: Some(auth),
     });
     let listener = listen(&env).await.map_err(|source| StartupError::Listen {
         port: env.port,
@@ -94,6 +105,35 @@ async fn run() -> Result<(), StartupError> {
     )
     .await;
     Ok(())
+}
+
+/// Opens the pool and migrates (advisory-locked: instances starting together queue); in local
+/// mode, creates the local manager if missing (idempotent), as Nest's `main.ts` does.
+async fn connect_auth(env: &Env) -> Result<AuthState, StartupError> {
+    let pool = connect(&env.database_url).await?;
+    migrate(&pool).await?;
+    let sharing = env.one_on_one_sharing;
+    let (mode, rights) = match env.public_url.as_ref() {
+        Some(public_url) if env.google_auth_enabled => (
+            AuthMode::Google {
+                public_url: public_url.clone(),
+            },
+            RightsService::new(pool.clone(), sharing),
+        ),
+        _ => {
+            let account = upsert_account_from_oidc(&pool, &local_manager_identity()).await?;
+            (
+                AuthMode::Local { account },
+                RightsService::local(pool.clone(), sharing),
+            )
+        }
+    };
+    Ok(AuthState {
+        mode,
+        rights,
+        pool,
+        write_limiter: Arc::new(WriteLimiter::default()),
+    })
 }
 
 /// `HOST` when set (a name resolves); else every interface, IPv6 first like Node, IPv4 when the

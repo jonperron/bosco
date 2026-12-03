@@ -11,7 +11,7 @@ workspace = true
 
 [dependencies]
 axum = "0.8.9"
-bosco-db = { version = "0.0.1", path = "../bosco-db" }
+bosco-contract = { version = "0.0.1", path = "../bosco-contract" }
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["server", "server-graceful", "service", "tokio"] }
 percent-encoding = "2"
@@ -27,3 +27,9 @@ tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
 url = "2"
 utoipa = "6.0.0"
+uuid = "1"
+
+[dev-dependencies]
+# The integration tests create and drop their throwaway database themselves.
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

@@ -8,7 +8,17 @@ use utoipa::openapi::{ContactBuilder, InfoBuilder, LicenseBuilder, OpenApi as Do
 use utoipa::{Modify, OpenApi};
 
 #[derive(OpenApi)]
-#[openapi(paths(crate::health::get_health), modifiers(&NestContract))]
+#[openapi(
+    paths(
+        crate::health::get_health,
+        crate::session::routes::me,
+        crate::session::routes::logout,
+        crate::session::routes::logout_everywhere,
+    ),
+    // Referenced through `schema_with`, which utoipa does not follow to collect it.
+    components(schemas(crate::session::routes::ModeName)),
+    modifiers(&NestContract)
+)]
 struct ApiDoc;
 
 /// Rewrites what the derive fills from Cargo metadata to the values Nest declares.
@@ -39,6 +49,9 @@ impl Modify for NestContract {
 /// The document served at `/api/docs-json` when `API_DOCS_ENABLED` is on.
 pub fn document() -> Result<Value, serde_json::Error> {
     let mut document = serde_json::to_value(ApiDoc::openapi())?;
+    if let Some(schemas) = document.pointer_mut("/components/schemas") {
+        nullable_as_nest(schemas);
+    }
     let operations = document
         .get_mut("paths")
         .and_then(Value::as_object_mut)
@@ -62,4 +75,26 @@ pub fn document() -> Result<Value, serde_json::Error> {
         }
     }
     Ok(document)
+}
+
+/// Nest's contract is OpenAPI 3.0: a nullable type is `type: T` plus `nullable: true`, where 3.1
+/// (utoipa) writes `type: [T, "null"]`.
+fn nullable_as_nest(value: &mut Value) {
+    match value {
+        Value::Object(object) => {
+            let nullable_type = match object.get("type") {
+                Some(Value::Array(types)) if types.len() == 2 && types.contains(&json!("null")) => {
+                    types.iter().find(|kind| **kind != json!("null")).cloned()
+                }
+                _ => None,
+            };
+            if let Some(kind) = nullable_type {
+                object.insert("type".to_owned(), kind);
+                object.insert("nullable".to_owned(), json!(true));
+            }
+            object.values_mut().for_each(nullable_as_nest);
+        }
+        Value::Array(items) => items.iter_mut().for_each(nullable_as_nest),
+        _ => {}
+    }
 }
