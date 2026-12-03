@@ -9,6 +9,8 @@ use std::process::ExitCode;
 use bosco_api::app::{AppOptions, build_app, resolve_web_dist};
 use bosco_api::config::{Env, EnvValidationError, load_env_from};
 use bosco_api::logging::init_logging;
+use bosco_api::serve::{HEADER_READ_TIMEOUT, SHUTDOWN_GRACE, serve};
+use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tracing::{error, info, warn};
 
@@ -20,8 +22,6 @@ enum StartupError {
     WebDist(std::io::Error),
     #[error("could not listen on port {port}: {source}")]
     Listen { port: u16, source: std::io::Error },
-    #[error("the server stopped: {0}")]
-    Serve(std::io::Error),
 }
 
 fn main() -> ExitCode {
@@ -85,10 +85,15 @@ async fn run() -> Result<(), StartupError> {
         "Bosco API listening on http://{shown}:{}/api ({mode})",
         env.port
     );
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .map_err(StartupError::Serve)
+    serve(
+        listener,
+        app,
+        shutdown_signal(),
+        HEADER_READ_TIMEOUT,
+        SHUTDOWN_GRACE,
+    )
+    .await;
+    Ok(())
 }
 
 /// `HOST` when set (a name resolves); else every interface, IPv6 first like Node, IPv4 when the
@@ -97,20 +102,32 @@ async fn listen(env: &Env) -> std::io::Result<TcpListener> {
     if let Some(host) = env.host.as_deref() {
         return TcpListener::bind((host, env.port)).await;
     }
-    let any_v6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), env.port);
-    match TcpListener::bind(any_v6).await {
-        // A port in use or a denied port is the answer; anything else means no IPv6 here.
+    // Node's wildcard: `::` taking IPv4 too (IPV6_V6ONLY off, whatever the OS default), else
+    // plain `0.0.0.0` when IPv6 is unavailable. A port in use or denied is the answer.
+    match bind_dual_stack(env.port) {
         Err(error)
             if !matches!(
                 error.kind(),
                 ErrorKind::AddrInUse | ErrorKind::PermissionDenied
             ) =>
         {
+            warn!("no dual-stack IPv6 listener ({error}): listening on IPv4 only");
             let any_v4 = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), env.port);
             TcpListener::bind(any_v4).await
         }
         bound => bound,
     }
+}
+
+fn bind_dual_stack(port: u16) -> std::io::Result<TcpListener> {
+    let socket = Socket::new(Domain::IPV6, Type::STREAM, Some(Protocol::TCP))?;
+    socket.set_only_v6(false)?;
+    #[cfg(unix)]
+    socket.set_reuse_address(true)?;
+    socket.bind(&SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), port).into())?;
+    socket.listen(1024)?;
+    socket.set_nonblocking(true)?;
+    TcpListener::from_std(socket.into())
 }
 
 /// Ctrl-C or SIGTERM (docker stop) ends the server once in-flight requests finish.

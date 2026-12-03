@@ -65,6 +65,14 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
   never reaches a dotfile and gets `index.html` too. Everything else answers Nest's 404 body
   `{"message":"Cannot GET /x","error":"Not Found","statusCode":404}`, also for another
   method on a known path (`POST /api/health`), where axum would answer 405.
+- `/api` routes ignore case and one trailing slash like Express (`/API/Health/` reaches
+  `/api/health`); the 404 body keeps the target as sent. The whole path is lowercased, so a
+  route with a case-sensitive parameter must revisit `normalize_api_uri`.
+- `src/serve.rs` replaces `axum::serve`: HTTP/1 only, a 60 s header read timeout (Node's
+  `headersTimeout`) and a shutdown that waits 8 s for in-flight requests, inside Docker's
+  10 s stop grace. Not bounded yet: slow request bodies and the number of connections.
+- With `HOST` unset the wildcard is `::` with IPV6_V6ONLY off (IPv4 clients arrive as
+  `::ffff:a.b.c.d`), falling back to `0.0.0.0` when IPv6 is unavailable.
 - Differences from Express static, not part of the contract: no `ETag` and no
   `Cache-Control: public, max-age=0`, and a directory without a trailing slash is not
   redirected (tower-http would keep a leading `//`, a protocol-relative `Location`); it

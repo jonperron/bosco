@@ -146,10 +146,13 @@ version = "0.0.1"
 dependencies = [
  "axum",
  "bosco-db",
+ "hyper",
+ "hyper-util",
  "percent-encoding",
  "regex",
  "serde",
  "serde_json",
+ "socket2",
  "thiserror",
  "tokio",
  "tower",

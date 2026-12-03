@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 
@@ -6,6 +9,9 @@ import request from 'supertest';
  * suite builds the app in process. See openwiki/workflows/black-box-api-tests.md.
  */
 export const API_URL = process.env['BOSCO_API_URL'] || undefined;
+
+/** Written by the black-box runner into the scratch WEB_DIST it creates. */
+const DISPOSABLE_MARKER = '.bosco-blackbox-disposable';
 
 /** True in URL mode: no app is built in process, tests talk HTTP to API_URL only. */
 export const blackBox = API_URL !== undefined;
@@ -21,7 +27,16 @@ export const STUB_ISSUER_URL = process.env['BOSCO_TEST_OIDC_ISSUER'] || undefine
  * sit under a dot segment. The web-serving tests write their fixture files into it; unset, they
  * are skipped.
  */
-export const BLACKBOX_WEB_DIST = process.env['BOSCO_BLACKBOX_WEB_DIST'] || undefined;
+export const BLACKBOX_WEB_DIST = disposableWebDist(process.env['BOSCO_BLACKBOX_WEB_DIST']);
+
+/** The tests overwrite index.html there: only the runner's own scratch copy is accepted. */
+function disposableWebDist(dir: string | undefined): string | undefined {
+  if (!dir) return undefined;
+  if (!existsSync(path.join(dir, DISPOSABLE_MARKER))) {
+    throw new Error(`BOSCO_BLACKBOX_WEB_DIST ${dir} was not created by the black-box runner.`);
+  }
+  return dir;
+}
 
 /** False in URL mode against a server started without a web distribution to write into. */
 export const servesWebDist = !blackBox || BLACKBOX_WEB_DIST !== undefined;
