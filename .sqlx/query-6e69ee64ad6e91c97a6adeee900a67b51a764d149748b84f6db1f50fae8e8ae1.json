@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select (rolsuper or rolcreatedb or rolreplication or rolbypassrls) as \"widened!\"\n           from pg_roles where rolname = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "widened!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Name"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6e69ee64ad6e91c97a6adeee900a67b51a764d149748b84f6db1f50fae8e8ae1"
+}

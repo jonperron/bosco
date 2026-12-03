@@ -9,6 +9,7 @@ mod error;
 pub mod managed_people_import;
 pub mod manager_keys;
 mod migrate;
+pub mod modules;
 pub mod people_import;
 pub mod people_lock;
 pub mod person_erase;

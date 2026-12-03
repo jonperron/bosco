@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select exists (select 1 from pg_roles r join pg_namespace n on n.nspname = $1\n           where r.rolname = $2) as \"set_up!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "set_up!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Name",
+        "Name"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a92075ca91578c6b4acb380a611cc552c1e039117168968afb0ea988920a99ae"
+}

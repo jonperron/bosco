@@ -97,12 +97,15 @@ version = "0.0.1"
 dependencies = [
  "base64",
  "getrandom",
+ "hmac",
+ "percent-encoding",
  "serde_json",
  "sha2",
  "sqlx",
  "thiserror",
  "time",
  "tokio",
+ "url",
  "uuid",
 ]
 
