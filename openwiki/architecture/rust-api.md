@@ -1,8 +1,8 @@
 ---
 type: application
 title: Rust API crate (bosco-api, axum)
-description: The Rust port of apps/api (migration lot R4), step 1 - environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels, and the OpenAPI comparison with the Nest contract.
-tags: [api, rust, axum, configuration, security, health, openapi, migration]
+description: The Rust port of apps/api (migration lot R4) - step 1 (environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels), step 2a (session extractors, write limiter, error mapping, session routes), and the OpenAPI comparison with the Nest contract.
+tags: [api, rust, axum, configuration, security, health, openapi, migration, sessions, auth]
 sources:
   - resource: repo://crates/bosco-api/Cargo.toml
   - resource: repo://crates/bosco-api/src/main.rs
@@ -11,6 +11,13 @@ sources:
   - resource: repo://crates/bosco-api/src/health.rs
   - resource: repo://crates/bosco-api/src/logging.rs
   - resource: repo://crates/bosco-api/src/openapi.rs
+  - resource: repo://crates/bosco-api/src/error.rs
+  - resource: repo://crates/bosco-api/src/session/mod.rs
+  - resource: repo://crates/bosco-api/src/session/guard.rs
+  - resource: repo://crates/bosco-api/src/session/routes.rs
+  - resource: repo://crates/bosco-api/src/session/write_limit.rs
+  - resource: repo://crates/bosco-api/tests/session.rs
+  - resource: repo://deny.toml
   - resource: repo://crates/bosco-api/tests/openapi_contract.rs
   - resource: repo://crates/bosco-api/scripts/blackbox.mjs
 ---
@@ -23,9 +30,11 @@ variables and messages, same JSON bodies, status codes and headers. Nothing is d
 so there is no proxy in front of both servers: each step is proven by running the Nest
 black-box files against the Rust binary.
 
-Step 1 (this crate today) covers the configuration, the health route, the web distribution,
-the security headers and the log levels. It opens no database connection and runs no
-migration: those, sign-in and every other route come in the next steps.
+Step 1 covers the configuration, the health route, the web distribution, the security
+headers and the log levels. Step 2a adds the database connection (migrated at startup, as
+Nest does), the session extractors, the write limiter, the error mapping and the session
+routes that need no identity provider. OIDC sign-in (login, callback) and every other route
+come in the next steps.
 
 ## Layout
 
@@ -36,6 +45,8 @@ migration: those, sign-in and every other route come in the next steps.
 | `src/app.rs` | Router, security headers, web distribution and SPA fallback, Nest-style 404 | `src/app.factory.ts`, `src/config/web-dist.ts` |
 | `src/health.rs` | `GET /api/health` and its schema | `src/health/` |
 | `src/logging.rs` | Log levels | `logger: ['error', 'warn', 'log']` in `createApp` |
+| `src/error.rs` | `ApiError`: Nest's statuses and bodies, one exhaustive `IntoResponse` match | Nest's built-in exceptions |
+| `src/session/` | `SignedIn` and `Manager` extractors, `GoogleModeOnly`, cookie and origin checks, `WriteLimiter`, the session routes | `src/auth/session.guard.ts`, `write-limit.ts`, `auth.controller.ts`, `src/rights/manager.guard.ts` |
 | `src/openapi.rs` | utoipa document (OpenAPI 3.1), served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` |
 | `tests/openapi_contract.rs` | Compares that document with `apps/api/openapi.json` | `pnpm openapi:check` |
 
@@ -82,12 +93,45 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
 - Logs: error, warn and info on; debug and trace off; no variable changes them. Colours only
   on a terminal.
 
-## Not yet ported
+## Sessions (step 2a)
 
-Before any route that reads data or signs in: the local-mode guards of the Nest
-`SessionGuard` (exact `Host` and `Origin`, refusal of `X-Forwarded-For`, `Forwarded`,
-`Via`), and connection timeouts (`axum::serve` sets no header-read timeout, where Node closes
-a request whose headers take more than 60 s).
+`bosco-api` reaches the database only through `bosco-contract` (pool, migrator, `accounts`,
+`sessions`, `RightsService`); `deny.toml` bans a direct `bosco-db` dependency
+(`wrappers = ["bosco-contract"]`). `main` connects, migrates and, in local mode, creates the
+local manager (`local_manager_identity()`) before it listens; the result is an `AuthState`.
+
+- `SignedIn` (Nest's `SessionGuard`). Google mode: a write (anything but GET, HEAD, OPTIONS)
+  needs `Origin` equal to `PUBLIC_URL`, else 403; then the `__Host-bosco_session` cookie,
+  read like Nest's `readCookie` (first match, strict `decodeURIComponent`), must name a
+  session younger than `SESSION_LIFETIME_SECONDS`, else 401. Local mode reads no cookie:
+  the request must come from the app's own loopback origin (Host a loopback name as the
+  WHATWG URL parser reads it, Origin absent or `http://<Host>`, no `Sec-Fetch-Site:
+  cross-site`, no `X-Forwarded-For`, `Forwarded` or `Via`), else 403. A repeated Origin is
+  refused (Node would join it into a value that matches nothing).
+- Then the write limit: 60 writes per account per 60 s window (monotonic clock, keyed by
+  account id), 429 with `Retry-After` in whole seconds rounded up; reads are never counted.
+  In memory, one instance per install.
+- `Manager` (Nest's `ManagerGuard`): `SignedIn`, then 403 "This account is linked to no
+  person." for an unlinked account, then the `ManagerContext` from `RightsService`:
+  `manager_for_session(token)` in Google mode, `local_manager()` in local mode.
+- `GoogleModeOnly`: 404 in local mode before any other check (logout routes).
+- Errors: `ApiError` maps `RightsError` exhaustively; database, session and account
+  failures are logged by kind (no row values) and answer Nest's plain 500
+  `{"message":"Internal server error","statusCode":500}`.
+- Routes: `GET /api/auth/me` (`MeResponse`), `POST /api/auth/logout` (Origin check, deletes
+  the cookie's session if any, 204), `POST /api/auth/logout-everywhere` (behind `SignedIn`,
+  deletes every session of the account, 204). Both logouts clear the cookie with Express's
+  `clearCookie` flags: `Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure;
+  SameSite=Lax`.
+- A route's own 404 is kept; only a path or method no route knows gets the
+  `Cannot <METHOD> <path>` body.
+
+`tests/session.rs` runs these against a throwaway database on the compose Postgres
+(dropped without FORCE), in both modes; turbo's `pnpm test` leaves it out (no database):
+
+```bash
+DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco cargo test -p bosco-api --test session
+```
 
 ## Run it
 
@@ -104,7 +148,9 @@ onto the paths the Rust API serves (plus the schemas they reference, the securit
 paths not yet ported. The test fails on any difference outside its `ACCEPTED` list. Today
 the only accepted line is `/openapi` (`3.0.0` in Nest, `3.1.0` from utoipa, as the plan
 asks). To match Nest, `openapi.rs` adds `parameters: []` to every operation and an empty
-response `description`, which utoipa drops.
+response `description`, which utoipa drops, and writes a nullable type as 3.0's
+`nullable: true`. `MeResponse` builds its `mode` (`allOf` around the `AuthMode` reference)
+and `personId` schemas by hand, and the `Retry-After` header is a plain `integer`.
 
 ## Black-box files against Rust
 
@@ -113,12 +159,19 @@ pnpm --filter @bosco/api-rs test:blackbox             # local mode
 pnpm --filter @bosco/api-rs test:blackbox -- --google # Google mode
 ```
 
-`scripts/blackbox.mjs` builds the binary, starts it on a free loopback port with a
-placeholder `DATABASE_URL` and a `WEB_DIST` under a dot segment, and runs in URL mode
+`scripts/blackbox.mjs` builds the binary, creates a throwaway `bosco_blackbox_*` database
+on the compose Postgres (`DATABASE_URL`, else the root `.env`; dropped without FORCE at the
+end), starts the binary on it on a free loopback port with a `WEB_DIST` under a dot segment,
+and runs in URL mode
 (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 [black-box API tests](../workflows/black-box-api-tests.md)):
 `test/health.e2e.test.ts`, `test/security-headers.e2e.test.ts` and
-`test/web-serving.e2e.test.ts`. URL mode skips three tests that need in-process options
+`test/web-serving.e2e.test.ts`; with `--google`, also `test/auth/auth.integration.test.ts`
+filtered to `GET /api/auth/me` and `POST /api/auth/logout*` (4 run; 14 skip without
+`BOSCO_TEST_OIDC_ISSUER`, as they sign in first; the 47 login and callback tests are left
+out until OIDC is ported). The TS workspaces must be built first
+(`pnpm exec turbo run build --filter='@bosco/api^...'`). `local-mode.integration.test.ts`
+needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mode skips three tests that need in-process options
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`
 read Nest internals or mount a test-only controller: their Rust counterparts are the unit
 tests of `src/logging.rs` and, for request bodies, the steps that add body routes.

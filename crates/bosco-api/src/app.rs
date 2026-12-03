@@ -18,6 +18,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::health::{HealthState, get_health};
 use crate::openapi;
+use crate::session::{self, AuthState};
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -53,6 +54,8 @@ pub struct AppOptions {
     pub web_dist: Option<PathBuf>,
     /// Serve the OpenAPI document at `/api/docs-json`.
     pub api_docs: bool,
+    /// Sessions and the session routes; `None` builds the app without them (no database).
+    pub auth: Option<AuthState>,
 }
 
 /// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
@@ -77,12 +80,28 @@ pub fn build_app(options: AppOptions) -> Router {
     if options.api_docs {
         router = router.route("/api/docs-json", get(docs_json));
     }
+    if let Some(auth) = options.auth {
+        router = router.merge(session::router(auth));
+    }
     let web_dist = options.web_dist;
-    // Routes alone: their misses (404, 405) are answered by `fallback`, with the original target.
-    let routes = router;
+    // Routes alone: their misses (no path, or another method) are answered by `fallback`, with
+    // the original target; a 404 a handler answers itself is kept.
+    let routes = router
+        .fallback(route_miss)
+        .method_not_allowed_fallback(route_miss);
     Router::new()
         .fallback(move |request: Request| fallback(routes.clone(), web_dist.clone(), request))
         .layer(map_response(security_headers))
+}
+
+/// Marks a response as "no route here", for `fallback` to answer Nest's 404.
+#[derive(Clone, Copy)]
+struct RouteMiss;
+
+async fn route_miss() -> Response {
+    let mut response = StatusCode::NOT_FOUND.into_response();
+    response.extensions_mut().insert(RouteMiss);
+    response
 }
 
 /// Express routes ignore case and a trailing slash: `/API/Health/` reaches `/api/health`.
@@ -152,9 +171,9 @@ async fn fallback(routes: Router, web_dist: Option<PathBuf>, request: Request) -
             Ok(response) => response,
             Err(infallible) => match infallible {},
         };
-        return match response.status() {
-            StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED => not_found(&original),
-            _ => response,
+        return match response.extensions().get::<RouteMiss>() {
+            Some(RouteMiss) => not_found(&original),
+            None => response,
         };
     }
     let spa = matches!(*request.method(), Method::GET | Method::HEAD);

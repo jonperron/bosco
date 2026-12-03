@@ -2,7 +2,9 @@
 
 pub mod app;
 pub mod config;
+pub mod error;
 pub mod health;
 pub mod logging;
 pub mod openapi;
 pub mod serve;
+pub mod session;

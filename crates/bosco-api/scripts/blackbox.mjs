@@ -2,7 +2,9 @@
 // Usage: pnpm --filter @bosco/api-rs test:blackbox [-- --google]
 // See openwiki/architecture/rust-api.md.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -18,8 +20,39 @@ const FILES = [
   'test/web-serving.e2e.test.ts',
 ];
 
+/**
+ * Google mode only: the auth file, filtered to the session routes. Their rows that need a
+ * sign-in skip without BOSCO_TEST_OIDC_ISSUER; the login and callback rows are not ported yet.
+ */
+const AUTH_FILE = 'test/auth/auth.integration.test.ts';
+const AUTH_ROUTES = '^(GET /api/auth/me|POST /api/auth/logout)';
+
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const google = process.argv.includes('--google');
+
+// The server migrates and reads a throwaway database on the compose Postgres (DATABASE_URL,
+// else the root .env), named for tests: the auth file empties it between files.
+const rootEnv = path.join(root, '.env');
+if (process.env.DATABASE_URL === undefined && existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is required: the compose Postgres (see .env.example).');
+  process.exit(1);
+}
+const pg = createRequire(path.join(root, 'apps', 'api', 'package.json'))('pg');
+const databaseName = `bosco_blackbox_${randomBytes(8).toString('hex')}`;
+const databaseUrl = new URL(process.env.DATABASE_URL);
+databaseUrl.pathname = `/${databaseName}`;
+
+/** Runs one statement on the base database (create or drop the throwaway one). */
+async function admin(statement) {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query(statement);
+  } finally {
+    await client.end();
+  }
+}
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -37,6 +70,10 @@ const build = spawnSync('cargo', ['build', '--locked', '-p', 'bosco-api'], {
   stdio: 'inherit',
 });
 if (build.status !== 0) process.exit(build.status ?? 1);
+
+await admin(`CREATE DATABASE "${databaseName}"`);
+// No FORCE (testing.md): the server and the test pools are closed by then.
+const dropDatabase = () => admin(`DROP DATABASE IF EXISTS "${databaseName}"`);
 
 // The dot segment checks that deep links still work under one (~/.local, .claude/worktrees).
 const scratch = mkdtempSync(path.join(tmpdir(), 'bosco-api-blackbox-'));
@@ -60,8 +97,7 @@ async function startServer(port) {
     ...ambient,
     PORT: String(port),
     WEB_DIST: webDist,
-    // Step 1 opens no connection: any well-formed URL starts the server.
-    DATABASE_URL: 'postgres://blackbox:blackbox@db.invalid:5432/bosco_blackbox',
+    DATABASE_URL: databaseUrl.href,
     HOST: '127.0.0.1',
     ...(google && {
       GOOGLE_AUTH_ENABLED: 'true',
@@ -99,6 +135,7 @@ async function startServer(port) {
     server.kill('SIGKILL');
     await exited;
     rmSync(scratch, { recursive: true, force: true });
+    await dropDatabase();
     throw new Error('bosco-api did not answer /api/health within 10 s');
   }
   return { failed: early };
@@ -112,13 +149,14 @@ if (started.failed) {
 }
 if (started.failed) {
   rmSync(scratch, { recursive: true, force: true });
+  await dropDatabase();
   console.error(`bosco-api exited early (${JSON.stringify(started.failed)})`);
   process.exit(1);
 }
 const { server, exited, url } = started;
 
-let status = 1;
-try {
+/** One vitest run in URL mode; its exit status. */
+function vitest(args) {
   const run = spawnSync(
     'pnpm',
     [
@@ -128,17 +166,30 @@ try {
       'vitest',
       'run',
       '--coverage.enabled=false',
-      // The files share one server and one WEB_DIST: no concurrent fixture writes.
+      // The files share one server, one database and one WEB_DIST: no concurrent fixture writes.
       '--no-file-parallelism',
-      ...FILES,
+      ...args,
     ],
     {
       cwd: root,
       stdio: 'inherit',
-      env: { ...process.env, BOSCO_API_URL: url, BOSCO_BLACKBOX_WEB_DIST: webDist },
+      env: {
+        ...process.env,
+        BOSCO_API_URL: url,
+        BOSCO_BLACKBOX_WEB_DIST: webDist,
+        DATABASE_URL: databaseUrl.href,
+      },
     },
   );
-  status = run.status ?? 1;
+  return run.status ?? 1;
+}
+
+let status = 1;
+try {
+  status = vitest(FILES);
+  if (status === 0 && google) {
+    status = vitest(['--config', 'vitest.integration.config.ts', '-t', AUTH_ROUTES, AUTH_FILE]);
+  }
 } finally {
   server.kill('SIGTERM');
   // A server that ignores SIGTERM for 5 s is killed.
@@ -147,5 +198,6 @@ try {
     await exited;
   }
   rmSync(scratch, { recursive: true, force: true });
+  await dropDatabase();
 }
 process.exit(status);

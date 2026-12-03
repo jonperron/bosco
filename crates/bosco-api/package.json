@@ -5,7 +5,7 @@
   "scripts": {
     "build": "cargo build --locked -p bosco-api",
     "lint": "cargo fmt -p bosco-api --check && cargo clippy --locked -p bosco-api --all-targets -- -D warnings",
-    "test": "cargo test --locked -p bosco-api",
+    "test": "cargo test --locked -p bosco-api --lib --bins --test openapi_contract --test serve",
     "test:blackbox": "node scripts/blackbox.mjs"
   }
 }
