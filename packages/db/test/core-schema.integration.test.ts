@@ -126,26 +126,42 @@ describe('core schema', () => {
     it('cannot be deleted while history references them', async () => {
       // Referenced by an attachment only: with a second reference (the demo manager's teams),
       // which constraint reports first follows trigger names, which carry OIDs, so it varies.
-      const [former, subject] = await db
-        .insert(person)
-        .values([
-          { displayName: 'Former manager', email: 'former.manager@example.org' },
-          { displayName: 'Former report', email: 'former.report@example.org' },
-        ])
-        .returning({ id: person.id });
-      if (former === undefined || subject === undefined) throw new Error('insert returned no row');
-      const [attachment] = await db
-        .insert(managerAttachment)
-        .values({ personId: subject.id, managerId: former.id })
-        .returning({ id: managerAttachment.id });
+      // Ids chosen up front so the cleanup in finally runs whichever setup insert fails.
+      const formerId = randomUUID();
+      const subjectId = randomUUID();
       try {
+        await db.insert(person).values([
+          { id: formerId, displayName: 'Former manager', email: 'former.manager@example.org' },
+          { id: subjectId, displayName: 'Former report', email: 'former.report@example.org' },
+        ]);
+        await db.insert(managerAttachment).values({ personId: subjectId, managerId: formerId });
         await expectViolation(
-          db.delete(person).where(eq(person.id, former.id)),
+          db.delete(person).where(eq(person.id, formerId)),
           'manager_attachment_manager_id_person_id_fk',
         );
       } finally {
-        await db.delete(managerAttachment).where(eq(managerAttachment.id, attachment?.id ?? ''));
-        await db.delete(person).where(inArray(person.id, [former.id, subject.id]));
+        await db.delete(managerAttachment).where(eq(managerAttachment.personId, subjectId));
+        await db.delete(person).where(inArray(person.id, [formerId, subjectId]));
+      }
+    });
+
+    it('cannot be deleted while a team names them as its manager', async () => {
+      const managerId = randomUUID();
+      const teamId = randomUUID();
+      try {
+        await db
+          .insert(person)
+          .values({ id: managerId, displayName: 'Team owner', email: 'team.owner@example.org' });
+        await db
+          .insert(team)
+          .values({ id: teamId, name: 'Owned team', managerPersonId: managerId });
+        await expectViolation(
+          db.delete(person).where(eq(person.id, managerId)),
+          'team_manager_person_id_person_id_fk',
+        );
+      } finally {
+        await db.delete(team).where(eq(team.id, teamId));
+        await db.delete(person).where(eq(person.id, managerId));
       }
     });
   });
