@@ -74,6 +74,14 @@ async function startApp(enabled: readonly string[], sharing: boolean): Promise<A
   }
 }
 
+/** Closes an app once its tests are done: an idle app still holds its pools and pg-boss's. */
+async function closeApp(app: INestApplication | undefined): Promise<void> {
+  // Unknown or already closed (a beforeAll that failed leaves it unset): nothing to close.
+  if (app === undefined || !apps.includes(app)) return;
+  apps.splice(apps.indexOf(app), 1);
+  await app.close();
+}
+
 function idOf(actor: Actor): string {
   const id = fixture.personIds[actor];
   if (id === null) throw new Error(`${actor} has no person`);
@@ -189,7 +197,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const app of apps) await app.close();
+  for (const app of [...apps]) await closeApp(app);
   await drop?.();
   delete process.env['BOSCO_MASTER_KEY_FILE'];
   if (keyDir) rmSync(keyDir, { recursive: true, force: true });
@@ -202,6 +210,7 @@ describe.skipIf(blackBox)('active 1:1 of the current manager', () => {
   beforeAll(async () => {
     app = await startApp(['career'], true);
   });
+  afterAll(() => closeApp(app));
   beforeEach(async () => {
     fixture = await buildRightsFixture(db);
     seeded = await seed(app, 'current');
@@ -335,6 +344,7 @@ describe('stored data', () => {
   beforeAll(async () => {
     app = await startApp(['career'], false);
   });
+  afterAll(() => closeApp(app));
   beforeEach(async () => {
     fixture = await buildRightsFixture(db);
   });
@@ -466,6 +476,7 @@ describe.each([
     seeded = await seed(app, 'current');
     await handOver(app, 'current', 'other@example.test', seeded);
   });
+  afterAll(() => closeApp(app));
 
   const outcome = (actor: Actor, route: Route): number | 'listed' | 'not listed' => {
     if (actor === 'current') {
@@ -539,9 +550,12 @@ describe.skipIf(blackBox)('module disabled', () => {
     for (const route of ROUTES) {
       expect((await call(disabled, 'current', route, seeded)).status).toBe(404);
     }
+    await closeApp(enabled);
+    await closeApp(disabled);
     const again = await startApp(['career'], false);
     const read = await as(again, 'current').get(`/one-on-ones/${seeded.id}`);
     expect(read.status).toBe(200);
     expect(read.body).toMatchObject({ privateNotes: NOTES });
+    await closeApp(again);
   });
 });

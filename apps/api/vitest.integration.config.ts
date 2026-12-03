@@ -18,6 +18,8 @@ export default defineConfig({
     // The unit tests run here too: this run is the workspace's coverage gate.
     include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
     env: { ...TEST_ENV, DATABASE_URL: process.env.DATABASE_URL ?? '' },
+    // Postgres 100 - 3 reserved = 97 connections; a file peaks at 14 (pools, pg-boss): 6 × 14 = 84.
+    maxWorkers: 6,
     testTimeout: 30_000,
     hookTimeout: 30_000,
     coverage: {
