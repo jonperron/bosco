@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from core.session\n         where expires_at <= now()\n            or ($1::float8 is not null and created_at <= now() - make_interval(secs => $1))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9cfa089006406d5791d4798351d4c0a3a1a5e5d1450cf900b9b10367d382d471"
+}

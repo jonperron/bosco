@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select p.email, a.id as \"account_id?\"\n         from core.person p left join core.account a on a.person_id = p.id\n         where p.id = $1 and exists (\n           select 1 from core.manager_attachment m\n           where m.person_id = p.id and m.manager_id = $2 and m.ended_at is null\n         )",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "core.person",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "account_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "core.account",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "7690b717ee51ebb4996ff553235949437ac5cefc397ae0170e46b17295e0e0b6"
+}
