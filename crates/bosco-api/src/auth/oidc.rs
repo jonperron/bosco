@@ -29,10 +29,12 @@ const ISSUER_TIMEOUT: Duration = Duration::from_secs(10);
 const ISSUER_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// An unknown `kid` refetches the JWKS (Google rotates its keys), at most this often.
 const JWKS_REFETCH_INTERVAL: Duration = Duration::from_secs(60);
+/// Keys older than this are refetched at the next sign-in, like `openid-client`'s JWKS cache.
+const JWKS_MAX_AGE: Duration = Duration::from_secs(10 * 60);
 /// `openid-client`'s default clock tolerance for `exp`, `nbf` and `iat`.
 const CLOCK_TOLERANCE_SECONDS: i64 = 30;
 /// Same length as `openid-client`'s `randomState`, `randomNonce`, `randomPKCECodeVerifier`.
-const RANDOM_BYTES: usize = 32;
+const RANDOM_BYTES: u32 = 32;
 
 /// Google's answers to `prompt=none` that only mean "the manager must act": not a failure.
 const SILENT_SIGN_IN_ERRORS: [&str; 4] = [
@@ -115,9 +117,9 @@ impl Provider {
             RedirectUrl::new(self.settings.redirect_uri.clone())
                 .map_err(|_| OidcFailure::Configuration)?,
         );
-        let (challenge, verifier) = PkceCodeChallenge::new_random_sha256_len(RANDOM_BYTES as u32);
-        let state = CsrfToken::new_random_len(RANDOM_BYTES as u32);
-        let nonce = Nonce::new_random_len(RANDOM_BYTES as u32);
+        let (challenge, verifier) = PkceCodeChallenge::new_random_sha256_len(RANDOM_BYTES);
+        let state = CsrfToken::new_random_len(RANDOM_BYTES);
+        let nonce = Nonce::new_random_len(RANDOM_BYTES);
         let transaction = LoginTransaction {
             state: state.secret().clone(),
             nonce: nonce.secret().clone(),
@@ -193,14 +195,15 @@ impl Provider {
             metadata.issuer().as_str(),
             &self.settings.client_id,
             &transaction.nonce,
-            unix_now(),
+            unix_now().ok_or(OidcFailure::IdTokenClaims)?,
         )?;
         Ok(claims)
     }
 
+    /// The cached metadata, or a new discovery. The lock is never held across a request to
+    /// the issuer: while it stalls, each login waits for its own bounded request only.
     async fn metadata(&self) -> Result<CoreProviderMetadata, OidcFailure> {
-        let mut discovered = self.discovered.lock().await;
-        if let Some(current) = discovered.as_ref() {
+        if let Some(current) = self.discovered.lock().await.as_ref() {
             return Ok(current.metadata.clone());
         }
         let issuer =
@@ -211,34 +214,48 @@ impl Provider {
                 tracing::error!("OIDC discovery failed");
                 OidcFailure::Discovery
             })?;
-        let jwks = metadata.jwks().clone();
-        *discovered = Some(Discovered {
-            metadata: metadata.clone(),
-            jwks,
+        let mut discovered = self.discovered.lock().await;
+        // Another login may have stored a discovery meanwhile: keep the first one.
+        let current = discovered.get_or_insert_with(|| Discovered {
+            jwks: metadata.jwks().clone(),
+            metadata,
             jwks_fetched: Instant::now(),
         });
-        Ok(metadata)
+        Ok(current.metadata.clone())
     }
 
-    /// RS256 against the issuer's JWKS; an unknown `kid` refetches it (rate-limited).
+    /// RS256 against the issuer's JWKS. The JWKS is refetched when the token names an unknown
+    /// `kid` (at most once a minute), and when it is older than `JWKS_MAX_AGE`, so a key the
+    /// issuer withdrew stops being trusted. The lock is not held during the refetch.
     async fn verify_signature(
         &self,
         message: &[u8],
         signature: &[u8],
         kid: Option<&str>,
     ) -> Result<(), OidcFailure> {
-        let mut guard = self.discovered.lock().await;
-        let discovered = guard.as_mut().ok_or(OidcFailure::Discovery)?;
-        if select_key(&discovered.jwks, kid).is_none()
-            && discovered.jwks_fetched.elapsed() >= JWKS_REFETCH_INTERVAL
-        {
-            discovered.jwks =
-                CoreJsonWebKeySet::fetch_async(discovered.metadata.jwks_uri(), &self.http)
-                    .await
-                    .map_err(|_| OidcFailure::Discovery)?;
-            discovered.jwks_fetched = Instant::now();
+        let (mut jwks, refetch_from) = {
+            let guard = self.discovered.lock().await;
+            let discovered = guard.as_ref().ok_or(OidcFailure::Discovery)?;
+            let age = discovered.jwks_fetched.elapsed();
+            let unknown = select_key(&discovered.jwks, kid).is_none();
+            let stale = (unknown && age >= JWKS_REFETCH_INTERVAL) || age >= JWKS_MAX_AGE;
+            let uri = stale.then(|| discovered.metadata.jwks_uri().clone());
+            (discovered.jwks.clone(), uri)
+        };
+        if let Some(uri) = refetch_from {
+            match CoreJsonWebKeySet::fetch_async(&uri, &self.http).await {
+                Ok(fetched) => {
+                    if let Some(discovered) = self.discovered.lock().await.as_mut() {
+                        discovered.jwks = fetched.clone();
+                        discovered.jwks_fetched = Instant::now();
+                    }
+                    jwks = fetched;
+                }
+                // The keys in hand still verify; the next sign-in tries the refetch again.
+                Err(_) => tracing::warn!("OIDC JWKS refetch failed"),
+            }
         }
-        let key = select_key(&discovered.jwks, kid).ok_or(OidcFailure::IdTokenSignature)?;
+        let key = select_key(&jwks, kid).ok_or(OidcFailure::IdTokenSignature)?;
         key.verify_signature(
             &CoreJwsSigningAlgorithm::RsaSsaPkcs1V15Sha256,
             message,
@@ -336,12 +353,10 @@ fn select_key<'k>(jwks: &'k CoreJsonWebKeySet, kid: Option<&str>) -> Option<&'k 
     candidates.next().is_none().then_some(first)
 }
 
-fn unix_now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
-        })
+/// `None` when the clock reads before 1970: the claim checks then fail rather than pass.
+fn unix_now() -> Option<i64> {
+    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH).ok()?;
+    i64::try_from(elapsed.as_secs()).ok()
 }
 
 /// The ID token claim checks of `openid-client`: issuer, audience (and `azp`), expiry,
