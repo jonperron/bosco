@@ -5,7 +5,8 @@
 //! a [`ManagerOf<TeamId>`]. Only [`RightsService`] builds them, so a route that skipped the
 //! check does not compile. The chain starts at a session token: [`ManagerContext`] comes only
 //! from [`RightsService::manager_for_session`], which finds the session row, so no caller can
-//! name the manager.
+//! name the manager. Local mode's one manager comes from [`RightsService::local_manager`], on a
+//! service built with [`RightsService::local`] only.
 //!
 //! A proof is a snapshot of one check, not a lock: a handover can land between the check and a
 //! write. Writes still go through the `bosco-db` functions that filter on the manager under the
@@ -93,10 +94,18 @@ mod proofs;
 mod rights;
 
 pub use proofs::{ArchivedOneOnOneRead, Managed, ManagerContext, ManagerOf, PersonId, TeamId};
-pub use rights::{ArchivedOneOnOne, RightsError, RightsService, SESSION_LIFETIME_SECONDS};
+pub use rights::{
+    ArchivedOneOnOne, RightsError, RightsService, SESSION_LIFETIME_SECONDS, local_manager_identity,
+};
 
 // People and teams (lot R4 step 4).
 pub mod people;
 pub mod people_csv;
 pub mod teams;
 pub mod validation;
+
+// What `bosco-api` needs of the core database. It reaches the database only through this crate:
+// `deny.toml` bans a direct `bosco-api` -> `bosco-db` dependency.
+pub use bosco_db::modules::is_module_name;
+pub use bosco_db::{DbError, DriverError, accounts, connect, migrate, sessions};
+pub use sqlx::PgPool;

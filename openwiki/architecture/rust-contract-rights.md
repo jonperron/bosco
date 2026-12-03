@@ -15,9 +15,9 @@ sources:
 # Rights core in Rust (bosco-contract)
 
 `crates/bosco-contract` is the Rust port of the rights of `apps/api/src/rights/`
-(lot R4 step 3 of the Rust migration). It is a service layer only: no route,
-no axum extractor yet, so the OpenAPI document is unchanged. The extractor
-and the routes come once `bosco-api` and the Rust auth (step 2) exist.
+(lot R4 step 3 of the Rust migration). It is a service layer only: no route.
+The axum extractor that yields a `ManagerContext` (`Manager`) lives in
+`bosco-api` (see [Rust API crate](rust-api.md), Sessions).
 
 ## Proof types
 
@@ -59,8 +59,13 @@ tables through `bosco-db` (`access::is_managed_by`, `access::was_manager_of`,
   `SESSION_LIFETIME_SECONDS` = 1 h, as Nest's `findAccount`), so no caller can
   name the manager. `RightsError::NoSession` (Nest: 401) for an unknown or
   expired token, `RightsError::Unlinked` (403) when the account has no person.
-  Local mode (no session, one local account) has no entry point yet: the
-  step 2 auth adds one.
+- `local_manager()`: local mode's one manager (`local_manager_identity()`:
+  subject `local`, `manager@localhost`), created if missing, then its person
+  cached. Only a service built with `RightsService::local(pool, sharing)` has
+  one; `RightsService::new` (Google mode) answers `RightsError::NoSession`.
+  `bosco-api` calls it only after its own-loopback-origin check; there is no
+  public `ManagerContext` constructor. `RightsError::Account` carries an
+  upsert failure (a 500 at the edge).
 - `managed(&ManagerContext, PersonId)`: only the current manager. A past
   manager, the manager's own manager (N+2) and anyone else get
   `RightsError::NotFound` (Nest: 404, never revealing that the person exists).
@@ -108,7 +113,12 @@ matrix through `cargo test --workspace`.
 
 ## Dependency on bosco-db (temporary)
 
+The crate re-exports what `bosco-api` needs of `bosco-db` (`connect`, `migrate`,
+`DbError`, `DriverError`, the `accounts` and `sessions` modules, `is_module_name`,
+`PgPool`): `deny.toml` lets only `bosco-contract` depend on `bosco-db`
+(`wrappers = ["bosco-contract"]`), so `bosco-api` cannot reach it directly.
+
 The crate depends on `bosco-db` for now. Lot R5 splits the module-facing part
 (the proofs and the contract modules see) from the part that queries the
-database, so module crates never depend on `bosco-db`; a `cargo-deny` ban
-then enforces it. Until then no module crate depends on `bosco-contract`.
+database, so module crates never depend on `bosco-db`; the `cargo-deny` ban
+above already refuses such a dependency. Until then no module crate depends on `bosco-contract`.

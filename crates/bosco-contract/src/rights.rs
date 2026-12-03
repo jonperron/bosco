@@ -1,7 +1,10 @@
 //! The rights service (port of `apps/api/src/rights/`): the only way to a
 //! [`ManagerContext`] or a proof. Every decision reads the attachments through `bosco-db`.
 
+use std::sync::{Arc, OnceLock};
+
 use bosco_db::access::{self, AccessError};
+use bosco_db::accounts::{self, AccountError, OidcIdentity};
 use bosco_db::sessions::{self, SessionError};
 use sqlx::PgPool;
 
@@ -32,6 +35,20 @@ pub enum RightsError {
     Query(#[from] AccessError),
     #[error(transparent)]
     Session(#[from] SessionError),
+    /// Local mode could not create or update its manager's account.
+    #[error(transparent)]
+    Account(#[from] AccountError),
+}
+
+/// The only manager of local mode (Nest's `LOCAL_MANAGER`), fixed on purpose. The subject cannot
+/// be a Google one (those are numeric) and the email cannot pass the company-domain check, so
+/// Google sign-in never reaches this account.
+pub fn local_manager_identity() -> OidcIdentity {
+    OidcIdentity {
+        subject: "local".to_owned(),
+        email: "manager@localhost".to_owned(),
+        display_name: "Local manager".to_owned(),
+    }
 }
 
 /// An archived 1:1 note (written before the person changed manager), as stored. Both ids come
@@ -49,6 +66,8 @@ pub struct ArchivedOneOnOne {
 pub struct RightsService {
     pool: PgPool,
     one_on_one_sharing: bool,
+    /// Local mode only: the local manager's person, once known (Nest caches `localAccount`).
+    local: Option<Arc<OnceLock<PersonId>>>,
 }
 
 impl RightsService {
@@ -57,7 +76,35 @@ impl RightsService {
         Self {
             pool,
             one_on_one_sharing,
+            local: None,
         }
+    }
+
+    /// The rights of a local-mode install (`GOOGLE_AUTH_ENABLED` off): the same decisions, plus
+    /// [`RightsService::local_manager`]. Build it only behind the local-mode check.
+    pub fn local(pool: PgPool, one_on_one_sharing: bool) -> Self {
+        Self {
+            local: Some(Arc::default()),
+            ..Self::new(pool, one_on_one_sharing)
+        }
+    }
+
+    /// Local mode's one implicit manager (Nest's `localAccount`, then `ManagerGuard`): created if
+    /// missing (idempotent), then cached. The caller has already checked that the request comes
+    /// from the app's own loopback origin. A service built with [`RightsService::new`] (Google
+    /// mode) has no local manager: [`RightsError::NoSession`].
+    pub async fn local_manager(&self) -> Result<ManagerContext, RightsError> {
+        let cache = self.local.as_ref().ok_or(RightsError::NoSession)?;
+        if let Some(person) = cache.get() {
+            return Ok(ManagerContext::new(*person));
+        }
+        let account =
+            accounts::upsert_account_from_oidc(&self.pool, &local_manager_identity()).await?;
+        let person = account
+            .person_id
+            .map(PersonId)
+            .ok_or(RightsError::Unlinked)?;
+        Ok(ManagerContext::new(*cache.get_or_init(|| person)))
     }
 
     /// The manager signed in with this session token (the `__Host-bosco_session` cookie):
