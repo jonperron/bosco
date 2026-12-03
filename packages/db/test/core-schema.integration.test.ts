@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { count, eq, sql } from 'drizzle-orm';
+import { count, eq, inArray, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, type Database } from '../src/client.js';
@@ -124,11 +124,29 @@ describe('core schema', () => {
     });
 
     it('cannot be deleted while history references them', async () => {
-      const { manager } = demoData();
-      await expectViolation(
-        db.delete(person).where(eq(person.id, manager.id)),
-        'manager_attachment_manager_id_person_id_fk',
-      );
+      // Referenced by an attachment only: with a second reference (the demo manager's teams),
+      // which constraint reports first follows trigger names, which carry OIDs, so it varies.
+      const [former, subject] = await db
+        .insert(person)
+        .values([
+          { displayName: 'Former manager', email: 'former.manager@example.org' },
+          { displayName: 'Former report', email: 'former.report@example.org' },
+        ])
+        .returning({ id: person.id });
+      if (former === undefined || subject === undefined) throw new Error('insert returned no row');
+      const [attachment] = await db
+        .insert(managerAttachment)
+        .values({ personId: subject.id, managerId: former.id })
+        .returning({ id: managerAttachment.id });
+      try {
+        await expectViolation(
+          db.delete(person).where(eq(person.id, former.id)),
+          'manager_attachment_manager_id_person_id_fk',
+        );
+      } finally {
+        await db.delete(managerAttachment).where(eq(managerAttachment.id, attachment?.id ?? ''));
+        await db.delete(person).where(inArray(person.id, [former.id, subject.id]));
+      }
     });
   });
 
