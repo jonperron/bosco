@@ -1,0 +1,10 @@
+{
+  "name": "@bosco/contract-rs",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "build": "cargo build --locked -p bosco-contract",
+    "lint": "cargo fmt -p bosco-contract --check && cargo clippy --locked -p bosco-contract --all-targets -- -D warnings",
+    "test": "cargo test --locked -p bosco-contract --lib && cargo test --locked -p bosco-contract --doc"
+  }
+}

@@ -1,0 +1,23 @@
+[package]
+name = "bosco-contract"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# shortcut: depends on bosco-db for the rights queries; R5 splits the module-facing part out so
+# module crates never depend on bosco-db (cargo-deny ban).
+[dependencies]
+bosco-db = { path = "../bosco-db" }
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres"] }
+thiserror = "2"
+uuid = "1"
+
+[dev-dependencies]
+# The tests bind uuids and open connections themselves: not left to bosco-db's features.
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "uuid"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

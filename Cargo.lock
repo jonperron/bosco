@@ -164,6 +164,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bosco-contract"
+version = "0.0.1"
+dependencies = [
+ "bosco-db",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "bosco-crypto"
 version = "0.0.1"
 dependencies = [
