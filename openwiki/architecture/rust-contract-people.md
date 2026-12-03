@@ -61,7 +61,10 @@ trimmed, U+0085 kept) and lists every broken rule, as class-validator does:
 
 The `isEmail` port covers ASCII only: a non-ASCII email is refused by the
 ASCII rule anyway, but it also lists `NotEmail`, which Nest does not. Only
-the 400 message list differs, never the decision.
+the 400 message list differs, never the decision. The Unicode classes come
+from the `regex` crate's tables, Nest's from Node's ICU: a code point
+assigned in a newer Unicode version than one of them knows can be judged
+differently.
 
 ## People CSV
 

@@ -13,7 +13,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 pub use bosco_db::access::PersonHandedOver;
 
 use crate::people_csv::{
-    PEOPLE_CSV_MAX_BYTES, PeopleCsvProblem, PeopleCsvProblemCode, read_people_csv,
+    PEOPLE_CSV_MAX_BYTES, PeopleCsvProblem, PeopleCsvProblemCode, PeopleCsvRow, read_people_csv,
 };
 use crate::proofs::{Managed, ManagerContext, PersonId};
 use crate::validation::{Email, Name};
@@ -166,23 +166,7 @@ impl PeopleService {
             &inputs,
         )
         .await;
-        imported.map_err(|error| match error {
-            ManagedImportError::NotManaged { indexes } => {
-                let line = indexes
-                    .first()
-                    .and_then(|&index| rows.get(index))
-                    .map_or(0, |row| row.line);
-                PeopleError::CsvInvalid {
-                    problems: vec![PeopleCsvProblem {
-                        line,
-                        code: PeopleCsvProblemCode::NotManaged,
-                    }],
-                }
-            }
-            ManagedImportError::Timeout => PeopleError::ImportTimeout,
-            ManagedImportError::PeopleLock(error) => error.into(),
-            ManagedImportError::Query(error) => PeopleError::Database(error),
-        })
+        imported.map_err(|error| import_error(error, &rows))
     }
 
     /// Hands the person over to the manager whose account has this email, inside `tx`: the
@@ -199,5 +183,58 @@ impl PeopleService {
             to_manager_email: to_manager_email.as_str().to_owned(),
         };
         Ok(access::hand_over_person(tx, &handover).await?)
+    }
+}
+
+/// An import refusal as the routes answer it: a foreign row is reported on its line.
+fn import_error(error: ManagedImportError, rows: &[PeopleCsvRow]) -> PeopleError {
+    match error {
+        ManagedImportError::NotManaged { indexes } => {
+            let line = indexes
+                .first()
+                .and_then(|&index| rows.get(index))
+                .map_or(0, |row| row.line);
+            PeopleError::CsvInvalid {
+                problems: vec![PeopleCsvProblem {
+                    line,
+                    code: PeopleCsvProblemCode::NotManaged,
+                }],
+            }
+        }
+        ManagedImportError::Timeout => PeopleError::ImportTimeout,
+        ManagedImportError::PeopleLock(error) => error.into(),
+        ManagedImportError::Query(error) => PeopleError::Database(error),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_an_import_statement_timeout_to_its_own_busy_answer() {
+        let mapped = import_error(ManagedImportError::Timeout, &[]);
+        assert!(matches!(mapped, PeopleError::ImportTimeout), "{mapped:?}");
+        let mapped = import_error(ManagedImportError::PeopleLock(PeopleLockError::Busy), &[]);
+        assert!(matches!(mapped, PeopleError::Busy), "{mapped:?}");
+    }
+
+    #[test]
+    fn reports_a_foreign_row_on_its_line_or_line_0_without_one() {
+        let rows =
+            crate::people_csv::read_people_csv("display_name,email\nA,a@example.test\n").unwrap();
+        let line = |indexes: Vec<usize>| match import_error(
+            ManagedImportError::NotManaged { indexes },
+            &rows,
+        ) {
+            PeopleError::CsvInvalid { problems } => problems,
+            other => panic!("{other:?}"),
+        };
+        let not_managed = |line| PeopleCsvProblem {
+            line,
+            code: PeopleCsvProblemCode::NotManaged,
+        };
+        assert_eq!(line(vec![0]), [not_managed(2)], "first row is line 2");
+        assert_eq!(line(vec![]), [not_managed(0)], "no index");
     }
 }
