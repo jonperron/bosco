@@ -28,5 +28,7 @@ fuzz_target!(|data: &[u8]| {
     // The data as a ciphertext under a valid key, then as the wrapped key itself.
     assert!(decrypt(data, wrapped, master, &context).is_err());
     assert!(decrypt(wrapped, data, master, &context).is_err());
-    assert!(rewrap_manager_key(data, OWNER, master, other_master).is_err());
+    // The wrapped key itself (say, from a corpus seed) is the one input that rewraps.
+    let rewrapped = rewrap_manager_key(data, OWNER, master, other_master);
+    assert_eq!(rewrapped.is_ok(), data == wrapped.as_slice());
 });

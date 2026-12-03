@@ -70,6 +70,7 @@ proptest! {
             .map(|(ciphertext, purpose)| StoredCiphertext { ciphertext, purpose })
             .collect();
         let rotated = rotate_manager_key(&rewrapped, &new, owner_id, &items).unwrap();
+        prop_assert_eq!(rotated.ciphertexts.len(), items.len());
         for ((ciphertext, purpose), plaintext) in rotated.ciphertexts.iter().zip(&purposes).zip(&plaintexts) {
             let context = EncryptionContext { owner_id, purpose };
             let opened = decrypt(ciphertext, &rotated.wrapped_key, &new, &context).unwrap();
