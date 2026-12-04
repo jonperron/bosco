@@ -1,4 +1,4 @@
-//! The module's answers (`one-on-ones.errors.ts`, `objectives.errors.ts`): stable, untranslated
+//! The module's answers (`*.errors.ts`): stable, untranslated
 //! codes the web app translates, in Nest's `{ statusCode, code, message }` body; the contract's
 //! crypto errors as `CareerCryptoFilter` answers them; anything else the contract's plain 500.
 
@@ -22,6 +22,9 @@ pub enum CareerError {
     Module(ModuleError),
     /// `PathBusyError`: another change held the career path past [`PATH_LOCK_SECONDS`].
     PathBusy,
+    /// A people write (import, handover, erasure) held the people lock past
+    /// [`PATH_LOCK_SECONDS`]; the core's `people_writes_busy` answer.
+    PeopleBusy,
 }
 
 /// Seconds to wait for a path lock, and to tell a client to wait before it retries.
@@ -113,6 +116,49 @@ pub const TOO_MANY_COMPETENCIES: CareerError = conflict(
     "This path holds the most competencies.",
 );
 
+// `training-plan.errors.ts`.
+pub const PLACEMENT_NOT_FOUND: CareerError = not_found(
+    "placement_not_found",
+    "This person is not on a career path yet.",
+);
+pub const ASSESSMENT_NOT_FOUND: CareerError = not_found(
+    "assessment_not_found",
+    "No assessment of this competency for this person.",
+);
+pub const SKILL_NOT_FOUND: CareerError = not_found(
+    "skill_not_found",
+    "This competency is not a skill to grow for this person.",
+);
+pub const TRAINING_ITEM_NOT_FOUND: CareerError = not_found(
+    "training_item_not_found",
+    "No such training item for this person.",
+);
+pub const TEAM_NOT_FOUND: CareerError = not_found("team_not_found", "No such team of yours.");
+pub const BUDGET_TEAM_REQUIRED: CareerError = CareerError::Coded(
+    StatusCode::BAD_REQUEST,
+    "budget_team_required",
+    "A cost needs the team pool it is charged to: name one of your teams.",
+);
+pub const INVALID_YEAR: CareerError = CareerError::Coded(
+    StatusCode::BAD_REQUEST,
+    "invalid_year",
+    "The year is out of range.",
+);
+pub const TOO_MANY_TRAINING_ITEMS: CareerError = conflict(
+    "too_many_training_items",
+    "This person's training plan holds the most items.",
+);
+pub const TRAINING_CHARGE_LOCKED: CareerError = conflict(
+    "training_charge_locked",
+    "This item is charged to a team pool that is not yours: its cost, status, year and draft \
+     stay as they are. A planned item can move to one of your teams; spent money stays.",
+);
+
+pub const SKILL_NOT_PICKABLE: CareerError = conflict(
+    "skill_not_pickable",
+    "Pick only competencies of the path with a positive gap.",
+);
+
 /// The manager was erased while their write was in flight: their session is gone too.
 pub const MANAGER_GONE: CareerError = CareerError::Coded(
     StatusCode::UNAUTHORIZED,
@@ -161,6 +207,15 @@ impl IntoResponse for CareerError {
                     "statusCode": 503,
                     "code": "path_busy",
                     "message": "Another change to this path is in progress; try again shortly.",
+                });
+                let retry = [(RETRY_AFTER, PATH_LOCK_SECONDS.to_string())];
+                (StatusCode::SERVICE_UNAVAILABLE, retry, Json(body)).into_response()
+            }
+            Self::PeopleBusy => {
+                let body = json!({
+                    "statusCode": 503,
+                    "code": "people_writes_busy",
+                    "message": "Another people write is in progress; try again shortly.",
                 });
                 let retry = [(RETRY_AFTER, PATH_LOCK_SECONDS.to_string())];
                 (StatusCode::SERVICE_UNAVAILABLE, retry, Json(body)).into_response()

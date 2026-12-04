@@ -16,8 +16,11 @@
 
 #[path = "../common/mod.rs"]
 mod common;
+mod create_erase_race;
 mod fixture;
 mod gdpr;
+mod growth;
+mod growth_rights;
 mod objectives;
 mod objectives_links;
 mod one_on_ones;
@@ -27,4 +30,10 @@ mod paths;
 mod paths_erase_race;
 mod paths_gdpr;
 mod paths_rights;
+mod plan_builder;
+mod plan_builder_races;
+mod plan_builder_rights;
 mod rights;
+mod training;
+mod training_charge;
+mod training_rights;

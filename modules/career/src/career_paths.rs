@@ -3,7 +3,7 @@
 //! row it changes and on the path, so the path names the last change anywhere in it. Writes to
 //! one path queue on its row lock, bounded by [`PATH_LOCK_SECONDS`].
 
-use bosco_contract::{CoreContract, JsTime, ManagerHold};
+use bosco_contract::{CoreContract, JsTime};
 use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 use time::OffsetDateTime;
@@ -15,9 +15,10 @@ use crate::career_paths_dto::{
 };
 use crate::errors::{
     CELL_NOT_FOUND, COMPETENCY_IN_USE, COMPETENCY_NOT_FOUND, CareerError, LEVEL_IN_USE,
-    LEVEL_NOT_FOUND, MANAGER_GONE, ORDER_CHANGED, PATH_IN_USE, PATH_NOT_FOUND,
-    TOO_MANY_COMPETENCIES, TOO_MANY_LEVELS, TOO_MANY_PATHS, sql_state,
+    LEVEL_NOT_FOUND, ORDER_CHANGED, PATH_IN_USE, PATH_NOT_FOUND, TOO_MANY_COMPETENCIES,
+    TOO_MANY_LEVELS, TOO_MANY_PATHS, sql_state,
 };
+use crate::hold::begin_as_manager;
 
 /// Bounds what one install, and one path read, can hold.
 pub const PATHS_MAX: i64 = 200;
@@ -71,8 +72,9 @@ impl Kind {
     }
 }
 
-/// Placements, assessments, skills and training items reference rows without cascade.
-fn in_use(error: sqlx::Error, refusal: CareerError) -> CareerError {
+/// Placements, assessments, skills and training items reference rows without cascade: a
+/// foreign key violation (23503) answers `refusal`.
+pub(crate) fn in_use(error: sqlx::Error, refusal: CareerError) -> CareerError {
     if sql_state(&error).as_deref() == Some("23503") {
         refusal
     } else {
@@ -152,7 +154,7 @@ pub async fn create(
     if paths >= PATHS_MAX {
         return Err(TOO_MANY_PATHS);
     }
-    let mut tx = begin_as_manager(core, db).await?;
+    let mut tx = begin_as_manager(core, db, CareerError::PathBusy).await?;
     let row = sqlx::query(
         "insert into career_path (id, name, edited_by, edited_at, updated_at) \
          values ($1, $2, $3, now(), now()) returning id, name, edited_by, edited_at",
@@ -218,23 +220,6 @@ pub async fn read(db: &PgPool, path: Uuid) -> Result<CareerPathResponse, CareerE
     })
 }
 
-/// Opens a write transaction that records the manager: their erasure waits for it to end, and
-/// once they are erased it is refused ([`MANAGER_GONE`]), so no row names them afterwards.
-/// Taken before any path row lock, as the erasure takes it before its career step.
-async fn begin_as_manager(
-    core: &CoreContract,
-    db: &PgPool,
-) -> Result<Transaction<'static, Postgres>, CareerError> {
-    let mut tx = db.begin().await?;
-    // Bounds every lock wait of the transaction: a stuck writer must not hang the others.
-    sqlx::query(LOCK_TIMEOUT).execute(&mut *tx).await?;
-    match core.hold_manager(&mut tx).await? {
-        ManagerHold::Held => Ok(tx),
-        ManagerHold::Gone => Err(MANAGER_GONE),
-        ManagerHold::Busy => Err(CareerError::PathBusy),
-    }
-}
-
 /// Opens a transaction holding the path's row lock, with the change recorded on the path; 404
 /// when missing, [`CareerError::PathBusy`] when another write holds it too long.
 async fn lock_path(
@@ -242,7 +227,7 @@ async fn lock_path(
     db: &PgPool,
     path: Uuid,
 ) -> Result<Transaction<'static, Postgres>, CareerError> {
-    let mut tx = begin_as_manager(core, db).await?;
+    let mut tx = begin_as_manager(core, db, CareerError::PathBusy).await?;
     let locked = sqlx::query("select id from career_path where id = $1 for update")
         .bind(path)
         .fetch_optional(&mut *tx)
@@ -266,9 +251,6 @@ async fn lock_path(
     .await?;
     Ok(tx)
 }
-
-/// `set local lock_timeout` at [`PATH_LOCK_SECONDS`]; a unit test keeps the two in step.
-const LOCK_TIMEOUT: &str = "set local lock_timeout = '5s'";
 
 pub async fn rename(
     core: &CoreContract,
@@ -546,19 +528,4 @@ pub async fn update_cell(
     let saved = cell(&row)?;
     tx.commit().await?;
     Ok(saved)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::errors::PATH_LOCK_SECONDS;
-
-    #[test]
-    fn lock_timeout_matches_the_retry_after_seconds() {
-        assert_eq!(
-            LOCK_TIMEOUT,
-            format!("set local lock_timeout = '{PATH_LOCK_SECONDS}s'"),
-            "lock timeout and Retry-After agree"
-        );
-    }
 }

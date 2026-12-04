@@ -1,7 +1,9 @@
 //! The career module (lot R5 step 4; port of `src/*.ts`): 1:1s with encrypted notes, the career
-//! profile and objectives (step 4a); the career paths and every GDPR slice (4b). The training
-//! plan, plan builder and growth routes are not ported yet. It reaches the core through its [`CoreContract`] only, and its tables
-//! through its own [`ModuleDatabase`]. Not registered yet: Nest serves career until step 4c.
+//! profile and objectives (step 4a); the career paths, the growth routes (placement,
+//! assessments, skills to grow), the training plan (training items, team pools), the plan
+//! builder and every GDPR slice (4b): everything of career is in Rust. It reaches the core
+//! through its [`CoreContract`] only, and its tables through its own [`ModuleDatabase`]. Not
+//! registered yet: Nest serves career until step 4c.
 
 /// The columns of [`OneOnOneRow`], for `concat!`: queries stay static strings.
 macro_rules! row_columns {
@@ -17,14 +19,24 @@ mod career_paths_dto;
 mod career_paths_routes;
 mod errors;
 mod gdpr;
+mod growth;
+mod growth_dto;
 mod growth_gdpr;
+mod growth_routes;
+mod hold;
 mod objectives;
 mod objectives_routes;
 mod one_on_one_rows;
 mod one_on_ones;
 mod one_on_ones_gdpr;
 mod one_on_ones_routes;
+mod plan_builder;
+mod plan_builder_dto;
+mod plan_builder_routes;
 mod profile;
+mod training;
+mod training_dto;
+mod training_routes;
 
 use bosco_contract::axum::Router;
 use bosco_contract::axum::extract::DefaultBodyLimit;
@@ -93,6 +105,23 @@ static MANIFEST: ModuleManifest = ModuleManifest {
     career_paths_routes::remove_competency,
     career_paths_routes::read_cell,
     career_paths_routes::update_cell,
+    growth_routes::read_placement,
+    growth_routes::set_placement,
+    growth_routes::remove_placement,
+    growth_routes::list_assessments,
+    growth_routes::set_assessment,
+    growth_routes::remove_assessment,
+    growth_routes::list_skills,
+    growth_routes::set_skill,
+    growth_routes::remove_skill,
+    training_routes::list_items,
+    training_routes::create_item,
+    training_routes::update_item,
+    training_routes::remove_item,
+    training_routes::read_budget,
+    training_routes::set_budget,
+    plan_builder_routes::gap,
+    plan_builder_routes::save,
 ))]
 pub struct CareerApi;
 
@@ -111,6 +140,9 @@ impl Module for Career {
             .merge(profile::router())
             .merge(objectives_routes::router())
             .merge(career_paths_routes::router())
+            .merge(growth_routes::router())
+            .merge(training_routes::router())
+            .merge(plan_builder_routes::router())
             .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
             .with_state(db)
     }

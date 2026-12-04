@@ -4,13 +4,17 @@
 
 use bosco_contract::axum::extract::{DefaultBodyLimit, Path, State};
 use bosco_contract::axum::http::StatusCode;
+use bosco_contract::axum::http::header::RETRY_AFTER;
 use bosco_contract::axum::response::{IntoResponse, Response};
 use bosco_contract::axum::routing::get;
 use bosco_contract::axum::{Json, Router};
 use bosco_contract::http::{HttpError, JSON_BODY_LIMIT, JsonFields, collect, path_uuid};
-use bosco_contract::{ContractError, CoreContract, JsTime, ModuleDatabase, ModuleError, PersonId};
+use bosco_contract::{
+    ContractError, CoreContract, JsTime, ManagerHold, ModuleDatabase, ModuleError, PersonId,
+};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
+use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use utoipa::openapi::{ObjectBuilder, RefOr, Schema, Type};
 use utoipa::{OpenApi, PartialSchema, ToSchema};
@@ -141,6 +145,59 @@ fn map_database_error(error: sqlx::Error) -> Response {
     ModuleError::from(error).into_response()
 }
 
+/// Seconds a write waits for the people lock, and tells a client to wait before it retries.
+const PEOPLE_LOCK_SECONDS: u64 = 5;
+
+/// A write transaction no erasure can outlive: it holds the core's people lock shared (the
+/// erasure takes it exclusively until its core commit), then checks the manager and the person
+/// again under it. 401 once the manager is erased, 404 once the person is erased or handed over,
+/// 503 while a people write holds the lock too long.
+async fn hold_for_person(
+    core: &CoreContract,
+    db: &PgPool,
+    person: Uuid,
+) -> Result<Transaction<'static, Postgres>, Response> {
+    let mut tx = db.begin().await.map_err(map_database_error)?;
+    // The lock wait answers 503 first; the statement bound stays above it.
+    sqlx::query("set local lock_timeout = '5s'")
+        .execute(&mut *tx)
+        .await
+        .map_err(map_database_error)?;
+    sqlx::query("set local statement_timeout = '10s'")
+        .execute(&mut *tx)
+        .await
+        .map_err(map_database_error)?;
+    match core
+        .hold_manager(&mut tx)
+        .await
+        .map_err(IntoResponse::into_response)?
+    {
+        ManagerHold::Held => {}
+        ManagerHold::Gone => {
+            let body = json!({
+                "statusCode": 401,
+                "code": "manager_gone",
+                "message": "Your account no longer exists.",
+            });
+            return Err((StatusCode::UNAUTHORIZED, Json(body)).into_response());
+        }
+        ManagerHold::Busy => {
+            let body = json!({
+                "statusCode": 503,
+                "code": "people_writes_busy",
+                "message": "Another people write is in progress; try again shortly.",
+            });
+            let retry = [(RETRY_AFTER, PEOPLE_LOCK_SECONDS.to_string())];
+            return Err((StatusCode::SERVICE_UNAVAILABLE, retry, Json(body)).into_response());
+        }
+    }
+    match core.find_person(PersonId(person)).await {
+        Ok(Some(_)) => Ok(tx),
+        Ok(None) => Err(HttpError::NotFound.into_response()),
+        Err(error) => Err(error.into_response()),
+    }
+}
+
 #[utoipa::path(
     get,
     path = "/people/{personId}/notes",
@@ -246,9 +303,11 @@ async fn add(
         .await
         .map_err(map_key_error)?
         .ok_or_else(|| HttpError::NotFound.into_response())?;
-    let row = notes::insert(db.pool(), id, person, core.manager_id().0, &ciphertext)
+    let mut tx = hold_for_person(&core, db.pool(), person).await?;
+    let row = notes::insert(&mut *tx, id, person, core.manager_id().0, &ciphertext)
         .await
         .map_err(map_database_error)?;
+    tx.commit().await.map_err(map_database_error)?;
     Ok((
         StatusCode::CREATED,
         Json(view(&row, body.text, true, false)),
