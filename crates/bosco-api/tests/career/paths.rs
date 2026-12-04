@@ -403,6 +403,14 @@ async fn paths_missing_or_stale_rows_answer_stable_codes() {
                 400,
                 None,
             ),
+            (
+                "one id in two letter cases",
+                Method::PUT,
+                format!("{path}/levels/order"),
+                Some(json!({ "levelIds": [level, level.to_uppercase()] })),
+                409,
+                Some("order_changed"),
+            ),
         ];
         let mut failures = Vec::new();
         for (case, method, route, body, status, code) in cases {

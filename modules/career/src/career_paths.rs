@@ -426,7 +426,12 @@ pub async fn reorder(
             .bind(path)
             .fetch_all(&mut *tx)
             .await?;
-    if ids.len() != current.len() || !ids.iter().all(|id| current.contains(id)) {
+    // Ids compare parsed: two spellings of one id (letter case) are one id, listed twice.
+    let distinct: std::collections::HashSet<&Uuid> = ids.iter().collect();
+    if distinct.len() != current.len()
+        || ids.len() != current.len()
+        || !ids.iter().all(|id| current.contains(id))
+    {
         return Err(ORDER_CHANGED);
     }
     let query = kind_sql!(
