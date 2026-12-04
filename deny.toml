@@ -7,6 +7,13 @@ all-features = true
 # RustSec: vulnerabilities are always errors; unmaintained and yanked too
 unmaintained = "all"
 yanked = "deny"
+ignore = [
+  # rsa, Marvin attack: a timing leak in private-key operations only. bosco only verifies
+  # RS256 ID token signatures (public key). Revisit when openidconnect drops rsa.
+  { id = "RUSTSEC-2023-0071", reason = "private-key operations only; bosco only verifies RS256 signatures" },
+  # chrono unmaintained, no known vulnerability; pulled in only by openidconnect.
+  { id = "RUSTSEC-2026-0543", reason = "unmaintained, no known vulnerability; only via openidconnect" },
+]
 
 [licenses]
 # Apache-2.0-compatible only: no GPL, AGPL, SSPL (CLAUDE.md, project.md)
