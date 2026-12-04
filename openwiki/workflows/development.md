@@ -109,8 +109,10 @@ with `pnpm --filter @bosco/web exec playwright install chromium`.
 ## CI (`.github/workflows/ci.yml`)
 
 Runs on every pull request and on pushes to `main`, with read-only
-permissions and in-progress runs cancelled per ref. Every job uses Node 24
-and the pnpm version from `packageManager`.
+permissions and in-progress runs cancelled per ref. The `quality`, `rust`,
+`integration` and `e2e` jobs set up Node 24 and the pnpm version from
+`packageManager`; `fuzz` and `sqlx-cache` use only the Rust toolchains, and
+`docker` only Docker.
 
 - **`quality`** (Lint, format, typecheck, tests): frozen install, then
   `lint`, `format:check`, `typecheck`, `test`, `openapi:check`,

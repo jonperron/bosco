@@ -63,7 +63,10 @@ Step 1 covers the configuration, the health route, the web distribution, the sec
 headers and the log levels. Step 2a adds the database connection (migrated at startup, as
 Nest does), the session extractors, the write limiter, the error mapping and the session
 routes. Step 2b adds Google sign-in (`GET /api/auth/login`, `GET /api/auth/callback`), on
-the same pool. Every other route comes in the next steps.
+the same pool. Later steps add the people and team routes, the people import and handover,
+the GDPR export (R4 step 6), the manager key routes, the module routes and the ported
+modules (R5 steps 1, 2 and 4) and the GDPR erasure (R5 step 3); the sections below cover
+each. The pg-boss job workers stay on Nest until R6.
 
 ## Layout
 
@@ -224,7 +227,8 @@ DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco cargo test -p bosco-api
 `GET`/`POST /api/people`, `GET`/`PATCH /api/people/{id}` and every `/api/teams` route
 (`GET`/`POST`, `GET`/`PATCH /{id}`, `POST /{id}/members`, `DELETE /{id}/members/{personId}`)
 run on `PeopleService` and `TeamsService` of `bosco-contract`. The CSV import and the handover
-are part 2 (below); `DELETE /api/people/{id}` (erasure) comes later.
+are part 2 (below); `DELETE /api/people/{id}` (erasure) came with R5 step 3, see GDPR export
+below.
 
 - Every handler takes `Manager` first (Origin, session, write limit, linked account), then
   parses the path ids, then the body, then asks `RightsService` for its proof, as Nest's guards,

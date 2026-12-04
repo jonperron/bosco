@@ -243,11 +243,6 @@ omitted) and a `gdprErase` hook (notes about the person) and a
 `gdprNoteHandover` hook (notes the person wrote as a manager move to the
 current manager of whoever they are about, still archived).
 
-## Not wired yet
-
-- The first product module (Carrière, see
-  [the career module](../modules/career.md)) comes in a later step.
-
 ## Rust module contract (lot R5, step 1)
 
 The Rust side of this framework lives in `bosco-contract` (`crates/bosco-contract/src/module/`) and replaces `@bosco/module-sdk` as modules are ported. `example-notes` is ported (step 2), and so is career (step 4, flipped in step 4c).

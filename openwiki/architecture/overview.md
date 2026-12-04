@@ -55,6 +55,13 @@ core contract API) are listed in `CLAUDE.md`.
 | `packages/crypto` | `@bosco/crypto` | libsodium envelope encryption: per-manager data keys wrapped by the installation master key, rotation | [Encryption](encryption.md) |
 | `packages/module-sdk` | `@bosco/module-sdk` | Module manifest type and the core contract API a module receives | [Module framework](modules.md) |
 | `modules/fixture` | `@bosco/module-fixture` | Test-only module proving the framework; never registered in the app | [Module framework](modules.md) |
+| `modules/career` | `@bosco/module-career` | The career product module (1:1s, objectives, paths, training plan, plan builder), TypeScript and the Rust crate `bosco-module-career` | [Career module](../modules/career.md) |
+| `modules/example-notes` | `@bosco/module-example-notes` | Example module (encrypted notes), TypeScript and the Rust crate `bosco-module-example-notes` | [Module framework](modules.md) |
+| `crates/bosco-api` | `@bosco/api-rs` | axum server replacing `apps/api` route by route | [Rust API crate](rust-api.md) |
+| `crates/bosco-contract` | `@bosco/contract-rs` | Rust rights, people, teams, GDPR and module contract services | [Rights core in Rust](rust-contract-rights.md) |
+| `crates/bosco-core` | `@bosco/core-rs` | Core-only Rust operations (master key, local rights, sign-in, erasure, module setup) | [bosco-core](rust-core.md) |
+| `crates/bosco-crypto` | `@bosco/crypto-rs` | Rust port of the envelope encryption (format v3) | [Crypto test vectors](crypto-test-vectors.md) |
+| `crates/bosco-db` | `@bosco/db-rs` | sqlx access to the `core` schema and the migration runner | [Core data model](data-model.md) |
 
 The target layout in `CLAUDE.md` (database schema, modules, guides) is
 created lot by lot; only what exists on `main` is described here.
