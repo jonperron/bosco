@@ -137,6 +137,7 @@ CREATE TABLE bosco_jobs.job (
     last_error text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     finished_at timestamp with time zone,
+    CONSTRAINT job_attempts_in_range CHECK (((attempts >= 0) AND (max_attempts >= 1))),
     CONSTRAINT job_kind_known CHECK ((kind = ANY (ARRAY['event'::text, 'job'::text, 'daily'::text]))),
     CONSTRAINT job_state_known CHECK ((state = ANY (ARRAY['pending'::text, 'active'::text, 'done'::text, 'failed'::text])))
 );

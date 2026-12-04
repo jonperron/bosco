@@ -129,7 +129,7 @@ pub async fn claim(
          where id = (
            select id from bosco_jobs.job
            where state = 'pending' and run_after <= now() and queue = any($1)
-           order by run_after
+           order by run_after, created_at
            for update skip locked
            limit 1
          )
@@ -154,7 +154,8 @@ pub async fn claim(
     .transpose()
 }
 
-/// Marks the claimed attempt done.
+/// Marks the claimed attempt done. [`JobError::LeaseLost`] once the job was taken back by
+/// [`expire_leases`]; a lease past its end but not yet taken back still completes.
 pub async fn complete(executor: impl PgExecutor<'_>, job: &ClaimedJob) -> Result<(), JobError> {
     let done = sqlx::query!(
         "update bosco_jobs.job
@@ -173,8 +174,8 @@ pub async fn complete(executor: impl PgExecutor<'_>, job: &ClaimedJob) -> Result
 
 /// Records the claimed attempt's failure. While attempts are left the job waits
 /// `min(5 s * 2^(attempt - 1), 300 s)` in the queue; after the last one it is `failed`.
-/// `error` is stored as given: pass the error's name and message, never row values or driver
-/// detail.
+/// `error` is stored as given, cut to 1000 characters: pass the error's name and message, never
+/// row values or driver detail.
 pub async fn fail(
     executor: impl PgExecutor<'_>,
     job: &ClaimedJob,
@@ -191,7 +192,7 @@ pub async fn fail(
                  else run_after end,
                finished_at = case when attempts < max_attempts then null else now() end,
                locked_until = null,
-               last_error = $3
+               last_error = left($3, 1000)
            where id = $1 and state = 'active' and attempts = $2
            returning state, run_after"#,
         job.id,
@@ -258,7 +259,9 @@ pub async fn seed_schedule(
 
 /// If the schedule `name` is due, moves it to `next_run` and queues its daily job on `queue`,
 /// in one transaction. Of several instances ticking at once only one finds it due: the others
-/// wait on the row and then see the new `next_run`. Answers whether a job was queued.
+/// wait on the row and then see the new `next_run`. A `next_run` not in the future queues
+/// nothing, so a caller's clock running behind cannot queue the job on every tick. Answers
+/// whether a job was queued.
 pub async fn tick_schedule(
     pool: &PgPool,
     name: &str,
@@ -268,7 +271,7 @@ pub async fn tick_schedule(
     let mut tx = pool.begin().await?;
     let advanced = sqlx::query_scalar!(
         "update bosco_jobs.schedule set next_run = $2
-         where name = $1 and next_run <= now()
+         where name = $1 and next_run <= now() and $2 > now()
          returning name",
         name,
         next_run,

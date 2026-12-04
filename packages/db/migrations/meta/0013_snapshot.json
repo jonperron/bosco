@@ -1,5 +1,5 @@
 {
-  "id": "1677ddbf-08d0-4cd1-8724-e8a3ac2d7bb3",
+  "id": "1d217075-0ee3-4986-97ea-2131b61e519c",
   "prevId": "c16d239a-b04e-4a14-8289-d781627a5bec",
   "version": "7",
   "dialect": "postgresql",
@@ -317,6 +317,10 @@
         "job_state_known": {
           "name": "job_state_known",
           "value": "\"bosco_jobs\".\"job\".\"state\" in ('pending', 'active', 'done', 'failed')"
+        },
+        "job_attempts_in_range": {
+          "name": "job_attempts_in_range",
+          "value": "\"bosco_jobs\".\"job\".\"attempts\" >= 0 and \"bosco_jobs\".\"job\".\"max_attempts\" >= 1"
         }
       },
       "isRLSEnabled": false

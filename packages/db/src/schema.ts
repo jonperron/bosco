@@ -244,6 +244,7 @@ export const job = boscoJobs.table(
   (table) => [
     check('job_kind_known', sql`${table.kind} in (${inList(JOB_KINDS)})`),
     check('job_state_known', sql`${table.state} in (${inList(JOB_STATES)})`),
+    check('job_attempts_in_range', sql`${table.attempts} >= 0 and ${table.maxAttempts} >= 1`),
     index('job_claim')
       .on(table.queue, table.runAfter)
       .where(sql`${table.state} = 'pending'`),

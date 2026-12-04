@@ -442,3 +442,58 @@ async fn two_concurrent_ticks_queue_exactly_one_daily_job() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn a_tick_with_a_next_run_not_in_the_future_queues_nothing() {
+    with_migrated_pool(|pool, _| async move {
+        let now = db_now(&pool).await;
+        let due = now - time::Duration::minutes(1);
+        seed_schedule(&pool, SCHEDULE, due).await.unwrap();
+        // A caller whose clock runs behind computes a next run already past.
+        let past = now - time::Duration::seconds(1);
+        assert!(
+            !tick_schedule(&pool, SCHEDULE, DAILY_QUEUE, past)
+                .await
+                .unwrap()
+        );
+        assert_eq!(job_count(&pool).await, 0);
+        let stored: OffsetDateTime = sqlx::query_scalar("select next_run from bosco_jobs.schedule")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(stored, due);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_long_error_is_stored_cut_to_a_thousand_characters() {
+    with_migrated_pool(|pool, _| async move {
+        let id = enqueue_on(&pool, QUEUE, 1).await;
+        let job = claim_one(&pool).await;
+        fail(&pool, &job, &"e".repeat(5000)).await.unwrap();
+        assert_eq!(state_of(&pool, id).await.1.unwrap(), "e".repeat(1000));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn refuses_a_job_with_no_attempt_allowed() {
+    with_migrated_pool(|pool, _| async move {
+        let data = json!({});
+        let job = NewJob {
+            queue: QUEUE,
+            kind: JobKind::Job,
+            name: "record",
+            manager_id: None,
+            data: &data,
+            max_attempts: 0,
+        };
+        let mut conn = pool.acquire().await.unwrap();
+        let Err(JobError::Query(error)) = enqueue(&mut conn, &job).await else {
+            panic!("max_attempts 0 should be refused");
+        };
+        assert_eq!(error.constraint(), Some("job_attempts_in_range"));
+    })
+    .await;
+}
