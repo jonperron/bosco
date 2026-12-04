@@ -16,7 +16,8 @@ CREATE TABLE "bosco_jobs"."job" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"finished_at" timestamp with time zone,
 	CONSTRAINT "job_kind_known" CHECK ("bosco_jobs"."job"."kind" in ('event', 'job', 'daily')),
-	CONSTRAINT "job_state_known" CHECK ("bosco_jobs"."job"."state" in ('pending', 'active', 'done', 'failed'))
+	CONSTRAINT "job_state_known" CHECK ("bosco_jobs"."job"."state" in ('pending', 'active', 'done', 'failed')),
+	CONSTRAINT "job_attempts_in_range" CHECK ("bosco_jobs"."job"."attempts" >= 0 and "bosco_jobs"."job"."max_attempts" >= 1)
 );
 --> statement-breakpoint
 CREATE TABLE "bosco_jobs"."schedule" (

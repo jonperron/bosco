@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "update bosco_jobs.schedule set next_run = $2\n         where name = $1 and next_run <= now()\n         returning name",
+  "query": "update bosco_jobs.schedule set next_run = $2\n         where name = $1 and next_run <= now() and $2 > now()\n         returning name",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "335175c5c5d1838646ca83ebf9aefa6b6943a0be77c4f241de319ae99ab912db"
+  "hash": "d8bfaf104c2f670f5ae9007a06fd9f9e48ed7cce3c32b0d1a4a570017bc48422"
 }
