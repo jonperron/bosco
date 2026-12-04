@@ -4,18 +4,20 @@
 //! Nest schedules it as a pg-boss daily job (`ModuleJobs.daily('retention-purge')`); the Rust
 //! schedule comes with the job queue (lot R6), which calls [`RetentionService::purge`].
 //!
-//! Module seam (R5): Nest also runs each module's purge hook per `MODULE_RETENTION_DAYS`, one
-//! `module` category per module; that category comes with R5's `Module` trait. The departed
-//! people's module erasures go through the `erase_modules` closure, as in
-//! [`erase_person`](crate::erase_person).
+//! Modules: each module's purge hook runs per `MODULE_RETENTION_DAYS`, one `module` category per
+//! module ([`RetentionService::with_module_purges`]). The departed people's module erasures go
+//! through the `erase_modules` closure, as in [`erase_person`](crate::erase_person).
 
 use std::future::Future;
 
-use bosco_contract::{ErasureStep, GdprError, GdprService, PersonId};
+use bosco_contract::{
+    ErasureStep, GdprError, GdprService, Module, ModuleDatabase, ModuleError, PersonId,
+};
 use bosco_db::accounts::CoreGrant;
 use bosco_db::audit_log::{
     AuditAction, AuditEntry, append_audit_entry, delete_audit_entries_before,
 };
+use bosco_db::modules::{is_module_set_up, module_role};
 use bosco_db::person_erase::find_departed_people;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
@@ -29,6 +31,17 @@ pub struct RetentionSettings {
     pub departed_people_days: Option<u32>,
 }
 
+/// Bound on each statement of a module's purge hook (Nest's `MODULE_PURGE_TIMEOUT_MS`); no core
+/// lock is held meanwhile.
+const MODULE_PURGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// A module's retention (`MODULE_RETENTION_DAYS`): its purge hook gets the rows older than `days`.
+#[derive(Clone, Copy)]
+pub struct ModuleRetention {
+    pub module: &'static dyn Module,
+    pub days: u32,
+}
+
 /// At least one category failed; each one's code is in its `purge` audit entry and the log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("the retention purge failed in at least one category")]
@@ -37,10 +50,12 @@ pub struct RetentionFailed;
 /// The retention purge: audit entries past their days, people departed for theirs (erased whole
 /// through the GDPR erasure). Each category that is on appends one `purge` audit entry with no
 /// actor and counts only, even when it deleted nothing: the trace that the run happened.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct RetentionService {
     pool: PgPool,
     gdpr: GdprService,
+    /// The app's connection string (module roles derive from it) and the module retentions.
+    modules: Option<(String, Vec<ModuleRetention>)>,
 }
 
 /// What one category answers: its counts, and whether a skip it met should fail the run.
@@ -52,7 +67,25 @@ struct Outcome {
 impl RetentionService {
     pub fn new(pool: PgPool) -> Self {
         let gdpr = GdprService::new(pool.clone());
-        Self { pool, gdpr }
+        Self {
+            pool,
+            gdpr,
+            modules: None,
+        }
+    }
+
+    /// Also runs each module's purge hook in `modules` whose manifest declares one, as its own
+    /// role derived from `app_connection_string`; a module never set up holds no rows.
+    #[must_use]
+    pub fn with_module_purges(
+        self,
+        app_connection_string: impl Into<String>,
+        modules: Vec<ModuleRetention>,
+    ) -> Self {
+        Self {
+            modules: Some((app_connection_string.into(), modules)),
+            ..self
+        }
     }
 
     /// One run; idempotent, so a second run deletes nothing more. Each category runs on its
@@ -76,13 +109,34 @@ impl RetentionService {
                     failed: false,
                 })
                 .map_err(GdprError::from);
-            failed |= self.record_category("audit-log", deleted).await;
+            failed |= self
+                .record_category(None, "audit-log", deleted.map_err(|error| error.code()))
+                .await;
         }
         if let Some(days) = settings.departed_people_days {
             let outcome = self
                 .purge_departed(days_before(now, days), &mut erase_modules)
                 .await;
-            failed |= self.record_category("departed-people", outcome).await;
+            failed |= self
+                .record_category(
+                    None,
+                    "departed-people",
+                    outcome.map_err(|error| error.code()),
+                )
+                .await;
+        }
+        let (url, modules) = self
+            .modules
+            .as_ref()
+            .map_or(("", &[][..]), |(url, modules)| {
+                (url.as_str(), modules.as_slice())
+            });
+        for retention in modules.iter().filter(|r| r.module.manifest().purge) {
+            let name = retention.module.manifest().name;
+            let outcome = self
+                .purge_module(url, retention.module, days_before(now, retention.days))
+                .await;
+            failed |= self.record_category(Some(name), "module", outcome).await;
         }
         if failed { Err(RetentionFailed) } else { Ok(()) }
     }
@@ -132,15 +186,56 @@ impl RetentionService {
         })
     }
 
-    /// Records a category's `purge` entry (`<label> <counts>` or `<label> failed=<code>`) and
-    /// answers whether it failed.
-    async fn record_category(&self, label: &str, outcome: Result<Outcome, GdprError>) -> bool {
+    /// One module's purge hook, as its own role, each statement bounded.
+    async fn purge_module(
+        &self,
+        url: &str,
+        module: &'static dyn Module,
+        before: OffsetDateTime,
+    ) -> Result<Outcome, String> {
+        let name = module.manifest().name;
+        let role = module_role(url, name).map_err(|error| setup_code(&error))?;
+        // Never set up (never enabled on this install): it holds no rows.
+        let set_up = is_module_set_up(&self.pool, &role)
+            .await
+            .map_err(|error| error.code().unwrap_or_else(|| "error".to_owned()))?;
+        if !set_up {
+            return Ok(Outcome {
+                summary: "deleted=0".to_owned(),
+                failed: false,
+            });
+        }
+        let db = ModuleDatabase::connect_lazy_bounded(
+            url,
+            name,
+            MODULE_PURGE_TIMEOUT,
+            CoreGrant::issue(),
+        )
+        .map_err(|error| setup_code(&error))?;
+        let purged = module.purge(before, &db).await;
+        db.pool().close().await;
+        purged
+            .map(|deleted| Outcome {
+                summary: format!("deleted={deleted}"),
+                failed: false,
+            })
+            .map_err(|error| module_code(&error))
+    }
+
+    /// Records a category's `purge` entry (`<label> <counts>` or `<label> failed=<code>`), with
+    /// the module's name for a module category, and answers whether it failed.
+    async fn record_category(
+        &self,
+        module: Option<&str>,
+        label: &str,
+        outcome: Result<Outcome, String>,
+    ) -> bool {
         let (purpose, failed) = match outcome {
             Ok(Outcome { summary, failed }) => (format!("{label} {summary}"), failed),
-            Err(error) => {
-                let code = error.code();
+            Err(code) => {
                 // A message may carry personal data: the category and the code only.
-                tracing::error!(code, "retention purge of {label} failed");
+                let category = module.unwrap_or(label);
+                tracing::error!(code, "retention purge of {category} failed");
                 (format!("{label} failed={code}"), true)
             }
         };
@@ -148,7 +243,7 @@ impl RetentionService {
             actor_person_id: None,
             action: AuditAction::Purge,
             subject_person_id: None,
-            module: None,
+            module: module.map(str::to_owned),
             purpose: Some(purpose),
         };
         // The audit write may fail for the same reason (database down): the others still run.
@@ -158,6 +253,28 @@ impl RetentionService {
             return true;
         }
         failed
+    }
+}
+
+/// A module hook's failure code (Nest's `failureCode`): the Postgres code, else `error`; never
+/// its message, which may carry personal data.
+fn module_code(error: &ModuleError) -> String {
+    match error {
+        ModuleError::Database(error) => error
+            .as_database_error()
+            .and_then(|database| database.code())
+            .map_or_else(|| "error".to_owned(), |code| code.into_owned()),
+        _ => "error".to_owned(),
+    }
+}
+
+/// A module role or pool that could not be derived: the Postgres code, else `error`.
+fn setup_code(error: &bosco_db::modules::ModuleError) -> String {
+    match error {
+        bosco_db::modules::ModuleError::Query(error) => {
+            error.code().unwrap_or_else(|| "error".to_owned())
+        }
+        _ => "error".to_owned(),
     }
 }
 

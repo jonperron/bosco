@@ -165,3 +165,17 @@ fn the_rust_contract_matches_nest_on_every_ported_path() {
         .count();
     assert_eq!(career, 32, "the career module's 32 paths");
 }
+
+/// The whole document, every top-level key and every path, unused schemas included: since lot R5
+/// the Rust document replaces Nest's as is, so only the version line may differ.
+#[test]
+fn the_whole_rust_document_matches_nest() {
+    let ts: Value = serde_json::from_str(TS_CONTRACT).unwrap();
+    let rust = bosco_api::openapi::document().unwrap();
+    let mut lines = Vec::new();
+    diff("", &ts, &rust, &mut lines);
+    assert_eq!(
+        lines, ACCEPTED,
+        "the Rust document drifted from apps/api/openapi.json"
+    );
+}

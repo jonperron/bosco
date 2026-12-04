@@ -1,0 +1,20 @@
+[package]
+name = "bosco-module-fixture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Test-only module (port of src/*.ts) that proves the module framework; never registered in the
+# app: bosco-api depends on it as a dev-dependency only. Depends on bosco-contract only among the
+# bosco crates (cargo-deny bans the others).
+[dependencies]
+bosco-contract = { path = "../../crates/bosco-contract" }
+serde_json = "1"
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "uuid"] }
+utoipa = "6.0.0"
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true

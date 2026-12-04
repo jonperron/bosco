@@ -15,10 +15,13 @@ pub mod http;
 
 use std::future::Future;
 use std::pin::Pin;
+use std::str::FromStr;
+use std::time::Duration;
 
 use axum::Router;
 use bosco_db::accounts::CoreGrant;
 use serde_json::Value;
+use sqlx::postgres::PgConnectOptions;
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 
@@ -145,6 +148,27 @@ impl ModuleDatabase {
         Ok(Self { pool })
     }
 
+    /// [`connect_lazy`](Self::connect_lazy) with every statement bounded by `statement_timeout`
+    /// on every connection (the retention purge's bound, Nest's `MODULE_PURGE_TIMEOUT_MS`).
+    /// Core-only (the grant).
+    pub fn connect_lazy_bounded(
+        app_connection_string: &str,
+        name: &str,
+        statement_timeout: Duration,
+        _grant: CoreGrant,
+    ) -> Result<Self, bosco_db::modules::ModuleError> {
+        let role = bosco_db::modules::module_role(app_connection_string, name)?;
+        let options = PgConnectOptions::from_str(&role.connection_string)
+            .map_err(|error| bosco_db::modules::ModuleError::Query(error.into()))?
+            .options([(
+                "statement_timeout",
+                format!("{}ms", statement_timeout.as_millis()),
+            )]);
+        Ok(Self {
+            pool: PgPool::connect_lazy_with(options),
+        })
+    }
+
     pub fn pool(&self) -> &PgPool {
         &self.pool
     }
@@ -231,13 +255,14 @@ pub trait Module: Send + Sync + 'static {
 
     /// Retention (Nest's `ModulePurge`): deletes the rows older than `older_than` and answers
     /// how many went. Called only when [`ModuleManifest::purge`] is true and the install sets a
-    /// retention for the module. Must be idempotent.
+    /// retention for the module. Must be idempotent. The default fails: a manifest that sets
+    /// `purge` without overriding the hook must not record a silent `deleted=0`.
     fn purge<'a>(
         &'a self,
         _older_than: OffsetDateTime,
         _db: &'a ModuleDatabase,
     ) -> ModuleFuture<'a, Result<u64, ModuleError>> {
-        Box::pin(async { Ok(0) })
+        Box::pin(async { Err(ModuleError::Other("purge declared without its hook".into())) })
     }
 }
 
@@ -284,6 +309,30 @@ mod tests {
         assert_eq!(
             manifest("notes", &[ModuleRight::Jobs], &[], &["sync", "Bad_Name"]).check(),
             Err("Module \"notes\" has invalid job names: Bad_Name.".to_owned())
+        );
+    }
+
+    /// A manifest that declares `purge` without the hook fails the purge, never answers a silent
+    /// `deleted=0` (Nest cannot declare one without the other).
+    #[tokio::test]
+    async fn a_declared_purge_without_its_hook_fails() {
+        struct Undeclared;
+        static MANIFEST: ModuleManifest = ModuleManifest {
+            purge: true,
+            ..manifest("forgot", &[], &[], &[])
+        };
+        impl Module for Undeclared {
+            fn manifest(&self) -> &'static ModuleManifest {
+                &MANIFEST
+            }
+        }
+        let db = ModuleDatabase {
+            pool: PgPool::connect_lazy("postgres://user:pass@localhost/none").unwrap(),
+        };
+        let purged = Undeclared.purge(OffsetDateTime::UNIX_EPOCH, &db).await;
+        assert!(
+            matches!(purged, Err(ModuleError::Other(_))),
+            "default purge: {purged:?}"
         );
     }
 }

@@ -222,6 +222,21 @@ asks the `crypto` right, keeps an encrypted note table and has a GDPR hook. It i
 `apps/api` and is never registered in `REGISTERED_MODULES`; the tests pass it
 in through `createApp`'s `registeredModules` option.
 
+Rust (lot R5, step 5): the crate `bosco-module-fixture` (`modules/fixture/Cargo.toml`,
+`src/*.rs`) ports it: same manifest, routes (`people`, `people/{id}`, `jobs/{personId}`,
+`notes/{personId}`, `items`, plus a fallback that proves a module's own fallback sits behind the
+core's checks), export and erase hooks; its event and job handlers stay on Nest until R6, as for
+every module. `bosco-api` takes it as a dev-dependency only, so it is not in
+`REGISTERED_MODULES`; deny.toml lets only `bosco-api` depend on it. Its `MIGRATIONS` constant also
+serves the erase-probe module of `crates/bosco-api/tests/person_erase/`. The test binary
+`crates/bosco-api/tests/module_contract/` ports the framework scenarios of Nest's `modules`,
+`module-jobs`, `person-export` and `retention` integration tests: the contract rights matrix
+(actor x route, rows named), 401 without a session, a non-uuid id as no one, its own table kept
+across a disable, an unknown `BOSCO_MODULES` name refused, the OpenAPI nesting, a job queued for
+the queuing manager whatever its data claims, pg-boss tables out of the module role's reach, the
+export omitting what the manager cannot open and failing on an unknown format, and the retention
+purge running a module's purge hook (see [GDPR core in Rust](rust-contract-gdpr.md)).
+
 ## Example module `example-notes`
 
 `modules/example-notes`, enabled with `BOSCO_MODULES=example-notes`, is the
@@ -249,7 +264,7 @@ The Rust side of this framework lives in `bosco-contract` (`crates/bosco-contrac
 
 - `Module` trait: `manifest()` (`ModuleManifest`: name, version, rights, migrations (`ModuleMigrations`: the Drizzle journal and SQL files embedded at build time with `include_str!`), declared events and jobs, `purge` flag; `schema()` gives `module_<name>`, `check()` runs Nest's manifest checks), `routes(db)` (an axum `Router` mounted under `/api/modules/<name>`), `export`, `erase` (on a transaction as the module role, which the core opens), `note_handover_subjects` and `note_handover_reencrypt` (Nest's `gdprNoteHandover`: the module lists and stores, the core's `ResealOneOnOne` opens and seals, see [GDPR core in Rust](rust-contract-gdpr.md)) and `purge` hooks. Every hook defaults to "none declared". Event and job handlers stay on Nest's pg-boss workers until R6: only their names are declared.
 - `CoreContract`: what a module handler gets, as an axum extractor the core inserts after its session and manager checks. Mirrors Nest's `CoreContract`: people and teams (`people:read`), `encrypt`/`decrypt` bound to `module:<name>:<purpose>`, the 1:1 calls under `one_on_one_purpose` (built from the stored row through `OneOnOneNote`, which is also how `ArchivedOneOnOne` is now built), audit entries before any plaintext, and `enqueue` of a declared job (pg-boss row, on the core pool as in Nest). The raw `ManagerKeys::encrypt_for`/`decrypt_for` now take a `CoreGrant`, so a module crate cannot call them. `crates/bosco-core/tests/module_contract_keys.rs` opens ciphertexts made by Nest's `buildCoreContract` and the other way round.
-- `ModuleDatabase`: a lazy pool connected as the module's own role (`bosco_core::module_database`); `crates/bosco-api/tests/module_contract.rs` proves that role gets 42501 on reading or writing a core table.
+- `ModuleDatabase`: a lazy pool connected as the module's own role (`bosco_core::module_database`); `crates/bosco-api/tests/module_contract/contract.rs` proves that role gets 42501 on reading or writing a core table, also after `reset role`. `connect_lazy_bounded` (core-only) adds a per-statement `statement_timeout` on every connection, for the retention purge.
 - `bosco-api` (`src/modules.rs`): `REGISTERED_MODULES`, `resolve_enabled_modules` and `assert_module_retention` with Nest's semantics and messages, `bosco_core::set_up_modules` at startup, `GET /api/modules`. A unit test, `the_registered_modules_match_the_nest_registry`, checks `REGISTERED_MODULES` equals `apps/api/src/modules/registry.ts`.
 - `deny.toml`: each module crate `bosco-module-<name>` joins the bans with `wrappers = ["bosco-api"]`, so no module crate depends on another.
 - HTTP edge (`bosco_contract::http`): the body parser (`JsonFields`, Express and `forbidNonWhitelisted` semantics), `path_uuid` (`ParseUUIDPipe`) and `HttpError` (Nest's error bodies), shared by the core routes and the module routes. `ContractError` and `ModuleError` implement `IntoResponse`: a plain 500 that names nothing, except Nest's fixed 503s (audit log unavailable, master key busy or mismatched), so a handler can return them with `?` without leaking their text.

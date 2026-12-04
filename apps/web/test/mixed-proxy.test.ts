@@ -28,6 +28,9 @@ describe('mixed-running proxy routing', () => {
     ['POST', '/API/Modules/Example-Notes/people/1/notes/', 'rust'],
     ['GET', '/api/modules/career/people/1/one-on-ones', 'rust'],
     ['PUT', '/API/Modules/Career/teams/1/budgets/2026/', 'rust'],
+    // Every module path: a module not compiled in answers 404 on Rust, as it did on Nest.
+    ['GET', '/api/modules/fixture/items', 'rust'],
+    ['GET', '/api/modulesx', 'nest'],
     ['GET', '/api/docs-json', 'nest'],
     ['GET', '/api', 'nest'],
     ['GET', '/api/unknown', 'nest'],

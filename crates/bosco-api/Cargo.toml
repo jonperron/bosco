@@ -42,6 +42,8 @@ uuid = "1"
 test-issuer = []
 
 [dev-dependencies]
+# Test-only module (Nest's modules/fixture): the tests mount it; never registered.
+bosco-module-fixture = { version = "0.0.1", path = "../../modules/fixture" }
 # The integration tests create and drop their throwaway database themselves.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
