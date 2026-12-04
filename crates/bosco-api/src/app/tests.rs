@@ -41,6 +41,7 @@ fn app(web_dist: Option<&Path>, api_docs: bool) -> Router {
     build_app(AppOptions {
         auth: None,
         modules: Vec::new(),
+        master_key: None,
         version: "9.9.9-test",
         web_dist: web_dist.map(Path::to_path_buf),
         api_docs,

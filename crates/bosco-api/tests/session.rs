@@ -73,6 +73,7 @@ fn app(state: AuthState) -> Router {
         auth: Some(state),
         google: None,
         modules: Vec::new(),
+        master_key: None,
     })
     .merge(probe)
 }

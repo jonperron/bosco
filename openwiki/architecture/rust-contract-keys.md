@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: "Manager keys and master key rotation in Rust (bosco-contract, bosco-core)"
-description: Lot R4 step 5 without routes - the ManagerKeys service in bosco-contract (status, create, encrypt/decrypt for a ManagerContext), the core-only master key startup check and rotation in bosco-core, the bosco-api rotate-master-key subcommand, and the error-to-HTTP table the route PR must implement.
+description: Lot R4 step 5 - the ManagerKeys service in bosco-contract (status, create, encrypt/decrypt for a ManagerContext), the core-only master key startup check and rotation in bosco-core, the bosco-api rotate-master-key subcommand, the error-to-HTTP table bosco-api implements, and the runbook for a rotation stuck on an unopenable key.
 tags: [rust, crypto, contract, migration]
 sources:
   - resource: repo://crates/bosco-contract/src/keys.rs
@@ -20,9 +20,9 @@ sources:
 Port of `apps/api/src/crypto/` (see [encryption](encryption.md)), on top of `bosco-crypto`
 (format v3) and `bosco-db::manager_keys`. What a module uses (a manager's data key, encrypt and
 decrypt for a manager) is in `bosco-contract`; the master key operations are core-only, in
-[`bosco-core`](rust-core.md), which module crates cannot depend on. No HTTP route yet: `GET` and
-`POST /api/manager-key` and the master key state filter come with the route PR, once the
-session extractor has landed. The OpenAPI document is unchanged.
+[`bosco-core`](rust-core.md), which module crates cannot depend on. `GET` and
+`POST /api/manager-key` and the master key state filter are served by `bosco-api` (see
+[Rust API](rust-api.md), Manager key routes), with the mapping below.
 
 ## What exists
 
@@ -42,7 +42,7 @@ session extractor has landed. The OpenAPI document is unchanged.
   usage); reads `DATABASE_URL` from the process, then from `./.env`. It reaches the database
   through `bosco_core::rotate_master_key_at` only.
 
-## Error mapping for the route PR
+## Error mapping (bosco-api `error.rs`)
 
 `KeyError` (from `ManagerKeys`). Bodies are Nest's: its built-in exceptions for 409 and 501,
 `MasterKeyStateFilter` for 503. `MASTER_KEY_RETRY_AFTER_SECONDS` = 5.
@@ -59,6 +59,34 @@ session extractor has landed. The OpenAPI document is unchanged.
 `message` is the variant's `Display`, Nest's text word for word; `KeyError::code()` gives the
 503 code. Nest logs the mismatch as an error once per process, then as a warning; busy is a
 warning. `NO_MANAGER_KEY` only arises from encrypt/decrypt, which have no route.
+
+## Runbook: rotation stuck on a key that opens under neither file
+
+Symptom: a rerun of `rotate-master-key` (Rust or `pnpm crypto:rotate-master-key`, same files)
+exits 1 on the same row every time, with
+`cannot rewrap the key of manager <uuid>: it opens under neither key file`. The fingerprint
+switch already happened (`core.master_key_state.rotating` is true), so key creation answers
+503 `master_key_busy` until the run finishes. When it fails on the very first run, before the
+switch, the old key file is simply wrong: use the right one.
+
+1. Find the row: the `<uuid>` in the message is the manager's person id,
+   `core.manager_key.manager_person_id`. Keep every API instance stopped.
+2. Fix that one key, either way:
+   - restore it from a database backup: copy that manager's `wrapped_key` from a dump taken
+     after their key was created and before the damage, under the old or the new key file
+     (an older dump may hold another data key, or a key under an earlier master key: then
+     the rerun fails on the row again, or their newer ciphertexts no longer open), and
+     `UPDATE core.manager_key SET wrapped_key = ... WHERE manager_person_id = '<uuid>'`;
+   - or, if the manager accepts losing every private data encrypted for them, delete that one
+     key: `DELETE FROM core.manager_key WHERE manager_person_id = '<uuid>'`. Their existing
+     ciphertexts no longer open; they create a new key on next use.
+3. Clear `rotating` by rerunning the command with the same old and new files: it resumes,
+   rewraps the rest and clears the flag itself. Do not reset the flag by hand: a key still
+   under the old master key would then fail every encrypt and decrypt.
+4. Point `BOSCO_MASTER_KEY_FILE` at the new file and restart.
+
+The operator docs (`docs/crypto-envelope.en.md` and `.fr.md`, Rotating the master key) carry
+the same procedure.
 
 ## Tests
 

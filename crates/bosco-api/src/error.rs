@@ -4,10 +4,12 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::http::header::RETRY_AFTER;
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use axum::response::{IntoResponse, Response};
-use bosco_contract::RightsError;
 use bosco_contract::people::{PEOPLE_WRITES_RETRY_AFTER_SECONDS, PeopleError};
 use bosco_contract::teams::TeamsError;
+use bosco_contract::{KeyError, MASTER_KEY_RETRY_AFTER_SECONDS, RightsError};
 use bosco_core::sessions::SessionError;
 use serde_json::json;
 
@@ -41,6 +43,15 @@ pub enum ApiError {
     PeopleCsvInvalid(Vec<(usize, &'static str)>),
     /// Another people write holds the lock, or the import timed out: retry after a few seconds.
     PeopleBusy { code: &'static str, message: String },
+    /// The install has no master key (Nest's `NotImplementedException`).
+    NotImplemented(String),
+    /// A rotation holds the master key state, or this process runs with a rotated master key
+    /// (Nest's `MasterKeyStateFilter`): retry after a few seconds.
+    MasterKeyState {
+        code: &'static str,
+        message: String,
+        mismatch: bool,
+    },
     /// Past the write limit: retry after this many seconds.
     TooManyWrites { retry_after: u64 },
     /// A failure the caller cannot act on: nothing about it reaches the response.
@@ -103,6 +114,36 @@ impl IntoResponse for ApiError {
                     .insert(RETRY_AFTER, PEOPLE_WRITES_RETRY_AFTER_SECONDS.into());
                 response
             }
+            Self::NotImplemented(message) => nest_body(
+                StatusCode::NOT_IMPLEMENTED,
+                &message,
+                Some("Not Implemented"),
+            ),
+            Self::MasterKeyState {
+                code,
+                message,
+                mismatch,
+            } => {
+                if mismatch {
+                    let log = "The master key was rotated: restart the API with the new key file";
+                    // Error once per process; every later request is the same condition.
+                    if MISMATCH_REPORTED.swap(true, Ordering::Relaxed) {
+                        tracing::warn!("{log}");
+                    } else {
+                        tracing::error!("{log}");
+                    }
+                } else {
+                    tracing::warn!("Master key state busy: answered 503");
+                }
+                let mut response = coded(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    json!({ "code": code, "message": message }),
+                );
+                response
+                    .headers_mut()
+                    .insert(RETRY_AFTER, MASTER_KEY_RETRY_AFTER_SECONDS.into());
+                response
+            }
             Self::TooManyWrites { retry_after } => {
                 let mut response = nest_body(
                     StatusCode::TOO_MANY_REQUESTS,
@@ -122,6 +163,9 @@ impl IntoResponse for ApiError {
         }
     }
 }
+
+/// Whether a master key mismatch was logged at error level yet (Nest's filter state).
+static MISMATCH_REPORTED: AtomicBool = AtomicBool::new(false);
 
 /// Nest's exception body: `{ message, statusCode }`, plus `error` (the status text) when the
 /// exception was given its own message.
@@ -183,6 +227,29 @@ impl From<TeamsError> for ApiError {
                 message,
             },
             TeamsError::Database(error) => internal("teams query", &error),
+        }
+    }
+}
+
+impl From<KeyError> for ApiError {
+    fn from(error: KeyError) -> Self {
+        let message = error.to_string();
+        match error {
+            KeyError::NoMasterKey => Self::NotImplemented(message),
+            KeyError::KeyExists | KeyError::NoManagerKey => Self::Conflict(message),
+            KeyError::MasterKeyBusy => Self::MasterKeyState {
+                code: "master_key_busy",
+                message,
+                mismatch: false,
+            },
+            KeyError::MasterKeyMismatch => Self::MasterKeyState {
+                code: "master_key_mismatch",
+                message,
+                mismatch: true,
+            },
+            // CryptoError never holds key material; DriverError shows no row values.
+            KeyError::Crypto(error) => internal("manager key crypto", &error),
+            KeyError::Query(error) => internal("manager key query", &error),
         }
     }
 }
@@ -291,6 +358,57 @@ mod tests {
             json!({"message": "Too many writes; retry after Retry-After seconds",
                    "statusCode": 429})
         );
+    }
+
+    #[tokio::test]
+    async fn key_errors_answer_nest_bodies_and_retry_after() {
+        let cases = [
+            (
+                KeyError::NoMasterKey,
+                501,
+                None,
+                json!({"message": "Encryption is not configured: set BOSCO_MASTER_KEY_FILE.",
+                       "error": "Not Implemented", "statusCode": 501}),
+            ),
+            (
+                KeyError::KeyExists,
+                409,
+                None,
+                json!({"message": "You already have an encryption key.", "error": "Conflict",
+                       "statusCode": 409}),
+            ),
+            (
+                KeyError::NoManagerKey,
+                409,
+                None,
+                json!({"message": "This manager has no encryption key yet.", "error": "Conflict",
+                       "statusCode": 409}),
+            ),
+            (
+                KeyError::MasterKeyBusy,
+                503,
+                Some("5"),
+                json!({"code": "master_key_busy", "statusCode": 503,
+                       "message": "A master key rotation or a key write is in progress; try again shortly."}),
+            ),
+            (
+                KeyError::MasterKeyMismatch,
+                503,
+                Some("5"),
+                json!({"code": "master_key_mismatch", "statusCode": 503,
+                       "message": "The database is under another master key: restart with the current master key file."}),
+            ),
+        ];
+        for (error, status, retry, body) in cases {
+            let name = format!("{error:?}");
+            let (got_status, retry_after, got_body) = answer(error.into()).await;
+            assert_eq!(got_status.as_u16(), status, "{name}");
+            assert_eq!(retry_after.as_deref(), retry, "{name}");
+            assert_eq!(got_body, body, "{name}");
+        }
+        // A malformed key: the one CryptoError a caller outside bosco-crypto can make.
+        let crypto = bosco_core::MasterKey::from_bytes(&[0; 3]).err().unwrap();
+        assert_eq!(ApiError::from(KeyError::Crypto(crypto)), ApiError::Internal);
     }
 
     #[test]
