@@ -88,6 +88,64 @@ pub async fn insert(
     NoteRow::from_row(&row)
 }
 
+/// The distinct people the notes `author` wrote are about.
+pub async fn subjects_of(db: impl PgExecutor<'_>, author: Uuid) -> Result<Vec<Uuid>, sqlx::Error> {
+    sqlx::query_scalar("select distinct person_id from note where author_manager_id = $1")
+        .bind(author)
+        .fetch_all(db)
+        .await
+}
+
+/// Every note `author` wrote.
+pub async fn written_by(
+    db: impl PgExecutor<'_>,
+    author: Uuid,
+) -> Result<Vec<NoteRow>, sqlx::Error> {
+    let rows = sqlx::query(
+        "select id, person_id, author_manager_id, ciphertext, created_at, archived_at from note \
+         where author_manager_id = $1",
+    )
+    .bind(author)
+    .fetch_all(db)
+    .await?;
+    rows.iter().map(NoteRow::from_row).collect()
+}
+
+/// Moves the note to `owner`, sealed for them, archived; only while `author` still wrote it.
+pub async fn hand_over(
+    db: impl PgExecutor<'_>,
+    note: Uuid,
+    author: Uuid,
+    owner: Uuid,
+    ciphertext: &[u8],
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "update note set author_manager_id = $3, ciphertext = $4, \
+         archived_at = coalesce(archived_at, now()) where id = $1 and author_manager_id = $2",
+    )
+    .bind(note)
+    .bind(author)
+    .bind(owner)
+    .bind(ciphertext)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Deletes the note, only while `author` still wrote it.
+pub async fn delete_written(
+    db: impl PgExecutor<'_>,
+    note: Uuid,
+    author: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("delete from note where id = $1 and author_manager_id = $2")
+        .bind(note)
+        .bind(author)
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
 /// Deletes the notes about the person, and any note they wrote as a manager still left.
 pub async fn delete_of(db: impl PgExecutor<'_>, person: Uuid) -> Result<u64, sqlx::Error> {
     let done = sqlx::query("delete from note where person_id = $1 or author_manager_id = $1")

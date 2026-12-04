@@ -270,7 +270,11 @@ failed (uuid is expected)`; guards first, so 401/403 come before the 400), then
 `Cache-Control: no-store`. `GdprError` maps through one exhaustive match: `NotManaged` 404,
 everything else (the erase-only variants cannot come from an export) a logged 500 with
 `code()` only. The module step is the R5 seam: it adds no section, so `modules` is `{}`.
-The erase route (`DELETE /api/people/{id}`) moves to R5 with the module handover. See
+The erase route (`DELETE /api/people/{id}`, `src/gdpr/erase.rs`, lot R5 step 3) runs
+`bosco_core::erase_person` with `ErasureModules` (every registered module, enabled or not,
+built by `EnabledModules::new`) as the module step; `EnabledModules::names_only` mounts no
+erase route. While career is on Nest the Rust erasure refuses (503 `erasure_incomplete`) on an
+install where career is set up, and the mixed proxy keeps the route on Nest. See
 [GDPR core in Rust](rust-contract-gdpr.md).
 
 ## Manager key routes

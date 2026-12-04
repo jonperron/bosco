@@ -1,7 +1,10 @@
 //! The GDPR hooks (`notes.gdpr.ts`): the export of the notes the exporting manager can open,
-//! and the erasure of every note naming the person.
+//! the handover of an erased manager's notes, and the erasure of every note naming the person.
 
-use bosco_contract::{ContractError, CoreContract, JsTime, ModuleDatabase, ModuleError, PersonId};
+use bosco_contract::{
+    ContractError, CoreContract, JsTime, ModuleDatabase, ModuleError, PersonId, ResealOneOnOne,
+    SealedField, SealedOneOnOne,
+};
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -53,5 +56,48 @@ pub async fn export(
 /// written during the erasure): once their key is gone, nobody can open it. Idempotent.
 pub async fn erase(person: PersonId, connection: &mut PgConnection) -> Result<(), ModuleError> {
     notes::delete_of(connection, person.0).await?;
+    Ok(())
+}
+
+/// The distinct people the notes `author` wrote are about.
+pub async fn handover_subjects(
+    author: PersonId,
+    connection: &mut PgConnection,
+) -> Result<Vec<PersonId>, ModuleError> {
+    let subjects = notes::subjects_of(connection, author.0).await?;
+    Ok(subjects.into_iter().map(PersonId).collect())
+}
+
+/// An erased manager's notes move to each person's current manager, sealed again by the core,
+/// still archived; each note is one row, so each update stands alone. A note that no longer
+/// opens goes with its row (the note is its one field).
+pub async fn handover_reencrypt(
+    author: PersonId,
+    connection: &mut PgConnection,
+    reseal: &dyn ResealOneOnOne,
+) -> Result<(), ModuleError> {
+    for row in notes::written_by(&mut *connection, author.0).await? {
+        let field = SealedField {
+            ciphertext: row.ciphertext.clone(),
+            purpose: notes::purpose_of(row.id),
+        };
+        let note = SealedOneOnOne {
+            person: PersonId(row.person_id),
+            fields: vec![field],
+        };
+        let resealed = reseal.reseal(note).await?;
+        match resealed.ciphertexts.into_iter().next() {
+            Some(Some(ciphertext)) => {
+                let owner = resealed.owner.0;
+                notes::hand_over(&mut *connection, row.id, author.0, owner, &ciphertext).await?;
+            }
+            Some(None) => notes::delete_written(&mut *connection, row.id, author.0).await?,
+            None => {
+                return Err(ModuleError::Other(
+                    "The core returned no ciphertext.".into(),
+                ));
+            }
+        }
+    }
     Ok(())
 }

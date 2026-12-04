@@ -10,6 +10,7 @@
 //! can check the rights and queue jobs, but no Rust code runs them yet.
 
 mod contract;
+mod handover;
 pub mod http;
 
 use std::future::Future;
@@ -27,6 +28,8 @@ pub use contract::{
     ContractError, ContractPerson, ContractTeam, CoreContract, MAX_JOB_DATA_BYTES,
     MAX_PURPOSE_LENGTH, ManagedContractPerson, ModuleServices, OneOnOneNote, one_on_one_purpose,
 };
+pub(crate) use handover::ResealFailure;
+pub use handover::{ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne};
 
 /// What a module may ask of the core; the contract refuses any call its manifest omits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,6 +159,9 @@ pub enum ModuleError {
     Contract(#[from] ContractError),
     #[error("module database query failed: {0}")]
     Database(#[from] sqlx::Error),
+    /// The core's re-seal refused during the 1:1 note handover: propagate it unchanged.
+    #[error(transparent)]
+    Reseal(#[from] ResealError),
     #[error("{0}")]
     Other(String),
 }
@@ -190,6 +196,33 @@ pub trait Module: Send + Sync + 'static {
         &'a self,
         _person: PersonId,
         _connection: &'a mut PgConnection,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    /// 1:1 note handover (Nest's `GdprNoteHandover.subjects`): the distinct people the 1:1
+    /// notes `author` wrote are about. Runs as the module's role, for every module compiled in,
+    /// enabled or not, before any erase hook. A module storing 1:1 notes must implement it and
+    /// [`note_handover_reencrypt`](Self::note_handover_reencrypt).
+    fn note_handover_subjects<'a>(
+        &'a self,
+        _author: PersonId,
+        _connection: &'a mut PgConnection,
+    ) -> ModuleFuture<'a, Result<Vec<PersonId>, ModuleError>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// 1:1 note handover (Nest's `GdprNoteHandover.reencrypt`): seals every field of every note
+    /// `author` wrote again through `reseal`, and stores each note at once (one transaction per
+    /// note): the new ciphertexts, the owner as its author, still archived (read-only); a `None`
+    /// field is deleted. Idempotent: a moved note no longer names `author`, so a retry after a
+    /// partial failure moves only the rest. `connection` is the module's role, bounded by the
+    /// core; propagate a [`ResealError`] unchanged.
+    fn note_handover_reencrypt<'a>(
+        &'a self,
+        _author: PersonId,
+        _connection: &'a mut PgConnection,
+        _reseal: &'a dyn ResealOneOnOne,
     ) -> ModuleFuture<'a, Result<(), ModuleError>> {
         Box::pin(async { Ok(()) })
     }

@@ -114,6 +114,14 @@ pub fn build_app(options: AppOptions) -> Router {
                 auth.clone(),
                 Arc::clone(&module_services),
                 options.modules.hosted.clone(),
+                options
+                    .modules
+                    .erasure
+                    .clone()
+                    .map(|modules| gdpr::EraseModules {
+                        modules,
+                        keys: Arc::clone(&keys),
+                    }),
             ))
             .merge(session::router(auth.clone()))
             .merge(people::router(auth.clone()))

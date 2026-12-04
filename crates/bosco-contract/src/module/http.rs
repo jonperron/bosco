@@ -169,6 +169,11 @@ impl IntoResponse for ModuleError {
                 tracing::error!("module call failed: module database error");
                 internal()
             }
+            // Only the erasure reseals; never from a route.
+            Self::Reseal(_) => {
+                tracing::error!("module call failed: reseal error");
+                internal()
+            }
             // A fixed label: the module's own text may carry personal data.
             Self::Other(_) => {
                 tracing::error!("module call failed: module error other");

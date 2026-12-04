@@ -305,7 +305,9 @@ where
             .await
             .unwrap();
         create_handover_queue(&url);
-        let enabled = EnabledModules::new(vec!["example-notes".into()], &registered, &url).unwrap();
+        let enabled =
+            EnabledModules::new(vec!["example-notes".into()], &registered, &registered, &url)
+                .unwrap();
         let module_pool = enabled.hosted[0].1.pool().clone();
         // A spawned task turns a panic into a JoinError, so the pool still closes.
         let run = tokio::spawn(async move { body(Fixture::new(pool, enabled).await).await }).await;

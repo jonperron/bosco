@@ -9,7 +9,7 @@ mod routes;
 use bosco_contract::axum::Router;
 use bosco_contract::{
     CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest,
-    ModuleRight, PersonId,
+    ModuleRight, PersonId, ResealOneOnOne,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -63,6 +63,23 @@ impl Module for ExampleNotes {
         connection: &'a mut PgConnection,
     ) -> ModuleFuture<'a, Result<(), ModuleError>> {
         Box::pin(async move { gdpr::erase(person, connection).await })
+    }
+
+    fn note_handover_subjects<'a>(
+        &'a self,
+        author: PersonId,
+        connection: &'a mut PgConnection,
+    ) -> ModuleFuture<'a, Result<Vec<PersonId>, ModuleError>> {
+        Box::pin(async move { gdpr::handover_subjects(author, connection).await })
+    }
+
+    fn note_handover_reencrypt<'a>(
+        &'a self,
+        author: PersonId,
+        connection: &'a mut PgConnection,
+        reseal: &'a dyn ResealOneOnOne,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move { gdpr::handover_reencrypt(author, connection, reseal).await })
     }
 }
 

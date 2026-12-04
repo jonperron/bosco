@@ -229,7 +229,7 @@ async fn a_module_plugs_in_through_the_contract_only() {
             .await
             .unwrap();
         let names = vec!["contract-probe".to_owned(), "career".to_owned()];
-        let enabled = EnabledModules::new(names.clone(), &registered, &url).unwrap();
+        let enabled = EnabledModules::new(names.clone(), &registered, &registered, &url).unwrap();
         let app = app(&pool, enabled.clone());
 
         // A manager with a key, managing one person.

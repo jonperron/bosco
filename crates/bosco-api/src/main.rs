@@ -100,7 +100,12 @@ async fn run() -> Result<(), StartupError> {
     let auth = connect_auth(&env).await?;
     // After the core migrations, as Nest's startEnabledModules.
     set_up_modules(&auth.pool, &env.database_url, REGISTERED_MODULES, &enabled).await?;
-    let modules = EnabledModules::new(env.modules.clone(), &enabled, &env.database_url)?;
+    let modules = EnabledModules::new(
+        env.modules.clone(),
+        REGISTERED_MODULES,
+        &enabled,
+        &env.database_url,
+    )?;
     // After the migrations: an unreadable file or a rotated-away key refuses startup.
     let master_key = load_master_key(
         &auth.pool,
