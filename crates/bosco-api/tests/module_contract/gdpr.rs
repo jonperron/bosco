@@ -234,10 +234,22 @@ async fn departed_person(install: &Install) -> Uuid {
 #[tokio::test]
 async fn the_retention_purge_runs_a_module_purge_hook_and_counts_a_failing_module() {
     with_install(|install| async move {
-        let compiled: Vec<(&'static dyn Module, ModuleDatabase)> = vec![(
-            &PURGING,
-            bosco_core::module_database(&install.url, &PURGING).unwrap(),
-        )];
+        // The erasure's own pool as the module role: closed before the database drop, also when
+        // the scenario panics (testing.md).
+        let erasure_db = bosco_core::module_database(&install.url, &PURGING).unwrap();
+        let closer = erasure_db.clone();
+        let run = tokio::spawn(retention_scenario(install, erasure_db)).await;
+        closer.pool().close().await;
+        if let Err(error) = run {
+            std::panic::resume_unwind(error.into_panic());
+        }
+    })
+    .await;
+}
+
+async fn retention_scenario(install: Install, erasure_db: ModuleDatabase) {
+    {
+        let compiled: Vec<(&'static dyn Module, ModuleDatabase)> = vec![(&PURGING, erasure_db)];
         let erasure = ErasureModules::new(&install.url, compiled).unwrap();
         let keys = bosco_core::manager_keys(install.pool.clone(), master_key());
         let settings = RetentionSettings {
@@ -322,6 +334,5 @@ async fn the_retention_purge_runs_a_module_purge_hook_and_counts_a_failing_modul
             .await
             .unwrap();
         assert_eq!(notes, 0, "module rows erased");
-    })
-    .await;
+    }
 }

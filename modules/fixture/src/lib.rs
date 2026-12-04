@@ -118,6 +118,9 @@ mod tests {
             ["people:read", "crypto", "events:subscribe", "jobs"],
             "rights"
         );
+        assert_eq!(MANIFEST.events, [CoreEvent::PersonHandedOver], "events");
+        assert_eq!(MANIFEST.jobs, ["record"], "jobs");
+        assert!(!MANIFEST.purge, "no purge hook, as in Nest");
         let journal: Value = serde_json::from_str(MANIFEST.migrations.journal).unwrap();
         let tags: Vec<&str> = journal["entries"]
             .as_array()
