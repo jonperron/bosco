@@ -17,6 +17,10 @@
 #[path = "../common/mod.rs"]
 mod common;
 mod fixture;
+mod gdpr;
 mod objectives;
+mod objectives_links;
 mod one_on_ones;
 mod one_on_ones_archived;
+mod one_on_ones_stored;
+mod rights;

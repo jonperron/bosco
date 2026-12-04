@@ -15,7 +15,7 @@ use axum::http::{Method, StatusCode};
 use bosco_api::app::{AppOptions, build_app};
 use bosco_api::modules::EnabledModules;
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
-use bosco_contract::{Module, PgPool, RightsService};
+use bosco_contract::{ErasureModules, Module, PgPool, RightsService};
 use bosco_core::MasterKey;
 use bosco_core::accounts::{OidcIdentity, upsert_account_from_oidc};
 use bosco_core::sessions::create_session;
@@ -49,13 +49,16 @@ pub async fn call(
 ) -> (StatusCode, Value) {
     let body = body.map(|body| body.to_string()).unwrap_or_default();
     // A real client's framing: the handover route reads no body without a length.
-    let request = Request::builder()
+    let mut request = Request::builder()
         .method(method)
         .uri(uri)
         .header("origin", ORIGIN)
         .header("content-type", "application/json")
-        .header("content-length", body.len())
-        .header("cookie", format!("__Host-bosco_session={token}"));
+        .header("content-length", body.len());
+    // An empty token is the anonymous caller: no cookie at all.
+    if !token.is_empty() {
+        request = request.header("cookie", format!("__Host-bosco_session={token}"));
+    }
     let body = Body::from(body);
     let response = app
         .clone()
@@ -149,10 +152,12 @@ pub fn run_nest(body: &str, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// The install every scenario starts from: previous handed Pat over to current; other and
-/// keyless manage no one; `off` and `on` serve career with sharing off and on.
+/// The install every scenario starts from: previous handed Pat over to current; n_plus_2
+/// manages current; other and keyless manage no one; unlinked is an account with no person;
+/// `off` and `on` serve career with sharing off and on.
 pub struct Fixture {
     pub pool: PgPool,
+    url: String,
     enabled: EnabledModules,
     pub off: Router,
     pub on: Router,
@@ -161,25 +166,48 @@ pub struct Fixture {
     pub current_id: String,
     pub other: String,
     pub keyless: String,
+    pub n_plus_2: String,
+    pub unlinked: String,
     pub pat: String,
 }
 
 impl Fixture {
-    async fn new(pool: PgPool, enabled: EnabledModules) -> Self {
+    async fn new(pool: PgPool, url: String, enabled: EnabledModules) -> Self {
         let (previous, _) = manager(&pool, "previous").await;
         let (current, current_id) = manager(&pool, "current").await;
         let (other, _) = manager(&pool, "other").await;
         let (keyless, _) = manager(&pool, "keyless").await;
+        let (n_plus_2, n_plus_2_id) = manager(&pool, "nplus2").await;
+        sqlx::query(
+            "insert into core.manager_attachment (person_id, manager_id) \
+             values ($1::uuid, $2::uuid)",
+        )
+        .bind(&current_id)
+        .bind(&n_plus_2_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let unlinked: Uuid = sqlx::query_scalar(
+            "insert into core.account (oidc_subject, email, display_name) \
+             values ('sub-unlinked', 'unlinked@example.test', 'U') returning id",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        let unlinked = create_session(&pool, unlinked, 3600).await.unwrap().token;
         let mut fixture = Self {
             off: Router::new(),
             on: Router::new(),
             pool,
+            url,
             enabled,
             previous,
             current,
             current_id,
             other,
             keyless,
+            n_plus_2,
+            unlinked,
             pat: String::new(),
         };
         fixture.off = fixture.app(true, false);
@@ -198,6 +226,22 @@ impl Fixture {
         } else {
             EnabledModules::names_only(Vec::new())
         };
+        self.app_with(modules, sharing)
+    }
+
+    /// Career enabled, sharing off, and the erase route running career's hooks: in production
+    /// it refuses while Nest serves career (NEST_MODULES, until step 4c).
+    pub fn erasing_app(&self) -> Router {
+        let hosted = self.enabled.hosted.clone();
+        let erasure = ErasureModules::new(&self.url, hosted, &[]).unwrap();
+        let modules = EnabledModules {
+            erasure: Some(Arc::new(erasure)),
+            ..self.enabled.clone()
+        };
+        self.app_with(modules, false)
+    }
+
+    fn app_with(&self, modules: EnabledModules, sharing: bool) -> Router {
         build_app(AppOptions {
             version: "0.0.0-test",
             web_dist: None,
@@ -237,7 +281,11 @@ impl Fixture {
     /// A 1:1 by `token` about Pat, with notes, a summary, two agenda items and an action:
     /// (id, agenda ids, action id).
     pub async fn seed(&self, token: &str) -> (String, Vec<String>, String) {
-        let app = &self.off;
+        self.seed_in(&self.off, token).await
+    }
+
+    /// [`Self::seed`] through `app`.
+    pub async fn seed_in(&self, app: &Router, token: &str) -> (String, Vec<String>, String) {
         let route = format!("/people/{}/one-on-ones", self.pat);
         let at = json!({ "scheduledAt": "2026-11-30T09:00:00.000Z" });
         let (status, created) = self
@@ -308,7 +356,8 @@ where
         let enabled =
             EnabledModules::new(vec!["career".into()], &registered, &registered, &url).unwrap();
         let module_pool = enabled.hosted[0].1.pool().clone();
-        let run = tokio::spawn(async move { body(Fixture::new(pool, enabled).await).await }).await;
+        let run =
+            tokio::spawn(async move { body(Fixture::new(pool, url, enabled).await).await }).await;
         module_pool.close().await;
         if let Err(error) = run {
             std::panic::resume_unwind(error.into_panic());

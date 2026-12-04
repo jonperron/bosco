@@ -27,6 +27,10 @@ user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
 slice starts after lot 7 (module framework) is merged.
 
+Rust port (lot R5): the 1:1s, the profile and the objectives are ported to the crate
+`bosco-module-career` (step 4a), still served by Nest until step 4c; see
+[the module framework](../architecture/modules.md#career-in-rust-first-part-lot-r5-step-4a).
+
 ## 1. Purpose and scope
 
 The Career module gathers what a manager keeps today in Google Docs (1:1
