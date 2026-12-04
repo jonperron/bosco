@@ -164,53 +164,80 @@ impl ToSchema for PlanTrainingItem {
     }
 }
 
+/// class-validator's `nestedValidation` message for a value that is not an object.
+const NOT_NESTED: &str =
+    "each value in nested property trainingItems must be either object or array";
+
 impl PlanTrainingItem {
-    /// Nested validation: the item's messages prefixed with `trainingItems.<index>.`.
-    fn parse(index: usize, item: &Value) -> Field<Self> {
-        let prefixed = |messages: Vec<String>| {
-            messages
-                .into_iter()
-                .map(|message| format!("trainingItems.{index}.{message}"))
-                .collect::<Vec<_>>()
-        };
-        if !item.is_object() {
-            let nested =
-                "each value in nested property trainingItems must be either object or array";
-            return Err(vec![nested.to_owned()]);
-        }
-        let fields = serde_json::from_value::<JsonFields>(item.clone()).unwrap_or_default();
+    /// Nested validation of one object: its messages prefixed with `prefix` (Nest's
+    /// `mapChildrenToValidationErrors` path, `trainingItems.<index>.` in an array).
+    fn parse(prefix: &str, item: &serde_json::Map<String, Value>) -> Field<Self> {
+        let fields =
+            serde_json::from_value::<JsonFields>(Value::Object(item.clone())).unwrap_or_default();
         let mut messages = fields.get("draft").map_or_else(Vec::new, |_| {
             vec!["property draft should not exist".to_owned()]
         });
-        match TrainingItemBody::parse(&fields) {
-            Ok(mut parsed) if messages.is_empty() => {
+        let parsed = match TrainingItemBody::parse(&fields) {
+            Ok(parsed) => Some(parsed),
+            Err(HttpError::InvalidBody(found)) => {
+                messages.extend(found);
+                None
+            }
+            Err(_) => None,
+        };
+        match parsed {
+            Some(mut parsed) if messages.is_empty() => {
                 parsed.draft = true;
                 Ok(Self(parsed))
             }
-            Ok(_) => Err(prefixed(messages)),
-            Err(HttpError::InvalidBody(found)) => {
-                messages.extend(found);
-                Err(prefixed(messages))
-            }
-            Err(_) => Err(prefixed(messages)),
+            _ => Err(messages
+                .into_iter()
+                .map(|message| format!("{prefix}{message}"))
+                .collect()),
         }
     }
 }
 
-/// `@IsArray() @ArrayMaxSize(PLAN_ITEMS_MAX) @ValidateNested({ each: true })`.
+/// `@IsArray() @ArrayMaxSize(PLAN_ITEMS_MAX) @ValidateNested({ each: true })`, flattened as
+/// Nest's `ValidationPipe` does: once a nested value has messages, only those are answered (the
+/// property's own constraints are dropped); a non-object element answers [`NOT_NESTED`] after
+/// the property name.
 fn training_items(value: Option<&Value>) -> Field<Vec<PlanTrainingItem>> {
     let too_many = format!("trainingItems must contain no more than {PLAN_ITEMS_MAX} elements");
-    let Some(Value::Array(items)) = value else {
-        return Err(vec![too_many, "trainingItems must be an array".to_owned()]);
+    let not_array = || {
+        vec![
+            too_many.clone(),
+            "trainingItems must be an array".to_owned(),
+        ]
+    };
+    let items = match value {
+        Some(Value::Array(items)) => items,
+        None => return Err(not_array()),
+        // A lone object is validated as one item, without an index.
+        Some(Value::Object(item)) => {
+            return Err(PlanTrainingItem::parse("trainingItems.", item)
+                .err()
+                .unwrap_or_else(not_array));
+        }
+        Some(_) => {
+            let mut messages = not_array();
+            messages.push(NOT_NESTED.to_owned());
+            return Err(messages);
+        }
     };
     let mut messages = Vec::new();
     let mut parsed = Vec::with_capacity(items.len());
     for (index, item) in items.iter().enumerate() {
-        if let Some(item) = collect(&mut messages, PlanTrainingItem::parse(index, item)) {
+        let Value::Object(item) = item else {
+            messages.push(format!("trainingItems.{NOT_NESTED}"));
+            continue;
+        };
+        let prefix = format!("trainingItems.{index}.");
+        if let Some(item) = collect(&mut messages, PlanTrainingItem::parse(&prefix, item)) {
             parsed.push(item);
         }
     }
-    if items.len() > PLAN_ITEMS_MAX {
+    if messages.is_empty() && items.len() > PLAN_ITEMS_MAX {
         messages.push(too_many);
     }
     if messages.is_empty() {
@@ -323,4 +350,75 @@ pub struct PlanResponse {
     pub one_on_one_id: Uuid,
     #[schema(value_type = String, format = "uuid")]
     pub agenda_item_id: Uuid,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// The messages of `training_items`; the expected ones were recorded from Nest's
+    /// `ValidationPipe` on `plan-builder.dto.ts`.
+    fn messages(value: Option<Value>) -> Vec<String> {
+        training_items(value.as_ref()).err().unwrap_or_default()
+    }
+
+    const NOT_ARRAY: [&str; 2] = [
+        "trainingItems must contain no more than 20 elements",
+        "trainingItems must be an array",
+    ];
+
+    #[test]
+    fn a_missing_list_answers_the_array_constraints() {
+        assert_eq!(messages(None), NOT_ARRAY, "missing");
+    }
+
+    #[test]
+    fn a_scalar_or_null_also_answers_the_nested_constraint() {
+        for value in [json!(null), json!("x"), json!(3)] {
+            let mut expected = NOT_ARRAY.map(str::to_owned).to_vec();
+            expected.push(NOT_NESTED.to_owned());
+            assert_eq!(messages(Some(value.clone())), expected, "{value}");
+        }
+    }
+
+    #[test]
+    fn each_non_object_element_answers_the_nested_constraint_after_the_property() {
+        let nested = format!("trainingItems.{NOT_NESTED}");
+        assert_eq!(
+            messages(Some(json!(["x", null]))),
+            [nested.clone(), nested],
+            "two scalars"
+        );
+    }
+
+    #[test]
+    fn element_messages_keep_their_order_and_drop_the_size_constraint() {
+        let found = messages(Some(json!([{}, 3])));
+        assert_eq!(
+            found.first().map(String::as_str),
+            Some("trainingItems.0.year must not be greater than 2100"),
+            "first: {found:?}"
+        );
+        assert_eq!(
+            found.last(),
+            Some(&format!("trainingItems.{NOT_NESTED}")),
+            "last: {found:?}"
+        );
+        let strings = messages(Some(json!(vec!["x"; 21])));
+        assert_eq!(strings.len(), 21, "one per element, no size: {strings:?}");
+    }
+
+    #[test]
+    fn a_lone_object_is_validated_as_an_item_without_an_index() {
+        let found = messages(Some(json!({ "draft": true })));
+        assert_eq!(
+            found.first().map(String::as_str),
+            Some("trainingItems.property draft should not exist"),
+            "invalid: {found:?}"
+        );
+        let valid = json!({ "year": 2026, "title": "t", "type": "course", "status": "planned" });
+        assert_eq!(messages(Some(valid)), NOT_ARRAY, "valid object");
+    }
 }

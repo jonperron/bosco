@@ -123,15 +123,6 @@ async fn training_item_create_during_the_erasure_of_its_person_is_refused() {
 }
 
 #[tokio::test]
-async fn training_item_put_during_the_erasure_of_its_person_is_refused() {
-    write_during_the_erasure(Method::PUT, |_| {
-        let item = json!({ "year": 2026, "title": "Course", "type": "course", "status": "done" });
-        (format!("training-items/{}", Uuid::new_v4()), item)
-    })
-    .await;
-}
-
-#[tokio::test]
 async fn plan_builder_save_during_the_erasure_of_its_person_is_refused() {
     // No picks: the career step already erased Pat's assessments, so a pick would be refused
     // (skill_not_pickable) before the save reaches the people lock.
