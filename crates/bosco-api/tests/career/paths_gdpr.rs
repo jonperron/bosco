@@ -8,8 +8,8 @@ use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::fixture::{Fixture, call, hand_over, with_fixture};
-use crate::paths::seed;
+use crate::fixture::{Fixture, call, hand_over, person_of, with_fixture};
+use crate::paths::{id_of, seed};
 
 async fn export(f: &Fixture, person: &str) -> Value {
     let uri = format!("/api/people/{person}/export");
@@ -26,9 +26,10 @@ fn ids(rows: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// A placement, an assessment, a skill to grow and a training item for Pat on `seeded`'s path.
-async fn seed_growth(f: &Fixture, path: &str, level: &str, competency: &str) {
-    let pat = Uuid::parse_str(&f.pat).unwrap();
+/// A placement, an assessment, a skill to grow and a training item for `person` on `seeded`'s
+/// path.
+async fn seed_growth(f: &Fixture, person: &str, path: &str, level: &str, competency: &str) {
+    let pat = Uuid::parse_str(person).unwrap();
     let (path, level, competency) = (
         Uuid::parse_str(path).unwrap(),
         Uuid::parse_str(level).unwrap(),
@@ -118,7 +119,7 @@ async fn gdpr_export_lists_the_persons_growth_records() {
     with_fixture(|f| async move {
         let seeded = seed(&f, &f.current_id).await;
         let (level, competency) = (&seeded.levels[0], &seeded.competencies[0]);
-        seed_growth(&f, &seeded.path, level, competency).await;
+        seed_growth(&f, &f.pat, &seeded.path, level, competency).await;
         let career = export(&f, &f.pat).await;
         assert_eq!(
             career["placement"],
@@ -202,21 +203,39 @@ async fn gdpr_export_person_without_growth_records_has_empty_sections() {
 async fn gdpr_erase_person_removes_their_growth_records() {
     with_fixture(|f| async move {
         let seeded = seed(&f, &f.current_id).await;
-        seed_growth(&f, &seeded.path, &seeded.levels[0], &seeded.competencies[0]).await;
+        seed_growth(
+            &f,
+            &f.pat,
+            &seeded.path,
+            &seeded.levels[0],
+            &seeded.competencies[0],
+        )
+        .await;
+        // Sam's records, on another path, are not Pat's: they stay.
+        let sam = person_of(&f.off, &f.current, "Sam").await;
+        let kept = seed(&f, &f.current_id).await;
+        seed_growth(&f, &sam, &kept.path, &kept.levels[0], &kept.competencies[0]).await;
         let app = f.erasing_app();
         let uri = format!("/api/people/{}", f.pat);
         let (status, body) = call(&app, Method::DELETE, &uri, &f.current, None).await;
         assert_eq!(status, StatusCode::NO_CONTENT, "erased: {body}");
-        let left: i64 = sqlx::query_scalar(
-            "select (select count(*) from module_career.career_placement) \
-             + (select count(*) from module_career.assessment) \
-             + (select count(*) from module_career.skill_to_grow) \
-             + (select count(*) from module_career.training_item)",
-        )
-        .fetch_one(&f.pool)
-        .await
-        .unwrap();
-        assert_eq!(left, 0, "every growth row was Pat's");
+        let left = async |person: &str| -> i64 {
+            sqlx::query_scalar(
+                "select (select count(*) from module_career.career_placement where person_id = $1) \
+                 + (select count(*) from module_career.assessment where person_id = $1) \
+                 + (select count(*) from module_career.skill_to_grow where person_id = $1) \
+                 + (select count(*) from module_career.training_item where person_id = $1)",
+            )
+            .bind(Uuid::parse_str(person).unwrap())
+            .fetch_one(&f.pool)
+            .await
+            .unwrap()
+        };
+        assert_eq!(
+            (left(&f.pat).await, left(&sam).await),
+            (0, 4),
+            "Pat's gone, Sam's kept"
+        );
         // The path stays: it is no longer in use, so it can go now.
         let route = format!("/career-paths/{}", seeded.path);
         let (status, _) = f
@@ -231,23 +250,29 @@ async fn gdpr_erase_person_removes_their_growth_records() {
 async fn gdpr_erase_manager_clears_their_name_and_keeps_the_paths() {
     with_fixture(|f| async move {
         let seeded = seed(&f, &f.current_id).await;
+        // Rows other changed last keep their name.
+        let other = id_of(&f, "other").await;
+        seed(&f, &other).await;
         // A manager is erased once they manage no one.
         hand_over(&f.off, &f.current, &f.pat, "other").await;
         let app = f.erasing_app();
         let uri = format!("/api/people/{}", f.current_id);
         let (status, body) = call(&app, Method::DELETE, &uri, &f.current, None).await;
         assert_eq!(status, StatusCode::NO_CONTENT, "manager erased: {body}");
-        let (named, rows): (i64, i64) = sqlx::query_as(
-            "select count(*) filter (where edited_by is not null), count(*) from ( \
+        let (current, others, rows): (i64, i64, i64) = sqlx::query_as(
+            "select count(*) filter (where edited_by = $1), count(*) filter (where edited_by = $2), \
+             count(*) from ( \
              select edited_by from module_career.career_path \
              union all select edited_by from module_career.career_level \
              union all select edited_by from module_career.career_competency \
              union all select edited_by from module_career.career_expectation) traced",
         )
+        .bind(Uuid::parse_str(&f.current_id).unwrap())
+        .bind(Uuid::parse_str(&other).unwrap())
         .fetch_one(&f.pool)
         .await
         .unwrap();
-        assert_eq!((named, rows), (0, 6), "rows kept, name gone");
+        assert_eq!((current, others, rows), (0, 6, 12), "rows kept, only current's name gone");
         let route = format!("/career-paths/{}", seeded.path);
         let (status, read) = f.career(&app, &f.other, Method::GET, &route, None).await;
         assert_eq!(

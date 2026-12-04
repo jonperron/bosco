@@ -9,7 +9,8 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::fixture::{
-    Fixture, MASTER_KEY, NOTES, from_hex, hand_over, run_nest, to_hex, with_fixture, wrapped_key,
+    Fixture, MASTER_KEY, NOTES, from_hex, hand_over, person_of, run_nest, to_hex, with_fixture,
+    wrapped_key,
 };
 
 /// current writes a 1:1 on Pat, then hands Pat over to other; the module's archive event (run
@@ -193,6 +194,12 @@ async fn one_on_ones_ciphertexts_cross_between_nest_and_rust() {
 #[tokio::test]
 async fn one_on_ones_gdpr_erase_deletes_every_one_naming_the_person() {
     with_fixture(|f| async move {
+        // Sam's 1:1 by other names neither Pat nor current: it stays.
+        let sam = person_of(&f.off, &f.other, "Sam").await;
+        let route = format!("/people/{sam}/one-on-ones");
+        let at = Some(json!({ "scheduledAt": "2026-11-30T09:00:00.000Z" }));
+        let (status, _) = f.career(&f.off, &f.other, Method::POST, &route, at).await;
+        assert_eq!(status, StatusCode::CREATED, "Sam's 1:1");
         archived(&f).await;
         let pat = PersonId(Uuid::parse_str(&f.pat).unwrap());
         let mut connection = f.module_pool().acquire().await.unwrap();
@@ -203,14 +210,15 @@ async fn one_on_ones_gdpr_erase_deletes_every_one_naming_the_person() {
                 .await
                 .unwrap_or_else(|e| panic!("{run}: {e}"));
         }
-        let left: i64 = sqlx::query_scalar(
-            "select (select count(*) from one_on_one) \
-             + (select count(*) from one_on_one_agenda_item)",
+        let left: (i64, i64) = sqlx::query_as(
+            "select (select count(*) from one_on_one where person_id <> $1), \
+             (select count(*) from one_on_one) + (select count(*) from one_on_one_agenda_item)",
         )
+        .bind(Uuid::parse_str(&sam).unwrap())
         .fetch_one(f.module_pool())
         .await
         .unwrap();
-        assert_eq!(left, 0, "1:1s and their items erased");
+        assert_eq!(left, (0, 1), "Pat's 1:1s and items erased, Sam's kept");
     })
     .await;
 }
