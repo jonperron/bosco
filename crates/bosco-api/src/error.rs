@@ -6,7 +6,9 @@ use axum::http::StatusCode;
 use axum::http::header::RETRY_AFTER;
 use axum::response::{IntoResponse, Response};
 use bosco_contract::RightsError;
+use bosco_contract::people::{PEOPLE_WRITES_RETRY_AFTER_SECONDS, PeopleError};
 use bosco_contract::sessions::SessionError;
+use bosco_contract::teams::TeamsError;
 use serde_json::json;
 
 /// What a request can be refused with.
@@ -21,6 +23,24 @@ pub enum ApiError {
     Unlinked,
     /// Unknown route for this mode, or something the manager does not reach.
     NotFound,
+    /// Something the manager does not reach, with the message the route gives.
+    NotFoundWith(String),
+    /// A request body that breaks the DTO rules: class-validator's message list.
+    InvalidBody(Vec<String>),
+    /// A path id that is not a uuid (Nest's `ParseUUIDPipe`).
+    InvalidId,
+    /// A JSON body that does not parse.
+    MalformedJson,
+    /// A body above the parser's bound (Nest's body-parser filter).
+    PayloadTooLarge,
+    /// A write that conflicts with the current data.
+    Conflict(String),
+    /// A handover to someone who cannot take over.
+    NewManagerNotEligible(String),
+    /// A people CSV refused as a whole: `(line, code)` per problem.
+    PeopleCsvInvalid(Vec<(usize, &'static str)>),
+    /// Another people write holds the lock, or the import timed out: retry after a few seconds.
+    PeopleBusy { code: &'static str, message: String },
     /// Past the write limit: retry after this many seconds.
     TooManyWrites { retry_after: u64 },
     /// A failure the caller cannot act on: nothing about it reaches the response.
@@ -38,6 +58,51 @@ impl IntoResponse for ApiError {
                 Some("Forbidden"),
             ),
             Self::NotFound => nest_body(StatusCode::NOT_FOUND, "Not Found", None),
+            Self::NotFoundWith(message) => {
+                nest_body(StatusCode::NOT_FOUND, &message, Some("Not Found"))
+            }
+            Self::InvalidBody(messages) => (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "message": messages, "error": "Bad Request", "statusCode": 400 })),
+            )
+                .into_response(),
+            Self::InvalidId => nest_body(
+                StatusCode::BAD_REQUEST,
+                "Validation failed (uuid is expected)",
+                Some("Bad Request"),
+            ),
+            // shortcut: Nest answers V8's JSON.parse message, which serde cannot reproduce.
+            Self::MalformedJson => nest_body(StatusCode::BAD_REQUEST, "Bad Request", None),
+            Self::PayloadTooLarge => coded(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                json!({ "code": "payload_too_large" }),
+            ),
+            Self::Conflict(message) => nest_body(StatusCode::CONFLICT, &message, Some("Conflict")),
+            Self::NewManagerNotEligible(message) => coded(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                json!({ "code": "new_manager_not_eligible", "message": message }),
+            ),
+            Self::PeopleCsvInvalid(problems) => {
+                let problems: Vec<_> = problems
+                    .into_iter()
+                    .map(|(line, code)| json!({ "line": line, "code": code }))
+                    .collect();
+                coded(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    json!({ "code": "people_csv_invalid", "problems": problems }),
+                )
+            }
+            Self::PeopleBusy { code, message } => {
+                tracing::warn!("People writes busy: answered 503");
+                let mut response = coded(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    json!({ "code": code, "message": message }),
+                );
+                response
+                    .headers_mut()
+                    .insert(RETRY_AFTER, PEOPLE_WRITES_RETRY_AFTER_SECONDS.into());
+                response
+            }
             Self::TooManyWrites { retry_after } => {
                 let mut response = nest_body(
                     StatusCode::TOO_MANY_REQUESTS,
@@ -66,6 +131,60 @@ fn nest_body(status: StatusCode, message: &str, error: Option<&str>) -> Response
         None => json!({ "message": message, "statusCode": status.as_u16() }),
     };
     (status, Json(body)).into_response()
+}
+
+/// A body Nest's routes build themselves: `fields` plus `statusCode`.
+fn coded(status: StatusCode, mut fields: serde_json::Value) -> Response {
+    if let Some(object) = fields.as_object_mut() {
+        object.insert("statusCode".to_owned(), status.as_u16().into());
+    }
+    (status, Json(fields)).into_response()
+}
+
+impl From<PeopleError> for ApiError {
+    fn from(error: PeopleError) -> Self {
+        let message = error.to_string();
+        match error {
+            PeopleError::NotManaged => Self::NotFoundWith(message),
+            PeopleError::EmailTaken
+            | PeopleError::LinkedPersonEmail
+            | PeopleError::ManagerCycle => Self::Conflict(message),
+            PeopleError::NewManagerNotEligible => Self::NewManagerNotEligible(message),
+            PeopleError::CsvTooLarge => Self::PayloadTooLarge,
+            PeopleError::CsvInvalid { problems } => Self::PeopleCsvInvalid(
+                problems
+                    .into_iter()
+                    .map(|problem| (problem.line, problem.code.as_str()))
+                    .collect(),
+            ),
+            PeopleError::Busy => Self::PeopleBusy {
+                code: "people_writes_busy",
+                message,
+            },
+            PeopleError::ImportTimeout => Self::PeopleBusy {
+                code: "people_import_timeout",
+                message,
+            },
+            PeopleError::Database(error) => internal("people query", &error),
+        }
+    }
+}
+
+impl From<TeamsError> for ApiError {
+    fn from(error: TeamsError) -> Self {
+        let message = error.to_string();
+        match error {
+            TeamsError::NoTeam | TeamsError::NotManaged | TeamsError::NotMember => {
+                Self::NotFoundWith(message)
+            }
+            TeamsError::AlreadyMember => Self::Conflict(message),
+            TeamsError::Busy => Self::PeopleBusy {
+                code: "people_writes_busy",
+                message,
+            },
+            TeamsError::Database(error) => internal("teams query", &error),
+        }
+    }
 }
 
 impl From<RightsError> for ApiError {

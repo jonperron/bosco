@@ -17,6 +17,10 @@ sources:
   - resource: repo://crates/bosco-api/src/session/routes.rs
   - resource: repo://crates/bosco-api/src/session/write_limit.rs
   - resource: repo://crates/bosco-api/tests/session.rs
+  - resource: repo://crates/bosco-api/src/body.rs
+  - resource: repo://crates/bosco-api/src/people.rs
+  - resource: repo://crates/bosco-api/src/teams.rs
+  - resource: repo://crates/bosco-api/tests/people_routes.rs
   - resource: repo://deny.toml
   - resource: repo://crates/bosco-api/src/auth/mod.rs
   - resource: repo://crates/bosco-api/src/auth/oidc.rs
@@ -56,6 +60,8 @@ the same pool. Every other route comes in the next steps.
 | `src/auth/oidc.rs` | Discovery, authorization URL, code grant, ID token checks | `openid-client` calls of `AuthService` |
 | `src/auth/web.rs` | Cookies, transaction cookie content, redirects as Express writes them | `COOKIE_BASE`, `readCookie`, `toDisplayName` |
 | `src/auth/issuer.rs` | `BOSCO_TEST_OIDC_ISSUER` guard | `src/auth/test-issuer.ts` |
+| `src/body.rs` | `JsonFields` (Express's JSON parser), class-validator's whitelist and field messages, `ParseUUIDPipe` | `ValidationPipe`, body-parser, `ParseUUIDPipe` |
+| `src/people.rs`, `src/teams.rs` | People CRUD and team routes on the contract services | `src/people/people.controller.ts`, `src/teams/teams.controller.ts` |
 | `src/openapi.rs` | utoipa document (OpenAPI 3.1), served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` |
 | `tests/openapi_contract.rs` | Compares that document with `apps/api/openapi.json` | `pnpm openapi:check` |
 
@@ -181,6 +187,36 @@ local manager (`local_manager_identity()`) before it listens; the result is an `
 DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco cargo test -p bosco-api --test session
 ```
 
+## People and teams (step 4, part 1)
+
+`GET`/`POST /api/people`, `GET`/`PATCH /api/people/{id}` and every `/api/teams` route
+(`GET`/`POST`, `GET`/`PATCH /{id}`, `POST /{id}/members`, `DELETE /{id}/members/{personId}`)
+run on `PeopleService` and `TeamsService` of `bosco-contract`. The CSV import and the handover
+come in part 2; `DELETE /api/people/{id}` (erasure) later.
+
+- Every handler takes `Manager` first (Origin, session, write limit, linked account), then
+  parses the path ids, then the body, then asks `RightsService` for its proof, as Nest's guards,
+  pipes and service run. A team route asks `manager_of` before `managed`. The rights core's
+  `NotFound` becomes the route's own 404 message: "not managed" on the people routes and on add
+  member, "no current member" on end membership, "no team" from `manager_of`.
+- `ApiError` maps `PeopleError` and `TeamsError` exhaustively, per the table of
+  [the people contract](rust-contract-people.md): 404 and 409 as `{ message, error,
+  statusCode }`, 413, 422 and 503 as coded bodies, 503 with `Retry-After: 5`.
+- Bodies (`src/body.rs`): only `application/json` is parsed (anything else is `{}`, as
+  Express), up to 100 KiB (413 `payload_too_large`), an object or array at the top level. Each
+  DTO lists every message class-validator would, in its order: unknown fields first ("property X
+  should not exist", order sent), then each field's rules bottom-up, one message for two failed
+  `@Matches`; `null` is validated on update. Path ids accept any 8-4-4-4-12 hex (`ParseUUIDPipe`);
+  `personId` in a body also needs a version 1 to 8 and the RFC variant, or nil or max (`@IsUUID`).
+- `startedAt` is written as `Date#toISOString` (UTC, milliseconds).
+- Known differences, not in the contract: malformed JSON answers `{"message":"Bad Request",
+  "statusCode":400}`, not V8's parse message; the session check runs before the body is parsed
+  (Nest parses first, so a malformed body without a session is 400 there, 401 here); a non-UTF-8
+  charset is 400 (Nest 415) and a compressed body is not inflated.
+
+`tests/people_routes.rs` holds the HTTP-only cases on a throwaway database: 401, 403 Origin, mass
+assignment, null field, malformed ids and JSON, the body bound, and one pass over every route.
+
 ## Run it
 
 ```bash
@@ -191,7 +227,8 @@ DATABASE_URL=postgres://x@localhost/bosco PORT=3100 WEB_DIST=apps/web/dist cargo
 ## OpenAPI comparison
 
 `cargo test -p bosco-api --test openapi_contract -- --nocapture` projects both documents
-onto the paths the Rust API serves (plus the schemas they reference, the security schemes,
+onto the operations the Rust API serves (an operation Nest still serves alone on a ported path,
+such as `DELETE /api/people/{id}`, is listed as not yet ported) (plus the schemas they reference, the security schemes,
 `info` and `openapi`), prints one line per JSON pointer that differs and lists the Nest
 paths not yet ported. The test fails on any difference outside its `ACCEPTED` list. Today
 the only accepted line is `/openapi` (`3.0.0` in Nest, `3.1.0` from utoipa, as the plan
@@ -216,7 +253,10 @@ and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 `test/health.e2e.test.ts`, `test/security-headers.e2e.test.ts` and
 `test/web-serving.e2e.test.ts`; with `--google`, it also starts the standalone stub issuer
 on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
-and runs the whole `test/auth/auth.integration.test.ts`. The TS workspaces must be built first
+and runs the whole `test/auth/auth.integration.test.ts`, then
+`test/people/people.integration.test.ts` and `test/teams/teams.integration.test.ts` (their
+fixture signs in with session cookies). Until the handover route is ported, their 10 handover
+tests fail (9 people, 1 team). The TS workspaces must be built first
 (`pnpm exec turbo run build --filter='@bosco/api^...'`). `local-mode.integration.test.ts`
 needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mode skips three tests that need in-process options
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`

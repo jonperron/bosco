@@ -3,14 +3,14 @@
 //! [`Managed`] proof; listing, creating and importing take the [`ManagerContext`].
 
 use bosco_db::DriverError;
-use bosco_db::access::{self, AccessError, HandoverRefusal, Person, PersonChanges};
+use bosco_db::access::{self, AccessError, HandoverRefusal, PersonChanges};
 use bosco_db::managed_people_import::{
     self, ManagedImportError, ManagedImportResult, ManagedPersonInput,
 };
 use bosco_db::people_lock::PeopleLockError;
 use sqlx::{PgPool, Postgres, Transaction};
 
-pub use bosco_db::access::PersonHandedOver;
+pub use bosco_db::access::{Person, PersonHandedOver};
 
 use crate::people_csv::{
     PEOPLE_CSV_MAX_BYTES, PeopleCsvProblem, PeopleCsvProblemCode, PeopleCsvRow, read_people_csv,

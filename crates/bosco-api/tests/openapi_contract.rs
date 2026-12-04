@@ -109,14 +109,31 @@ fn the_rust_contract_matches_nest_on_every_ported_path() {
     let rust_paths: BTreeSet<String> = rust["paths"].as_object().unwrap().keys().cloned().collect();
     let ts_paths: BTreeSet<String> = ts["paths"].as_object().unwrap().keys().cloned().collect();
 
+    // A ported path can hold operations still served by Nest only (DELETE /api/people/{id}):
+    // they are listed as not yet ported, not compared.
+    let mut ts_served = ts.clone();
+    let mut unported_operations = Vec::new();
+    for path in &rust_paths {
+        let rust_item = &rust["paths"][path];
+        if let Some(item) = ts_served["paths"][path].as_object_mut() {
+            item.retain(|method, _| {
+                let served = rust_item.get(method).is_some();
+                if !served {
+                    unported_operations.push(format!("{} {path}", method.to_uppercase()));
+                }
+                served
+            });
+        }
+    }
     let mut lines = Vec::new();
     diff(
         "",
-        &project(&ts, &rust_paths),
+        &project(&ts_served, &rust_paths),
         &project(&rust, &rust_paths),
         &mut lines,
     );
     let unported: Vec<&String> = ts_paths.difference(&rust_paths).collect();
+    println!("Operations of ported paths not yet ported: {unported_operations:?}");
     println!("Ported paths ({}): {rust_paths:?}", rust_paths.len());
     println!("Diff TS -> Rust ({} lines):", lines.len());
     for line in &lines {

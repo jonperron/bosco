@@ -2,10 +2,13 @@
 
 pub mod app;
 pub mod auth;
+pub mod body;
 pub mod config;
 pub mod error;
 pub mod health;
 pub mod logging;
 pub mod openapi;
+pub mod people;
 pub mod serve;
 pub mod session;
+pub mod teams;

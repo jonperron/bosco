@@ -20,8 +20,15 @@ const FILES = [
   'test/security-headers.e2e.test.ts',
   'test/web-serving.e2e.test.ts',
 ];
-/** Google mode only: they sign in through the stub issuer, against the server's database. */
-const GOOGLE_FILES = ['test/auth/auth.integration.test.ts'];
+/**
+ * Google mode only: they sign in through the stub issuer (the people and teams fixtures with
+ * session cookies), against the server's database.
+ */
+const GOOGLE_FILES = [
+  'test/auth/auth.integration.test.ts',
+  'test/people/people.integration.test.ts',
+  'test/teams/teams.integration.test.ts',
+];
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const google = process.argv.includes('--google');
