@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -73,7 +73,8 @@ export default function PlanBuilder({
   }, [personId]);
 
   // Each step change, and the save (its button is gone), moves keyboard focus to the heading.
-  useEffect(() => {
+  // A layout effect, in the same commit: a passive one runs after paint, leaving focus on body.
+  useLayoutEffect(() => {
     if (moved.current) heading.current?.focus();
   }, [step, saved]);
 
