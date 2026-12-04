@@ -77,6 +77,7 @@ export function startProxy(options: {
           answer.statusMessage,
           withoutHopByHop(answer.rawHeaders),
         );
+        answer.on('error', (error) => response.destroy(error));
         answer.pipe(response);
       },
     );
@@ -88,6 +89,8 @@ export function startProxy(options: {
         response.writeHead(502, { 'content-type': 'text/plain' }).end('Bad gateway');
       }
     });
+    // A client that goes away mid-request does not leave the upstream request open.
+    response.on('close', () => upstream.destroy());
     request.pipe(upstream);
   });
   server.listen(port, host);
