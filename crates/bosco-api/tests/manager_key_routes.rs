@@ -14,6 +14,7 @@ use axum::body::{Body, to_bytes};
 use axum::extract::Request;
 use axum::http::{Method, StatusCode};
 use bosco_api::app::{AppOptions, build_app};
+use bosco_api::modules::EnabledModules;
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
 use bosco_contract::{PgPool, RightsService};
 use bosco_core::MasterKey;
@@ -39,7 +40,8 @@ fn app(pool: &PgPool, master_key: Option<MasterKey>) -> Router {
             write_limiter: Arc::new(WriteLimiter::default()),
         }),
         google: None,
-        modules: Vec::new(),
+        modules: EnabledModules::names_only(Vec::new()),
+        currency: "EUR".to_owned(),
         master_key,
     })
 }

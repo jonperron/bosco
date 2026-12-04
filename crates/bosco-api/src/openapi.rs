@@ -31,6 +31,7 @@ use utoipa::{Modify, OpenApi};
         crate::gdpr::export,
         crate::manager_keys::status,
         crate::manager_keys::create,
+        crate::modules::list,
     ),
     // Referenced through `schema_with`, which utoipa does not follow to collect it.
     components(schemas(

@@ -18,6 +18,7 @@ use axum::http::{Method, StatusCode};
 use axum::response::Response;
 use axum::routing::post;
 use bosco_api::app::{AppOptions, build_app};
+use bosco_api::modules::EnabledModules;
 use bosco_api::session::{AuthMode, AuthState, Manager, WRITE_LIMIT, WriteLimiter};
 use bosco_contract::{PgPool, RightsError, RightsService, local_manager_identity};
 use bosco_core::accounts::{Account, OidcIdentity, upsert_account_from_oidc};
@@ -72,7 +73,8 @@ fn app(state: AuthState) -> Router {
         api_docs: false,
         auth: Some(state),
         google: None,
-        modules: Vec::new(),
+        modules: EnabledModules::names_only(Vec::new()),
+        currency: "EUR".to_owned(),
         master_key: None,
     })
     .merge(probe)

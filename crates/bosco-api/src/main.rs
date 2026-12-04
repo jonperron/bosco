@@ -12,11 +12,17 @@ use bosco_api::auth::GoogleSignIn;
 use bosco_api::auth::issuer::GOOGLE_ISSUER;
 use bosco_api::config::{Env, EnvValidationError, load_env_from};
 use bosco_api::logging::init_logging;
+use bosco_api::modules::{
+    EnabledModules, REGISTERED_MODULES, assert_module_retention, resolve_enabled_modules,
+};
 use bosco_api::serve::{HEADER_READ_TIMEOUT, SHUTDOWN_GRACE, serve};
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
 use bosco_contract::{PgPool, RightsService, local_manager_identity};
 use bosco_core::accounts::{AccountError, upsert_account_from_oidc};
-use bosco_core::{DbError, MasterKeyStartupError, connect, load_master_key, local_rights, migrate};
+use bosco_core::{
+    DbError, MasterKeyStartupError, ModuleSetupError, connect, load_master_key, local_rights,
+    migrate, set_up_modules,
+};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tracing::{error, info, warn};
@@ -37,6 +43,8 @@ enum StartupError {
     Database(#[from] DbError),
     #[error("PUBLIC_URL is not set: Google sign-in needs it")]
     NoPublicUrl,
+    #[error("could not set the modules up: {0}")]
+    Modules(#[from] ModuleSetupError),
     #[error("could not create the local manager's account: {0}")]
     LocalAccount(#[from] AccountError),
     #[error(transparent)]
@@ -87,7 +95,12 @@ async fn run() -> Result<(), StartupError> {
         warn!("API_DOCS_ENABLED: the Swagger UI is not ported yet; /api/docs-json is served");
     }
     let web_dist = resolve_web_dist(env.web_dist.as_deref()).map_err(StartupError::WebDist)?;
+    let enabled = resolve_enabled_modules(REGISTERED_MODULES, &env.modules)?;
+    assert_module_retention(REGISTERED_MODULES, &env.module_retention_days)?;
     let auth = connect_auth(&env).await?;
+    // After the core migrations, as Nest's startEnabledModules.
+    set_up_modules(&auth.pool, &env.database_url, REGISTERED_MODULES, &enabled).await?;
+    let modules = EnabledModules::new(env.modules.clone(), &enabled, &env.database_url)?;
     // After the migrations: an unreadable file or a rotated-away key refuses startup.
     let master_key = load_master_key(
         &auth.pool,
@@ -100,7 +113,8 @@ async fn run() -> Result<(), StartupError> {
         api_docs: env.api_docs_enabled,
         google: google_sign_in(&env, &auth.pool)?,
         auth: Some(auth),
-        modules: env.modules.clone(),
+        modules,
+        currency: env.currency.clone(),
         master_key,
     });
     let listener = listen(&env).await.map_err(|source| StartupError::Listen {

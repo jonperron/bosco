@@ -21,9 +21,11 @@ use tower_http::services::{ServeDir, ServeFile};
 use crate::auth::{self, GoogleSignIn};
 use crate::gdpr;
 use crate::health::{HealthState, get_health};
+use crate::modules::{self, EnabledModules};
 use crate::openapi;
 use crate::session::{self, AuthState};
 use crate::{manager_keys, people, people_import, teams};
+use bosco_contract::ModuleServices;
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -63,8 +65,10 @@ pub struct AppOptions {
     pub auth: Option<AuthState>,
     /// Google sign-in; `None` in local mode, where its routes answer 404.
     pub google: Option<GoogleSignIn>,
-    /// `BOSCO_MODULES`: the modules core events are queued for.
-    pub modules: Vec<String>,
+    /// `BOSCO_MODULES`: the modules listed, mounted and queued core events for.
+    pub modules: EnabledModules,
+    /// `BOSCO_CURRENCY`, as validated: the modules' contract answers it.
+    pub currency: String,
     /// The master key `bosco_core::load_master_key` returned at startup; `None` without a key
     /// file (key creation answers 501).
     pub master_key: Option<MasterKey>,
@@ -95,17 +99,26 @@ pub fn build_app(options: AppOptions) -> Router {
         router = router.route("/api/docs-json", get(docs_json));
     }
     if let Some(auth) = options.auth {
+        let keys = Arc::new(bosco_core::manager_keys(
+            auth.pool.clone(),
+            options.master_key,
+        ));
+        let module_services = Arc::new(ModuleServices::new(
+            auth.pool.clone(),
+            Arc::clone(&keys),
+            auth.rights.clone(),
+            options.currency,
+        ));
         router = router
             .merge(gdpr::router(auth.clone()))
             .merge(session::router(auth.clone()))
             .merge(people::router(auth.clone()))
-            .merge(people_import::router(auth.clone(), &options.modules))
-            .merge(manager_keys::router(
+            .merge(people_import::router(auth.clone(), &options.modules.names))
+            .merge(manager_keys::router(auth.clone(), keys))
+            .merge(modules::router(
                 auth.clone(),
-                Arc::new(bosco_core::manager_keys(
-                    auth.pool.clone(),
-                    options.master_key,
-                )),
+                module_services,
+                options.modules,
             ))
             .merge(teams::router(auth));
     }

@@ -9,6 +9,7 @@ pub mod gdpr;
 pub mod health;
 pub mod logging;
 pub mod manager_keys;
+pub mod modules;
 pub mod openapi;
 pub mod people;
 pub mod people_import;
