@@ -123,14 +123,12 @@ dev-dependency enables it too, for the erase tests).
 `ErasureModules` (`gdpr/modules.rs`) is the erase route's module step,
 `ErasureModules::erase(step, keys)`, Nest's `beforeCore`. `bosco-api` builds
 it at startup from every registered module (enabled or not, each with its
-`bosco_core::module_database`) and `NEST_MODULES`. A module whose role and
+`bosco_core::module_database`). A module whose role and
 schema do not exist (never enabled) is skipped, as Nest does. In order:
 
-1. Mixed running: if a module Nest still serves (career) is set up, the
-   erasure refuses with `ErasureIncomplete` before anything moves: the Rust
-   erasure cannot run that module's hooks, and a half-erased person is not
-   acceptable. The mixed proxy keeps `DELETE /api/people/{id}` on Nest until
-   career's port (step 4), which removes the refusal with `NEST_MODULES`.
+1. (Removed in step 4c.) While Nest served career, the erasure refused with
+   `ErasureIncomplete` before anything moved. Every module is now Rust, so
+   `ErasureModules::new` takes no `nest_served` list.
 2. Note handover (only with an actor; the retention purge has none): each
    module's `Module::note_handover_subjects`, then `note_owners`, then a key
    check per owner (`NoMasterKey` 501 without a master key, `OwnerNoKey` 409

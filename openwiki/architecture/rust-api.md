@@ -269,12 +269,11 @@ failed (uuid is expected)`; guards first, so 401/403 come before the 400), then
 `Content-Disposition: attachment; filename="bosco-person-export.json"` and
 `Cache-Control: no-store`. `GdprError` maps through one exhaustive match: `NotManaged` 404,
 everything else (the erase-only variants cannot come from an export) a logged 500 with
-`code()` only. The module step is the R5 seam: it adds no section, so `modules` is `{}`.
+`code()` only. The module step adds each registered module's section under `modules` (career's, example-notes').
 The erase route (`DELETE /api/people/{id}`, `src/gdpr/erase.rs`, lot R5 step 3) runs
 `bosco_core::erase_person` with `ErasureModules` (every registered module, enabled or not,
 built by `EnabledModules::new`) as the module step; `EnabledModules::names_only` mounts no
-erase route. While career is on Nest the Rust erasure refuses (503 `erasure_incomplete`) on an
-install where career is set up, and the mixed proxy keeps the route on Nest. See
+erase route. Career is Rust since step 4c, so the erasure no longer refuses for modules Nest serves. See
 [GDPR core in Rust](rust-contract-gdpr.md).
 
 ## Manager key routes
@@ -306,8 +305,7 @@ DATABASE_URL=postgres://x@localhost/bosco PORT=3100 WEB_DIST=apps/web/dist cargo
 ## OpenAPI comparison
 
 `cargo test -p bosco-api --test openapi_contract -- --nocapture` projects both documents
-onto the operations the Rust API serves (an operation Nest still serves alone on a ported path,
-such as `DELETE /api/people/{id}`, is listed as not yet ported) (plus the schemas they reference, the security schemes,
+onto the operations the Rust API serves (an operation Nest still serves alone on a ported path is listed as not yet ported) (plus the schemas they reference, the security schemes,
 `info` and `openapi`), prints one line per JSON pointer that differs and lists the Nest
 paths not yet ported. The test fails on any difference outside its `ACCEPTED` list. Today
 the only accepted line is `/openapi` (`3.0.0` in Nest, `3.1.0` from utoipa, as the plan
@@ -330,7 +328,11 @@ end), starts the binary on it on a free loopback port with a `WEB_DIST` under a 
 and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 [black-box API tests](../workflows/black-box-api-tests.md)):
 `test/health.e2e.test.ts`, `test/security-headers.e2e.test.ts` and
-`test/web-serving.e2e.test.ts`. It builds the binary with `--features test-issuer`; with
+`test/web-serving.e2e.test.ts`. It sets `BOSCO_MODULES=career,example-notes` and `BOSCO_CURRENCY=CHF`,
+creates the modules' pg-boss queues, and runs the six career files plus
+`test/gdpr/career-export.integration.test.ts`. It sets `BOSCO_TEST_NO_JOB_WORKER=1`: pg-boss workers
+stay on Nest until R6, so the three scenarios that wait for `person.handed-over` to be handled
+(career-one-on-ones, two blocks; career-objectives, one) stay skipped. It builds the binary with `--features test-issuer`; with
 `--google`, it also starts the standalone stub issuer
 on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
 and runs the whole `test/auth/auth.integration.test.ts`, then
@@ -339,9 +341,8 @@ and runs the whole `test/auth/auth.integration.test.ts`, then
 `test/teams/teams.integration.test.ts` (their fixture signs in with session cookies). The
 server and vitest share a throwaway `BOSCO_MASTER_KEY_FILE` (32 random bytes, base64) in the
 scratch directory, so the manager-key file checks what the server stored. The Rust server
-runs no module until R5: in URL mode the export file skips its two module tests (the
-module's notes, the unreadable-note 500) and expects `modules: {}` instead of
-`{ fixture: { notes: [] } }`. R5 turns them back on. The TS workspaces must be built first
+serves career and example-notes: in URL mode the export file skips its two fixture-module tests
+and expects the career and example-notes sections instead of `{}`. The TS workspaces must be built first
 (`pnpm exec turbo run build --filter='@bosco/api^...'`). `local-mode.integration.test.ts`
 needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mode skips three tests that need in-process options
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`
@@ -356,7 +357,7 @@ specs against both APIs at once. For each project (local, google) it starts Nest
 Rust API, on internal ports (`E2E_PORT`+2 to +5) over the same database and env, then a
 test-only `node:http` proxy (`apps/web/e2e/mixed-proxy.ts`) on the public port. Nest goes
 first so the pg-boss schema exists before Rust queues module events. The proxy's `API_ROUTES`
-table sends ported routes (health, auth, manager-key, people with import, export and handover
-but not `DELETE /api/people/{id}`, teams) and everything outside `/api` to Rust, and the rest
-of `/api` (modules, person erasure, docs) to Nest; moving a prefix is a one-line change. CI's
+table sends ported routes (health, auth, manager-key, modules and career, people with import,
+export, handover and erasure, teams) and everything outside `/api` to Rust, and the rest
+of `/api` (docs) to Nest; moving a prefix is a one-line change. CI's
 `e2e` job runs it after the Node run.

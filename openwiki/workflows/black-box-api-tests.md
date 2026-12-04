@@ -145,9 +145,14 @@ of incoming cookies.
   `BOSCO_BLACKBOX_WEB_DIST` names the `WEB_DIST` directory of the server under test, under a
   dot segment: they write their fixture files (`index.html`, `.secret`, `.git/config`) into
   it. In URL mode `health.e2e` expects the version of `apps/api/package.json`.
+- With `BOSCO_TEST_NO_JOB_WORKER=1` (`jobWorker` in `api-target.ts`), the scenarios that wait
+  for a pg-boss worker to handle `person.handed-over` (career-one-on-ones, two blocks;
+  career-objectives, one). The Rust black-box runner sets it: workers stay on Nest until R6, so
+  those three stay skipped in Rust runs and a Rust deployment needs Nest's worker alongside.
 
 The Rust API runs the files it already serves through
-`pnpm --filter @bosco/api-rs test:blackbox`, which starts the binary with such a directory;
+`pnpm --filter @bosco/api-rs test:blackbox`, which starts the binary with such a directory, with `BOSCO_MODULES=career,example-notes`
+and `BOSCO_CURRENCY=CHF`, and runs the career files and the career export proof too;
 see [Rust API crate](../architecture/rust-api.md).
 
 A new test that needs the in-process app wraps it in `inProcess(...)` and marks itself

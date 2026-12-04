@@ -204,6 +204,30 @@ mod tests {
         }
     }
 
+    /// Erasure only reaches compiled modules: one Nest still registers but Rust does not compile
+    /// would keep its data after an erase, so both registries must list the same modules.
+    #[test]
+    fn the_registered_modules_match_the_nest_registry() {
+        let registry = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../apps/api/src/modules/registry.ts",
+        ))
+        .unwrap();
+        let mut nest: Vec<&str> = registry
+            .split("from '@bosco/module-")
+            .skip(1)
+            .filter_map(|rest| rest.split('\'').next())
+            .filter(|name| *name != "sdk")
+            .collect();
+        nest.sort_unstable();
+        let mut rust: Vec<&str> = REGISTERED_MODULES
+            .iter()
+            .map(|m| m.manifest().name)
+            .collect();
+        rust.sort_unstable();
+        assert_eq!(rust, nest, "REGISTERED_MODULES differs from registry.ts");
+    }
+
     const fn manifest(name: &'static str, purge: bool) -> ModuleManifest {
         ModuleManifest {
             name,

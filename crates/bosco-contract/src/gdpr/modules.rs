@@ -1,7 +1,8 @@
 //! The module step of an erasure (Nest's `beforeCore` in `person-erase.service.ts`): hand the
-//! erased manager's 1:1 notes over, then run every module's erase hook. Each module runs as its own role, on a connection whose
-//! statements and lock waits are bounded by [`MODULE_STATEMENT_TIMEOUT`]; the whole step stays
-//! inside [`MODULE_ERASE_TIMEOUT`](super::MODULE_ERASE_TIMEOUT).
+//! erased manager's 1:1 notes over, then run every module's erase hook. Each module runs as its
+//! own role, on a connection whose statements and lock waits are bounded by
+//! [`MODULE_STATEMENT_TIMEOUT`]; the whole step stays inside
+//! [`MODULE_ERASE_TIMEOUT`](super::MODULE_ERASE_TIMEOUT).
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
