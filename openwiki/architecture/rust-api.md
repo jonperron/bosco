@@ -21,6 +21,9 @@ sources:
   - resource: repo://crates/bosco-api/src/people.rs
   - resource: repo://crates/bosco-api/src/teams.rs
   - resource: repo://crates/bosco-api/tests/people_routes.rs
+  - resource: repo://crates/bosco-api/src/gdpr.rs
+  - resource: repo://crates/bosco-api/src/gdpr/schema.rs
+  - resource: repo://apps/api/test/gdpr/person-export.integration.test.ts
   - resource: repo://deny.toml
   - resource: repo://crates/bosco-api/src/auth/mod.rs
   - resource: repo://crates/bosco-api/src/auth/oidc.rs
@@ -63,6 +66,7 @@ the same pool. Every other route comes in the next steps.
 | `src/auth/issuer.rs` | `BOSCO_TEST_OIDC_ISSUER` guard | `src/auth/test-issuer.ts` |
 | `src/body.rs` | `JsonFields` (Express's JSON parser), class-validator's whitelist and field messages, `ParseUUIDPipe` | `ValidationPipe`, body-parser, `ParseUUIDPipe` |
 | `src/people.rs`, `src/teams.rs` | People CRUD and team routes on the contract services | `src/people/people.controller.ts`, `src/teams/teams.controller.ts` |
+| `src/gdpr.rs`, `src/gdpr/schema.rs` | `GET /api/people/{id}/export` and its OpenAPI schemas | `src/gdpr/person-export.controller.ts`, `person-export.dto.ts` |
 | `src/openapi.rs` | utoipa document (OpenAPI 3.1), served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` |
 | `tests/openapi_contract.rs` | Compares that document with `apps/api/openapi.json` | `pnpm openapi:check` |
 
@@ -245,6 +249,25 @@ body parsers run before its guards:
 - Both bodies must arrive within 300 s (Node's `requestTimeout`), else 408: they are read
   before the session.
 
+## GDPR export (step 6)
+
+`GET /api/people/{id}/export` (Nest's `PersonExportController`), behind `Manager`, then the
+id checked by `src/body.rs`'s `path_uuid` (8-4-4-4-12 hex digits, any version; 400 `Validation
+failed (uuid is expected)`; guards first, so 401/403 come before the 400), then
+`GdprSubject::resolve` (404 through `PeopleError::NotManaged`: "No such person among the people you manage.",
+`error: "Not Found"`), then
+`GdprService::export`, which writes the `export` audit entry before answering. Headers:
+`Content-Disposition: attachment; filename="bosco-person-export.json"` and
+`Cache-Control: no-store`. `GdprError` maps through one exhaustive match: `NotManaged` 404,
+everything else (the erase-only variants cannot come from an export) a logged 500 with
+`code()` only. The module step is the R5 seam: it adds no section, so `modules` is `{}`.
+The erase route (`DELETE /api/people/{id}`) moves to R5 with the module handover. See
+[GDPR core in Rust](rust-contract-gdpr.md).
+
+The response body is `bosco_contract::PersonExport`; `src/gdpr/schema.rs` holds schema-only
+types (`as = ExportedPerson`, ...) that describe it, with `account` built by hand (`allOf`
+around the `ExportedAccount` reference, nullable) and `modules` a free-form object.
+
 ## Run it
 
 ```bash
@@ -282,9 +305,13 @@ and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 `test/web-serving.e2e.test.ts`; with `--google`, it also starts the standalone stub issuer
 on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
 and runs the whole `test/auth/auth.integration.test.ts`, then
-`test/people/people.integration.test.ts`, `test/people/people-import.integration.test.ts` and
-`test/teams/teams.integration.test.ts` (their fixture signs in with session cookies). The TS
-workspaces must be built first
+`test/gdpr/person-export.integration.test.ts`, `test/people/people.integration.test.ts`,
+`test/people/people-import.integration.test.ts` and `test/teams/teams.integration.test.ts`
+(their fixture signs in with session cookies). The Rust server runs no module and no
+`/api/manager-key` route until R5: in URL mode the export file skips its two module tests (the
+module's notes, the unreadable-note 500), expects `modules: {}` instead of
+`{ fixture: { notes: [] } }`, and skips the manager-key half of the self-export test. R5 turns
+them back on. The TS workspaces must be built first
 (`pnpm exec turbo run build --filter='@bosco/api^...'`). `local-mode.integration.test.ts`
 needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mode skips three tests that need in-process options
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`

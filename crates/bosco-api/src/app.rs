@@ -17,6 +17,7 @@ use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 
 use crate::auth::{self, GoogleSignIn};
+use crate::gdpr;
 use crate::health::{HealthState, get_health};
 use crate::openapi;
 use crate::session::{self, AuthState};
@@ -90,6 +91,7 @@ pub fn build_app(options: AppOptions) -> Router {
     }
     if let Some(auth) = options.auth {
         router = router
+            .merge(gdpr::router(auth.clone()))
             .merge(session::router(auth.clone()))
             .merge(people::router(auth.clone()))
             .merge(people_import::router(auth.clone(), &options.modules))
