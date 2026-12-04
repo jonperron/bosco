@@ -134,7 +134,7 @@ pub use key_rotation::{
     rotate_master_key, rotate_master_key_at,
 };
 pub use master_key::{MasterKeyStartupError, load_master_key};
-pub use retention::{RetentionFailed, RetentionService, RetentionSettings};
+pub use retention::{ModuleRetention, RetentionFailed, RetentionService, RetentionSettings};
 pub use sign_in::{SignInError, sign_in};
 
 // What `bosco-api` needs of the core database. It reaches the database only through this crate:

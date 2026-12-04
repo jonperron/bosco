@@ -25,19 +25,7 @@ use uuid::Uuid;
 use crate::common::with_migrated_database;
 use crate::fixture::{MASTER_KEY, ORIGIN, create_handover_queue};
 
-const FIXTURE_MIGRATIONS: ModuleMigrations = ModuleMigrations {
-    journal: include_str!("../../../../modules/fixture/migrations/meta/_journal.json"),
-    files: &[
-        (
-            "0000_items",
-            include_str!("../../../../modules/fixture/migrations/0000_items.sql"),
-        ),
-        (
-            "0001_notes",
-            include_str!("../../../../modules/fixture/migrations/0001_notes.sql"),
-        ),
-    ],
-};
+const FIXTURE_MIGRATIONS: ModuleMigrations = bosco_module_fixture::MIGRATIONS;
 
 const fn manifest(name: &'static str) -> ModuleManifest {
     ModuleManifest {

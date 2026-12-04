@@ -22,8 +22,8 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: /^\/api\/health$/, to: 'rust' },
   { path: /^\/api\/auth\/(login|callback|me|logout|logout-everywhere)$/, to: 'rust' },
   { path: /^\/api\/manager-key$/, to: 'rust' },
-  // The list and every module: all are ported (career since lot R5 step 4c).
-  { path: /^\/api\/modules(\/(career|example-notes)(\/.*)?)?$/, to: 'rust' },
+  // The list and every module path: all are ported (lot R5); an unknown module is Rust's 404.
+  { path: /^\/api\/modules(\/.*)?$/, to: 'rust' },
   { path: /^\/api\/people(\/import)?$/, to: 'rust' },
   { path: /^\/api\/people\/[^/]+(\/export|\/handover)?$/, to: 'rust' },
   { path: /^\/api\/teams(\/.*)?$/, to: 'rust' },

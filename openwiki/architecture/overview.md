@@ -54,7 +54,7 @@ core contract API) are listed in `CLAUDE.md`.
 | `packages/db` | `@bosco/db` | Drizzle schema of the `core` Postgres schema, migrations, demo seed, module roles and schemas | [Core data model](data-model.md) |
 | `packages/crypto` | `@bosco/crypto` | libsodium envelope encryption: per-manager data keys wrapped by the installation master key, rotation | [Encryption](encryption.md) |
 | `packages/module-sdk` | `@bosco/module-sdk` | Module manifest type and the core contract API a module receives | [Module framework](modules.md) |
-| `modules/fixture` | `@bosco/module-fixture` | Test-only module proving the framework; never registered in the app | [Module framework](modules.md) |
+| `modules/fixture` | `@bosco/module-fixture` | Test-only module proving the framework; never registered in the app, TypeScript and the Rust crate `bosco-module-fixture` (dev-dependency of `bosco-api` only) | [Module framework](modules.md) |
 | `modules/career` | `@bosco/module-career` | The career product module (1:1s, objectives, paths, training plan, plan builder), TypeScript and the Rust crate `bosco-module-career` | [Career module](../modules/career.md) |
 | `modules/example-notes` | `@bosco/module-example-notes` | Example module (encrypted notes), TypeScript and the Rust crate `bosco-module-example-notes` | [Module framework](modules.md) |
 | `crates/bosco-api` | `@bosco/api-rs` | axum server replacing `apps/api` route by route | [Rust API crate](rust-api.md) |

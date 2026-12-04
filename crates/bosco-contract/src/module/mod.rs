@@ -15,10 +15,13 @@ pub mod http;
 
 use std::future::Future;
 use std::pin::Pin;
+use std::str::FromStr;
+use std::time::Duration;
 
 use axum::Router;
 use bosco_db::accounts::CoreGrant;
 use serde_json::Value;
+use sqlx::postgres::PgConnectOptions;
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 
@@ -143,6 +146,27 @@ impl ModuleDatabase {
         let pool = PgPool::connect_lazy(&role.connection_string)
             .map_err(|error| bosco_db::modules::ModuleError::Query(error.into()))?;
         Ok(Self { pool })
+    }
+
+    /// [`connect_lazy`](Self::connect_lazy) with every statement bounded by `statement_timeout`
+    /// on every connection (the retention purge's bound, Nest's `MODULE_PURGE_TIMEOUT_MS`).
+    /// Core-only (the grant).
+    pub fn connect_lazy_bounded(
+        app_connection_string: &str,
+        name: &str,
+        statement_timeout: Duration,
+        _grant: CoreGrant,
+    ) -> Result<Self, bosco_db::modules::ModuleError> {
+        let role = bosco_db::modules::module_role(app_connection_string, name)?;
+        let options = PgConnectOptions::from_str(&role.connection_string)
+            .map_err(|error| bosco_db::modules::ModuleError::Query(error.into()))?
+            .options([(
+                "statement_timeout",
+                format!("{}ms", statement_timeout.as_millis()),
+            )]);
+        Ok(Self {
+            pool: PgPool::connect_lazy_with(options),
+        })
     }
 
     pub fn pool(&self) -> &PgPool {
