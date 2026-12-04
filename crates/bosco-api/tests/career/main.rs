@@ -23,4 +23,8 @@ mod objectives_links;
 mod one_on_ones;
 mod one_on_ones_archived;
 mod one_on_ones_stored;
+mod paths;
+mod paths_erase_race;
+mod paths_gdpr;
+mod paths_rights;
 mod rights;

@@ -6,7 +6,7 @@ use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::people_lock::{PeopleLockError, lock_people_writes};
+use crate::people_lock::{PeopleLockError, lock_people_writes, share_people_lock};
 use crate::{DriverError, violated_constraint};
 
 /// A row of `core.person`.
@@ -81,6 +81,25 @@ pub struct Handover {
 pub struct PersonChanges {
     pub display_name: Option<String>,
     pub email: Option<String>,
+}
+
+/// Holds off every people writer, erasure included, until `connection`'s transaction ends
+/// (the people-writes lock, shared), then answers whether the person still exists, read on
+/// `pool`. A write that records the person's id there cannot land after their erasure: either
+/// it commits first and the erasure clears it, or it sees the person gone.
+pub async fn hold_person(
+    connection: &mut Transaction<'_, Postgres>,
+    pool: &PgPool,
+    person_id: Uuid,
+) -> Result<bool, AccessError> {
+    // A transaction, not a bare connection: outside one the lock would end with the statement.
+    share_people_lock(&mut *connection).await?;
+    let exists: bool =
+        sqlx::query_scalar("select exists (select 1 from core.person where id = $1)")
+            .bind(person_id)
+            .fetch_one(pool)
+            .await?;
+    Ok(exists)
 }
 
 /// The people the manager currently manages directly, by name. Their own reports are not in it.

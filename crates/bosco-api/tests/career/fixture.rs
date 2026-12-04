@@ -40,13 +40,14 @@ pub async fn manager(pool: &PgPool, name: &str) -> (String, String) {
     let token = create_session(pool, account.id, 3600).await.unwrap().token;
     (token, account.person_id.unwrap().to_string())
 }
-pub async fn call(
+/// `method` on `uri` as `token`: the status, the Retry-After header and the JSON body.
+pub async fn call_with_headers(
     app: &Router,
     method: Method,
     uri: &str,
     token: &str,
     body: Option<Value>,
-) -> (StatusCode, Value) {
+) -> (StatusCode, Option<String>, Value) {
     let body = body.map(|body| body.to_string()).unwrap_or_default();
     // A real client's framing: the handover route reads no body without a length.
     let mut request = Request::builder()
@@ -66,11 +67,25 @@ pub async fn call(
         .await
         .unwrap();
     let status = response.status();
+    let retry_after = response
+        .headers()
+        .get("retry-after")
+        .map(|value| value.to_str().unwrap().to_owned());
     let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
-    (
-        status,
-        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
-    )
+    let body = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    (status, retry_after, body)
+}
+
+/// [`call_with_headers`] without the headers.
+pub async fn call(
+    app: &Router,
+    method: Method,
+    uri: &str,
+    token: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    let (status, _, body) = call_with_headers(app, method, uri, token, body).await;
+    (status, body)
 }
 pub async fn person_of(app: &Router, token: &str, name: &str) -> String {
     let body =

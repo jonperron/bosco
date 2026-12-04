@@ -26,7 +26,8 @@ use crate::PersonId;
 
 pub use contract::{
     ContractError, ContractPerson, ContractTeam, CoreContract, MAX_JOB_DATA_BYTES,
-    MAX_PURPOSE_LENGTH, ManagedContractPerson, ModuleServices, OneOnOneNote, one_on_one_purpose,
+    MAX_PURPOSE_LENGTH, ManagedContractPerson, ManagerHold, ModuleServices, OneOnOneNote,
+    one_on_one_purpose,
 };
 pub(crate) use handover::ResealFailure;
 pub use handover::{ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne};

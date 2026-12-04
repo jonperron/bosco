@@ -9,7 +9,7 @@ use bosco_module_career::archive_handed_over;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::fixture::{Fixture, NOTES, call, hand_over, with_fixture};
+use crate::fixture::{Fixture, NOTES, call, hand_over, person_of, with_fixture};
 
 /// Hands Pat over from current to other and applies the module's archive event, as Nest's
 /// worker does until R6.
@@ -83,31 +83,66 @@ async fn gdpr_export_objectives_of_every_year_are_listed() {
     .await;
 }
 
+/// An objective with a key result, linked to a 1:1 with an agenda item, about `person`, by
+/// current.
+async fn seed_objective_and_one(f: &Fixture, person: &str) {
+    let route = format!("/people/{person}/objectives");
+    let body = Some(json!({ "year": 2026, "title": "Goes" }));
+    let (_, objective) = f
+        .career(&f.off, &f.current, Method::POST, &route, body)
+        .await;
+    let id = objective["id"].as_str().unwrap();
+    let route = format!("/people/{person}/one-on-ones");
+    let at = Some(json!({ "scheduledAt": "2026-11-30T09:00:00.000Z" }));
+    let (_, one) = f.career(&f.off, &f.current, Method::POST, &route, at).await;
+    let one = one["id"].as_str().unwrap();
+    for (method, route, body) in [
+        (
+            Method::POST,
+            format!("/objectives/{id}/key-results"),
+            Some(json!({ "text": "Gone" })),
+        ),
+        (
+            Method::PUT,
+            format!("/objectives/{id}/one-on-ones/{one}"),
+            None,
+        ),
+        (
+            Method::POST,
+            format!("/one-on-ones/{one}/agenda"),
+            Some(json!({ "text": "Growth" })),
+        ),
+    ] {
+        let (status, _) = f.career(&f.off, &f.current, method, &route, body).await;
+        assert!(status.is_success(), "{route}: {status}");
+    }
+}
+
+/// The rows about `person`: objectives, 1:1s and the items under them.
+async fn rows_about(f: &Fixture, person: &str) -> i64 {
+    sqlx::query_scalar(
+        "select (select count(*) from module_career.objective where person_id = $1) \
+         + (select count(*) from module_career.one_on_one where person_id = $1) \
+         + (select count(*) from module_career.objective_key_result k \
+            join module_career.objective o on o.id = k.objective_id where o.person_id = $1) \
+         + (select count(*) from module_career.objective_one_on_one l \
+            join module_career.objective o on o.id = l.objective_id where o.person_id = $1) \
+         + (select count(*) from module_career.one_on_one_agenda_item a \
+            join module_career.one_on_one m on m.id = a.one_on_one_id where m.person_id = $1)",
+    )
+    .bind(Uuid::parse_str(person).unwrap())
+    .fetch_one(&f.pool)
+    .await
+    .unwrap()
+}
+
 #[tokio::test]
 async fn gdpr_erase_person_removes_objectives_one_on_ones_and_their_items() {
     with_fixture(|f| async move {
-        let route = format!("/people/{}/objectives", f.pat);
-        let body = Some(json!({ "year": 2026, "title": "Goes" }));
-        let (_, objective) = f
-            .career(&f.off, &f.current, Method::POST, &route, body)
-            .await;
-        let id = objective["id"].as_str().unwrap();
-        let (one, _, _) = f.seed(&f.current).await;
-        for (method, route, body) in [
-            (
-                Method::POST,
-                format!("/objectives/{id}/key-results"),
-                Some(json!({ "text": "Gone" })),
-            ),
-            (
-                Method::PUT,
-                format!("/objectives/{id}/one-on-ones/{one}"),
-                None,
-            ),
-        ] {
-            let (status, _) = f.career(&f.off, &f.current, method, &route, body).await;
-            assert!(status.is_success(), "{route}: {status}");
-        }
+        seed_objective_and_one(&f, &f.pat).await;
+        let sam = person_of(&f.off, &f.current, "Sam").await;
+        seed_objective_and_one(&f, &sam).await;
+        assert_eq!(rows_about(&f, &f.pat).await, 5, "Pat's rows seeded");
         let app = f.erasing_app();
         let uri = format!("/api/people/{}", f.pat);
         let (status, body) = call(&app, Method::DELETE, &uri, &f.current, None).await;
@@ -115,7 +150,7 @@ async fn gdpr_erase_person_removes_objectives_one_on_ones_and_their_items() {
         let own = "select (select count(*) from module_career.objective where person_id = $1) \
                    + (select count(*) from module_career.one_on_one where person_id = $1)";
         assert_eq!(count(&f, own).await, 0, "the person's rows");
-        // Every row of this install is Pat's: none may stay behind.
+        // Items follow their objective or 1:1 by cascade; Sam's stay.
         let items: i64 = sqlx::query_scalar(
             "select (select count(*) from module_career.objective_key_result) \
              + (select count(*) from module_career.objective_one_on_one) \
@@ -125,7 +160,11 @@ async fn gdpr_erase_person_removes_objectives_one_on_ones_and_their_items() {
         .fetch_one(&f.pool)
         .await
         .unwrap();
-        assert_eq!(items, 0, "items follow by cascade");
+        assert_eq!(
+            (items, rows_about(&f, &sam).await),
+            (3, 5),
+            "only Sam's rows and items left"
+        );
     })
     .await;
 }

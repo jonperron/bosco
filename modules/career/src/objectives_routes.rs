@@ -24,7 +24,7 @@ pub const YEAR_MIN: i64 = 2000;
 pub const YEAR_MAX: i64 = 2100;
 
 // Nest's contract repeats it on these routes: the controller declares it, the core adds it again.
-const TOO_MANY_TWICE: &str = "Too many writes from your account; retry after Retry-After \
+pub const TOO_MANY_TWICE: &str = "Too many writes from your account; retry after Retry-After \
     seconds.\n\nToo many writes from your account; retry after Retry-After seconds.";
 
 const NOT_FOUND: &str = "objective_not_found (not of a person you manage now) or item_not_found.";

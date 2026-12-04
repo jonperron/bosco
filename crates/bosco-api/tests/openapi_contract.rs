@@ -155,7 +155,7 @@ fn the_rust_contract_matches_nest_on_every_ported_path() {
     );
 }
 
-/// The career module's ported paths (lot R5 step 4a), mounted as `bosco-api` will mount it once
+/// The career module's ported paths (lot R5 steps 4a and 4b), mounted as `bosco-api` will mount it once
 /// registered (step 4c): same comparison, over those paths only.
 #[test]
 fn the_career_contract_matches_nest_on_its_ported_paths() {
@@ -185,7 +185,11 @@ fn the_career_contract_matches_nest_on_its_ported_paths() {
     for line in &lines {
         println!("  {line}");
     }
-    assert_eq!(paths.len(), 13, "the 4a paths: 1:1s, profile, objectives");
+    assert_eq!(
+        paths.len(),
+        22,
+        "the 4a paths (1:1s, profile, objectives) and the 4b career paths"
+    );
     assert_eq!(
         lines, ACCEPTED,
         "the career contract drifted from apps/api/openapi.json"

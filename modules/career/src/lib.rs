@@ -1,6 +1,6 @@
 //! The career module (lot R5 step 4; port of `src/*.ts`): 1:1s with encrypted notes, the career
-//! profile and objectives so far (step 4a); career paths, training plans, the plan builder and
-//! growth follow (4b). It reaches the core through its [`CoreContract`] only, and its tables
+//! profile and objectives (step 4a); the career paths and every GDPR slice (4b). The training
+//! plan, plan builder and growth routes are not ported yet. It reaches the core through its [`CoreContract`] only, and its tables
 //! through its own [`ModuleDatabase`]. Not registered yet: Nest serves career until step 4c.
 
 /// The columns of [`OneOnOneRow`], for `concat!`: queries stay static strings.
@@ -12,8 +12,12 @@ macro_rules! row_columns {
 }
 
 mod body;
+mod career_paths;
+mod career_paths_dto;
+mod career_paths_routes;
 mod errors;
 mod gdpr;
+mod growth_gdpr;
 mod objectives;
 mod objectives_routes;
 mod one_on_one_rows;
@@ -74,6 +78,21 @@ static MANIFEST: ModuleManifest = ModuleManifest {
     objectives_routes::remove_key_result,
     objectives_routes::link,
     objectives_routes::unlink,
+    career_paths_routes::list,
+    career_paths_routes::create,
+    career_paths_routes::read,
+    career_paths_routes::rename,
+    career_paths_routes::remove,
+    career_paths_routes::add_level,
+    career_paths_routes::reorder_levels,
+    career_paths_routes::rename_level,
+    career_paths_routes::remove_level,
+    career_paths_routes::add_competency,
+    career_paths_routes::reorder_competencies,
+    career_paths_routes::rename_competency,
+    career_paths_routes::remove_competency,
+    career_paths_routes::read_cell,
+    career_paths_routes::update_cell,
 ))]
 pub struct CareerApi;
 
@@ -91,6 +110,7 @@ impl Module for Career {
         one_on_ones_routes::router()
             .merge(profile::router())
             .merge(objectives_routes::router())
+            .merge(career_paths_routes::router())
             .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
             .with_state(db)
     }

@@ -27,9 +27,11 @@ user (screens People > 1:1s, Objectives, Training plan, Profile; Career &
 training > Paths, Plan builder) and the decisions of 2026-11-30 below. Every
 slice starts after lot 7 (module framework) is merged.
 
-Rust port (lot R5): the 1:1s, the profile and the objectives are ported to the crate
-`bosco-module-career` (step 4a), still served by Nest until step 4c; see
-[the module framework](../architecture/modules.md#career-in-rust-first-part-lot-r5-step-4a).
+Rust port (lot R5): the 1:1s, the profile and the objectives (step 4a), then the career paths
+and the module's full GDPR export and erase (step 4b), are ported to the crate
+`bosco-module-career`, still served by Nest until step 4c; see
+[the module framework](../architecture/modules.md#career-in-rust-first-part-lot-r5-step-4a)
+and [its second part](../architecture/modules.md#career-in-rust-second-part-lot-r5-step-4b).
 
 ## 1. Purpose and scope
 
