@@ -19,6 +19,8 @@ mod common;
 mod create_erase_race;
 mod fixture;
 mod gdpr;
+mod growth;
+mod growth_rights;
 mod objectives;
 mod objectives_links;
 mod one_on_ones;

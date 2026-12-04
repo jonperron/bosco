@@ -138,6 +138,23 @@ pub fn one_of(name: &str, value: Option<&Value>, allowed: &[&'static str]) -> Fi
         })
 }
 
+/// `@IsUUID()`: validator.js' `all` form, versions 1 to 8 with the RFC variant, nil or max.
+pub fn uuid(name: &str, value: Option<&Value>) -> Field<uuid::Uuid> {
+    let all = |raw: &&str| {
+        let lower = raw.to_ascii_lowercase();
+        let bytes = lower.as_bytes();
+        lower == "00000000-0000-0000-0000-000000000000"
+            || lower == "ffffffff-ffff-ffff-ffff-ffffffffffff"
+            || (matches!(bytes.get(14), Some(b'1'..=b'8'))
+                && matches!(bytes.get(19), Some(b'8' | b'9' | b'a' | b'b')))
+    };
+    value
+        .and_then(Value::as_str)
+        .filter(all)
+        .and_then(hyphenated_uuid)
+        .ok_or_else(|| vec![format!("{name} must be a UUID")])
+}
+
 /// `@IsArray() @ArrayMaxSize(max) @ArrayUnique() @IsUUID('all', { each: true })`.
 pub fn uuid_list(name: &str, value: Option<&Value>, max: usize) -> Field<Vec<uuid::Uuid>> {
     let each = format!("each value in {name} must be a UUID");
@@ -182,6 +199,35 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn uuid_takes_validator_js_all_form_only() {
+        let field = |value: Value| uuid("id", Some(&value)).is_ok();
+        assert!(field(json!("6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f")), "v4");
+        assert!(
+            field(json!("6F1C2B4E-8D3A-7C5B-AE7F-0A1B2C3D4E5F")),
+            "v7, upper case"
+        );
+        assert!(field(json!("00000000-0000-0000-0000-000000000000")), "nil");
+        assert!(
+            !field(json!("00000000-0000-0000-0000-000000000001")),
+            "version 0"
+        );
+        assert!(
+            !field(json!("6f1c2b4e-8d3a-4c5b-1e7f-0a1b2c3d4e5f")),
+            "NCS variant"
+        );
+        assert!(
+            !field(json!("6f1c2b4e8d3a4c5b9e7f0a1b2c3d4e5f")),
+            "simple form"
+        );
+        assert!(!field(json!(7)), "not a string");
+        assert_eq!(
+            uuid("id", None),
+            Err(vec!["id must be a UUID".to_owned()]),
+            "missing"
+        );
+    }
 
     #[test]
     fn js_trim_matches_javascript() {

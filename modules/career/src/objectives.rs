@@ -67,7 +67,7 @@ pub struct ObjectiveChanges {
     pub progress: Option<i32>,
 }
 
-async fn needs_managed(core: &CoreContract, person: Uuid) -> Result<(), CareerError> {
+pub(crate) async fn needs_managed(core: &CoreContract, person: Uuid) -> Result<(), CareerError> {
     match core.find_person(PersonId(person)).await? {
         Some(_) => Ok(()),
         None => Err(PERSON_NOT_MANAGED),

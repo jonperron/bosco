@@ -72,8 +72,9 @@ impl Kind {
     }
 }
 
-/// Placements, assessments, skills and training items reference rows without cascade.
-fn in_use(error: sqlx::Error, refusal: CareerError) -> CareerError {
+/// Placements, assessments, skills and training items reference rows without cascade: a
+/// foreign key violation (23503) answers `refusal`.
+pub(crate) fn in_use(error: sqlx::Error, refusal: CareerError) -> CareerError {
     if sql_state(&error).as_deref() == Some("23503") {
         refusal
     } else {

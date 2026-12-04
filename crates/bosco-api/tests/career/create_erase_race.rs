@@ -1,4 +1,4 @@
-//! A 1:1 or objective create about a person racing that person's erasure: once the erasure
+//! A 1:1, objective or growth write about a person racing that person's erasure: once the erasure
 //! commits, no row is about them. The erasure is held after its career step (on the person row
 //! its core step deletes), so the create comes in the window where the career rows are already
 //! erased but the person still exists.
@@ -10,13 +10,17 @@ use tokio::task::JoinHandle;
 use uuid::Uuid;
 
 use crate::fixture::{BASE, Fixture, with_fixture};
+use crate::paths::{Seeded, seed};
 use crate::paths_erase_race::{spawn_call, until_waiting};
 
 /// Career rows about `person` that a create writes.
 async fn about(pool: &PgPool, person: &str) -> i64 {
     sqlx::query_scalar(
         "select (select count(*) from module_career.one_on_one where person_id = $1::uuid) \
-         + (select count(*) from module_career.objective where person_id = $1::uuid)",
+         + (select count(*) from module_career.objective where person_id = $1::uuid) \
+         + (select count(*) from module_career.career_placement where person_id = $1::uuid) \
+         + (select count(*) from module_career.assessment where person_id = $1::uuid) \
+         + (select count(*) from module_career.skill_to_grow where person_id = $1::uuid)",
     )
     .bind(person)
     .fetch_one(pool)
@@ -25,14 +29,27 @@ async fn about(pool: &PgPool, person: &str) -> i64 {
 }
 
 fn create(f: &Fixture, route: &str, body: Value) -> JoinHandle<(StatusCode, Value)> {
+    write(f, Method::POST, route, body)
+}
+
+fn write(f: &Fixture, method: Method, route: &str, body: Value) -> JoinHandle<(StatusCode, Value)> {
     let uri = format!("{BASE}/people/{}/{route}", f.pat);
-    spawn_call(&f.off, Method::POST, uri, &f.current, Some(body))
+    spawn_call(&f.off, method, uri, &f.current, Some(body))
 }
 
 /// Erases Pat while `create` comes in after the career step: the create must wait for the
 /// erasure, then find Pat gone.
 async fn create_during_the_erasure(route: &'static str, body: Value) {
+    write_during_the_erasure(Method::POST, move |_| (route.to_owned(), body)).await;
+}
+
+/// [`create_during_the_erasure`] for any write, its route and body built from a seeded path.
+async fn write_during_the_erasure(
+    method: Method,
+    request: impl FnOnce(&Seeded) -> (String, Value) + Send + 'static,
+) {
     with_fixture(move |f| async move {
+        let (route, body) = request(&seed(&f, &f.current_id).await);
         let erasing = f.erasing_app();
         let mut held = f.pool.begin().await.unwrap();
         sqlx::query("select id from core.person where id = $1 for update")
@@ -43,7 +60,7 @@ async fn create_during_the_erasure(route: &'static str, body: Value) {
         let uri = format!("/api/people/{}", f.pat);
         let erasure = spawn_call(&erasing, Method::DELETE, uri, &f.current, None);
         until_waiting(&f.pool, 1, &erasure).await;
-        let write = create(&f, route, body);
+        let write = write(&f, method, &route, body);
         until_waiting(&f.pool, 2, &write).await;
         held.rollback().await.unwrap();
         let (erased, body) = erasure.await.unwrap();
@@ -69,6 +86,33 @@ async fn one_on_one_create_during_the_erasure_of_its_person_is_refused() {
 async fn objective_create_during_the_erasure_of_its_person_is_refused() {
     let objective = json!({ "year": 2026, "title": "Ship v1" });
     create_during_the_erasure("objectives", objective).await;
+}
+
+#[tokio::test]
+async fn placement_put_during_the_erasure_of_its_person_is_refused() {
+    write_during_the_erasure(Method::PUT, |path| {
+        let body = json!({ "pathId": path.path, "currentLevelId": path.levels[0] });
+        ("placement".to_owned(), body)
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn assessment_put_during_the_erasure_of_its_person_is_refused() {
+    write_during_the_erasure(Method::PUT, |path| {
+        let body = json!({ "selfLevel": 4, "managerLevel": 3, "assessedOn": "2026-11-30" });
+        (format!("assessments/{}", path.competencies[0]), body)
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn skill_put_during_the_erasure_of_its_person_is_refused() {
+    write_during_the_erasure(Method::PUT, |path| {
+        let body = json!({ "nowLevel": 3, "targetLevel": 4 });
+        (format!("skills/{}", path.competencies[0]), body)
+    })
+    .await;
 }
 
 #[tokio::test]

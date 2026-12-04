@@ -116,6 +116,20 @@ pub const TOO_MANY_COMPETENCIES: CareerError = conflict(
     "This path holds the most competencies.",
 );
 
+// `training-plan.errors.ts`.
+pub const PLACEMENT_NOT_FOUND: CareerError = not_found(
+    "placement_not_found",
+    "This person is not on a career path yet.",
+);
+pub const ASSESSMENT_NOT_FOUND: CareerError = not_found(
+    "assessment_not_found",
+    "No assessment of this competency for this person.",
+);
+pub const SKILL_NOT_FOUND: CareerError = not_found(
+    "skill_not_found",
+    "This competency is not a skill to grow for this person.",
+);
+
 /// The manager was erased while their write was in flight: their session is gone too.
 pub const MANAGER_GONE: CareerError = CareerError::Coded(
     StatusCode::UNAUTHORIZED,
