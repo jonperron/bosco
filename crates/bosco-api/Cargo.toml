@@ -35,6 +35,10 @@ url = "2"
 utoipa = "6.0.0"
 uuid = "1"
 
+[features]
+# Compiles the test-only BOSCO_TEST_OIDC_ISSUER override (black-box suite); off in releases.
+test-issuer = []
+
 [dev-dependencies]
 # The integration tests create and drop their throwaway database themselves.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }

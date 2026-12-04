@@ -70,7 +70,9 @@ function freePort() {
   });
 }
 
-const build = spawnSync('cargo', ['build', '--locked', '-p', 'bosco-api'], {
+// The stub issuer override (BOSCO_TEST_OIDC_ISSUER) is compiled only with this feature.
+const cargoBuild = ['build', '--locked', '-p', 'bosco-api', '--features', 'test-issuer'];
+const build = spawnSync('cargo', cargoBuild, {
   cwd: root,
   stdio: 'inherit',
 });

@@ -4,8 +4,8 @@
   "version": "0.0.1",
   "scripts": {
     "build": "cargo build --locked -p bosco-api",
-    "lint": "cargo fmt -p bosco-api --check && cargo clippy --locked -p bosco-api --all-targets -- -D warnings",
-    "test": "cargo test --locked -p bosco-api --lib --bins --test openapi_contract --test serve",
+    "lint": "cargo fmt -p bosco-api --check && cargo clippy --locked -p bosco-api --all-targets -- -D warnings && cargo clippy --locked -p bosco-api --all-targets --features test-issuer -- -D warnings",
+    "test": "cargo test --locked -p bosco-api --lib --bins --test openapi_contract --test serve && cargo test --locked -p bosco-api --features test-issuer --lib",
     "test:blackbox": "node scripts/blackbox.mjs"
   }
 }

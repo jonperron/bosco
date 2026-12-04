@@ -150,7 +150,12 @@ Same wire contract as Nest, so a login started on one server can end on the othe
   [black-box API tests](../workflows/black-box-api-tests.md): read with the other variables
   (`.env` included, as Nest's dotenv), refused at startup unless `NODE_ENV` is exactly
   `test`, Google mode is on and the value is `http://127.0.0.1:<port>` or
-  `http://[::1]:<port>`; a warning names the issuer at startup.
+  `http://[::1]:<port>`; a warning names the issuer at startup. The override is compiled
+  only with the `test-issuer` cargo feature (off by default, so release builds and the Docker
+  image lack it); without it, a set value stops the startup with "this build does not support
+  the test OIDC issuer override". `cargo test -p bosco-api` (the CI rust job) runs the
+  refusal tests; the crate's `pnpm test` and `pnpm lint` (turbo) also run the lib tests and
+  clippy with `--features test-issuer`, which cover the guard.
 
 ## Sessions (step 2a)
 
@@ -303,7 +308,8 @@ end), starts the binary on it on a free loopback port with a `WEB_DIST` under a 
 and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 [black-box API tests](../workflows/black-box-api-tests.md)):
 `test/health.e2e.test.ts`, `test/security-headers.e2e.test.ts` and
-`test/web-serving.e2e.test.ts`; with `--google`, it also starts the standalone stub issuer
+`test/web-serving.e2e.test.ts`. It builds the binary with `--features test-issuer`; with
+`--google`, it also starts the standalone stub issuer
 on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
 and runs the whole `test/auth/auth.integration.test.ts`, then
 `test/gdpr/person-export.integration.test.ts`, `test/people/people.integration.test.ts`,

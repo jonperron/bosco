@@ -112,9 +112,11 @@ Contract for another server implementation (the Rust `bosco-api`, R4 step 2): th
 a silent fallback to Google); plain-HTTP discovery, token and JWKS requests allowed for that
 issuer only; ID tokens checked exactly as for Google (signature against the issuer's JWKS,
 issuer, audience = `GOOGLE_CLIENT_ID`, expiry, nonce); a JWKS refetch on an unknown `kid`.
-A Rust build may additionally compile the override out of release builds. The Rust server
-honours it since R4 step 2b (`crates/bosco-api/src/auth/issuer.rs`), and
-`pnpm --filter @bosco/api-rs test:blackbox -- --google` starts the stub and sets it; see
+The Rust server honours it since R4 step 2b (`crates/bosco-api/src/auth/issuer.rs`), only
+when built with the `test-issuer` cargo feature (2026-12-04): release builds do not contain
+the override and refuse a set `BOSCO_TEST_OIDC_ISSUER` at startup ("this build does not
+support the test OIDC issuer override"). `pnpm --filter @bosco/api-rs test:blackbox -- --google`
+builds with the feature, starts the stub and sets it; see
 [Rust API crate](../architecture/rust-api.md).
 
 ### Cookies over plain HTTP
