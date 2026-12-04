@@ -19,11 +19,19 @@ pub struct Account {
     pub person_id: Option<Uuid>,
 }
 
-/// Permission to build local mode's rights (`bosco_contract::RightsService::local`), which mint
-/// a manager without a session. Only crates allowed to depend on this one build it: `deny.toml`
-/// bans `bosco-db` from `bosco-api` and the module crates, so in practice `bosco-core`.
-#[derive(Debug, Default)]
-pub struct LocalModeGrant(());
+/// Permission for the core-only constructors of `bosco-contract`: `RightsService::local` (mints
+/// a manager without a session) and `ManagerKeys::new` (holds the master key). Only crates
+/// allowed to depend on this one build it: `deny.toml` bans `bosco-db` from `bosco-api` and the
+/// module crates, so in practice `bosco-core`. No `Default`: `Default::default()` would build it
+/// without naming this crate.
+#[derive(Debug)]
+pub struct CoreGrant(());
+
+impl CoreGrant {
+    pub fn issue() -> Self {
+        Self(())
+    }
+}
 
 /// Claims of an ID token the caller has already verified (signature, issuer, domain, email).
 #[derive(Debug, Clone)]

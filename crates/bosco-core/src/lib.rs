@@ -4,39 +4,62 @@
 //!
 //! - the installation master key: [`load_master_key`] (load the configured file, check it
 //!   against the stored state) and [`rotate_master_key`];
+//! - the manager keys service: [`manager_keys`], the only way to a
+//!   [`ManagerKeys`](bosco_contract::ManagerKeys), which holds the master key;
 //! - local mode's rights: [`local_rights`], the only way to a
 //!   [`RightsService::local`](bosco_contract::RightsService::local) and so to its
 //!   [`local_manager`](bosco_contract::RightsService::local_manager);
 //! - the core database calls `bosco-api` makes (connect, migrate, accounts, sessions), so that
 //!   `bosco-api` never depends on `bosco-db`.
 //!
-//! Through this crate both compile:
+//! Through this crate these compile:
 //!
 //! ```
-//! async fn core(pool: sqlx::PgPool, old: &bosco_contract::MasterKey, new: &bosco_contract::MasterKey) {
+//! async fn core(pool: sqlx::PgPool, old: &bosco_core::MasterKey, new: &bosco_core::MasterKey) {
 //!     let rights = bosco_core::local_rights(pool.clone(), false);
 //!     let _manager = rights.local_manager().await;
 //!     let _rotated = bosco_core::rotate_master_key(&pool, old, new, 100).await;
+//!     let _keys = bosco_core::manager_keys(pool, None);
 //! }
 //! ```
 //!
-//! With `bosco-contract` alone, neither does: each block below must fail to compile.
+//! With `bosco-contract` alone, none does: each block below must fail to compile.
+//!
+//! (Stable rustdoc does not check the error codes; they say which error is meant.)
 //!
 //! ```compile_fail,E0061
-//! // The local rights need a `bosco_db::accounts::LocalModeGrant`, out of a module's reach.
+//! // The local rights need a `bosco_db::accounts::CoreGrant`, out of a module's reach.
 //! fn local(pool: bosco_contract::PgPool) -> bosco_contract::RightsService {
 //!     bosco_contract::RightsService::local(pool, false)
 //! }
 //! ```
 //!
+//! ```compile_fail,E0277
+//! // Nor can inference build the grant without naming `bosco_db`.
+//! fn local(pool: bosco_contract::PgPool) -> bosco_contract::RightsService {
+//!     bosco_contract::RightsService::local(pool, false, Default::default())
+//! }
+//! ```
+//!
+//! ```compile_fail,E0277
+//! fn keys(pool: bosco_contract::PgPool) -> bosco_contract::ManagerKeys {
+//!     bosco_contract::ManagerKeys::new(pool, None, Default::default())
+//! }
+//! ```
+//!
+//! ```compile_fail,E0432
+//! // The master key type is not re-exported either.
+//! use bosco_contract::MasterKey;
+//! ```
+//!
 //! ```compile_fail,E0425
-//! async fn rotate(pool: &bosco_contract::PgPool, key: &bosco_contract::MasterKey) {
+//! async fn rotate(pool: &bosco_contract::PgPool, key: &bosco_crypto::MasterKey) {
 //!     let _ = bosco_contract::rotate_master_key(pool, key, key, 100).await;
 //! }
 //! ```
 //!
 //! ```compile_fail,E0425
-//! async fn rotate_at(pool: &bosco_contract::PgPool, key: &bosco_contract::MasterKey) {
+//! async fn rotate_at(pool: &bosco_contract::PgPool, key: &bosco_crypto::MasterKey) {
 //!     let _ = bosco_contract::rotate_master_key_at(pool, key, key, 100, 1).await;
 //! }
 //! ```
@@ -50,11 +73,11 @@
 mod key_rotation;
 mod master_key;
 
-use bosco_contract::RightsService;
-use bosco_db::accounts::LocalModeGrant;
+use bosco_contract::{ManagerKeys, RightsService};
+use bosco_db::accounts::CoreGrant;
 use sqlx::PgPool;
 
-pub use bosco_crypto::load_master_key_from_file;
+pub use bosco_crypto::{MasterKey, load_master_key_from_file};
 pub use key_rotation::{
     DEFAULT_ROTATION_BATCH_SIZE, MasterKeyRotationError, MasterKeyRotationResult,
     rotate_master_key, rotate_master_key_at,
@@ -69,5 +92,10 @@ pub use bosco_db::{DbError, DriverError, accounts, connect, migrate, sessions};
 /// The rights of a local-mode install (`GOOGLE_AUTH_ENABLED` off). Build it only behind the
 /// local-mode check: its [`RightsService::local_manager`] signs in without a session.
 pub fn local_rights(pool: PgPool, one_on_one_sharing: bool) -> RightsService {
-    RightsService::local(pool, one_on_one_sharing, LocalModeGrant::default())
+    RightsService::local(pool, one_on_one_sharing, CoreGrant::issue())
+}
+
+/// The manager keys service; `master_key` is what [`load_master_key`] returned at startup.
+pub fn manager_keys(pool: PgPool, master_key: Option<MasterKey>) -> ManagerKeys {
+    ManagerKeys::new(pool, master_key, CoreGrant::issue())
 }

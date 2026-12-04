@@ -6,8 +6,7 @@
 // Helpers outside the test functions abort the test on a failed setup step, as in common/.
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
-// bosco-contract's support module (it also serves the rights matrix; not every helper is used).
-#[allow(dead_code)]
+// bosco-contract's support module (it also serves the rights matrix).
 #[path = "../../bosco-contract/tests/common/mod.rs"]
 mod common;
 
@@ -16,12 +15,10 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use bosco_contract::{
-    KeyError, ManagerContext, ManagerKeyStatus, ManagerKeys, MasterKey, RightsService,
-};
+use bosco_contract::{KeyError, ManagerContext, ManagerKeyStatus, RightsService};
 use bosco_core::{
-    MasterKeyRotationError, MasterKeyRotationResult, MasterKeyStartupError, load_master_key,
-    rotate_master_key,
+    MasterKey, MasterKeyRotationError, MasterKeyRotationResult, MasterKeyStartupError,
+    load_master_key, manager_keys as keys_service, rotate_master_key,
 };
 use bosco_db::manager_keys;
 use common::fixture::sign_in;
@@ -199,7 +196,7 @@ async fn startup_accepts_no_file_no_state_and_the_current_key_only() {
         );
 
         // The first key creation, under B, records B's fingerprint: A is refused from then on.
-        let keys = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-b")));
+        let keys = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-b")));
         keys.create(&manager(&pool, "first").await).await.unwrap();
         let refused = load(file_a.clone()).await;
         assert!(
@@ -229,7 +226,7 @@ async fn create_status_and_encryption_follow_the_nest_rules() {
         let alice = manager(&pool, "alice").await;
         let bob = manager(&pool, "bob").await;
 
-        let unconfigured = ManagerKeys::new(pool.clone(), None);
+        let unconfigured = keys_service(pool.clone(), None);
         let status = unconfigured.status(&alice).await.unwrap();
         let expected = ManagerKeyStatus {
             has_key: false,
@@ -246,7 +243,7 @@ async fn create_status_and_encryption_follow_the_nest_rules() {
             "master key checked first"
         );
 
-        let keys = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-a")));
+        let keys = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-a")));
         let missing = keys.encrypt_for(&alice, b"x", "note:1").await;
         assert!(matches!(missing, Err(KeyError::NoManagerKey)), "no key yet");
         keys.create(&alice).await.unwrap();
@@ -286,7 +283,7 @@ async fn concurrent_first_creations_keep_one_key() {
     with_migrated_pool(|pool| async move {
         let vectors = vectors();
         let alice = manager(&pool, "alice").await;
-        let keys = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-a")));
+        let keys = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-a")));
         let (first, second) = tokio::join!(keys.create(&alice), keys.create(&alice));
         let outcomes = [first, second];
         let created = outcomes.iter().filter(|outcome| outcome.is_ok()).count();
@@ -311,7 +308,7 @@ async fn creation_waits_for_a_rotation_and_refuses_a_rotated_key() {
             master_key(&vectors, "master-key-a"),
             master_key(&vectors, "master-key-b"),
         );
-        let under_a = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-a")));
+        let under_a = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-a")));
         under_a
             .create(&manager(&pool, "alice").await)
             .await
@@ -323,7 +320,7 @@ async fn creation_waits_for_a_rotation_and_refuses_a_rotated_key() {
             .await
             .unwrap();
         let bob = manager(&pool, "bob").await;
-        let under_b = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-b")));
+        let under_b = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-b")));
         let busy = under_b.create(&bob).await;
         assert!(
             matches!(busy, Err(KeyError::MasterKeyBusy)),
@@ -350,7 +347,7 @@ async fn typescript_keys_open_in_rust_and_rust_keys_open_in_typescript() {
         let ts_manager = manager_with_id(&pool, owner, "vector-owner").await;
         store_wrapped_key(&pool, &ts_manager, &hex(field(note, "wrappedKey"))).await;
         let rust_manager = manager(&pool, "rust-owner").await;
-        let under_a = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-a")));
+        let under_a = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-a")));
         under_a.create(&rust_manager).await.unwrap();
 
         // TypeScript to Rust: a TS-wrapped key and TS ciphertext open in the Rust service.
@@ -389,7 +386,7 @@ async fn typescript_keys_open_in_rust_and_rust_keys_open_in_typescript() {
             already_current: 0,
         };
         assert_eq!(result, expected_result, "both keys moved, one per batch");
-        let under_b = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-b")));
+        let under_b = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-b")));
         let opened = under_b
             .decrypt_for(&ts_manager, &ts_ciphertext, purpose)
             .await
@@ -424,7 +421,7 @@ async fn rotation_resumes_and_refuses_wrong_files() {
         let back = rotate_master_key(&pool, &b, &a, 100).await.unwrap();
         assert_eq!(back.rewrapped, 0, "back to A, still no keys");
 
-        let keys = ManagerKeys::new(pool.clone(), Some(master_key(&vectors, "master-key-a")));
+        let keys = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-a")));
         for name in ["m1", "m2", "m3"] {
             keys.create(&manager(&pool, name).await).await.unwrap();
         }

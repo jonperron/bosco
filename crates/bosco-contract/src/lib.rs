@@ -7,7 +7,7 @@
 //! from [`RightsService::manager_for_session`], which finds the session row, so no caller can
 //! name the manager. Local mode's one manager comes from [`RightsService::local_manager`], on a
 //! service built with [`RightsService::local`] only, which takes a `bosco-db` grant: only
-//! `bosco-core` builds it (`bosco_core::local_rights`).
+//! `bosco-core` builds it (`bosco_core::local_rights`); so does [`ManagerKeys::new`].
 //!
 //! A proof is a snapshot of one check, not a lock: a handover can land between the check and a
 //! write. Writes still go through the `bosco-db` functions that filter on the manager under the
@@ -98,7 +98,7 @@ mod rights;
 mod sign_in;
 
 pub use bosco_db::accounts::OidcIdentity;
-pub use bosco_crypto::{CryptoError, MasterKey, Plaintext};
+pub use bosco_crypto::{CryptoError, Plaintext};
 pub use gdpr::{
     ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
     ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,

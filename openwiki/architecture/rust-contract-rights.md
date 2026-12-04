@@ -63,7 +63,7 @@ tables through `bosco-db` (`access::is_managed_by`, `access::was_manager_of`,
 - `local_manager()`: local mode's one manager (`local_manager_identity()`:
   subject `local`, `manager@localhost`), created if missing, then its person
   cached. Only a service built with `RightsService::local(pool, sharing, grant)`
-  has one, and the `bosco_db::accounts::LocalModeGrant` it takes keeps it core-only:
+  has one, and the `bosco_db::accounts::CoreGrant` it takes keeps it core-only:
   `bosco-api` calls `bosco_core::local_rights(pool, sharing)` (see
   [bosco-core](rust-core.md)); `RightsService::new` (Google mode) answers `RightsError::NoSession`.
   `bosco-api` calls it only after its own-loopback-origin check; there is no
