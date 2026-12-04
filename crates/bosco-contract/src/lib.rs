@@ -99,6 +99,8 @@ mod rights;
 
 // Module crates build their routes with the axum this contract was built with.
 pub use axum;
+// The HTTP edge module routes share with the core (bodies, path ids, Nest's error bodies).
+pub use module::http;
 pub use module::{
     ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAX_JOB_DATA_BYTES,
     MAX_PURPOSE_LENGTH, ManagedContractPerson, Module, ModuleDatabase, ModuleError, ModuleFuture,

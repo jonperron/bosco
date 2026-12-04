@@ -3,138 +3,14 @@
 //! messages (in its order: decorators run bottom-up, two failed `@Matches` share one message),
 //! and `ParseUUIDPipe`.
 
-use std::collections::HashMap;
-use std::fmt;
-
-use axum::body::Bytes;
-use axum::extract::{FromRequest, Request};
-use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
+use bosco_contract::http::hyphenated_uuid;
+// The body parser is the contract's, shared with the module routes.
+pub use bosco_contract::http::{JSON_BODY_LIMIT, JsonFields, collect, parse_fields};
 use bosco_contract::validation::{Email, EmailRule, Name, NameRule};
-use serde::Deserialize;
-use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 use uuid::Uuid;
 
 use crate::error::ApiError;
-
-/// body-parser's default `limit: '100kb'`; the routers apply it as their body limit.
-pub const JSON_BODY_LIMIT: usize = 100 * 1024;
-
-/// A JSON body's top-level fields, in the order sent. A repeated key keeps its first place and
-/// its last value, as `JSON.parse` does; an array's fields are its indexes.
-#[derive(Debug, Default)]
-pub struct JsonFields(Vec<(String, Value)>);
-
-impl JsonFields {
-    pub fn get(&self, field: &str) -> Option<&Value> {
-        self.0
-            .iter()
-            .find(|(key, _)| key == field)
-            .map(|(_, value)| value)
-    }
-
-    /// `forbidNonWhitelisted`: one message per field the DTO does not declare.
-    pub fn unknown(&self, known: &[&str]) -> Vec<String> {
-        self.0
-            .iter()
-            .filter(|(key, _)| !known.contains(&key.as_str()))
-            .map(|(key, _)| format!("property {key} should not exist"))
-            .collect()
-    }
-}
-
-impl<S: Send + Sync> FromRequest<S> for JsonFields {
-    type Rejection = ApiError;
-
-    async fn from_request(request: Request, state: &S) -> Result<Self, ApiError> {
-        let is_json = request
-            .headers()
-            .get(CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(is_json_media_type);
-        if !is_json {
-            return Ok(Self::default());
-        }
-        let bytes =
-            Bytes::from_request(request, state)
-                .await
-                .map_err(|rejection| match rejection.status() {
-                    StatusCode::PAYLOAD_TOO_LARGE => ApiError::PayloadTooLarge,
-                    _ => ApiError::MalformedJson,
-                })?;
-        parse_fields(&bytes)
-    }
-}
-
-/// type-is `application/json`: the media type, any parameters, any case.
-fn is_json_media_type(value: &str) -> bool {
-    value
-        .split(';')
-        .next()
-        .is_some_and(|media| media.trim().eq_ignore_ascii_case("application/json"))
-}
-
-/// body-parser's strict mode: an empty body is `{}`, a top level other than an object or an
-/// array is refused.
-pub(crate) fn parse_fields(bytes: &[u8]) -> Result<JsonFields, ApiError> {
-    match bytes.iter().find(|byte| !byte.is_ascii_whitespace()) {
-        None => Ok(JsonFields::default()),
-        Some(b'{' | b'[') => serde_json::from_slice(bytes).map_err(|_| ApiError::MalformedJson),
-        Some(_) => Err(ApiError::MalformedJson),
-    }
-}
-
-impl<'de> Deserialize<'de> for JsonFields {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(FieldsVisitor)
-    }
-}
-
-struct FieldsVisitor;
-
-impl<'de> Visitor<'de> for FieldsVisitor {
-    type Value = JsonFields;
-
-    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-        formatter.write_str("a JSON object or array")
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<JsonFields, A::Error> {
-        let mut fields = Vec::new();
-        // Linear in the body size: a 100 kb body can hold tens of thousands of keys.
-        let mut positions = HashMap::new();
-        while let Some((key, value)) = map.next_entry::<String, Value>()? {
-            match positions.get(&key).and_then(|&index| fields.get_mut(index)) {
-                Some((_, slot)) => *slot = value,
-                None => {
-                    positions.insert(key.clone(), fields.len());
-                    fields.push((key, value));
-                }
-            }
-        }
-        Ok(JsonFields(fields))
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<JsonFields, A::Error> {
-        let mut fields = Vec::new();
-        while let Some(value) = seq.next_element::<Value>()? {
-            fields.push((fields.len().to_string(), value));
-        }
-        Ok(JsonFields(fields))
-    }
-}
-
-/// Keeps the value of a valid field; appends a broken field's messages.
-pub fn collect<T>(messages: &mut Vec<String>, field: Result<T, Vec<String>>) -> Option<T> {
-    match field {
-        Ok(value) => Some(value),
-        Err(broken) => {
-            messages.extend(broken);
-            None
-        }
-    }
-}
 
 /// A display or team name: `@IsString @IsNotEmpty @MaxLength(200) @Matches @Matches`.
 pub fn name_field(field: &str, value: Option<&Value>) -> Result<Name, Vec<String>> {
@@ -211,64 +87,12 @@ pub fn path_uuid(raw: &str) -> Result<Uuid, ApiError> {
     hyphenated_uuid(raw).ok_or(ApiError::InvalidId)
 }
 
-/// 8-4-4-4-12 hex digits only: `Uuid::parse_str` also takes braces, urns and the simple form.
-fn hyphenated_uuid(raw: &str) -> Option<Uuid> {
-    let shaped = raw.len() == 36
-        && raw.bytes().enumerate().all(|(index, byte)| match index {
-            8 | 13 | 18 | 23 => byte == b'-',
-            _ => byte.is_ascii_hexdigit(),
-        });
-    shaped.then(|| Uuid::parse_str(raw).ok()).flatten()
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
 
     use super::*;
 
-    fn fields(body: &str) -> JsonFields {
-        parse_fields(body.as_bytes()).unwrap()
-    }
-
-    #[test]
-    fn keeps_the_order_sent_and_the_last_value_of_a_repeated_key() {
-        let parsed = fields(r#"{"zz": 1, "displayName": null, "aa": 2, "zz": 3}"#);
-        assert_eq!(
-            parsed.unknown(&["displayName", "email"]),
-            [
-                "property zz should not exist",
-                "property aa should not exist"
-            ]
-        );
-        assert_eq!(parsed.get("zz"), Some(&json!(3)));
-        assert_eq!(
-            fields("[1]").unknown(&["personId"]),
-            ["property 0 should not exist"]
-        );
-        assert!(fields("  ").0.is_empty(), "an empty body is {{}}");
-    }
-
-    #[test]
-    fn refuses_what_strict_body_parser_refuses() {
-        for body in [r#""str""#, "null", "5", "{", r#"{"a":}"#] {
-            assert_eq!(
-                parse_fields(body.as_bytes()).err(),
-                Some(ApiError::MalformedJson),
-                "{body}"
-            );
-        }
-    }
-
-    #[test]
-    fn reads_only_json_media_types() {
-        assert!(is_json_media_type("application/json"));
-        assert!(is_json_media_type("Application/JSON; charset=utf-8"));
-        assert!(!is_json_media_type("text/plain"));
-        assert!(!is_json_media_type("application/merge-patch+json"));
-    }
-
-    // The expected lists are Nest's answers (ValidationPipe on CreatePersonBody, TeamNameBody).
     #[test]
     fn name_messages_follow_class_validator() {
         let null = name_field("displayName", Some(&Value::Null)).unwrap_err();
