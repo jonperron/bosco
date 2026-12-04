@@ -76,6 +76,8 @@ Both are alphabetical today (`career`, `example-notes`).
    itself, never from the caller; a Google-mode `RightsService` has none. If
    the local account cannot be read (conflict, unlinked) the guard fails
    closed with `LocalSelfErasure`; lock and query failures keep their variants.
+   On a cold cache, reading it runs the idempotent local account upsert,
+   before the people lock.
 2. `bosco-db`'s `begin_person_erasure` takes the people lock and checks:
    `NotManaged`, then `StillManages`.
 3. The module step runs under the lock. Its error drops the checked erasure:
@@ -151,7 +153,8 @@ without it loses their 1:1 notes.
 The export route maps `NotManaged` (and `resolve`'s `RightsError::NotFound`) to the 404
 below and every other variant to a logged 500. The R5 erase route
 calls `bosco_core::erase_person` with the request's `GdprSubject`, the app's
-`RightsService` (local or Google, as built at startup) and the module step
+`RightsService` (`AuthState`'s single service, local or Google as built at
+startup; never a fresh `RightsService::new`, which would skip local mode's guard) and the module step
 (note handover, then the modules' erase), and maps each `GdprError` variant to Nest's status and body
 `{ statusCode, code, message }`, through an exhaustive `match`:
 
@@ -183,7 +186,8 @@ writing no audit entry. `bosco-core`'s `tests/gdpr_erase.rs` (it reuses
 `bosco-contract`'s `tests/common`): a stale proof erasing nothing, erasure
 with its audit entry, and a passing and a failing case for `StillManages`,
 `LocalSelfErasure` (local rights refuse the local manager and still erase
-their reports; Google rights let a manager erase themselves),
+their reports; Google rights let a manager erase themselves; an unreadable
+local account refuses every erasure),
 `ErasureIncomplete` and `SubjectUnmanaged`, a module step past the
 (shortened) timeout keeping the core and releasing the lock; retention
 erasing the departed with its purge entries and idempotence, a failing

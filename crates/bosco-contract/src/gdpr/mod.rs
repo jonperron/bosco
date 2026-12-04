@@ -221,12 +221,17 @@ impl From<sqlx::Error> for GdprError {
 /// Why local mode's manager could not be read, as an erasure error. The lock and query cases
 /// keep their variants; any other (the local account conflicts, or is unlinked) refuses the
 /// erasure as [`GdprError::LocalSelfErasure`]: without the local manager, the guard fails closed.
+/// Every variant is named, so a new one needs a decision here.
 fn local_manager_error(error: RightsError) -> GdprError {
     match error {
         RightsError::Query(access) => access.into(),
         RightsError::Account(AccountError::PeopleLock(lock)) => lock.into(),
         RightsError::Account(AccountError::Query(error)) => GdprError::Database(error),
-        _ => GdprError::LocalSelfErasure,
+        RightsError::Account(AccountError::EmailConflict | AccountError::PersonLinked)
+        | RightsError::Unlinked
+        | RightsError::NoSession
+        | RightsError::NotFound
+        | RightsError::Session(_) => GdprError::LocalSelfErasure,
     }
 }
 
@@ -297,7 +302,8 @@ impl GdprService {
     /// Erases the subject: every core row about them (the audit log keeps an `erase` entry),
     /// after `before_core` (the module step). In local mode (`rights` built by
     /// `bosco_core::local_rights`) the local manager is never erased, since the install would
-    /// lose its manager; it comes from `rights`, never from the caller. The subject is consumed:
+    /// lose its manager; it comes from `rights`, never from the caller (on a cold cache, read by
+    /// the idempotent local account upsert, before the people lock). The subject is consumed:
     /// the proof answers for this erasure only. Core-only: the grant comes from `bosco-core`.
     pub async fn erase<F, Fut>(
         &self,

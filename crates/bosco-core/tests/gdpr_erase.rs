@@ -212,6 +212,36 @@ async fn the_local_manager_cannot_be_erased_in_local_mode_only() {
 }
 
 #[tokio::test]
+async fn local_mode_refuses_every_erasure_when_its_manager_cannot_be_read() {
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        // Another subject holds the local manager's email: the local account upsert conflicts.
+        let conflicting = bosco_db::accounts::OidcIdentity {
+            subject: "not-local".to_owned(),
+            ..bosco_contract::local_manager_identity()
+        };
+        bosco_db::accounts::upsert_account_from_oidc(&pool, &conflicting)
+            .await
+            .unwrap();
+        let local = bosco_core::local_rights(pool.clone(), false);
+        let proof = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        let refused = erase_person(
+            &GdprService::new(pool.clone()),
+            &local,
+            proof,
+            no_module_erase,
+        )
+        .await;
+        assert!(
+            matches!(refused, Err(GdprError::LocalSelfErasure)),
+            "the guard fails closed: 409 local_self_erasure"
+        );
+        assert!(person_exists(&pool, fixture.target).await, "nothing erased");
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn a_module_failure_keeps_the_core_and_a_retry_erases() {
     with_migrated_pool(|pool| async move {
         let fixture = build_fixture(&pool).await;
