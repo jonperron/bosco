@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+# Module crates sit next to their TypeScript until the cut-over (lot R5).
+members = ["crates/*", "modules/example-notes"]
 
 [workspace.package]
 # release-please bumps this with the root package.json (release-please-config.json)

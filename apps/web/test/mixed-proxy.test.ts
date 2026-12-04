@@ -24,6 +24,8 @@ describe('mixed-running proxy routing', () => {
     ['GET', '/api/people/42/one-on-ones', 'nest'],
     ['GET', '/api/modules', 'rust'],
     ['GET', '/API/Modules/', 'rust'],
+    ['GET', '/api/modules/example-notes/people/1/notes', 'rust'],
+    ['POST', '/API/Modules/Example-Notes/people/1/notes/', 'rust'],
     ['GET', '/api/modules/career/people/1/one-on-ones', 'nest'],
     ['PUT', '/api/modules/career/teams/1/budgets/2026', 'nest'],
     ['GET', '/api/docs-json', 'nest'],

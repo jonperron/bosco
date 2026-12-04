@@ -110,7 +110,11 @@ pub fn build_app(options: AppOptions) -> Router {
             options.currency,
         ));
         router = router
-            .merge(gdpr::router(auth.clone()))
+            .merge(gdpr::router(
+                auth.clone(),
+                Arc::clone(&module_services),
+                options.modules.hosted.clone(),
+            ))
             .merge(session::router(auth.clone()))
             .merge(people::router(auth.clone()))
             .merge(people_import::router(auth.clone(), &options.modules.names))

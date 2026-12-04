@@ -246,10 +246,22 @@ current manager of whoever they are about, still archived).
 
 ## Rust module contract (lot R5, step 1)
 
-The Rust side of this framework lives in `bosco-contract` (`crates/bosco-contract/src/module/`) and replaces `@bosco/module-sdk` as modules are ported. No module is ported yet: the registry is empty.
+The Rust side of this framework lives in `bosco-contract` (`crates/bosco-contract/src/module/`) and replaces `@bosco/module-sdk` as modules are ported. `example-notes` is ported (step 2); career stays on Nest.
 
 - `Module` trait: `manifest()` (`ModuleManifest`: name, version, rights, migrations folder, declared events and jobs, `purge` flag; `schema()` gives `module_<name>`, `check()` runs Nest's manifest checks), `routes(db)` (an axum `Router` mounted under `/api/modules/<name>`), `export`, `erase` (on a transaction as the module role, which the core opens) and `purge` hooks. Every hook defaults to "none declared". Event and job handlers stay on Nest's pg-boss workers until R6: only their names are declared.
 - `CoreContract`: what a module handler gets, as an axum extractor the core inserts after its session and manager checks. Mirrors Nest's `CoreContract`: people and teams (`people:read`), `encrypt`/`decrypt` bound to `module:<name>:<purpose>`, the 1:1 calls under `one_on_one_purpose` (built from the stored row through `OneOnOneNote`, which is also how `ArchivedOneOnOne` is now built), audit entries before any plaintext, and `enqueue` of a declared job (pg-boss row, on the core pool as in Nest). The raw `ManagerKeys::encrypt_for`/`decrypt_for` now take a `CoreGrant`, so a module crate cannot call them. `crates/bosco-core/tests/module_contract_keys.rs` opens ciphertexts made by Nest's `buildCoreContract` and the other way round.
 - `ModuleDatabase`: a lazy pool connected as the module's own role (`bosco_core::module_database`); `crates/bosco-api/tests/module_contract.rs` proves that role gets 42501 on reading or writing a core table.
-- `bosco-api` (`src/modules.rs`): `REGISTERED_MODULES`, `resolve_enabled_modules` and `assert_module_retention` with Nest's semantics and messages, `bosco_core::set_up_modules` at startup, `GET /api/modules`. shortcut: `NEST_MODULES` (career, example-notes) are accepted and listed while Nest serves them.
+- `bosco-api` (`src/modules.rs`): `REGISTERED_MODULES`, `resolve_enabled_modules` and `assert_module_retention` with Nest's semantics and messages, `bosco_core::set_up_modules` at startup, `GET /api/modules`. shortcut: `NEST_MODULES` (career) are accepted and listed while Nest serves them.
 - `deny.toml`: each module crate `bosco-module-<name>` joins the bans with `wrappers = ["bosco-api"]`, so no module crate depends on another.
+- HTTP edge (`bosco_contract::http`): the body parser (`JsonFields`, Express and `forbidNonWhitelisted` semantics), `path_uuid` (`ParseUUIDPipe`) and `HttpError` (Nest's error bodies), shared by the core routes and the module routes. `ContractError` and `ModuleError` implement `IntoResponse`: a plain 500 that names nothing, except Nest's fixed 503s (audit log unavailable, master key busy or mismatched), so a handler can return them with `?` without leaking their text.
+
+## `example-notes` in Rust (lot R5, step 2)
+
+The crate `bosco-module-example-notes` sits next to the TypeScript, in `modules/example-notes/Cargo.toml` and `src/*.rs`, and depends on `bosco-contract` only among the bosco crates.
+
+- Routes: `GET` and `POST /api/modules/example-notes/people/{personId}/notes`, same statuses, bodies, messages and OpenAPI as Nest (`NotesApi`, nested by `bosco-api`'s document; the diff is the version line only). Archived is derived from the core's attachment, as in Nest.
+- Storage: its own `note` table through the module role (unqualified, the role's search path); the migrations stay the Drizzle ones, applied by Nest or by `bosco_core::set_up_modules`.
+- Encryption: `one_on_one_encrypt`/`one_on_one_decrypt` with the purpose `note:<id>` (Nest's `purposeOf`). `crates/bosco-api/tests/example_notes.rs` opens in TypeScript a note Rust sealed, and lists in Rust a note sealed as the TypeScript module does.
+- GDPR: the export hook (the notes the exporting manager can open; the Rust export route now adds each enabled Rust module's section) and the erase hook (notes about the person or written by them). No purge hook, as in Nest.
+- `person.handed-over`: declared in the manifest; the handover route publishes it into the module's pg-boss queue and Nest's workers run `ArchiveOnHandover` until R6.
+- Not yet in Rust: the manager-erasure note handover (`gdprNoteHandover`) and the erase route itself (step 3).

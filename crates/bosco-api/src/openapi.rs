@@ -69,7 +69,12 @@ impl Modify for NestContract {
 
 /// The document served at `/api/docs-json` when `API_DOCS_ENABLED` is on.
 pub fn document() -> Result<Value, serde_json::Error> {
-    let mut document = serde_json::to_value(ApiDoc::openapi())?;
+    // Each registered module's routes, under its mount point.
+    let api = ApiDoc::openapi().nest(
+        "/api/modules/example-notes",
+        bosco_module_example_notes::NotesApi::openapi(),
+    );
+    let mut document = serde_json::to_value(api)?;
     if let Some(schemas) = document.pointer_mut("/components/schemas") {
         nullable_as_nest(schemas);
     }
