@@ -22,13 +22,13 @@ use crate::session::{AuthState, Manager};
 /// Every module compiled into this image; `BOSCO_MODULES` picks among them. Static on purpose:
 /// no module code is ever loaded from outside the build. Module crates join it as they are
 /// ported (lot R5 steps 2 to 5).
-pub static REGISTERED_MODULES: &[&dyn Module] = &[];
+pub static REGISTERED_MODULES: &[&dyn Module] = &[&bosco_module_example_notes::EXAMPLE_NOTES];
 
 /// shortcut: the modules Nest still serves while their crates are not ported (mixed running):
 /// accepted in `BOSCO_MODULES` and listed by `GET /api/modules` like registered ones, with no
 /// Rust routes (the mixed proxy sends their paths to Nest). Each leaves this list when its crate
 /// joins [`REGISTERED_MODULES`].
-pub const NEST_MODULES: [&str; 2] = ["career", "example-notes"];
+pub const NEST_MODULES: [&str; 1] = ["career"];
 
 /// The modules `BOSCO_MODULES` enables, in its order.
 #[derive(Clone)]
@@ -231,7 +231,7 @@ mod tests {
         assert_eq!(
             unknown.err().unwrap().issues,
             ["BOSCO_MODULES names unknown modules: nope, gone \
-              (registered: notes, plain, career, example-notes)"]
+              (registered: notes, plain, career)"]
         );
     }
 

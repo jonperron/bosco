@@ -1,12 +1,15 @@
 //! `GET /api/people/{id}/export`: the GDPR export of one person (Nest's
-//! `PersonExportController`). The erase route comes with R5's module handover.
+//! `PersonExportController`), with each enabled Rust module's section. The erase route comes
+//! with R5's module handover.
 
 pub(crate) mod schema;
 
+use std::sync::Arc;
+
 use axum::extract::rejection::PathRejection;
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_DISPOSITION};
-use axum::response::IntoResponse;
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 
@@ -14,16 +17,53 @@ use crate::body::path_uuid;
 use crate::error::ApiError;
 use crate::session::{AuthState, Manager};
 use bosco_contract::people::PeopleError;
-use bosco_contract::{GdprError, GdprService, GdprSubject, PersonId, RightsError};
-use serde_json::Map;
+use bosco_contract::{
+    GdprError, GdprService, GdprSubject, ManagerContext, Module, ModuleDatabase, ModuleError,
+    ModuleServices, PersonId, RightsError,
+};
+use serde_json::{Map, Value};
 
 pub use schema::PersonExportResponse;
 
+/// The enabled Rust modules, whose export hooks add their sections.
+#[derive(Clone)]
+pub struct ExportModules {
+    services: Arc<ModuleServices>,
+    hosted: Arc<Vec<(&'static dyn Module, ModuleDatabase)>>,
+}
+
 /// The export route, on its state.
-pub fn router(state: AuthState) -> Router {
+pub fn router(
+    state: AuthState,
+    services: Arc<ModuleServices>,
+    hosted: Vec<(&'static dyn Module, ModuleDatabase)>,
+) -> Router {
+    let modules = ExportModules {
+        services,
+        hosted: Arc::new(hosted),
+    };
     Router::new()
         .route("/api/people/{id}/export", get(export))
+        .layer(Extension(modules))
         .with_state(state)
+}
+
+/// Each enabled module's section, through the contract of the manager exporting (a note they
+/// cannot decrypt stays out), in `BOSCO_MODULES` order, as Nest's `PersonExportService`.
+async fn module_sections(
+    modules: &ExportModules,
+    manager: &ManagerContext,
+    person: PersonId,
+) -> Result<Map<String, Value>, ModuleError> {
+    let mut sections = Map::new();
+    for (module, db) in modules.hosted.iter() {
+        let manifest = module.manifest();
+        let core = modules.services.contract(manifest, manager.clone());
+        if let Some(section) = module.export(person, &core, db).await? {
+            sections.insert(manifest.name.to_owned(), section);
+        }
+    }
+    Ok(sections)
 }
 
 #[utoipa::path(
@@ -54,23 +94,41 @@ pub async fn export(
     // Nest's guards run before its pipes: 401 and 403 come before a 400 for the id.
     Manager(manager): Manager,
     State(state): State<AuthState>,
+    Extension(modules): Extension<ExportModules>,
     id: Result<Path<String>, PathRejection>,
-) -> Result<impl IntoResponse, ApiError> {
+) -> Result<impl IntoResponse, Response> {
     let person = match id {
-        Ok(Path(id)) => path_uuid(&id)?,
-        Err(_) => return Err(ApiError::InvalidId),
+        Ok(Path(id)) => path_uuid(&id).map_err(IntoResponse::into_response)?,
+        Err(_) => return Err(ApiError::InvalidId.into_response()),
     };
     let subject = GdprSubject::resolve(&state.rights, &manager, PersonId(person))
         .await
         .map_err(|error| match error {
             RightsError::NotFound => ApiError::from(PeopleError::NotManaged),
             other => other.into(),
-        })?;
-    // Module seam: modules are not ported until R5, so no module adds a section yet.
-    let document = GdprService::new(state.pool.clone())
-        .export(&subject, |_| async { Ok(Map::new()) })
-        .await
-        .map_err(gdpr_error)?;
+        })
+        .map_err(|error: ApiError| error.into_response())?;
+    // A module's failure stops the export before its audit entry; its answer is the contract's
+    // (a plain 500 for most, never the error's text). `ErasureIncomplete` only carries it out of
+    // the closure: `module_failure` is read first.
+    // shortcut: the modules Nest still serves (NEST_MODULES) add no section here; the mixed proxy
+    // sends the export to Rust, so their sections are missing until their crates are ported.
+    let mut module_failure = None;
+    let failure = &mut module_failure;
+    let exported = GdprService::new(state.pool.clone())
+        .export(&subject, |call| async move {
+            module_sections(&modules, &manager, call.person)
+                .await
+                .map_err(|error| {
+                    *failure = Some(error);
+                    GdprError::ErasureIncomplete
+                })
+        })
+        .await;
+    if let Some(error) = module_failure {
+        return Err(error.into_response());
+    }
+    let document = exported.map_err(|error| gdpr_error(error).into_response())?;
     Ok((
         [
             (

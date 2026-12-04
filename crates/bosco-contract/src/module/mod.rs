@@ -10,6 +10,7 @@
 //! can check the rights and queue jobs, but no Rust code runs them yet.
 
 mod contract;
+pub mod http;
 
 use std::future::Future;
 use std::pin::Pin;

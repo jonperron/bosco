@@ -57,6 +57,7 @@ deny = [
   { crate = "bosco-db", wrappers = ["bosco-contract", "bosco-core"] },
   { crate = "bosco-core", wrappers = ["bosco-api"] },
   { crate = "bosco-crypto", wrappers = ["bosco-contract", "bosco-core", "bosco-crypto-fuzz"] },
+  { crate = "bosco-module-example-notes", wrappers = ["bosco-api"] },
 ]
 
 [sources]

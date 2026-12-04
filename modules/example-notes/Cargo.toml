@@ -1,0 +1,21 @@
+[package]
+name = "bosco-module-example-notes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The example module (port of src/*.ts): encrypted 1:1 notes. Depends on bosco-contract only
+# among the bosco crates (cargo-deny bans the others); only bosco-api may depend on it.
+[dependencies]
+bosco-contract = { path = "../../crates/bosco-contract" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "time", "uuid"] }
+time = "0.3"
+utoipa = "6.0.0"
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true
