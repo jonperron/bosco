@@ -26,6 +26,7 @@ const FILES = [
  */
 const GOOGLE_FILES = [
   'test/auth/auth.integration.test.ts',
+  'test/gdpr/person-export.integration.test.ts',
   'test/people/people.integration.test.ts',
   'test/people/people-import.integration.test.ts',
   'test/teams/teams.integration.test.ts',

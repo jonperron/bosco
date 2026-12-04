@@ -255,6 +255,18 @@ mod tests {
                 json!({"message": "Not Found", "statusCode": 404}),
             ),
             (
+                ApiError::InvalidId,
+                400,
+                json!({"message": "Validation failed (uuid is expected)", "error": "Bad Request",
+                       "statusCode": 400}),
+            ),
+            (
+                ApiError::NotFoundWith("No such person among the people you manage.".to_owned()),
+                404,
+                json!({"message": "No such person among the people you manage.",
+                       "error": "Not Found", "statusCode": 404}),
+            ),
+            (
                 ApiError::Internal,
                 500,
                 json!({"message": "Internal server error", "statusCode": 500}),

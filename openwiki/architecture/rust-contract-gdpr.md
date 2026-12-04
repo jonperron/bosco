@@ -17,9 +17,8 @@ sources:
 # GDPR core in Rust (bosco-contract)
 
 `crates/bosco-contract/src/gdpr/` ports the services of `apps/api/src/gdpr/`
-(lot R4 step 6). It is a service layer only: no route, so the OpenAPI
-document is unchanged. The routes come in a later PR, on top of the session
-extractor of `bosco-api`; that PR carries the TS vs Rust OpenAPI comparison.
+(lot R4 step 6). It is a service layer only; the export route is
+`bosco-api`'s `src/gdpr.rs` (see [Rust API crate](rust-api.md), GDPR export).
 The queries are `bosco-db`'s (`person_export`, `person_erase`, `audit_log`,
 `access::current_manager_of`); no new query. See [GDPR and audit](gdpr.md)
 for the behaviour itself.
@@ -135,7 +134,8 @@ subject being the manager or a person they manage). The Rust erase route
 handover (the note handover and the modules' erase), since erasing a manager
 without it loses their 1:1 notes.
 
-The route PR maps each `GdprError` variant to Nest's status and body
+The export route maps `NotManaged` (and `resolve`'s `RightsError::NotFound`) to the 404
+below and every other variant to a logged 500. The R5 erase route maps each `GdprError` variant to Nest's status and body
 `{ statusCode, code, message }`, through an exhaustive `match`:
 
 | Variant / source | Status | `code` | `message` (Nest constant) |

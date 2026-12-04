@@ -28,9 +28,13 @@ use utoipa::{Modify, OpenApi};
         crate::teams::end_membership,
         crate::people_import::import_csv,
         crate::people_import::hand_over,
+        crate::gdpr::export,
     ),
     // Referenced through `schema_with`, which utoipa does not follow to collect it.
-    components(schemas(crate::session::routes::ModeName)),
+    components(schemas(
+        crate::session::routes::ModeName,
+        crate::gdpr::schema::ExportedAccountSchema,
+    )),
     modifiers(&NestContract)
 )]
 struct ApiDoc;
