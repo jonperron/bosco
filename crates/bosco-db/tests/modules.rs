@@ -126,6 +126,11 @@ async fn refuses_the_module_role_any_read_of_the_core_schema() {
             "select * from core.account",
             // Drizzle's journal in the TypeScript case; a Rust-migrated database keeps sqlx's.
             "select * from public._sqlx_migrations",
+            // The job queue: a module reaches its jobs only through the core contract.
+            "select * from bosco_jobs.job",
+            "select * from bosco_jobs.schedule",
+            "insert into bosco_jobs.job (queue, kind, name, max_attempts)
+             values ('bosco-module.fixture', 'job', 'record', 4)",
         ] {
             assert_eq!(
                 sqlstate(as_module(&url, "fixture", sql).await),

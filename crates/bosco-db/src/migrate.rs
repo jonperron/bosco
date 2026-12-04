@@ -125,7 +125,7 @@ mod tests {
     fn reads_every_drizzle_migration_in_order() {
         let migrator = migrator();
         let versions: Vec<i64> = migrator.iter().map(|migration| migration.version).collect();
-        assert_eq!(versions, (0..13).collect::<Vec<_>>());
+        assert_eq!(versions, (0..14).collect::<Vec<_>>());
         let first = migrator.iter().next().unwrap();
         assert_eq!(first.description, "core schema");
         assert!(first.sql.as_str().contains("--> statement-breakpoint"));

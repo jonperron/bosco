@@ -4,6 +4,8 @@ import {
   check,
   customType,
   index,
+  integer,
+  jsonb,
   pgSchema,
   text,
   timestamp,
@@ -207,3 +209,49 @@ export const auditLog = core.table(
     index('audit_log_occurred_at_index').on(table.occurredAt),
   ],
 );
+
+// The Rust job queue (lot R6), which replaces pg-boss: core-owned, and no module role is granted
+// any right on it. Nest never reads these tables.
+export const boscoJobs = pgSchema('bosco_jobs');
+
+export const JOB_KINDS = ['event', 'job', 'daily'] as const;
+export const JOB_STATES = ['pending', 'active', 'done', 'failed'] as const;
+
+const inList = (values: readonly string[]) =>
+  sql.raw(values.map((value) => `'${value}'`).join(', '));
+
+export const job = boscoJobs.table(
+  'job',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // 'bosco-module.<name>' or 'bosco-core.<task>'.
+    queue: text('queue').notNull(),
+    kind: text('kind', { enum: JOB_KINDS }).notNull(),
+    name: text('name').notNull(),
+    // The core's manager for the job; null for a daily task.
+    managerId: uuid('manager_id'),
+    data: jsonb('data').notNull().default({}),
+    state: text('state', { enum: JOB_STATES }).notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull(),
+    runAfter: timestamp('run_after', { withTimezone: true }).notNull().defaultNow(),
+    // Set while active: past it, the job is taken back from a crashed worker.
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    lastError: text('last_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [
+    check('job_kind_known', sql`${table.kind} in (${inList(JOB_KINDS)})`),
+    check('job_state_known', sql`${table.state} in (${inList(JOB_STATES)})`),
+    index('job_claim')
+      .on(table.queue, table.runAfter)
+      .where(sql`${table.state} = 'pending'`),
+  ],
+);
+
+// One row per daily task: whichever instance moves next_run forward queues that day's job.
+export const schedule = boscoJobs.table('schedule', {
+  name: text('name').primaryKey(),
+  nextRun: timestamp('next_run', { withTimezone: true }).notNull(),
+});

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from bosco_jobs.job\n         where state in ('done', 'failed') and finished_at < $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ed4c4caf3c5406b4384b26de6690f9bacfbfdc692495eadc23936a0d65eebf92"
+}

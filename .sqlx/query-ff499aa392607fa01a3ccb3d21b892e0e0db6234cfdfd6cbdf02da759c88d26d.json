@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into bosco_jobs.schedule (name, next_run) values ($1, $2)\n         on conflict (name) do nothing",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ff499aa392607fa01a3ccb3d21b892e0e0db6234cfdfd6cbdf02da759c88d26d"
+}
