@@ -118,8 +118,32 @@ impl ManagerKeys {
         }
     }
 
-    /// Encrypts for the manager; `purpose` names the data and its record, e.g. `note:<id>`.
+    /// Encrypts for the manager under a raw purpose. Core-only (the grant): a module goes
+    /// through [`CoreContract`](crate::CoreContract), which binds the purpose to the module.
     pub async fn encrypt_for(
+        &self,
+        manager: &ManagerContext,
+        plaintext: &[u8],
+        purpose: &str,
+        _grant: CoreGrant,
+    ) -> Result<Vec<u8>, KeyError> {
+        self.seal(manager, plaintext, purpose).await
+    }
+
+    /// Opens under a raw purpose; only the owner's key opens it. Core-only, as
+    /// [`encrypt_for`](Self::encrypt_for).
+    pub async fn decrypt_for(
+        &self,
+        manager: &ManagerContext,
+        ciphertext: &[u8],
+        purpose: &str,
+        _grant: CoreGrant,
+    ) -> Result<Plaintext, KeyError> {
+        self.open(manager, ciphertext, purpose).await
+    }
+
+    /// Encrypts for the manager; `purpose` names the data and its record, e.g. `note:<id>`.
+    pub(crate) async fn seal(
         &self,
         manager: &ManagerContext,
         plaintext: &[u8],
@@ -135,7 +159,7 @@ impl ManagerKeys {
     }
 
     /// Only the owner's key opens it, under the same purpose.
-    pub async fn decrypt_for(
+    pub(crate) async fn open(
         &self,
         manager: &ManagerContext,
         ciphertext: &[u8],

@@ -10,6 +10,8 @@ publish.workspace = true
 # (cargo-deny ban, lot R5). Core-only operations (master key startup check and rotation, local
 # mode's rights) are in bosco-core.
 [dependencies]
+# The Module trait's routes and the CoreContract extractor; re-exported for module crates.
+axum = "0.8.9"
 bosco-crypto = { path = "../bosco-crypto" }
 bosco-db = { path = "../bosco-db" }
 regex = "1"

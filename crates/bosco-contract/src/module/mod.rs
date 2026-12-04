@@ -1,0 +1,253 @@
+//! What a module is to the core (lot R5; replaces `packages/module-sdk`): a [`ModuleManifest`]
+//! and a [`Module`] implementation. `bosco-api` registers modules from a fixed list (compile
+//! time); `BOSCO_MODULES` picks among them at runtime. A module reaches the core only through the
+//! [`CoreContract`] it is handed and its own [`ModuleDatabase`].
+//!
+//! Its routes are mounted under `/api/modules/<name>`, behind the core's session and manager
+//! checks; a handler takes the request's [`CoreContract`] as an extractor (Nest's
+//! `CORE_CONTRACT`). Event and job handlers stay on Nest's pg-boss workers until lot R6: the
+//! manifest declares them ([`ModuleManifest::events`], [`ModuleManifest::jobs`]), so the core
+//! can check the rights and queue jobs, but no Rust code runs them yet.
+
+mod contract;
+
+use std::future::Future;
+use std::pin::Pin;
+
+use axum::Router;
+use bosco_db::accounts::CoreGrant;
+use serde_json::Value;
+use sqlx::{PgConnection, PgPool};
+use time::OffsetDateTime;
+
+use crate::PersonId;
+
+pub use contract::{
+    ContractError, ContractPerson, ContractTeam, CoreContract, MAX_JOB_DATA_BYTES,
+    MAX_PURPOSE_LENGTH, ManagedContractPerson, ModuleServices, OneOnOneNote, one_on_one_purpose,
+};
+
+/// What a module may ask of the core; the contract refuses any call its manifest omits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModuleRight {
+    /// `people:read`: the manager's people and teams.
+    PeopleRead,
+    /// `crypto`: encrypt and decrypt with the manager's key, 1:1 notes.
+    Crypto,
+    /// `events:subscribe`: handle core events.
+    EventsSubscribe,
+    /// `jobs`: queue and run the module's own jobs.
+    Jobs,
+}
+
+impl ModuleRight {
+    /// The name Nest's manifests use.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::PeopleRead => "people:read",
+            Self::Crypto => "crypto",
+            Self::EventsSubscribe => "events:subscribe",
+            Self::Jobs => "jobs",
+        }
+    }
+}
+
+/// The core events a module may handle (Nest's `CoreEvents`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CoreEvent {
+    /// `person.handed-over`.
+    PersonHandedOver,
+}
+
+/// How a module declares itself to the core (Nest's `ModuleManifest`, without the Nest classes).
+#[derive(Debug)]
+pub struct ModuleManifest {
+    /// Lowercase words joined by single hyphens, at most 40 characters; the `BOSCO_MODULES` name.
+    pub name: &'static str,
+    pub version: &'static str,
+    pub rights: &'static [ModuleRight],
+    /// The module's Drizzle migrations folder (with `meta/_journal.json`), from the repository
+    /// root, applied into the module's schema as its own role.
+    pub migrations_folder: &'static str,
+    /// The core events the module handles (run by Nest until R6). Needs `events:subscribe`.
+    pub events: &'static [CoreEvent],
+    /// The module's job names, lowercase words joined by hyphens (run by Nest until R6). Needs
+    /// `jobs`.
+    pub jobs: &'static [&'static str],
+    /// True when the module implements [`Module::purge`]: needed for a retention in
+    /// `MODULE_RETENTION_DAYS`.
+    pub purge: bool,
+}
+
+impl ModuleManifest {
+    /// The module's Postgres schema: `module_<name>`, hyphens as underscores.
+    pub fn schema(&self) -> String {
+        format!("module_{}", self.name.replace('-', "_"))
+    }
+
+    /// Nest's startup checks of a manifest (`isModuleName`, `assertBackgroundManifest`): a bad
+    /// manifest stops the application, with Nest's message.
+    pub fn check(&self) -> Result<(), String> {
+        let name = self.name;
+        if !bosco_db::modules::is_module_name(name) {
+            return Err(format!("\"{name}\" is not a module name."));
+        }
+        if !self.events.is_empty() && !self.rights.contains(&ModuleRight::EventsSubscribe) {
+            return Err(format!(
+                "Module \"{name}\" handles events without the \"events:subscribe\" right."
+            ));
+        }
+        if !self.jobs.is_empty() && !self.rights.contains(&ModuleRight::Jobs) {
+            return Err(format!(
+                "Module \"{name}\" declares jobs without the \"jobs\" right."
+            ));
+        }
+        let bad: Vec<&str> = self
+            .jobs
+            .iter()
+            .copied()
+            .filter(|job| !bosco_db::modules::is_module_name(job))
+            .collect();
+        if !bad.is_empty() {
+            return Err(format!(
+                "Module \"{name}\" has invalid job names: {}.",
+                bad.join(", ")
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// The module's own database: a pool connected as its own Postgres role, whose search path is
+/// its schema. Postgres refuses that role every core table.
+#[derive(Clone, Debug)]
+pub struct ModuleDatabase {
+    pool: PgPool,
+}
+
+impl ModuleDatabase {
+    /// A lazy pool as the module's role, derived from the app's connection string (bosco-db's
+    /// `module_role`, the role Nest uses). Core-only (the grant): `bosco_core::module_database`.
+    pub fn connect_lazy(
+        app_connection_string: &str,
+        name: &str,
+        _grant: CoreGrant,
+    ) -> Result<Self, bosco_db::modules::ModuleError> {
+        let role = bosco_db::modules::module_role(app_connection_string, name)?;
+        let pool = PgPool::connect_lazy(&role.connection_string)
+            .map_err(|error| bosco_db::modules::ModuleError::Query(error.into()))?;
+        Ok(Self { pool })
+    }
+
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+}
+
+/// A boxed future, so [`Module`] stays object-safe for the fixed registry.
+pub type ModuleFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// A module hook's failure. The core logs the kind only, never the message: keep personal data
+/// out of it anyway.
+#[derive(Debug, thiserror::Error)]
+pub enum ModuleError {
+    #[error(transparent)]
+    Contract(#[from] ContractError),
+    #[error("module database query failed: {0}")]
+    Database(#[from] sqlx::Error),
+    #[error("{0}")]
+    Other(String),
+}
+
+/// A module compiled into the image. Every hook has a default: "the module declares none".
+pub trait Module: Send + Sync + 'static {
+    fn manifest(&self) -> &'static ModuleManifest;
+
+    /// The module's routes, relative to `/api/modules/<name>` (so `/people/{id}/notes`). The
+    /// core mounts them behind its session and manager checks.
+    fn routes(&self, _db: ModuleDatabase) -> Router {
+        Router::new()
+    }
+
+    /// GDPR export (Nest's `GdprHooks.export`): what the module holds about `person` that
+    /// `core`'s manager can read in clear, as JSON; `None` adds no section. Leave out entirely
+    /// what `core` refuses to decrypt: no ciphertext, no count, no metadata.
+    fn export<'a>(
+        &'a self,
+        _person: PersonId,
+        _core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<Option<Value>, ModuleError>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// GDPR erasure (Nest's `GdprErase`): deletes every row naming `person`, on `connection`, a
+    /// transaction as the module's role that the core opens and bounds. Runs for every module
+    /// compiled in, enabled or not; gets no contract. Must be idempotent: a retry after a partial
+    /// failure runs it again.
+    fn erase<'a>(
+        &'a self,
+        _person: PersonId,
+        _connection: &'a mut PgConnection,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    /// Retention (Nest's `ModulePurge`): deletes the rows older than `older_than` and answers
+    /// how many went. Called only when [`ModuleManifest::purge`] is true and the install sets a
+    /// retention for the module. Must be idempotent.
+    fn purge<'a>(
+        &'a self,
+        _older_than: OffsetDateTime,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<u64, ModuleError>> {
+        Box::pin(async { Ok(0) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn manifest(
+        name: &'static str,
+        rights: &'static [ModuleRight],
+        events: &'static [CoreEvent],
+        jobs: &'static [&'static str],
+    ) -> ModuleManifest {
+        ModuleManifest {
+            name,
+            version: "0.0.0",
+            rights,
+            migrations_folder: "",
+            events,
+            jobs,
+            purge: false,
+        }
+    }
+
+    #[test]
+    fn checks_the_manifest_as_nest_does() {
+        assert_eq!(manifest("notes", &[], &[], &[]).check(), Ok(()));
+        assert_eq!(
+            manifest("my-notes", &[], &[], &[]).schema(),
+            "module_my_notes"
+        );
+        assert_eq!(
+            manifest("Notes", &[], &[], &[]).check(),
+            Err("\"Notes\" is not a module name.".to_owned())
+        );
+        assert_eq!(
+            manifest("notes", &[], &[CoreEvent::PersonHandedOver], &[]).check(),
+            Err("Module \"notes\" handles events without the \"events:subscribe\" right.".into())
+        );
+        assert_eq!(
+            manifest("notes", &[], &[], &["sync"]).check(),
+            Err("Module \"notes\" declares jobs without the \"jobs\" right.".to_owned())
+        );
+        assert_eq!(
+            manifest("notes", &[ModuleRight::Jobs], &[], &["sync", "Bad_Name"]).check(),
+            Err("Module \"notes\" has invalid job names: Bad_Name.".to_owned())
+        );
+    }
+}
