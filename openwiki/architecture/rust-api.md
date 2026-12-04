@@ -42,8 +42,9 @@ sources:
 `crates/bosco-api` is the axum server that replaces the NestJS API (`apps/api`) route by route
 during the Rust backend migration, lot R4. It keeps the wire contract of Nest: same `.env`
 variables and messages, same JSON bodies, status codes and headers. Nothing is deployed yet,
-so there is no proxy in front of both servers: each step is proven by running the Nest
-black-box files against the Rust binary.
+so no deployment puts a proxy in front of both servers: each step is proven by running the
+Nest black-box files against the Rust binary, and the Playwright e2e runs both servers behind
+a test-only proxy (see below).
 
 Step 1 covers the configuration, the health route, the web distribution, the security
 headers and the log levels. Step 2a adds the database connection (migrated at startup, as
@@ -342,3 +343,16 @@ needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mod
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`
 read Nest internals or mount a test-only controller: their Rust counterparts are the unit
 tests of `src/logging.rs` and, for request bodies, the steps that add body routes.
+
+## Playwright e2e in mixed-running mode
+
+`E2E_BACKEND=rust pnpm test:e2e` (after `cargo build --locked -p bosco-api`, with
+`SQLX_OFFLINE=true` when `DATABASE_URL` points to an unmigrated database) runs the Playwright
+specs against both APIs at once. For each project (local, google) it starts Nest, then the
+Rust API, on internal ports (`E2E_PORT`+2 to +5) over the same database and env, then a
+test-only `node:http` proxy (`apps/web/e2e/mixed-proxy.ts`) on the public port. Nest goes
+first so the pg-boss schema exists before Rust queues module events. The proxy's `API_ROUTES`
+table sends ported routes (health, auth, manager-key, people with import, export and handover
+but not `DELETE /api/people/{id}`, teams) and everything outside `/api` to Rust, and the rest
+of `/api` (modules, person erasure, docs) to Nest; moving a prefix is a one-line change. CI's
+`e2e` job runs it after the Node run.

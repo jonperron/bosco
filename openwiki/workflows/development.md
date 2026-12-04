@@ -115,7 +115,8 @@ and the pnpm version from `packageManager`.
   ([core data model](../architecture/data-model.md)).
 - **`e2e`** (End-to-end smoke): a `postgres:19` service container, frozen
   install, Chromium with system deps,
-  `pnpm test:e2e`; on failure it uploads the Playwright report and traces
+  `pnpm test:e2e`, then again with `E2E_BACKEND=rust` (mixed Nest and Rust running,
+  see [Rust API](../architecture/rust-api.md)); on failure it uploads the Playwright report and traces
   for seven days.
 
 ## Releases
