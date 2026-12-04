@@ -1,0 +1,156 @@
+//! The career module (lot R5 step 4; port of `src/*.ts`): 1:1s with encrypted notes, the career
+//! profile and objectives so far (step 4a); career paths, training plans, the plan builder and
+//! growth follow (4b). It reaches the core through its [`CoreContract`] only, and its tables
+//! through its own [`ModuleDatabase`]. Not registered yet: Nest serves career until step 4c.
+
+/// The columns of [`OneOnOneRow`], for `concat!`: queries stay static strings.
+macro_rules! row_columns {
+    () => {
+        "id, person_id, manager_id, scheduled_at, private_notes, shared_summary, archived_at, \
+         created_at"
+    };
+}
+
+mod body;
+mod errors;
+mod gdpr;
+mod objectives;
+mod objectives_routes;
+mod one_on_one_rows;
+mod one_on_ones;
+mod one_on_ones_gdpr;
+mod one_on_ones_routes;
+mod profile;
+
+use bosco_contract::axum::Router;
+use bosco_contract::axum::extract::DefaultBodyLimit;
+use bosco_contract::http::JSON_BODY_LIMIT;
+use bosco_contract::{
+    CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest,
+    ModuleRight, PersonId, ResealOneOnOne,
+};
+use serde_json::Value;
+use sqlx::PgConnection;
+use utoipa::OpenApi;
+
+pub use one_on_ones::{PURPOSES, archive_handed_over};
+
+static MANIFEST: ModuleManifest = ModuleManifest {
+    name: "career",
+    version: "0.1.0",
+    rights: &[
+        ModuleRight::PeopleRead,
+        ModuleRight::Crypto,
+        ModuleRight::EventsSubscribe,
+    ],
+    // shortcut: the build checkout's path, as the tests need; the image ships the folder at its
+    // own path when the Rust binary replaces Nest (lot R7).
+    migrations_folder: concat!(env!("CARGO_MANIFEST_DIR"), "/migrations"),
+    // `ArchiveOnHandover` ([`archive_handed_over`]), run by Nest's pg-boss workers until R6.
+    events: &[CoreEvent::PersonHandedOver],
+    jobs: &[],
+    purge: false,
+};
+
+/// The module's part of the OpenAPI document, nested under `/api/modules/career` by
+/// `bosco-api`.
+#[derive(OpenApi)]
+#[openapi(paths(
+    one_on_ones_routes::list,
+    one_on_ones_routes::create,
+    one_on_ones_routes::read,
+    one_on_ones_routes::update,
+    one_on_ones_routes::add_agenda_item,
+    one_on_ones_routes::reorder_agenda,
+    one_on_ones_routes::remove_agenda_item,
+    one_on_ones_routes::add_action_item,
+    one_on_ones_routes::set_action_item_done,
+    profile::read,
+    objectives_routes::list,
+    objectives_routes::create,
+    objectives_routes::update,
+    objectives_routes::add_key_result,
+    objectives_routes::update_key_result,
+    objectives_routes::remove_key_result,
+    objectives_routes::link,
+    objectives_routes::unlink,
+))]
+pub struct CareerApi;
+
+/// The module, as `bosco-api` registers it.
+pub struct Career;
+
+pub static CAREER: Career = Career;
+
+impl Module for Career {
+    fn manifest(&self) -> &'static ModuleManifest {
+        &MANIFEST
+    }
+
+    fn routes(&self, db: ModuleDatabase) -> Router {
+        one_on_ones_routes::router()
+            .merge(profile::router())
+            .merge(objectives_routes::router())
+            .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
+            .with_state(db)
+    }
+
+    fn export<'a>(
+        &'a self,
+        person: PersonId,
+        core: &'a CoreContract,
+        db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<Option<Value>, ModuleError>> {
+        Box::pin(async move { gdpr::export(person, core, db).await.map(Some) })
+    }
+
+    fn erase<'a>(
+        &'a self,
+        person: PersonId,
+        connection: &'a mut PgConnection,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move { gdpr::erase(person, connection).await })
+    }
+
+    fn note_handover_subjects<'a>(
+        &'a self,
+        author: PersonId,
+        connection: &'a mut PgConnection,
+    ) -> ModuleFuture<'a, Result<Vec<PersonId>, ModuleError>> {
+        Box::pin(async move { one_on_ones_gdpr::handover_subjects(author, connection).await })
+    }
+
+    fn note_handover_reencrypt<'a>(
+        &'a self,
+        author: PersonId,
+        connection: &'a mut PgConnection,
+        reseal: &'a dyn ResealOneOnOne,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(
+            async move { one_on_ones_gdpr::handover_reencrypt(author, connection, reseal).await },
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn declares_what_the_nest_manifest_declares() {
+        assert_eq!(MANIFEST.check(), Ok(()), "manifest checks");
+        assert_eq!(MANIFEST.schema(), "module_career", "schema");
+        let rights: Vec<&str> = MANIFEST.rights.iter().map(|right| right.as_str()).collect();
+        assert_eq!(
+            rights,
+            ["people:read", "crypto", "events:subscribe"],
+            "rights"
+        );
+        assert!(
+            std::path::Path::new(MANIFEST.migrations_folder)
+                .join("meta/_journal.json")
+                .is_file(),
+            "migrations folder"
+        );
+    }
+}

@@ -154,3 +154,40 @@ fn the_rust_contract_matches_nest_on_every_ported_path() {
         "the Rust contract drifted from apps/api/openapi.json"
     );
 }
+
+/// The career module's ported paths (lot R5 step 4a), mounted as `bosco-api` will mount it once
+/// registered (step 4c): same comparison, over those paths only.
+#[test]
+fn the_career_contract_matches_nest_on_its_ported_paths() {
+    use utoipa::OpenApi;
+    let ts: Value = serde_json::from_str(TS_CONTRACT).unwrap();
+    let career = (
+        "/api/modules/career",
+        bosco_module_career::CareerApi::openapi(),
+    );
+    let rust = bosco_api::openapi::document_with(vec![career]).unwrap();
+    let paths: BTreeSet<String> = rust["paths"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .filter(|path| path.starts_with("/api/modules/career/"))
+        .cloned()
+        .collect();
+    let mut lines = Vec::new();
+    diff(
+        "",
+        &project(&ts, &paths),
+        &project(&rust, &paths),
+        &mut lines,
+    );
+    println!("Career paths ({}): {paths:?}", paths.len());
+    println!("Diff TS -> Rust ({} lines):", lines.len());
+    for line in &lines {
+        println!("  {line}");
+    }
+    assert_eq!(paths.len(), 13, "the 4a paths: 1:1s, profile, objectives");
+    assert_eq!(
+        lines, ACCEPTED,
+        "the career contract drifted from apps/api/openapi.json"
+    );
+}
