@@ -157,6 +157,7 @@ impl RetentionService {
 
 /// `days` before `now`. A count past the calendar's range means "nothing is that old": the
 /// epoch, which Postgres stores (`time`'s minimum year, -9999, it does not) and no row predates.
+/// The `.env` caps a count at 9999 days, so the fallback only guards a caller past that cap.
 fn days_before(now: OffsetDateTime, days: u32) -> OffsetDateTime {
     now.checked_sub(Duration::days(i64::from(days)))
         .unwrap_or(OffsetDateTime::UNIX_EPOCH)

@@ -169,6 +169,7 @@ dependencies = [
 name = "bosco-contract"
 version = "0.0.1"
 dependencies = [
+ "bosco-contract",
  "bosco-db",
  "regex",
  "serde",

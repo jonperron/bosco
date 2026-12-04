@@ -13,17 +13,18 @@
 //!   failure to [`GdprError::ErasureIncomplete`]; [`ErasureStep::note_owners`] refuses with
 //!   [`GdprError::SubjectUnmanaged`].
 //!
-//! What R5's erase step must keep (Nest does): every wait bounded, since the people lock is held
-//! meanwhile (Nest: `MODULE_ERASE_TIMEOUT_MS`, 5 s per statement on each module's connection),
-//! and every module erase idempotent, since the modules run on their own connections: a core
-//! failure after them leaves them erased, and the retry runs them again. Erasing a manager also
-//! drops their key: the erase route must not be wired before the note handover is.
+//! The whole step is bounded by [`MODULE_ERASE_TIMEOUT`], since the people lock is held meanwhile
+//! (Nest bounds each statement instead: `MODULE_ERASE_TIMEOUT_MS`). What R5's erase step must
+//! keep (Nest does): every module erase idempotent, since the modules run on their own
+//! connections: a core failure (or the timeout) after them leaves them erased, and the retry runs
+//! them again. Erasing a manager also drops their key: the erase route waits for R5's handover.
 
 mod export;
 mod retention;
 
 use std::collections::HashMap;
 use std::future::Future;
+use std::time::Duration;
 
 use bosco_db::DriverError;
 use bosco_db::access::{self, AccessError};
@@ -86,7 +87,7 @@ pub struct GdprCall {
 
 /// The module step of an erasure: who erases whom, and the core checks the step may need.
 /// Built only by the erasure, once its rights checks passed.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ErasureStep {
     call: GdprCall,
     pool: PgPool,
@@ -100,7 +101,8 @@ impl ErasureStep {
     /// For the 1:1 note handover: the current manager of each person the erased manager's
     /// notes are about, or [`GdprError::SubjectUnmanaged`] if one has none, before anything
     /// moves. Whether each owner has a key is the key service's check (Nest's
-    /// `notes_owner_no_key`), not done here.
+    /// `notes_owner_no_key`), not done here. Reads on the pool, outside the people lock's
+    /// transaction: the lock still serialises every people write, so the answer holds.
     pub async fn note_owners(
         &self,
         subjects: &[PersonId],
@@ -213,15 +215,34 @@ impl From<sqlx::Error> for GdprError {
     }
 }
 
+/// The bound on an erasure's whole module step: the people lock is held meanwhile, so a hung
+/// module must not block every people write. Past it the erasure is
+/// [`GdprError::ErasureIncomplete`] and the core rolls back.
+pub const MODULE_ERASE_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// GDPR export and erasure of one person.
 #[derive(Debug, Clone)]
 pub struct GdprService {
     pool: PgPool,
+    module_erase_timeout: Duration,
 }
 
 impl GdprService {
     pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+        Self {
+            pool,
+            module_erase_timeout: MODULE_ERASE_TIMEOUT,
+        }
+    }
+
+    /// Test-only: a shorter [`MODULE_ERASE_TIMEOUT`], so the timeout test is fast.
+    #[cfg(feature = "test-support")]
+    #[must_use]
+    pub fn with_module_erase_timeout(self, module_erase_timeout: Duration) -> Self {
+        Self {
+            module_erase_timeout,
+            ..self
+        }
     }
 
     /// The export of the subject: the core rows in one snapshot, then `modules`' section, then
@@ -316,7 +337,12 @@ impl GdprService {
         // On error the checked erasure drops: its transaction rolls back, the lock goes.
         let call = GdprCall { actor, person };
         let pool = self.pool.clone();
-        before_core(ErasureStep { call, pool }).await?;
+        tokio::time::timeout(
+            self.module_erase_timeout,
+            before_core(ErasureStep { call, pool }),
+        )
+        .await
+        .map_err(|_elapsed| GdprError::ErasureIncomplete)??;
         checked.erase_core().await?.commit().await?;
         Ok(())
     }

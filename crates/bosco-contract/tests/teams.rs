@@ -5,7 +5,6 @@
 // A failed setup step aborts the test; clippy.toml's in-tests allowances do not reach helpers.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-#[allow(dead_code)]
 mod common;
 
 use std::time::{Duration, Instant};

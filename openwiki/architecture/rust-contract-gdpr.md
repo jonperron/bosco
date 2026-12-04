@@ -92,10 +92,16 @@ actor, person }`; erase's gets an `ErasureStep` (its `call()`, and
   `ErasureIncomplete` and `note_owners`' refusal passes through;
 - retention: the same erase step for each departed person.
 
+The erasure bounds the whole step with `tokio::time::timeout`
+(`MODULE_ERASE_TIMEOUT`, 30 s), since the people lock is held meanwhile: past
+it the step is dropped, the erasure answers `ErasureIncomplete`, its
+transaction rolls back and the lock goes (Nest bounds each statement instead:
+`MODULE_ERASE_TIMEOUT_MS`, 5 s on each module connection). The
+`test-support` feature, enabled only by the crate's own dev-dependency, lets
+the tests shorten it (`GdprService::with_module_erase_timeout`).
+
 Until R5, callers pass a no-op. What R5's erase step must keep, as Nest does:
 
-- every wait bounded, since the people lock is held meanwhile (Nest:
-  `MODULE_ERASE_TIMEOUT_MS`, 5 s per statement on each module connection);
 - every module erase idempotent: modules run on their own connections, so a
   core failure after them leaves them erased, and a retry runs them again;
 - erasing a manager drops their key, so their 1:1 notes are lost unless the
@@ -122,6 +128,12 @@ purge categories (`MODULE_RETENTION_DAYS`), which come with R5's `Module`
 trait.
 
 ## Error mapping for the routes
+
+R4's GDPR routes port the export only (`GET /api/people/:id/export`, the
+subject being the manager or a person they manage). The Rust erase route
+(`DELETE /api/people/:id`) is not wired in R4: it moves to R5 with the module
+handover (the note handover and the modules' erase), since erasing a manager
+without it loses their 1:1 notes.
 
 The route PR maps each `GdprError` variant to Nest's status and body
 `{ statusCode, code, message }`, through an exhaustive `match`:
@@ -151,7 +163,8 @@ non-forced drop): export by the current manager (module section, one audit
 entry, key order), self export, refusal for previous/other/N+2, a proof gone
 stale by a handover, a failing module export writing no audit entry, erasure
 with its audit entry, and a passing and a failing case for `StillManages`,
-`LocalSelfErasure`, `ErasureIncomplete` and `SubjectUnmanaged`; retention
+`LocalSelfErasure`, `ErasureIncomplete` and `SubjectUnmanaged`, a module
+step past the (shortened) timeout keeping the core and releasing the lock; retention
 erasing the departed with its purge entries and idempotence, a failing
 departed erasure failing the run, a `not_departed` skip that does not, and a
 day count out of range.

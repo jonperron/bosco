@@ -322,6 +322,38 @@ async fn a_module_failure_keeps_the_core_and_a_retry_erases() {
 }
 
 #[tokio::test]
+async fn a_module_step_past_the_timeout_keeps_the_core_and_releases_the_lock() {
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        let service = GdprService::new(pool.clone())
+            .with_module_erase_timeout(std::time::Duration::from_millis(50));
+        let first = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        let timed_out = service
+            .erase(first, None, |_| async {
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                Ok(())
+            })
+            .await;
+        assert!(
+            matches!(timed_out, Err(GdprError::ErasureIncomplete)),
+            "a hung module step is 503 erasure_incomplete"
+        );
+        assert!(
+            person_exists(&pool, fixture.target).await,
+            "the core rolled back"
+        );
+        assert!(audit(&pool).await.is_empty(), "no erase entry");
+        let retry = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        service.erase(retry, None, no_module_erase).await.unwrap();
+        assert!(
+            !person_exists(&pool, fixture.target).await,
+            "the lock is released: the retry erases"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn note_owners_refuses_a_subject_with_no_manager() {
     with_migrated_pool(|pool| async move {
         let fixture = build_fixture(&pool).await;
