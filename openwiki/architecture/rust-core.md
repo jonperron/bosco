@@ -1,13 +1,15 @@
 ---
 type: subsystem
 title: "Core-only operations in Rust (bosco-core)"
-description: The bosco-core crate - the master key startup check and rotation, local mode's rights, the OIDC sign-in writes, the core database calls of bosco-api, and how a crate depending on bosco-contract alone is kept from them (CoreGrant, compile-fail tests, deny.toml).
+description: The bosco-core crate - the master key startup check and rotation, local mode's rights, the OIDC sign-in writes, the GDPR erasure and retention purge, the core database calls of bosco-api, and how a crate depending on bosco-contract alone is kept from them (CoreGrant, compile-fail tests, deny.toml).
 tags: [rust, crypto, rights, contract, migration]
 sources:
   - resource: repo://crates/bosco-core/src/lib.rs
   - resource: repo://crates/bosco-core/src/master_key.rs
   - resource: repo://crates/bosco-core/src/key_rotation.rs
   - resource: repo://crates/bosco-core/src/sign_in.rs
+  - resource: repo://crates/bosco-core/src/retention.rs
+  - resource: repo://crates/bosco-contract/src/gdpr/mod.rs
   - resource: repo://crates/bosco-core/Cargo.toml
   - resource: repo://crates/bosco-db/src/accounts.rs
   - resource: repo://crates/bosco-contract/src/rights.rs
@@ -38,18 +40,31 @@ on `bosco-db`.
   `bosco-api` calls it. It moved here from `bosco-contract` unchanged. `OidcIdentity` stays
   re-exported by `bosco-contract` (the return type of `local_manager_identity`), but nothing
   there turns one into an account or a session outside the granted `local_manager`.
+- The GDPR erasure: `erase_person(gdpr, rights, subject, before_core)`, the only way to
+  `GdprService::erase` (it takes a `CoreGrant`). Local mode's guard (the local manager is
+  never erased) reads the local manager from `rights`, so no caller can skip it by passing
+  `None`. The module step (closure) and `MODULE_ERASE_TIMEOUT` (30 s) are unchanged: R5's
+  erase route (`DELETE /api/people/:id`) calls `erase_person` with the app's `RightsService`
+  and the module handover as the closure. See [GDPR core](rust-contract-gdpr.md).
+- The retention purge: `RetentionService`, `RetentionSettings`, `RetentionFailed`, moved here
+  from `bosco-contract` unchanged. It erases departed people across every manager with no
+  rights proof, through `GdprService::erase_departed` (also granted). R6's job queue calls
+  `RetentionService::purge`.
 - The core database calls of `bosco-api`, re-exported from `bosco-db`: `connect`, `migrate`,
   `DbError`, `DriverError`, `accounts`, `sessions`, `is_module_name`. `bosco-contract` no
   longer re-exports them, so a crate on `bosco-contract` alone cannot create a session or an
   account and turn it into a `ManagerContext`.
 
-The manager-key operations a module uses (`ManagerKeys`: status, create, `encrypt_for`,
+The GDPR export (`GdprService::export`, `GdprSubject`, `PersonExport`) and the module-seam
+types (`ErasureStep`, `GdprCall`, `GdprError`, `MODULE_ERASE_TIMEOUT`) stay in
+`bosco-contract`. The manager-key operations a module uses (`ManagerKeys`: status, create, `encrypt_for`,
 `decrypt_for`) stay in `bosco-contract`; a module is handed a built `ManagerKeys`.
 
 ## How the boundary holds
 
-- `RightsService::local(pool, sharing, grant)` and `ManagerKeys::new(pool, key, grant)` take
-  a `bosco_db::accounts::CoreGrant`. It has no `Default` (inference would build it without
+- `RightsService::local(pool, sharing, grant)`, `ManagerKeys::new(pool, key, grant)`,
+  `GdprService::erase` and `GdprService::erase_departed` take a
+  `bosco_db::accounts::CoreGrant`. It has no `Default` (inference would build it without
   naming `bosco-db`), only `CoreGrant::issue()`, so only crates allowed to depend on `bosco-db`
   can build one, which leaves `bosco-contract` and `bosco-core`.
 - `deny.toml` bans `bosco-db` for every crate except `bosco-contract` and `bosco-core`
@@ -59,15 +74,16 @@ The manager-key operations a module uses (`ManagerKeys`: status, create, `encryp
 - Compile-fail doctests in `crates/bosco-core/src/lib.rs` show that, with `bosco-contract`
   alone, `RightsService::local` and `ManagerKeys::new` (without a grant, or with
   `Default::default()`), `use bosco_contract::MasterKey`, `rotate_master_key`,
-  `rotate_master_key_at`, `load_master_key`, `sign_in` and `use bosco_contract::sessions::...`
-  do not compile; a passing doctest shows the
+  `rotate_master_key_at`, `load_master_key`, `sign_in`, `use bosco_contract::sessions::...`,
+  `use bosco_contract::RetentionService` and `GdprService::erase` without a grant do not
+  compile; a passing doctest shows the
   same calls through `bosco-core` do.
 
 ## Tests
 
 `cargo test -p bosco-core`: the `same_bytes` unit test, the doctests above, and
-`tests/manager_keys.rs` (moved from `bosco-contract`, it reuses that crate's `tests/common`),
-which needs the compose Postgres (`DATABASE_URL`) and `pnpm install` for the tsx
+`tests/manager_keys.rs` and `tests/gdpr_erase.rs` (moved from `bosco-contract`; both reuse
+that crate's `tests/common`), which need the compose Postgres (`DATABASE_URL`) and `pnpm install` for the tsx
 cross-implementation check.
 
 ## Unsafe code is what the grant relies on

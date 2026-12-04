@@ -101,7 +101,7 @@ pub use bosco_db::accounts::OidcIdentity;
 pub use gdpr::{
     ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
     ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
-    MODULE_ERASE_TIMEOUT, PersonExport, RetentionFailed, RetentionService, RetentionSettings,
+    MODULE_ERASE_TIMEOUT, PersonExport,
 };
 pub use keys::{
     KEY_EXISTS, KeyError, MASTER_KEY_RETRY_AFTER_SECONDS, ManagerKeyStatus, ManagerKeys,

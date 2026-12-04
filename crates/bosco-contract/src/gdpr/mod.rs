@@ -1,5 +1,9 @@
 //! GDPR export and erasure of one person, core side (port of `apps/api/src/gdpr/`, lot R4
-//! step 6). No route yet; statuses and codes the routes must answer are in [`GdprError`].
+//! step 6). Statuses and codes the routes must answer are in [`GdprError`].
+//!
+//! Export is open to any holder of a [`GdprSubject`]. Erasure is core-only: [`GdprService::erase`]
+//! and [`GdprService::erase_departed`] take a `bosco-db` [`CoreGrant`], which module crates
+//! cannot build; `bosco_core::erase_person` and `bosco_core::RetentionService` are the way in.
 //!
 //! Module seam (R5): the modules' GDPR hooks belong to R5's `Module` trait, not built here.
 //! Each service takes the module step as a closure, called at the point Nest runs its module
@@ -20,7 +24,6 @@
 //! them again. Erasing a manager also drops their key: the erase route waits for R5's handover.
 
 mod export;
-mod retention;
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -28,6 +31,7 @@ use std::time::Duration;
 
 use bosco_db::DriverError;
 use bosco_db::access::{self, AccessError};
+use bosco_db::accounts::{AccountError, CoreGrant};
 use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
 use bosco_db::people_lock::PeopleLockError;
 use bosco_db::person_erase::{self, Eraser, ErasureError, ErasureRefusal};
@@ -43,7 +47,6 @@ pub use export::{
     ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership, ExportedPerson,
     ExportedTeam, JsTime, PersonExport,
 };
-pub use retention::{RetentionFailed, RetentionService, RetentionSettings};
 
 /// Whom a GDPR export or erasure is about, with the proof the manager may ask: themselves, or a
 /// person they manage now (Nest: "the person's current manager, or the person themselves").
@@ -215,6 +218,18 @@ impl From<sqlx::Error> for GdprError {
     }
 }
 
+/// Why local mode's manager could not be read, as an erasure error. The lock and query cases
+/// keep their variants; any other (the local account conflicts, or is unlinked) refuses the
+/// erasure as [`GdprError::LocalSelfErasure`]: without the local manager, the guard fails closed.
+fn local_manager_error(error: RightsError) -> GdprError {
+    match error {
+        RightsError::Query(access) => access.into(),
+        RightsError::Account(AccountError::PeopleLock(lock)) => lock.into(),
+        RightsError::Account(AccountError::Query(error)) => GdprError::Database(error),
+        _ => GdprError::LocalSelfErasure,
+    }
+}
+
 /// The bound on an erasure's whole module step: the people lock is held meanwhile, so a hung
 /// module must not block every people write. Past it the erasure is
 /// [`GdprError::ErasureIncomplete`] and the core rolls back.
@@ -280,20 +295,23 @@ impl GdprService {
     }
 
     /// Erases the subject: every core row about them (the audit log keeps an `erase` entry),
-    /// after `before_core` (the module step). `local_manager` is local mode's one manager
-    /// (`None` in Google mode): never erased, since the install would lose its manager. The
-    /// subject is consumed: the proof answers for this erasure only.
+    /// after `before_core` (the module step). In local mode (`rights` built by
+    /// `bosco_core::local_rights`) the local manager is never erased, since the install would
+    /// lose its manager; it comes from `rights`, never from the caller. The subject is consumed:
+    /// the proof answers for this erasure only. Core-only: the grant comes from `bosco-core`.
     pub async fn erase<F, Fut>(
         &self,
         subject: GdprSubject,
-        local_manager: Option<PersonId>,
+        rights: &RightsService,
         before_core: F,
+        _grant: CoreGrant,
     ) -> Result<(), GdprError>
     where
         F: FnOnce(ErasureStep) -> Fut,
         Fut: Future<Output = Result<(), GdprError>>,
     {
         let (manager, person) = subject.ids();
+        let local_manager = rights.local_person().await.map_err(local_manager_error)?;
         if local_manager == Some(person) {
             return Err(GdprError::LocalSelfErasure);
         }
@@ -307,12 +325,14 @@ impl GdprService {
     }
 
     /// The retention purge's erasure, with no actor: only a person departed before the date,
-    /// checked again under the people lock ([`GdprError::NotDeparted`] otherwise).
-    pub(crate) async fn erase_departed<F, Fut>(
+    /// checked again under the people lock ([`GdprError::NotDeparted`] otherwise). Core-only:
+    /// `bosco_core::RetentionService` calls it.
+    pub async fn erase_departed<F, Fut>(
         &self,
         person: PersonId,
         departed_before: OffsetDateTime,
         before_core: F,
+        _grant: CoreGrant,
     ) -> Result<(), GdprError>
     where
         F: FnOnce(ErasureStep) -> Fut,

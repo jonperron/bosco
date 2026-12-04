@@ -14,9 +14,13 @@ bosco-crypto = { path = "../bosco-crypto" }
 bosco-db = { version = "0.0.1", path = "../bosco-db" }
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres"] }
 thiserror = "2"
+time = "0.3"
+tracing = "0.1.44"
 uuid = "1"
 
 [dev-dependencies]
+# The contract with test-support, so the erase tests see the test-only timeout setter.
+bosco-contract = { path = "../bosco-contract", features = ["test-support"] }
 # The tests bind uuids and open connections themselves: not left to bosco-db's features.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "uuid"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

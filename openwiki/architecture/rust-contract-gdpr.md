@@ -6,8 +6,10 @@ tags: [rust, gdpr, contract, migration]
 sources:
   - resource: repo://crates/bosco-contract/src/gdpr/mod.rs
   - resource: repo://crates/bosco-contract/src/gdpr/export.rs
-  - resource: repo://crates/bosco-contract/src/gdpr/retention.rs
+  - resource: repo://crates/bosco-core/src/retention.rs
+  - resource: repo://crates/bosco-core/src/lib.rs
   - resource: repo://crates/bosco-contract/tests/gdpr.rs
+  - resource: repo://crates/bosco-core/tests/gdpr_erase.rs
   - resource: repo://crates/bosco-contract/tests/gdpr_baseline.rs
   - resource: repo://apps/api/src/gdpr/person-export.service.ts
   - resource: repo://apps/api/src/gdpr/person-erase.service.ts
@@ -22,6 +24,14 @@ sources:
 The queries are `bosco-db`'s (`person_export`, `person_erase`, `audit_log`,
 `access::current_manager_of`); no new query. See [GDPR and audit](gdpr.md)
 for the behaviour itself.
+
+Export is open to any crate holding a `GdprSubject`. Erasure is core-only:
+`GdprService::erase` and `GdprService::erase_departed` take a `bosco-db`
+`CoreGrant`, which a module crate cannot build, and the retention purge
+(`RetentionService`, which erases across every manager with no rights
+proof) lives in `bosco-core` (`crates/bosco-core/src/retention.rs`). The
+ways in are `bosco_core::erase_person` and `bosco_core::RetentionService`;
+see [core-only operations](rust-core.md).
 
 ## Subject and rights
 
@@ -57,12 +67,15 @@ Both are alphabetical today (`career`, `example-notes`).
 
 ## Erasure
 
-`GdprService::erase(subject, local_manager, before_core)`:
+`bosco_core::erase_person(gdpr, rights, subject, before_core)`, which calls
+`GdprService::erase(subject, rights, before_core, grant)`:
 
-1. `local_manager` is local mode's one manager (`None` in Google mode); it
-   is never erased (`LocalSelfErasure`), since the install would lose its
-   manager (#100). The caller passes it (the session work adds
-   `RightsService::local_manager()`), so this service does not read the mode.
+1. In local mode (`rights` built by `bosco_core::local_rights`) the local
+   manager is never erased (`LocalSelfErasure`), since the install would lose
+   its manager (#100). The erasure reads the local manager from `rights`
+   itself, never from the caller; a Google-mode `RightsService` has none. If
+   the local account cannot be read (conflict, unlinked) the guard fails
+   closed with `LocalSelfErasure`; lock and query failures keep their variants.
 2. `bosco-db`'s `begin_person_erasure` takes the people lock and checks:
    `NotManaged`, then `StillManages`.
 3. The module step runs under the lock. Its error drops the checked erasure:
@@ -97,7 +110,8 @@ it the step is dropped, the erasure answers `ErasureIncomplete`, its
 transaction rolls back and the lock goes (Nest bounds each statement instead:
 `MODULE_ERASE_TIMEOUT_MS`, 5 s on each module connection). The
 `test-support` feature, enabled only by the crate's own dev-dependency, lets
-the tests shorten it (`GdprService::with_module_erase_timeout`).
+the tests shorten it (`GdprService::with_module_erase_timeout`; `bosco-core`'s
+dev-dependency enables it too, for the erase tests).
 
 Until R5, callers pass a no-op. What R5's erase step must keep, as Nest does:
 
@@ -108,7 +122,7 @@ Until R5, callers pass a no-op. What R5's erase step must keep, as Nest does:
 
 ## Retention
 
-`RetentionService::purge(now, settings, erase_modules)` ports
+`bosco_core::RetentionService::purge(now, settings, erase_modules)` ports
 `RetentionService.purge`: audit entries older than `audit_log_days`, then
 people departed for `departed_people_days` (erased whole through the GDPR
 erasure with no actor). Each category that is on appends one `purge` audit
@@ -135,7 +149,10 @@ handover (the note handover and the modules' erase), since erasing a manager
 without it loses their 1:1 notes.
 
 The export route maps `NotManaged` (and `resolve`'s `RightsError::NotFound`) to the 404
-below and every other variant to a logged 500. The R5 erase route maps each `GdprError` variant to Nest's status and body
+below and every other variant to a logged 500. The R5 erase route
+calls `bosco_core::erase_person` with the request's `GdprSubject`, the app's
+`RightsService` (local or Google, as built at startup) and the module step
+(note handover, then the modules' erase), and maps each `GdprError` variant to Nest's status and body
 `{ statusCode, code, message }`, through an exhaustive `match`:
 
 | Variant / source | Status | `code` | `message` (Nest constant) |
@@ -158,13 +175,17 @@ personal data.
 
 ## Tests
 
-`tests/gdpr.rs` runs against the compose Postgres (throwaway database,
-non-forced drop): export by the current manager (module section, one audit
-entry, key order), self export, refusal for previous/other/N+2, a proof gone
-stale by a handover, a failing module export writing no audit entry, erasure
+Both run against the compose Postgres (throwaway database, non-forced drop).
+`bosco-contract`'s `tests/gdpr.rs`: export by the current manager (module
+section, one audit entry, key order), self export, refusal for
+previous/other/N+2, a proof gone stale by a handover, a failing module export
+writing no audit entry. `bosco-core`'s `tests/gdpr_erase.rs` (it reuses
+`bosco-contract`'s `tests/common`): a stale proof erasing nothing, erasure
 with its audit entry, and a passing and a failing case for `StillManages`,
-`LocalSelfErasure`, `ErasureIncomplete` and `SubjectUnmanaged`, a module
-step past the (shortened) timeout keeping the core and releasing the lock; retention
+`LocalSelfErasure` (local rights refuse the local manager and still erase
+their reports; Google rights let a manager erase themselves),
+`ErasureIncomplete` and `SubjectUnmanaged`, a module step past the
+(shortened) timeout keeping the core and releasing the lock; retention
 erasing the departed with its purge entries and idempotence, a failing
 departed erasure failing the run, a `not_departed` skip that does not, and a
 day count out of range.
@@ -172,6 +193,8 @@ day count out of range.
 ```bash
 DATABASE_URL=postgres://bosco:bosco@127.0.0.1:<port>/bosco \
   cargo test -p bosco-contract --test gdpr --test gdpr_baseline
+DATABASE_URL=postgres://bosco:bosco@127.0.0.1:<port>/bosco \
+  cargo test -p bosco-core --test gdpr_erase
 ```
 
 `gdpr_baseline` also needs `pnpm install` (it runs the Nest seed).
