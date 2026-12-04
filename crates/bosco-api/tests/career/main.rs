@@ -16,6 +16,7 @@
 
 #[path = "../common/mod.rs"]
 mod common;
+mod create_erase_race;
 mod fixture;
 mod gdpr;
 mod objectives;

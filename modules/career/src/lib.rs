@@ -18,6 +18,7 @@ mod career_paths_routes;
 mod errors;
 mod gdpr;
 mod growth_gdpr;
+mod hold;
 mod objectives;
 mod objectives_routes;
 mod one_on_one_rows;

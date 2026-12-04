@@ -46,7 +46,8 @@ pub async fn export(
                 CareerError::Coded(..)
                 | CareerError::Http(_)
                 | CareerError::BadRequest(_)
-                | CareerError::PathBusy,
+                | CareerError::PathBusy
+                | CareerError::PeopleBusy,
             ) => {
                 return Err(ModuleError::Other("Unexpected 1:1 export failure.".into()));
             }

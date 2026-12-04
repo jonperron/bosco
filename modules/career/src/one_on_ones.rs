@@ -13,6 +13,7 @@ use crate::errors::{
     AGENDA_CHANGED, CareerError, ITEM_NOT_FOUND, ONE_ON_ONE_NOT_FOUND, PERSON_NOT_MANAGED,
     READ_ONLY, TOO_MANY_ITEMS,
 };
+use crate::hold::begin_for_person;
 pub use crate::one_on_one_rows::{
     OneOnOneRow, about, actions_of, agenda_of, find, find_locked, find_shared,
 };
@@ -204,9 +205,7 @@ pub async fn create(
     person: Uuid,
     scheduled_at: OffsetDateTime,
 ) -> Result<OneOnOneResponse, CareerError> {
-    if core.find_person(PersonId(person)).await?.is_none() {
-        return Err(PERSON_NOT_MANAGED);
-    }
+    let mut tx = begin_for_person(core, db, person).await?;
     let row = sqlx::query(concat!(
         "insert into one_on_one (id, person_id, manager_id, scheduled_at) \
          values ($1, $2, $3, $4) returning ",
@@ -217,8 +216,9 @@ pub async fn create(
     .bind(person)
     .bind(core.manager_id().0)
     .bind(scheduled_at)
-    .fetch_one(db)
+    .fetch_one(&mut *tx)
     .await?;
+    tx.commit().await?;
     let row = OneOnOneRow::from_row(&row)?;
     Ok(OneOnOneResponse::new(
         &row,

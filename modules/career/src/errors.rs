@@ -22,6 +22,9 @@ pub enum CareerError {
     Module(ModuleError),
     /// `PathBusyError`: another change held the career path past [`PATH_LOCK_SECONDS`].
     PathBusy,
+    /// A people write (import, handover, erasure) held the people lock past
+    /// [`PATH_LOCK_SECONDS`]; the core's `people_writes_busy` answer.
+    PeopleBusy,
 }
 
 /// Seconds to wait for a path lock, and to tell a client to wait before it retries.
@@ -161,6 +164,15 @@ impl IntoResponse for CareerError {
                     "statusCode": 503,
                     "code": "path_busy",
                     "message": "Another change to this path is in progress; try again shortly.",
+                });
+                let retry = [(RETRY_AFTER, PATH_LOCK_SECONDS.to_string())];
+                (StatusCode::SERVICE_UNAVAILABLE, retry, Json(body)).into_response()
+            }
+            Self::PeopleBusy => {
+                let body = json!({
+                    "statusCode": 503,
+                    "code": "people_writes_busy",
+                    "message": "Another people write is in progress; try again shortly.",
                 });
                 let retry = [(RETRY_AFTER, PATH_LOCK_SECONDS.to_string())];
                 (StatusCode::SERVICE_UNAVAILABLE, retry, Json(body)).into_response()

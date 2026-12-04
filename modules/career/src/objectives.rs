@@ -12,6 +12,7 @@ use crate::errors::{
     CareerError, ITEM_NOT_FOUND, OBJECTIVE_NOT_FOUND, ONE_ON_ONE_NOT_FOUND,
     ONE_ON_ONE_NOT_LINKABLE, PERSON_NOT_MANAGED, TOO_MANY_KEY_RESULTS,
 };
+use crate::hold::begin_for_person;
 use crate::objectives_routes::{KeyResultResponse, ObjectiveResponse};
 use crate::one_on_ones::{self, is_active, managed_since};
 
@@ -90,7 +91,7 @@ pub async fn create(
     person: Uuid,
     body: NewObjective,
 ) -> Result<ObjectiveResponse, CareerError> {
-    needs_managed(core, person).await?;
+    let mut tx = begin_for_person(core, db, person).await?;
     // The database's day, as set_on's default.
     let row = sqlx::query(concat!(
         "insert into objective (id, person_id, year, title, due_on, status, progress, \
@@ -106,8 +107,9 @@ pub async fn create(
     .bind(body.status)
     .bind(body.progress)
     .bind(closes(body.status))
-    .fetch_one(db)
+    .fetch_one(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(objective(&row)?)
 }
 

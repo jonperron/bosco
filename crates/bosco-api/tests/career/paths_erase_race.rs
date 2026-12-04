@@ -27,7 +27,7 @@ async fn lock_waits(pool: &PgPool) -> i64 {
 }
 
 /// Until `waits` backends wait on a lock, or `task` is done (it did not wait at all).
-async fn until_waiting(pool: &PgPool, waits: i64, task: &JoinHandle<(StatusCode, Value)>) {
+pub async fn until_waiting(pool: &PgPool, waits: i64, task: &JoinHandle<(StatusCode, Value)>) {
     for _ in 0..1000 {
         if task.is_finished() || lock_waits(pool).await >= waits {
             return;
@@ -37,7 +37,7 @@ async fn until_waiting(pool: &PgPool, waits: i64, task: &JoinHandle<(StatusCode,
     panic!("no lock wait reached {waits}");
 }
 
-fn spawn_call(
+pub fn spawn_call(
     app: &Router,
     method: Method,
     uri: String,

@@ -23,5 +23,6 @@ mod fixture;
 
 mod handover;
 mod local;
+mod notes_race;
 mod refusals;
 mod setup;
