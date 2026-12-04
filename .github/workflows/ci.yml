@@ -267,7 +267,7 @@ jobs:
         run: cargo build --locked -p bosco-api
         env:
           # DATABASE_URL is set for the job: check sqlx queries against the committed cache.
-          SQLX_OFFLINE: true
+          SQLX_OFFLINE: 'true'
 
       - name: Smoke tests with the core routes on the Rust API
         run: pnpm test:e2e

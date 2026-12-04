@@ -1,6 +1,6 @@
 // Test-only reverse proxy for the mixed-running e2e (E2E_BACKEND=rust, see playwright.config.ts):
 // the ported routes go to the Rust API, the rest of /api to Nest, everything else (the built
-// frontend) to Rust. Usage: node e2e/mixed-proxy.ts <port> <nestPort> <rustPort> [host]
+// frontend) to Rust. Usage: node e2e/mixed-proxy.ts <port> <nestPort> <rustPort>
 // See openwiki/architecture/rust-api.md.
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -55,13 +55,12 @@ function withoutHopByHop(rawHeaders: readonly string[]): string[] {
   return kept;
 }
 
-/** Starts the proxy; the Host header is forwarded as is, so both servers see the public origin. */
-export function startProxy(options: {
-  port: number;
-  host: string | undefined;
-  ports: Record<Backend, number>;
-}): http.Server {
-  const { port, host, ports } = options;
+/**
+ * Starts the proxy on loopback only; the Host header is forwarded as is, so both servers see the
+ * public origin.
+ */
+export function startProxy(options: { port: number; ports: Record<Backend, number> }): http.Server {
+  const { port, ports } = options;
   const server = http.createServer((request, response) => {
     const upstream = http.request(
       {
@@ -93,11 +92,11 @@ export function startProxy(options: {
     response.on('close', () => upstream.destroy());
     request.pipe(upstream);
   });
-  server.listen(port, host);
+  server.listen(port, '127.0.0.1');
   return server;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [port, nest, rust, host] = process.argv.slice(2);
-  startProxy({ port: Number(port), host, ports: { nest: Number(nest), rust: Number(rust) } });
+  const [port, nest, rust] = process.argv.slice(2);
+  startProxy({ port: Number(port), ports: { nest: Number(nest), rust: Number(rust) } });
 }
