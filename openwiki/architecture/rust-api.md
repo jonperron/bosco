@@ -240,6 +240,8 @@ body parsers run before its guards:
   ASCII, email), then 404 unless the caller manages the person, then the handover and the
   `person.handed-over` event in one transaction, 204. `AppOptions::modules`
   (`BOSCO_MODULES`) picks the queues.
+- Both bodies must arrive within 300 s (Node's `requestTimeout`), else 408: they are read
+  before the session.
 
 ## Run it
 

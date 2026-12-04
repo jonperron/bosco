@@ -29,6 +29,9 @@ use crate::session::{AuthState, Manager};
 /// body-parser's default JSON bound, which Nest keeps: 100 KiB.
 const JSON_MAX_BYTES: usize = 100 * 1024;
 
+/// How long a body may take to arrive: Node's default `server.requestTimeout`, 300 s.
+const BODY_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+
 /// The two routes' state: the session state and the queues `person.handed-over` goes to.
 #[derive(Clone)]
 struct PeopleImportState {
@@ -303,10 +306,16 @@ async fn read_body(
         ));
     }
     // Past the limit, or a body cut short: a client that dropped the connection reads no answer.
-    to_bytes(body, limit)
-        .await
-        .map(Some)
-        .map_err(|_| code_body(StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large"))
+    // The body is read before the session: a client sending it slowly is cut off, as Node's
+    // `requestTimeout` does.
+    match tokio::time::timeout(BODY_READ_TIMEOUT, to_bytes(body, limit)).await {
+        Ok(Ok(bytes)) => Ok(Some(bytes)),
+        Ok(Err(_)) => Err(code_body(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "payload_too_large",
+        )),
+        Err(_) => Err(StatusCode::REQUEST_TIMEOUT.into_response()),
+    }
 }
 
 /// Nest's `ParseUUIDPipe`: any 8-4-4-4-12 hexadecimal uuid, in any case.
