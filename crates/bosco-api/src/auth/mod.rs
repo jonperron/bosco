@@ -13,7 +13,8 @@ use axum::extract::{RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use bosco_contract::{OidcIdentity, PgPool, SESSION_LIFETIME_SECONDS, SignInError, sign_in};
+use bosco_contract::{OidcIdentity, PgPool, SESSION_LIFETIME_SECONDS};
+use bosco_core::{SignInError, sign_in};
 use serde_json::{Map, Value, json};
 use utoipa::ToSchema;
 

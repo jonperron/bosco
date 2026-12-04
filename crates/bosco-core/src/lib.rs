@@ -9,6 +9,8 @@
 //! - local mode's rights: [`local_rights`], the only way to a
 //!   [`RightsService::local`](bosco_contract::RightsService::local) and so to its
 //!   [`local_manager`](bosco_contract::RightsService::local_manager);
+//! - the sign-in writes: [`sign_in`] turns a verified OIDC identity into an account and a
+//!   session, so a way to a signed-in manager;
 //! - the core database calls `bosco-api` makes (connect, migrate, accounts, sessions), so that
 //!   `bosco-api` never depends on `bosco-db`.
 //!
@@ -19,7 +21,9 @@
 //!     let rights = bosco_core::local_rights(pool.clone(), false);
 //!     let _manager = rights.local_manager().await;
 //!     let _rotated = bosco_core::rotate_master_key(&pool, old, new, 100).await;
-//!     let _keys = bosco_core::manager_keys(pool, None);
+//!     let _keys = bosco_core::manager_keys(pool.clone(), None);
+//!     let identity = bosco_contract::local_manager_identity();
+//!     let _token = bosco_core::sign_in(&pool, &identity, None).await;
 //! }
 //! ```
 //!
@@ -69,9 +73,22 @@
 //!     let _ = bosco_contract::load_master_key(pool, None).await;
 //! }
 //! ```
+//!
+//! ```compile_fail,E0425
+//! // Nor can a module turn an identity of its choosing into a session.
+//! async fn sign_in(pool: &bosco_contract::PgPool, identity: &bosco_contract::OidcIdentity) {
+//!     let _ = bosco_contract::sign_in(pool, identity, None).await;
+//! }
+//! ```
+//!
+//! ```compile_fail,E0433
+//! // The account and session writes are not re-exported either.
+//! use bosco_contract::sessions::create_session;
+//! ```
 
 mod key_rotation;
 mod master_key;
+mod sign_in;
 
 use bosco_contract::{ManagerKeys, RightsService};
 use bosco_db::accounts::CoreGrant;
@@ -83,6 +100,7 @@ pub use key_rotation::{
     rotate_master_key, rotate_master_key_at,
 };
 pub use master_key::{MasterKeyStartupError, load_master_key};
+pub use sign_in::{SignInError, sign_in};
 
 // What `bosco-api` needs of the core database. It reaches the database only through this crate:
 // `deny.toml` bans a direct `bosco-api` -> `bosco-db` dependency.

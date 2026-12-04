@@ -1,12 +1,13 @@
 ---
 type: subsystem
 title: "Core-only operations in Rust (bosco-core)"
-description: The bosco-core crate - the master key startup check and rotation, local mode's rights, the core database calls of bosco-api, and how a crate depending on bosco-contract alone is kept from them (CoreGrant, compile-fail tests, deny.toml).
+description: The bosco-core crate - the master key startup check and rotation, local mode's rights, the OIDC sign-in writes, the core database calls of bosco-api, and how a crate depending on bosco-contract alone is kept from them (CoreGrant, compile-fail tests, deny.toml).
 tags: [rust, crypto, rights, contract, migration]
 sources:
   - resource: repo://crates/bosco-core/src/lib.rs
   - resource: repo://crates/bosco-core/src/master_key.rs
   - resource: repo://crates/bosco-core/src/key_rotation.rs
+  - resource: repo://crates/bosco-core/src/sign_in.rs
   - resource: repo://crates/bosco-core/Cargo.toml
   - resource: repo://crates/bosco-db/src/accounts.rs
   - resource: repo://crates/bosco-contract/src/rights.rs
@@ -31,6 +32,12 @@ on `bosco-db`.
 - The manager keys service: `manager_keys(pool, master_key)`, the only way to a
   `ManagerKeys` (it holds the master key). `MasterKey` is re-exported from here, not from
   `bosco-contract`.
+- The sign-in writes: `sign_in(pool, identity, previous_token)` and `SignInError`. From a
+  verified OIDC identity it creates or updates the account, ends the browser's previous
+  session and opens a new one, so it is a way to a signed-in manager; the Google callback of
+  `bosco-api` calls it. It moved here from `bosco-contract` unchanged. `OidcIdentity` stays
+  re-exported by `bosco-contract` (the return type of `local_manager_identity`), but nothing
+  there turns one into an account or a session outside the granted `local_manager`.
 - The core database calls of `bosco-api`, re-exported from `bosco-db`: `connect`, `migrate`,
   `DbError`, `DriverError`, `accounts`, `sessions`, `is_module_name`. `bosco-contract` no
   longer re-exports them, so a crate on `bosco-contract` alone cannot create a session or an
@@ -52,7 +59,8 @@ The manager-key operations a module uses (`ManagerKeys`: status, create, `encryp
 - Compile-fail doctests in `crates/bosco-core/src/lib.rs` show that, with `bosco-contract`
   alone, `RightsService::local` and `ManagerKeys::new` (without a grant, or with
   `Default::default()`), `use bosco_contract::MasterKey`, `rotate_master_key`,
-  `rotate_master_key_at` and `load_master_key` do not compile; a passing doctest shows the
+  `rotate_master_key_at`, `load_master_key`, `sign_in` and `use bosco_contract::sessions::...`
+  do not compile; a passing doctest shows the
   same calls through `bosco-core` do.
 
 ## Tests
