@@ -82,6 +82,7 @@ async fn run() -> Result<(), StartupError> {
         api_docs: env.api_docs_enabled,
         google: google_sign_in(&env, &auth.pool)?,
         auth: Some(auth),
+        modules: env.modules.clone(),
     });
     let listener = listen(&env).await.map_err(|source| StartupError::Listen {
         port: env.port,

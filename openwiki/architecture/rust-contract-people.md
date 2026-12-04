@@ -8,6 +8,8 @@ sources:
   - resource: repo://crates/bosco-contract/src/teams.rs
   - resource: repo://crates/bosco-contract/src/people_csv.rs
   - resource: repo://crates/bosco-contract/src/validation.rs
+  - resource: repo://crates/bosco-contract/src/module_jobs.rs
+  - resource: repo://crates/bosco-contract/tests/module_jobs.rs
   - resource: repo://crates/bosco-contract/tests/people.rs
   - resource: repo://crates/bosco-contract/tests/teams.rs
   - resource: repo://apps/api/src/people/people.service.ts
@@ -19,9 +21,9 @@ sources:
 
 Lot R4 step 4 of the Rust migration, service layer only: `PeopleService` and
 `TeamsService` in `crates/bosco-contract` port `apps/api/src/people/` and
-`apps/api/src/teams/`. There is no route yet, so the OpenAPI document is
-unchanged; the routes come once the session extractor has merged, and
-`bosco-api` reaches people and teams only through these services.
+`apps/api/src/teams/`. `bosco-api` reaches people and teams only through
+these services; the import and handover routes are in
+[the Rust API](rust-api.md), the other people and teams routes come next.
 
 ## Proofs per operation
 
@@ -43,8 +45,25 @@ Two proofs of different managers are refused.
 
 `hand_over` runs in a transaction the caller opens: the caller publishes
 the `person.handed-over` module event in it, then commits, as Nest does with
-pg-boss. Until the Rust job queue exists (lot R6), the route must not commit
-a handover without that event.
+pg-boss. The route does so with `module_jobs::publish_person_handed_over`.
+
+## Module events in pg-boss (until lot R6)
+
+`module_jobs` writes the pg-boss job row itself (user decision, 2026-12-04),
+inside the handover's transaction, so the Nest pg-boss workers run it: one
+row per enabled module that handles `person.handed-over` (career,
+example-notes, in `BOSCO_MODULES` order) on queue `bosco-module.<name>`,
+data Nest's `ModuleJob` `{ kind: "event", name, managerId: previous manager,
+data: { personId, previousManagerId, newManagerId } }`. The statement is
+pg-boss 12.40's own `send` insert (`insertJobs`, notify off), on the parent
+`pgboss.job` table, so the queue's options (retry limit 3, delay 5 s with
+backoff, retention ten years, deletion) apply as for Nest. No pg-boss schema
+or queue (pg-boss never started on the database) fails the publication and
+rolls the handover back: with modules enabled, Nest must have started once.
+`tests/module_jobs.rs` runs pg-boss's `send` through Node on the same
+database and compares every column but the id and the insert times. A
+pg-boss upgrade that changes its insert must update this statement. Lot R6
+replaces it with the Rust job queue.
 
 ## Field rules
 

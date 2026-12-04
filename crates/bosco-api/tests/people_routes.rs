@@ -40,6 +40,7 @@ fn app(pool: &PgPool) -> Router {
             write_limiter: Arc::new(WriteLimiter::default()),
         }),
         google: None,
+        modules: Vec::new(),
     })
 }
 

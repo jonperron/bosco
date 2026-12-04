@@ -125,7 +125,7 @@ impl IntoResponse for ApiError {
 
 /// Nest's exception body: `{ message, statusCode }`, plus `error` (the status text) when the
 /// exception was given its own message.
-fn nest_body(status: StatusCode, message: &str, error: Option<&str>) -> Response {
+pub(crate) fn nest_body(status: StatusCode, message: &str, error: Option<&str>) -> Response {
     let body = match error {
         Some(error) => json!({ "message": message, "error": error, "statusCode": status.as_u16() }),
         None => json!({ "message": message, "statusCode": status.as_u16() }),

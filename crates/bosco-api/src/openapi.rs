@@ -26,6 +26,8 @@ use utoipa::{Modify, OpenApi};
         crate::teams::rename,
         crate::teams::add_member,
         crate::teams::end_membership,
+        crate::people_import::import_csv,
+        crate::people_import::hand_over,
     ),
     // Referenced through `schema_with`, which utoipa does not follow to collect it.
     components(schemas(crate::session::routes::ModeName)),
