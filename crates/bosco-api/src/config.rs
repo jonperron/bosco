@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::LazyLock;
 
-use bosco_contract::is_module_name;
+use bosco_core::is_module_name;
 use regex::Regex;
 use url::Url;
 

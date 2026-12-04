@@ -1,12 +1,13 @@
 ---
 type: subsystem
-title: "Manager keys and master key rotation in Rust (bosco-contract)"
-description: Lot R4 step 5 without routes - the master key startup check, the ManagerKeys service (status, create, encrypt/decrypt for a ManagerContext), the master key rotation, the bosco-api rotate-master-key subcommand, and the error-to-HTTP table the route PR must implement.
+title: "Manager keys and master key rotation in Rust (bosco-contract, bosco-core)"
+description: Lot R4 step 5 without routes - the ManagerKeys service in bosco-contract (status, create, encrypt/decrypt for a ManagerContext), the core-only master key startup check and rotation in bosco-core, the bosco-api rotate-master-key subcommand, and the error-to-HTTP table the route PR must implement.
 tags: [rust, crypto, contract, migration]
 sources:
   - resource: repo://crates/bosco-contract/src/keys.rs
-  - resource: repo://crates/bosco-contract/src/key_rotation.rs
-  - resource: repo://crates/bosco-contract/tests/manager_keys.rs
+  - resource: repo://crates/bosco-core/src/master_key.rs
+  - resource: repo://crates/bosco-core/src/key_rotation.rs
+  - resource: repo://crates/bosco-core/tests/manager_keys.rs
   - resource: repo://crates/bosco-api/src/rotate_master_key.rs
   - resource: repo://apps/api/src/crypto/manager-keys.service.ts
   - resource: repo://apps/api/src/crypto/master-key-rotation.ts
@@ -16,28 +17,30 @@ sources:
 
 # Manager keys and master key rotation in Rust
 
-Port of `apps/api/src/crypto/` (see [encryption](encryption.md)) into `bosco-contract`, on top
-of `bosco-crypto` (format v3) and `bosco-db::manager_keys`. No HTTP route yet: `GET` and
+Port of `apps/api/src/crypto/` (see [encryption](encryption.md)), on top of `bosco-crypto`
+(format v3) and `bosco-db::manager_keys`. What a module uses (a manager's data key, encrypt and
+decrypt for a manager) is in `bosco-contract`; the master key operations are core-only, in
+[`bosco-core`](rust-core.md), which module crates cannot depend on. No HTTP route yet: `GET` and
 `POST /api/manager-key` and the master key state filter come with the route PR, once the
 session extractor has landed. The OpenAPI document is unchanged.
 
 ## What exists
 
-- `load_master_key(pool, path)`: `None` without `BOSCO_MASTER_KEY_FILE`; a file that is
+- `bosco_core::load_master_key(pool, path)`: `None` without `BOSCO_MASTER_KEY_FILE`; a file that is
   unreadable or malformed, or a key whose fingerprint is not the stored one, refuses startup
   (`MasterKeyStartupError`), as Nest's `loadConfiguredMasterKey` plus
   `assertMasterKeyMatchesState`. No stored state yet accepts any key.
-- `ManagerKeys::new(pool, Option<MasterKey>)`: `status`, `create`, `encrypt_for`,
+- `bosco_contract::ManagerKeys::new(pool, Option<MasterKey>)`: `status`, `create`, `encrypt_for`,
   `decrypt_for`, each taking a `ManagerContext` (so only a signed-in manager, never a request
   id, names the owner). Keys stay in `bosco-crypto`'s `MasterKey` and `Plaintext` holders: no
   `Debug`, `Clone` or `Serialize`, zeroed on drop.
-- `rotate_master_key(pool, old, new, batch_size)`: Nest's algorithm, same order (sample check,
+- `bosco_core::rotate_master_key(pool, old, new, batch_size)`: Nest's algorithm, same order (sample check,
   fingerprint switch, batches of `DEFAULT_ROTATION_BATCH_SIZE` = 100 in manager order with a
   compare-and-swap per key, finish). Resumable; returns `{ rewrapped, already_current }`.
 - `bosco-api rotate-master-key --old-key-file <path> --new-key-file <path> [--batch-size <n>]`:
   same output lines and exit codes as `pnpm rotate-master-key` (0 done, 1 failed, 2 bad
   usage); reads `DATABASE_URL` from the process, then from `./.env`. It reaches the database
-  through `bosco_contract::rotate_master_key_at` only.
+  through `bosco_core::rotate_master_key_at` only.
 
 ## Error mapping for the route PR
 
@@ -59,7 +62,7 @@ warning. `NO_MANAGER_KEY` only arises from encrypt/decrypt, which have no route.
 
 ## Tests
 
-`crates/bosco-contract/tests/manager_keys.rs`, throwaway database on the compose Postgres:
+`crates/bosco-core/tests/manager_keys.rs` (it reuses `bosco-contract`'s `tests/common`), throwaway database on the compose Postgres:
 startup refusals, NO_MASTER_KEY / KEY_EXISTS / NO_MANAGER_KEY, concurrent first creations,
 busy during an unfinished rotation and mismatch for a rotated-away key, rotation resume and
 wrong files. Cross-implementation: the R0 vector `decrypt/opens-utf8-note` (a TS-wrapped key

@@ -1,0 +1,73 @@
+//! Core-only operations of the Rust backend: what `bosco-api` needs and the module crates must
+//! not reach. Module crates (lot R5) depend on `bosco-contract` only; `deny.toml` bans
+//! `bosco-core` and `bosco-db` for them.
+//!
+//! - the installation master key: [`load_master_key`] (load the configured file, check it
+//!   against the stored state) and [`rotate_master_key`];
+//! - local mode's rights: [`local_rights`], the only way to a
+//!   [`RightsService::local`](bosco_contract::RightsService::local) and so to its
+//!   [`local_manager`](bosco_contract::RightsService::local_manager);
+//! - the core database calls `bosco-api` makes (connect, migrate, accounts, sessions), so that
+//!   `bosco-api` never depends on `bosco-db`.
+//!
+//! Through this crate both compile:
+//!
+//! ```
+//! async fn core(pool: sqlx::PgPool, old: &bosco_contract::MasterKey, new: &bosco_contract::MasterKey) {
+//!     let rights = bosco_core::local_rights(pool.clone(), false);
+//!     let _manager = rights.local_manager().await;
+//!     let _rotated = bosco_core::rotate_master_key(&pool, old, new, 100).await;
+//! }
+//! ```
+//!
+//! With `bosco-contract` alone, neither does: each block below must fail to compile.
+//!
+//! ```compile_fail,E0061
+//! // The local rights need a `bosco_db::accounts::LocalModeGrant`, out of a module's reach.
+//! fn local(pool: bosco_contract::PgPool) -> bosco_contract::RightsService {
+//!     bosco_contract::RightsService::local(pool, false)
+//! }
+//! ```
+//!
+//! ```compile_fail,E0425
+//! async fn rotate(pool: &bosco_contract::PgPool, key: &bosco_contract::MasterKey) {
+//!     let _ = bosco_contract::rotate_master_key(pool, key, key, 100).await;
+//! }
+//! ```
+//!
+//! ```compile_fail,E0425
+//! async fn rotate_at(pool: &bosco_contract::PgPool, key: &bosco_contract::MasterKey) {
+//!     let _ = bosco_contract::rotate_master_key_at(pool, key, key, 100, 1).await;
+//! }
+//! ```
+//!
+//! ```compile_fail,E0425
+//! async fn load(pool: &bosco_contract::PgPool) {
+//!     let _ = bosco_contract::load_master_key(pool, None).await;
+//! }
+//! ```
+
+mod key_rotation;
+mod master_key;
+
+use bosco_contract::RightsService;
+use bosco_db::accounts::LocalModeGrant;
+use sqlx::PgPool;
+
+pub use bosco_crypto::load_master_key_from_file;
+pub use key_rotation::{
+    DEFAULT_ROTATION_BATCH_SIZE, MasterKeyRotationError, MasterKeyRotationResult,
+    rotate_master_key, rotate_master_key_at,
+};
+pub use master_key::{MasterKeyStartupError, load_master_key};
+
+// What `bosco-api` needs of the core database. It reaches the database only through this crate:
+// `deny.toml` bans a direct `bosco-api` -> `bosco-db` dependency.
+pub use bosco_db::modules::is_module_name;
+pub use bosco_db::{DbError, DriverError, accounts, connect, migrate, sessions};
+
+/// The rights of a local-mode install (`GOOGLE_AUTH_ENABLED` off). Build it only behind the
+/// local-mode check: its [`RightsService::local_manager`] signs in without a session.
+pub fn local_rights(pool: PgPool, one_on_one_sharing: bool) -> RightsService {
+    RightsService::local(pool, one_on_one_sharing, LocalModeGrant::default())
+}

@@ -6,8 +6,9 @@
 // Helpers outside the test functions abort the test on a failed setup step, as in common/.
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
-// The support module also serves the rights matrix; not every helper is used here.
+// bosco-contract's support module (it also serves the rights matrix; not every helper is used).
 #[allow(dead_code)]
+#[path = "../../bosco-contract/tests/common/mod.rs"]
 mod common;
 
 use std::path::{Path, PathBuf};
@@ -16,8 +17,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bosco_contract::{
-    KeyError, ManagerContext, ManagerKeyStatus, ManagerKeys, MasterKey, MasterKeyRotationError,
-    MasterKeyRotationResult, MasterKeyStartupError, RightsService, load_master_key,
+    KeyError, ManagerContext, ManagerKeyStatus, ManagerKeys, MasterKey, RightsService,
+};
+use bosco_core::{
+    MasterKeyRotationError, MasterKeyRotationResult, MasterKeyStartupError, load_master_key,
     rotate_master_key,
 };
 use bosco_db::manager_keys;

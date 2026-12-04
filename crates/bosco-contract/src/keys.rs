@@ -1,13 +1,10 @@
-//! The installation master key and each manager's data key (lot R4 step 5; port of
-//! `apps/api/src/crypto/master-key.ts` and `manager-keys.service.ts`). Keys stay in
+//! Each manager's data key (lot R4 step 5; port of `manager-keys.service.ts`); the master key
+//! startup check and the rotation are core-only, in `bosco-core`. Keys stay in
 //! `bosco-crypto`'s secret holders (no `Debug`, `Clone` or `Serialize`, zeroed on drop);
 //! decrypted data comes back as a [`Plaintext`].
 
-use std::ffi::OsStr;
-
 use bosco_crypto::{
     CryptoError, EncryptionContext, MasterKey, Plaintext, decrypt, encrypt, generate_manager_key,
-    load_master_key_from_file,
 };
 use bosco_db::DriverError;
 use bosco_db::manager_keys::{self, ManagerKeyError, StoredManagerKey};
@@ -69,51 +66,6 @@ impl From<ManagerKeyError> for KeyError {
     }
 }
 
-/// Why the API refuses to start on its master key configuration.
-#[derive(Debug, thiserror::Error)]
-pub enum MasterKeyStartupError {
-    /// The file is configured but unreadable or malformed; the message never holds the key.
-    #[error(transparent)]
-    File(#[from] CryptoError),
-    #[error(
-        "The master key file does not match the database: it was rotated, or the file is stale \
-         or wrong. Point BOSCO_MASTER_KEY_FILE at the current key file."
-    )]
-    Mismatch,
-    #[error(transparent)]
-    Database(#[from] ManagerKeyError),
-}
-
-/// Loads the master key of `BOSCO_MASTER_KEY_FILE` (`path`) and checks it against the stored
-/// state. `None` when no file is configured, so installs that need no encryption still start.
-/// Refuses a file that is unreadable or malformed, and a key that is not the one the database
-/// is under (a rotation ran, or the file is stale or wrong). No stored state yet accepts any
-/// key: the first key creation records its fingerprint.
-pub async fn load_master_key(
-    pool: &PgPool,
-    path: Option<&OsStr>,
-) -> Result<Option<MasterKey>, MasterKeyStartupError> {
-    let Some(path) = path else { return Ok(None) };
-    let master_key = load_master_key_from_file(Some(path))?;
-    let stored = manager_keys::find_master_key_fingerprint(pool).await?;
-    match stored {
-        Some(stored) if !same_bytes(&stored, &master_key.fingerprint()?) => {
-            Err(MasterKeyStartupError::Mismatch)
-        }
-        _ => Ok(Some(master_key)),
-    }
-}
-
-/// Byte equality whose time depends on the length only, as Node's `timingSafeEqual`.
-pub(crate) fn same_bytes(left: &[u8], right: &[u8]) -> bool {
-    left.len() == right.len()
-        && left
-            .iter()
-            .zip(right)
-            .fold(0, |diff, (a, b)| diff | (a ^ b))
-            == 0
-}
-
 /// Whether the manager has a key, and whether the install can encrypt at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ManagerKeyStatus {
@@ -129,7 +81,7 @@ pub struct ManagerKeys {
 }
 
 impl ManagerKeys {
-    /// `master_key` is what [`load_master_key`] returned at startup.
+    /// `master_key` is what `bosco_core::load_master_key` returned at startup.
     pub fn new(pool: PgPool, master_key: Option<MasterKey>) -> Self {
         Self { pool, master_key }
     }
@@ -215,13 +167,6 @@ impl ManagerKeys {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn same_bytes_compares_length_and_content() {
-        assert!(same_bytes(b"abc", b"abc"), "equal");
-        assert!(!same_bytes(b"abc", b"abd"), "one byte differs");
-        assert!(!same_bytes(b"abc", b"ab"), "lengths differ");
-    }
 
     #[test]
     fn only_the_master_key_state_errors_carry_a_code() {

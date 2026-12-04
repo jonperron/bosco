@@ -4,7 +4,7 @@
 use std::sync::{Arc, OnceLock};
 
 use bosco_db::access::{self, AccessError};
-use bosco_db::accounts::{self, AccountError, OidcIdentity};
+use bosco_db::accounts::{self, AccountError, LocalModeGrant, OidcIdentity};
 use bosco_db::sessions::{self, SessionError};
 use sqlx::PgPool;
 
@@ -81,8 +81,10 @@ impl RightsService {
     }
 
     /// The rights of a local-mode install (`GOOGLE_AUTH_ENABLED` off): the same decisions, plus
-    /// [`RightsService::local_manager`]. Build it only behind the local-mode check.
-    pub fn local(pool: PgPool, one_on_one_sharing: bool) -> Self {
+    /// [`RightsService::local_manager`]. Build it only behind the local-mode check. The grant
+    /// keeps it core-only: module crates cannot depend on `bosco-db`, so cannot build one
+    /// (`bosco_core::local_rights` is the way in).
+    pub fn local(pool: PgPool, one_on_one_sharing: bool, _grant: LocalModeGrant) -> Self {
         Self {
             local: Some(Arc::default()),
             ..Self::new(pool, one_on_one_sharing)

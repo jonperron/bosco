@@ -1,5 +1,5 @@
 //! Integration test support: a throwaway database on the compose Postgres, migrated by
-//! `bosco_contract::migrate`, dropped without FORCE (testing.md). Same helper as bosco-db's tests;
+//! `bosco_core::migrate`, dropped without FORCE (testing.md). Same helper as bosco-db's tests;
 //! a test crate cannot share another crate's `tests/` module.
 // A failed setup step should abort the test; clippy.toml's in-tests allowances do not reach a
 // support module.
@@ -49,8 +49,8 @@ where
     let url = with_database(&base, &name);
     // A spawned task turns a panic into a JoinError, so the close and drop below still run.
     let outcome = tokio::spawn(async move {
-        let pool = bosco_contract::connect(&url).await.unwrap();
-        if let Err(error) = bosco_contract::migrate(&pool).await {
+        let pool = bosco_core::connect(&url).await.unwrap();
+        if let Err(error) = bosco_core::migrate(&pool).await {
             // Close before the panic, or the drop below races the pool's connections.
             pool.close().await;
             panic!("migrating the throwaway database failed: {error}");

@@ -15,7 +15,8 @@ use bosco_contract::module_jobs::{person_handed_over_queues, publish_person_hand
 use bosco_contract::people::{PeopleError, PeopleService};
 use bosco_contract::people_csv::PEOPLE_CSV_MAX_BYTES;
 use bosco_contract::validation::Email;
-use bosco_contract::{DriverError, PersonId, RightsError};
+use bosco_contract::{PersonId, RightsError};
+use bosco_core::DriverError;
 use serde::Serialize;
 use serde_json::json;
 use utoipa::ToSchema;

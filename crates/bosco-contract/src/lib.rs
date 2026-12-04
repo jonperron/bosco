@@ -6,7 +6,8 @@
 //! check does not compile. The chain starts at a session token: [`ManagerContext`] comes only
 //! from [`RightsService::manager_for_session`], which finds the session row, so no caller can
 //! name the manager. Local mode's one manager comes from [`RightsService::local_manager`], on a
-//! service built with [`RightsService::local`] only.
+//! service built with [`RightsService::local`] only, which takes a `bosco-db` grant: only
+//! `bosco-core` builds it (`bosco_core::local_rights`).
 //!
 //! A proof is a snapshot of one check, not a lock: a handover can land between the check and a
 //! write. Writes still go through the `bosco-db` functions that filter on the manager under the
@@ -91,26 +92,21 @@
 //! ```
 
 mod gdpr;
-mod key_rotation;
 mod keys;
 mod proofs;
 mod rights;
 mod sign_in;
 
 pub use bosco_db::accounts::OidcIdentity;
-pub use bosco_crypto::{CryptoError, MasterKey, Plaintext, load_master_key_from_file};
+pub use bosco_crypto::{CryptoError, MasterKey, Plaintext};
 pub use gdpr::{
     ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
     ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
     MODULE_ERASE_TIMEOUT, PersonExport, RetentionFailed, RetentionService, RetentionSettings,
 };
-pub use key_rotation::{
-    DEFAULT_ROTATION_BATCH_SIZE, MasterKeyRotationError, MasterKeyRotationResult,
-    rotate_master_key, rotate_master_key_at,
-};
 pub use keys::{
     KEY_EXISTS, KeyError, MASTER_KEY_RETRY_AFTER_SECONDS, ManagerKeyStatus, ManagerKeys,
-    MasterKeyStartupError, NO_MANAGER_KEY, NO_MASTER_KEY, load_master_key,
+    NO_MANAGER_KEY, NO_MASTER_KEY,
 };
 pub use proofs::{ArchivedOneOnOneRead, Managed, ManagerContext, ManagerOf, PersonId, TeamId};
 pub use rights::{
@@ -124,9 +120,5 @@ pub mod people_csv;
 pub mod teams;
 pub mod validation;
 
-// What `bosco-api` needs of the core database. It reaches the database only through this crate:
-// `deny.toml` bans a direct `bosco-api` -> `bosco-db` dependency.
-pub use bosco_db::modules::is_module_name;
-pub use bosco_db::{DbError, DriverError, accounts, connect, migrate, sessions};
 pub use sign_in::{SignInError, sign_in};
 pub use sqlx::PgPool;
