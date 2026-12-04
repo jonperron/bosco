@@ -182,7 +182,9 @@ runs, after the core categories, each listed module whose manifest declares
 `purge`: one `purge` audit entry per module, with its name in `module` and
 `module deleted=<n>` or `module failed=<code>` (the Postgres code, else
 `error`). A module never set up on the install answers `deleted=0` without
-running. The hook gets a `ModuleDatabase` as the module's role, each
+running. A manifest declaring `purge` without overriding `Module::purge` gets
+`module failed=error` (the default hook fails), never a silent `deleted=0`.
+The hook gets a `ModuleDatabase` as the module's role, each
 statement bounded to 60 s (Nest's `MODULE_PURGE_TIMEOUT_MS`), closed after
 the run. The R6 scheduler builds the list from `REGISTERED_MODULES` and
 `MODULE_RETENTION_DAYS`. Proven in
