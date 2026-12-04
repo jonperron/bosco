@@ -94,10 +94,13 @@ impl Module for Probe {
     }
 
     fn routes(&self, db: ModuleDatabase) -> Router {
-        Router::new().route(
-            "/people/{id}/notes",
-            post(move |core, path, body| add_note(core, db.clone(), path, body)),
-        )
+        Router::new()
+            .route(
+                "/people/{id}/notes",
+                post(move |core, path, body| add_note(core, db.clone(), path, body)),
+            )
+            // A module's own fallback must sit behind the core's checks too.
+            .fallback(|| async { StatusCode::NOT_FOUND })
     }
 
     fn export<'a>(
@@ -275,6 +278,12 @@ async fn a_module_plugs_in_through_the_contract_only() {
         let unknown = "/api/modules/contract-probe/nothing";
         let (status, _) = call(&app, Method::GET, unknown, Some(&token), Value::Null).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "unknown module path");
+        let (status, _) = call(&app, Method::GET, unknown, None, Value::Null).await;
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "module fallback needs a session"
+        );
         let disabled = self::app(&pool, EnabledModules::names_only(Vec::new()));
         let (status, _) = call(&disabled, Method::POST, &notes, Some(&token), json!("x")).await;
         assert_eq!(

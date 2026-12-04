@@ -153,9 +153,10 @@ pub fn router(auth: AuthState, services: Arc<ModuleServices>, modules: EnabledMo
             request.extensions_mut().insert(contract);
             next.run(request)
         };
+        // `layer`, not `route_layer`: a module's own fallback must not skip these checks.
         let routes = module
             .routes(db)
-            .route_layer(from_fn_with_state(auth.clone(), with_contract));
+            .layer(from_fn_with_state(auth.clone(), with_contract));
         router = router.nest(&format!("/api/modules/{}", manifest.name), routes);
     }
     router
