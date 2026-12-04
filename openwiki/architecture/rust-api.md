@@ -33,6 +33,8 @@ sources:
   - resource: repo://crates/bosco-api/tests/openapi_contract.rs
   - resource: repo://crates/bosco-api/scripts/blackbox.mjs
   - resource: repo://crates/bosco-api/src/people_import.rs
+  - resource: repo://crates/bosco-api/src/manager_keys.rs
+  - resource: repo://crates/bosco-api/tests/manager_key_routes.rs
 ---
 
 # Rust API crate (`bosco-api`)
@@ -265,6 +267,21 @@ everything else (the erase-only variants cannot come from an export) a logged 50
 The erase route (`DELETE /api/people/{id}`) moves to R5 with the module handover. See
 [GDPR core in Rust](rust-contract-gdpr.md).
 
+## Manager key routes
+
+`src/manager_keys.rs` serves Nest's `ManagerKeysController`: `GET /api/manager-key`
+(`{ hasKey, encryptionAvailable }`) and `POST /api/manager-key` (204, no body), both behind
+`Manager` (so the write limiter applies to the POST). `build_app` builds one
+`bosco_core::manager_keys(pool, master_key)` and hands it to the routes as an `Extension`;
+`AppOptions::master_key` is what `main.rs` got from `bosco_core::load_master_key` after the
+migrations (no `BOSCO_MASTER_KEY_FILE`: `None`, status says `encryptionAvailable: false` and
+creation answers 501; an unreadable file or a key that is not the stored fingerprint refuses
+startup). `KeyError` maps through one exhaustive match in `error.rs`, per the table of
+[manager keys in Rust](rust-contract-keys.md); the 503 arm is Nest's `MasterKeyStateFilter`
+(body `{ statusCode, code, message }`, `Retry-After: 5`, mismatch logged as an error once per
+process then as a warning). `tests/manager_key_routes.rs` covers the no-key 501, which the
+black-box files cannot (their server has a key file).
+
 The response body is `bosco_contract::PersonExport`; `src/gdpr/schema.rs` holds schema-only
 types (`as = ExportedPerson`, ...) that describe it, with `account` built by hand (`allOf`
 around the `ExportedAccount` reference, nullable) and `modules` a free-form object.
@@ -306,13 +323,14 @@ and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 `test/web-serving.e2e.test.ts`; with `--google`, it also starts the standalone stub issuer
 on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
 and runs the whole `test/auth/auth.integration.test.ts`, then
-`test/gdpr/person-export.integration.test.ts`, `test/people/people.integration.test.ts`,
-`test/people/people-import.integration.test.ts` and `test/teams/teams.integration.test.ts`
-(their fixture signs in with session cookies). The Rust server runs no module and no
-`/api/manager-key` route until R5: in URL mode the export file skips its two module tests (the
-module's notes, the unreadable-note 500), expects `modules: {}` instead of
-`{ fixture: { notes: [] } }`, and skips the manager-key half of the self-export test. R5 turns
-them back on. The TS workspaces must be built first
+`test/crypto/manager-keys.integration.test.ts`, `test/gdpr/person-export.integration.test.ts`,
+`test/people/people.integration.test.ts`, `test/people/people-import.integration.test.ts` and
+`test/teams/teams.integration.test.ts` (their fixture signs in with session cookies). The
+server and vitest share a throwaway `BOSCO_MASTER_KEY_FILE` (32 random bytes, base64) in the
+scratch directory, so the manager-key file checks what the server stored. The Rust server
+runs no module until R5: in URL mode the export file skips its two module tests (the
+module's notes, the unreadable-note 500) and expects `modules: {}` instead of
+`{ fixture: { notes: [] } }`. R5 turns them back on. The TS workspaces must be built first
 (`pnpm exec turbo run build --filter='@bosco/api^...'`). `local-mode.integration.test.ts`
 needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mode skips three tests that need in-process options
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`

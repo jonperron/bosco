@@ -41,6 +41,7 @@ fn app(pool: &PgPool) -> Router {
         }),
         google: None,
         modules: Vec::new(),
+        master_key: None,
     })
 }
 

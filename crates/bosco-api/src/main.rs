@@ -16,7 +16,7 @@ use bosco_api::serve::{HEADER_READ_TIMEOUT, SHUTDOWN_GRACE, serve};
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
 use bosco_contract::{PgPool, RightsService, local_manager_identity};
 use bosco_core::accounts::{AccountError, upsert_account_from_oidc};
-use bosco_core::{DbError, connect, local_rights, migrate};
+use bosco_core::{DbError, MasterKeyStartupError, connect, load_master_key, local_rights, migrate};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tracing::{error, info, warn};
@@ -39,6 +39,8 @@ enum StartupError {
     NoPublicUrl,
     #[error("could not create the local manager's account: {0}")]
     LocalAccount(#[from] AccountError),
+    #[error(transparent)]
+    MasterKey(#[from] MasterKeyStartupError),
 }
 
 fn main() -> ExitCode {
@@ -86,6 +88,12 @@ async fn run() -> Result<(), StartupError> {
     }
     let web_dist = resolve_web_dist(env.web_dist.as_deref()).map_err(StartupError::WebDist)?;
     let auth = connect_auth(&env).await?;
+    // After the migrations: an unreadable file or a rotated-away key refuses startup.
+    let master_key = load_master_key(
+        &auth.pool,
+        env.master_key_file.as_deref().map(std::ffi::OsStr::new),
+    )
+    .await?;
     let app = build_app(AppOptions {
         version: env!("CARGO_PKG_VERSION"),
         web_dist,
@@ -93,6 +101,7 @@ async fn run() -> Result<(), StartupError> {
         google: google_sign_in(&env, &auth.pool)?,
         auth: Some(auth),
         modules: env.modules.clone(),
+        master_key,
     });
     let listener = listen(&env).await.map_err(|source| StartupError::Listen {
         port: env.port,

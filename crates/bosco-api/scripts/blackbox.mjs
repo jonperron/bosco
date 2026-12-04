@@ -26,6 +26,7 @@ const FILES = [
  */
 const GOOGLE_FILES = [
   'test/auth/auth.integration.test.ts',
+  'test/crypto/manager-keys.integration.test.ts',
   'test/gdpr/person-export.integration.test.ts',
   'test/people/people.integration.test.ts',
   'test/people/people-import.integration.test.ts',
@@ -134,6 +135,11 @@ mkdirSync(webDist, { recursive: true });
 // Marks the directory as the runner's own: the tests overwrite files in it and refuse any other.
 writeFileSync(path.join(webDist, '.bosco-blackbox-disposable'), '');
 
+// A throwaway master key, as an install mounts one: the server encrypts under it and the
+// manager-key file reads it (same BOSCO_MASTER_KEY_FILE) to check what the server stored.
+const masterKeyFile = path.join(scratch, 'master-key');
+writeFileSync(masterKeyFile, randomBytes(32).toString('base64'), { mode: 0o600 });
+
 // Only these ambient variables reach the server: a stray validated setting cannot break the run.
 const ALLOWED_AMBIENT = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TZ'];
 const ambient = Object.fromEntries(
@@ -151,6 +157,7 @@ async function startServer(port) {
     WEB_DIST: webDist,
     DATABASE_URL: databaseUrl.href,
     HOST: '127.0.0.1',
+    BOSCO_MASTER_KEY_FILE: masterKeyFile,
     ...(google && {
       NODE_ENV: 'test',
       BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
@@ -252,6 +259,7 @@ function vitest(args) {
         BOSCO_API_URL: url,
         BOSCO_BLACKBOX_WEB_DIST: webDist,
         DATABASE_URL: databaseUrl.href,
+        BOSCO_MASTER_KEY_FILE: masterKeyFile,
         ...(google && {
           BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
         }),

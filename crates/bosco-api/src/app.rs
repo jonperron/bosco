@@ -2,6 +2,7 @@
 //! A port of `apps/api/src/app.factory.ts`.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
 use axum::Json;
@@ -12,6 +13,7 @@ use axum::http::{Method, StatusCode, Uri};
 use axum::middleware::map_response;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use bosco_core::MasterKey;
 use serde_json::json;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
@@ -21,7 +23,7 @@ use crate::gdpr;
 use crate::health::{HealthState, get_health};
 use crate::openapi;
 use crate::session::{self, AuthState};
-use crate::{people, people_import, teams};
+use crate::{manager_keys, people, people_import, teams};
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -63,6 +65,9 @@ pub struct AppOptions {
     pub google: Option<GoogleSignIn>,
     /// `BOSCO_MODULES`: the modules core events are queued for.
     pub modules: Vec<String>,
+    /// The master key `bosco_core::load_master_key` returned at startup; `None` without a key
+    /// file (key creation answers 501).
+    pub master_key: Option<MasterKey>,
 }
 
 /// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
@@ -95,6 +100,13 @@ pub fn build_app(options: AppOptions) -> Router {
             .merge(session::router(auth.clone()))
             .merge(people::router(auth.clone()))
             .merge(people_import::router(auth.clone(), &options.modules))
+            .merge(manager_keys::router(
+                auth.clone(),
+                Arc::new(bosco_core::manager_keys(
+                    auth.pool.clone(),
+                    options.master_key,
+                )),
+            ))
             .merge(teams::router(auth));
     }
     let web_dist = options.web_dist;

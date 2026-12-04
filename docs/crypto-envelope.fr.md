@@ -158,6 +158,24 @@ commande avec l'ancien et le nouveau fichier échangés annule la rotation.
 Les attentes de verrou sont bornées à 5 s et les requêtes à 30 s. Aucune
 nouvelle variable `.env`, aucune route HTTP (pas d'administrateur en v0).
 
+Si une relance échoue toujours sur la même ligne avec `cannot rewrap the key
+of manager <uuid>: it opens under neither key file`, cette clé stockée est
+abîmée ou a été écrite sous une troisième clé. Toutes les instances restant
+arrêtées :
+
+1. Le `<uuid>` est l'identifiant de personne du manager
+   (`core.manager_key.manager_person_id`).
+2. Soit restaurer le `wrapped_key` de cette ligne depuis une sauvegarde de
+   la base prise après la création de la clé du manager et avant l'incident
+   (une sauvegarde plus ancienne peut contenir une autre clé de données, et
+   la relance échoue de nouveau sur une ligne qui ne s'ouvre avec aucun des
+   deux fichiers), soit, si le manager accepte de perdre les
+   données privées chiffrées pour lui, supprimer cette seule clé
+   (`DELETE FROM core.manager_key WHERE manager_person_id = '<uuid>'`) ; il
+   en crée une nouvelle à la prochaine utilisation.
+3. Relancer la commande avec les mêmes fichiers : elle termine et remet le
+   drapeau `rotating` à faux. Ne pas modifier le drapeau à la main.
+
 La rotation de la clé d'un manager (nouvelle clé de données par manager,
 `rotateManagerKey`) n'est reliée à aucune commande : elle demande les
 chiffrés des modules, qui viennent plus tard.

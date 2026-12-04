@@ -32,8 +32,7 @@ import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/ri
 // manager can read in clear; every export leaves an audit entry.
 //
 // URL mode (pnpm --filter @bosco/api-rs test:blackbox -- --google): the Rust server runs no
-// module and no manager-key route until R5, so the module rows are skipped and its export has
-// no module section.
+// module until R5, so the module rows are skipped and its export has no module section.
 const modulesServed = !blackBox;
 const withModules = it.skipIf(!modulesServed);
 
@@ -260,13 +259,11 @@ describe('GET /api/people/:id/export', () => {
     const current = personOf('current');
     const team = await createOwnedTeam(db, current, 'Platform');
     await appendAuditEntry(db, { actorPersonId: current, action: 'decrypt', module: 'fixture' });
-    if (modulesServed) {
-      await api(app)
-        .post('/api/manager-key')
-        .set('Cookie', fixture.cookies.current)
-        .set('Origin', ORIGIN)
-        .expect(204);
-    }
+    await api(app)
+      .post('/api/manager-key')
+      .set('Cookie', fixture.cookies.current)
+      .set('Origin', ORIGIN)
+      .expect(204);
 
     const response = await exportAs('current', current);
     expect(response.status).toBe(200);
@@ -288,11 +285,8 @@ describe('GET /api/people/:id/export', () => {
     const key = await findManagerKey(db, current);
     expect(stored).toBeDefined();
     expect(text).not.toContain(stored?.tokenHash ?? '');
-    // URL mode: no manager-key route to create the key until R5.
-    if (modulesServed) {
-      expect(key).not.toBeNull();
-      expect(text).not.toContain(Buffer.from(key?.wrappedKey ?? []).toString('base64'));
-    }
+    expect(key).not.toBeNull();
+    expect(text).not.toContain(Buffer.from(key?.wrappedKey ?? []).toString('base64'));
     expect(text).not.toMatch(/tokenHash|wrappedKey|oidcSubject|sub-current/);
   });
 });
