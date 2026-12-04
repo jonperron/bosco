@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+
+import { pickBackend } from '../e2e/mixed-proxy';
+
+describe('mixed-running proxy routing', () => {
+  it.each([
+    ['GET', '/', 'rust'],
+    ['GET', '/people/1?tab=notes', 'rust'],
+    ['GET', '/assets/index.js', 'rust'],
+    ['GET', '/apiary', 'rust'],
+    ['GET', '/api/health', 'rust'],
+    ['GET', '/API/Health/', 'rust'],
+    ['GET', '/api/auth/me', 'rust'],
+    ['POST', '/api/auth/logout-everywhere', 'rust'],
+    ['POST', '/api/manager-key', 'rust'],
+    ['GET', '/api/people?status=active', 'rust'],
+    ['POST', '/api/people/import', 'rust'],
+    ['PATCH', '/api/people/42', 'rust'],
+    ['GET', '/api/people/42/export', 'rust'],
+    ['POST', '/api/people/42/handover', 'rust'],
+    ['DELETE', '/api/teams/1/members/2', 'rust'],
+    ['DELETE', '/api/people/42', 'nest'],
+    ['DELETE', '/api/people/42/', 'nest'],
+    ['GET', '/api/people/42/one-on-ones', 'nest'],
+    ['GET', '/api/modules', 'nest'],
+    ['PUT', '/api/modules/career/teams/1/budgets/2026', 'nest'],
+    ['GET', '/api/docs-json', 'nest'],
+    ['GET', '/api', 'nest'],
+    ['GET', '/api/unknown', 'nest'],
+  ])('%s %s goes to %s', (method, url, backend) => {
+    expect(pickBackend(method, url)).toBe(backend);
+  });
+});

@@ -24,12 +24,69 @@ const googleUrl = `http://localhost:${googlePort}`;
 const masterKeyFile = path.join(mkdtempSync(path.join(tmpdir(), 'bosco-e2e-')), 'master-key');
 writeFileSync(masterKeyFile, Buffer.alloc(32, 7).toString('base64'), { mode: 0o600 });
 
+const rustBackend = process.env['E2E_BACKEND'] === 'rust';
+const databaseUrl = process.env['DATABASE_URL'] ?? '';
+const local = {
+  PORT: String(port),
+  DATABASE_URL: databaseUrl,
+  BOSCO_MODULES: 'career',
+  BOSCO_MASTER_KEY_FILE: masterKeyFile,
+};
+// Placeholders: Google discovery only happens at the first sign-in.
+const google = {
+  PORT: String(googlePort),
+  DATABASE_URL: databaseUrl,
+  GOOGLE_AUTH_ENABLED: 'true',
+  GOOGLE_CLIENT_ID: 'e2e-client-id',
+  GOOGLE_CLIENT_SECRET: 'e2e-client-secret',
+  GOOGLE_WORKSPACE_DOMAIN: 'example.com',
+  PUBLIC_URL: googleUrl,
+};
+const nestCommand = 'node ../api/dist/main.js';
+const rustCommand = '../../target/debug/bosco-api';
+
+// The API migrates DATABASE_URL at startup (root .env locally, a service database on CI).
+const nestOnly = [
+  { command: nestCommand, url: `${localUrl}/api/health`, env: local, reuseExistingServer: false },
+  { command: nestCommand, url: `${googleUrl}/api/health`, env: google, reuseExistingServer: false },
+];
+
+/**
+ * Nest, then Rust, then the proxy on the public port. Both servers migrate at startup (Rust
+ * under an advisory lock); Nest goes first so that its job queue schema exists when Rust queues
+ * module events. shortcut: the internal ports are fixed (E2E_PORT + 2 to + 5).
+ */
+function mixed(env: typeof local | typeof google, nestPort: number) {
+  const publicPort = env.PORT;
+  const rustPort = nestPort + 1;
+  const internal = (command: string, internalPort: number) => ({
+    command,
+    url: `http://127.0.0.1:${internalPort}/api/health`,
+    env: { ...env, PORT: String(internalPort), HOST: '127.0.0.1' },
+    reuseExistingServer: false,
+  });
+  // Local mode listens on loopback only, as the API does; Google mode on every interface.
+  const host = env === local ? ' 127.0.0.1' : '';
+  return [
+    internal(nestCommand, nestPort),
+    internal(rustCommand, rustPort),
+    {
+      command: `node e2e/mixed-proxy.ts ${publicPort} ${nestPort} ${rustPort}${host}`,
+      url: `${env === local ? localUrl : googleUrl}/api/health`,
+      reuseExistingServer: false,
+    },
+  ];
+}
+
 /**
  * Smoke tests against the app as it ships: the built API process serves the
  * built frontend on one port, under its real security headers (CSP). Run
  * `pnpm test:e2e` from the repo root: turbo builds web and api first.
  * Two servers on one database: local mode (the default) for every spec but
  * google.spec.ts, which runs against a Google-mode server.
+ * E2E_BACKEND=rust (lot R4 mixed running): each public port is a proxy (e2e/mixed-proxy.ts) that
+ * sends the ported routes to the Rust API (`cargo build -p bosco-api` first) and the rest to Nest,
+ * both on internal ports and on the same database.
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -50,33 +107,5 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: googleUrl },
     },
   ],
-  // The API migrates DATABASE_URL at startup (root .env locally, a service database on CI).
-  webServer: [
-    {
-      command: 'node ../api/dist/main.js',
-      url: `${localUrl}/api/health`,
-      env: {
-        PORT: String(port),
-        DATABASE_URL: process.env['DATABASE_URL'] ?? '',
-        BOSCO_MODULES: 'career',
-        BOSCO_MASTER_KEY_FILE: masterKeyFile,
-      },
-      reuseExistingServer: false,
-    },
-    {
-      command: 'node ../api/dist/main.js',
-      url: `${googleUrl}/api/health`,
-      // Placeholders: Google discovery only happens at the first sign-in.
-      env: {
-        PORT: String(googlePort),
-        DATABASE_URL: process.env['DATABASE_URL'] ?? '',
-        GOOGLE_AUTH_ENABLED: 'true',
-        GOOGLE_CLIENT_ID: 'e2e-client-id',
-        GOOGLE_CLIENT_SECRET: 'e2e-client-secret',
-        GOOGLE_WORKSPACE_DOMAIN: 'example.com',
-        PUBLIC_URL: googleUrl,
-      },
-      reuseExistingServer: false,
-    },
-  ],
+  webServer: rustBackend ? [...mixed(local, port + 2), ...mixed(google, port + 4)] : nestOnly,
 });

@@ -262,6 +262,18 @@ jobs:
       - name: Build and run the smoke tests against the API-served app
         run: pnpm test:e2e
 
+      # Lot R4: the same specs with the core routes on the Rust API, behind the mixed-running proxy.
+      - name: Build the Rust API
+        run: cargo build --locked -p bosco-api
+        env:
+          # DATABASE_URL is set for the job: check sqlx queries against the committed cache.
+          SQLX_OFFLINE: true
+
+      - name: Smoke tests with the core routes on the Rust API
+        run: pnpm test:e2e
+        env:
+          E2E_BACKEND: rust
+
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
