@@ -382,3 +382,41 @@ async fn rights_profile_answers_per_actor() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn rights_disabled_module_answers_not_found_on_every_route_and_keeps_rows() {
+    with_fixture(|f| async move {
+        let one_on_one = f.seed(&f.current).await;
+        let objective = seed_objective(&f, &f.off).await;
+        let disabled = f.app(false, false);
+        let mut failures = Vec::new();
+        for route in ONE_ON_ONE_ROUTES {
+            let (status, _) = one_on_one_call(&f, &disabled, &f.current, route, &one_on_one).await;
+            if status != StatusCode::NOT_FOUND {
+                failures.push(format!("1:1 {route}: {status}"));
+            }
+        }
+        for route in OBJECTIVE_ROUTES {
+            let status = objective_call(&f, &disabled, &f.current, route, &objective).await;
+            if status != StatusCode::NOT_FOUND {
+                failures.push(format!("objective {route}: {status}"));
+            }
+        }
+        let profile = format!("/people/{}/profile", f.pat);
+        let (status, _) = f
+            .career(&disabled, &f.current, Method::GET, &profile, None)
+            .await;
+        if status != StatusCode::NOT_FOUND {
+            failures.push(format!("profile: {status}"));
+        }
+        assert_rows(&failures);
+        let list = format!("/people/{}/objectives?year=2026", f.pat);
+        let (status, listed) = f.career(&f.off, &f.current, Method::GET, &list, None).await;
+        assert_eq!(
+            (status, &listed[0]["id"]),
+            (StatusCode::OK, &json!(objective[0])),
+            "kept for when it is enabled again"
+        );
+    })
+    .await;
+}

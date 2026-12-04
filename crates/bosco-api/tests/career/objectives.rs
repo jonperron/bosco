@@ -202,22 +202,50 @@ async fn objectives_follow_the_person_to_the_new_manager() {
 async fn profile_counts_records_and_lists_objectives_done_newest_first() {
     with_fixture(|f| async move {
         let profile = format!("/people/{}/profile", f.pat);
-        let (status, empty) = f.career(&f.off, &f.current, Method::GET, &profile, None).await;
-        let zeros = json!({ "counts": { "oneOnOnes": 0, "objectives": 0, "trainingItems": 0 }, "history": [] });
+        let (status, empty) = f
+            .career(&f.off, &f.current, Method::GET, &profile, None)
+            .await;
+        let zeros = json!({
+            "counts": { "oneOnOnes": 0, "objectives": 0, "trainingItems": 0 },
+            "history": [],
+        });
         assert_eq!((status, empty), (StatusCode::OK, zeros), "no career data");
         f.seed(&f.current).await;
         for (title, year) in [("Beta", 2025), ("Alpha", 2026)] {
-            objective(&f, json!({ "year": year, "title": title, "status": "done" })).await;
+            objective(
+                &f,
+                json!({ "year": year, "title": title, "status": "done" }),
+            )
+            .await;
         }
         objective(&f, json!({ "year": 2026, "title": "Open" })).await;
-        let (_, read) = f.career(&f.off, &f.current, Method::GET, &profile, None).await;
-        assert_eq!(read["counts"], json!({ "oneOnOnes": 1, "objectives": 3, "trainingItems": 0 }));
-        let titles: Vec<&Value> = read["history"].as_array().unwrap().iter().map(|l| &l["title"]).collect();
-        assert_eq!(titles, [&json!("Alpha"), &json!("Beta")], "same day: by title");
+        let (_, read) = f
+            .career(&f.off, &f.current, Method::GET, &profile, None)
+            .await;
+        assert_eq!(
+            read["counts"],
+            json!({ "oneOnOnes": 1, "objectives": 3, "trainingItems": 0 })
+        );
+        let titles: Vec<&Value> = read["history"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| &line["title"])
+            .collect();
+        assert_eq!(
+            titles,
+            [&json!("Alpha"), &json!("Beta")],
+            "same day: by title"
+        );
         assert_eq!(read["history"][0]["kind"], "objective_done", "kind");
-        let (status, _) = f.career(&f.off, &f.current, Method::GET, "/people/not-a-uuid/profile", None).await;
+        let invalid = "/people/not-a-uuid/profile";
+        let (status, _) = f
+            .career(&f.off, &f.current, Method::GET, invalid, None)
+            .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "invalid id");
-        let (status, _) = f.career(&f.off, &f.other, Method::GET, &profile, None).await;
+        let (status, _) = f
+            .career(&f.off, &f.other, Method::GET, &profile, None)
+            .await;
         assert_eq!(status, StatusCode::NOT_FOUND, "not managed");
     })
     .await;

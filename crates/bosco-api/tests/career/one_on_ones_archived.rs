@@ -149,7 +149,8 @@ async fn one_on_ones_ciphertexts_cross_between_nest_and_rust() {
         let nest_id = Uuid::new_v4().to_string();
         let sealed = run_nest(
             "const [wk, mk, owner, person, id] = process.argv.slice(2);\n\
-             const purpose = oneOnOnePurpose('career', person, `one_on_one.shared_summary:${id}`);\n\
+             const field = `one_on_one.shared_summary:${id}`;\n\
+             const purpose = oneOnOnePurpose('career', person, field);\n\
              const out = await crypto.encrypt('Sealed by Nest', bytes(wk), bytes(mk), \
                { ownerId: owner, purpose });\n\
              process.stdout.write(hex(out));",
@@ -174,10 +175,16 @@ async fn one_on_ones_ciphertexts_cross_between_nest_and_rust() {
         .unwrap();
         let one = format!("/one-on-ones/{nest_id}");
         let (status, read) = f.career(&f.off, &f.current, Method::GET, &one, None).await;
-        assert_eq!((status, &read["sharedSummary"]), (StatusCode::OK, &json!("Sealed by Nest")));
+        assert_eq!(
+            (status, &read["sharedSummary"]),
+            (StatusCode::OK, &json!("Sealed by Nest"))
+        );
         hand_over(&f.off, &f.current, &f.pat, "other").await;
         let (status, read) = f.career(&f.on, &f.other, Method::GET, &one, None).await;
-        assert_eq!((status, &read["sharedSummary"]), (StatusCode::OK, &json!("Sealed by Nest")));
+        assert_eq!(
+            (status, &read["sharedSummary"]),
+            (StatusCode::OK, &json!("Sealed by Nest"))
+        );
         assert_eq!(read["readOnly"], true, "archived for the successor");
     })
     .await;
@@ -191,10 +198,14 @@ async fn one_on_ones_gdpr_erase_deletes_every_one_naming_the_person() {
         let mut connection = f.module_pool().acquire().await.unwrap();
         // Twice: a retry after a partial failure runs it again.
         for run in ["first", "again"] {
-            CAREER.erase(pat, &mut connection).await.unwrap_or_else(|e| panic!("{run}: {e}"));
+            CAREER
+                .erase(pat, &mut connection)
+                .await
+                .unwrap_or_else(|e| panic!("{run}: {e}"));
         }
         let left: i64 = sqlx::query_scalar(
-            "select (select count(*) from one_on_one) + (select count(*) from one_on_one_agenda_item)",
+            "select (select count(*) from one_on_one) \
+             + (select count(*) from one_on_one_agenda_item)",
         )
         .fetch_one(f.module_pool())
         .await
