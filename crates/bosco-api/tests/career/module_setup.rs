@@ -48,6 +48,18 @@ async fn tables(pool: &PgPool) -> Vec<String> {
     .unwrap()
 }
 
+/// The career columns named `edited_by` that are still NOT NULL (0003 drops the constraint).
+async fn required_editors(pool: &PgPool) -> Vec<String> {
+    sqlx::query_scalar(
+        "select table_name::text from information_schema.columns \
+         where table_schema = 'module_career' and column_name = 'edited_by' \
+         and is_nullable = 'NO' order by 1",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
 async fn set_up(pool: &PgPool, url: &str, module: &'static dyn Module) {
     bosco_core::set_up_modules(pool, url, &[module], &[module])
         .await
@@ -152,7 +164,18 @@ async fn module_career_upgrade_adds_the_tables_of_every_later_migration() {
                 !old.contains(&absent.to_owned()),
                 "{missing}: {absent} not yet"
             );
+            let before_0003 = missing < "0003";
+            assert_eq!(
+                required_editors(&pool).await.len(),
+                if before_0003 { 4 } else { 0 },
+                "{missing}: edited_by required before 0003 only"
+            );
             set_up(&pool, &url, &CAREER).await;
+            assert_eq!(
+                required_editors(&pool).await,
+                Vec::<String>::new(),
+                "{missing}: 0003 applied on upgrade"
+            );
             let new = tables(&pool).await;
             for table in added {
                 assert!(
