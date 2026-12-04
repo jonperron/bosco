@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# The career module (port of src/*.ts), lot R5 step 4: 1:1s, profile and objectives so far.
+# The career module (port of src/*.ts), lot R5 step 4: 1:1s, profile, objectives, career paths.
 # Depends on bosco-contract only among the bosco crates (cargo-deny bans the others); only
 # bosco-api may depend on it.
 [dependencies]

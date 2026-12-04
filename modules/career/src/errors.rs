@@ -4,6 +4,7 @@
 
 use bosco_contract::axum::Json;
 use bosco_contract::axum::http::StatusCode;
+use bosco_contract::axum::http::header::RETRY_AFTER;
 use bosco_contract::axum::response::{IntoResponse, Response};
 use bosco_contract::http::HttpError;
 use bosco_contract::{ContractError, ModuleError};
@@ -19,7 +20,12 @@ pub enum CareerError {
     Http(HttpError),
     Contract(ContractError),
     Module(ModuleError),
+    /// `PathBusyError`: another change held the career path past [`PATH_LOCK_SECONDS`].
+    PathBusy,
 }
+
+/// Seconds to wait for a path lock, and to tell a client to wait before it retries.
+pub const PATH_LOCK_SECONDS: u64 = 5;
 
 pub const PERSON_NOT_MANAGED: CareerError = CareerError::Coded(
     StatusCode::NOT_FOUND,
@@ -64,6 +70,57 @@ pub const TOO_MANY_KEY_RESULTS: CareerError = CareerError::Coded(
     "This objective has as many key results as it can hold.",
 );
 
+const fn not_found(code: &'static str, message: &'static str) -> CareerError {
+    CareerError::Coded(StatusCode::NOT_FOUND, code, message)
+}
+
+const fn conflict(code: &'static str, message: &'static str) -> CareerError {
+    CareerError::Coded(StatusCode::CONFLICT, code, message)
+}
+
+// `career-paths.errors.ts`.
+pub const PATH_NOT_FOUND: CareerError = not_found("path_not_found", "No such career path.");
+pub const LEVEL_NOT_FOUND: CareerError =
+    not_found("level_not_found", "No such level in this path.");
+pub const COMPETENCY_NOT_FOUND: CareerError =
+    not_found("competency_not_found", "No such competency in this path.");
+pub const CELL_NOT_FOUND: CareerError = not_found(
+    "cell_not_found",
+    "This cell of the matrix is not filled in yet.",
+);
+pub const PATH_IN_USE: CareerError = conflict(
+    "path_in_use",
+    "People are placed on this path, assessed or training on it.",
+);
+pub const LEVEL_IN_USE: CareerError = conflict(
+    "level_in_use",
+    "People are placed at this level, or aim for it.",
+);
+pub const COMPETENCY_IN_USE: CareerError = conflict(
+    "competency_in_use",
+    "Assessments, skills to grow or training items name it.",
+);
+pub const ORDER_CHANGED: CareerError = conflict(
+    "order_changed",
+    "The order must list every item of the path once; reload it.",
+);
+pub const TOO_MANY_PATHS: CareerError =
+    conflict("too_many_paths", "This install holds the most paths.");
+pub const TOO_MANY_LEVELS: CareerError =
+    conflict("too_many_levels", "This path holds the most levels.");
+pub const TOO_MANY_COMPETENCIES: CareerError = conflict(
+    "too_many_competencies",
+    "This path holds the most competencies.",
+);
+
+/// Postgres' SQLSTATE of a database error, if it is one.
+pub fn sql_state(error: &sqlx::Error) -> Option<String> {
+    match error {
+        sqlx::Error::Database(database) => database.code().map(|code| code.into_owned()),
+        _ => None,
+    }
+}
+
 impl IntoResponse for CareerError {
     fn into_response(self) -> Response {
         match self {
@@ -92,6 +149,15 @@ impl IntoResponse for CareerError {
             ),
             Self::Contract(other) => other.into_response(),
             Self::Module(error) => error.into_response(),
+            Self::PathBusy => {
+                let body = json!({
+                    "statusCode": 503,
+                    "code": "path_busy",
+                    "message": "Another change to this path is in progress; try again shortly.",
+                });
+                let retry = [(RETRY_AFTER, PATH_LOCK_SECONDS.to_string())];
+                (StatusCode::SERVICE_UNAVAILABLE, retry, Json(body)).into_response()
+            }
         }
     }
 }

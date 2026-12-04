@@ -42,7 +42,12 @@ pub async fn export(
             ) => {}
             Err(CareerError::Contract(other)) => return Err(other.into()),
             Err(CareerError::Module(error)) => return Err(error),
-            Err(CareerError::Coded(..) | CareerError::Http(_) | CareerError::BadRequest(_)) => {
+            Err(
+                CareerError::Coded(..)
+                | CareerError::Http(_)
+                | CareerError::BadRequest(_)
+                | CareerError::PathBusy,
+            ) => {
                 return Err(ModuleError::Other("Unexpected 1:1 export failure.".into()));
             }
         }
