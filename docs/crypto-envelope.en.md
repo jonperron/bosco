@@ -152,12 +152,13 @@ stopped:
 2. Either restore that row's `wrapped_key` from a database backup taken
    after the manager's key was created and before the damage (an older
    dump may hold another data key, and the rerun fails again on a row
-   that opens under neither file),
-   or, if the manager accepts losing the private data encrypted for them,
-   delete that one key (`DELETE FROM core.manager_key WHERE
-manager_person_id = '<uuid>'`); they create a new key on next use.
+   that opens under neither file), or, if the manager accepts losing the
+   private data encrypted for them, delete that one key (`DELETE FROM
+   core.manager_key WHERE manager_person_id = '<uuid>'`): their existing
+   ciphertexts no longer open, and they create a new key on next use.
 3. Rerun the command with the same files: it finishes and clears the
-   `rotating` flag. Do not clear the flag by hand.
+   `rotating` flag. Do not clear the flag by hand: a key still under the
+   old master key would then fail every encrypt and decrypt.
 
 Manager key rotation (a new data key per manager, `rotateManagerKey`) is
 not wired to any command: it needs the modules' ciphertexts, which come
