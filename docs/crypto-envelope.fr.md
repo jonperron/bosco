@@ -171,7 +171,7 @@ arrêtées :
    la relance échoue de nouveau sur une ligne qui ne s'ouvre avec aucun des
    deux fichiers), soit, si le manager accepte de perdre les données
    privées chiffrées pour lui, supprimer cette seule clé (`DELETE FROM
-   core.manager_key WHERE manager_person_id = '<uuid>'`) : ses
+core.manager_key WHERE manager_person_id = '<uuid>'`) : ses
    données chiffrées existantes ne s'ouvrent plus, et il crée une nouvelle clé à la
    prochaine utilisation.
 3. Relancer la commande avec les mêmes fichiers : elle termine et remet le
