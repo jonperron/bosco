@@ -109,7 +109,10 @@ pub async fn export(
         })
         .map_err(|error: ApiError| error.into_response())?;
     // A module's failure stops the export before its audit entry; its answer is the contract's
-    // (a plain 500 for most, never the error's text).
+    // (a plain 500 for most, never the error's text). `ErasureIncomplete` only carries it out of
+    // the closure: `module_failure` is read first.
+    // shortcut: the modules Nest still serves (NEST_MODULES) add no section here; the mixed proxy
+    // sends the export to Rust, so their sections are missing until their crates are ported.
     let mut module_failure = None;
     let failure = &mut module_failure;
     let exported = GdprService::new(state.pool.clone())

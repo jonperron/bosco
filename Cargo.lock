@@ -278,7 +278,6 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
- "tracing",
  "utoipa",
  "uuid",
 ]

@@ -501,6 +501,52 @@ async fn example_notes_runs_on_the_rust_api() {
             json!([{"id": added["id"], "createdAt": added["createdAt"], "text": "Kim wants a mentor"}]),
             "export section"
         );
+        // Pat by their manager other: the previous managers' notes only with sharing on.
+        let uri = format!("/api/people/{pat}/export");
+        let texts = |exported: &Value| -> Vec<String> {
+            exported["modules"]["example-notes"]["notes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|note| note["text"].as_str().unwrap().to_owned())
+                .collect()
+        };
+        let (_, exported) = call(&off, Method::GET, &uri, &other, None).await;
+        assert!(texts(&exported).is_empty(), "export, sharing off");
+        let (_, exported) = call(&on, Method::GET, &uri, &other, None).await;
+        assert_eq!(
+            texts(&exported),
+            ["Note A from previous", "Note B from current"],
+            "export, sharing on"
+        );
+        // A module that fails stops the export: a plain 500, and no export audit entry.
+        sqlx::query("alter table module_example_notes.note rename to note_away")
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("delete from core.audit_log")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let (status, body) = call(&off, Method::GET, &uri, &other, None).await;
+        assert_eq!(
+            (status, body),
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                json!({"message": "Internal server error", "statusCode": 500})
+            ),
+            "failed module export"
+        );
+        let exports: i64 =
+            sqlx::query_scalar("select count(*) from core.audit_log where action = 'export'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(exports, 0, "no audit entry for a failed export");
+        sqlx::query("alter table module_example_notes.note_away rename to note")
+            .execute(&pool)
+            .await
+            .unwrap();
 
         // A return A to B to A archives a first-tenure note, whatever the events did.
         let ona = person_of(&off, &current, "Ona").await;
