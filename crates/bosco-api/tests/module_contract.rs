@@ -5,7 +5,12 @@
 //!
 //! `DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco cargo test -p bosco-api --test module_contract`
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic
+)]
 
 mod common;
 
