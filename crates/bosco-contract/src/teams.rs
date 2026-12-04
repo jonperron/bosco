@@ -3,7 +3,8 @@
 //! change also the [`Managed`] proof of the person.
 
 use bosco_db::DriverError;
-use bosco_db::teams::{self, Membership, Team, TeamError, TeamMember, TeamMemberRefusal};
+use bosco_db::teams::{self, Membership, TeamError, TeamMemberRefusal};
+pub use bosco_db::teams::{Team, TeamMember};
 use sqlx::PgPool;
 
 use crate::proofs::{Managed, ManagerContext, ManagerOf, PersonId, TeamId};

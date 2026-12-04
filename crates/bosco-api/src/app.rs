@@ -20,6 +20,7 @@ use crate::auth::{self, GoogleSignIn};
 use crate::health::{HealthState, get_health};
 use crate::openapi;
 use crate::session::{self, AuthState};
+use crate::{people, teams};
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -86,7 +87,10 @@ pub fn build_app(options: AppOptions) -> Router {
         router = router.route("/api/docs-json", get(docs_json));
     }
     if let Some(auth) = options.auth {
-        router = router.merge(session::router(auth));
+        router = router
+            .merge(session::router(auth.clone()))
+            .merge(people::router(auth.clone()))
+            .merge(teams::router(auth));
     }
     let web_dist = options.web_dist;
     // Routes alone: their misses (no path, or another method) are answered by `fallback`, with
