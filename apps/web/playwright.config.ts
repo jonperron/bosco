@@ -65,13 +65,11 @@ function mixed(env: typeof local | typeof google, nestPort: number) {
     env: { ...env, PORT: String(internalPort), HOST: '127.0.0.1' },
     reuseExistingServer: false,
   });
-  // Local mode listens on loopback only, as the API does; Google mode on every interface.
-  const host = env === local ? ' 127.0.0.1' : '';
   return [
     internal(nestCommand, nestPort),
     internal(rustCommand, rustPort),
     {
-      command: `node e2e/mixed-proxy.ts ${publicPort} ${nestPort} ${rustPort}${host}`,
+      command: `node e2e/mixed-proxy.ts ${publicPort} ${nestPort} ${rustPort}`,
       url: `${env === local ? localUrl : googleUrl}/api/health`,
       reuseExistingServer: false,
     },
@@ -98,7 +96,15 @@ export default defineConfig({
   projects: [
     {
       name: 'local',
-      testIgnore: 'google.spec.ts',
+      testIgnore: ['google.spec.ts', 'people-export.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL: localUrl },
+    },
+    {
+      // Erasing a person while another worker's home page loads 1:1s per person answers that
+      // person's request 404 there: the erase runs once the other local specs are done.
+      name: 'local-erase',
+      testMatch: 'people-export.spec.ts',
+      dependencies: ['local'],
       use: { ...devices['Desktop Chrome'], baseURL: localUrl },
     },
     {
