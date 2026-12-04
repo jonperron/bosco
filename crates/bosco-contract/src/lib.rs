@@ -97,7 +97,7 @@ mod rights;
 pub use gdpr::{
     ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
     ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
-    PersonExport, RetentionFailed, RetentionService, RetentionSettings,
+    MODULE_ERASE_TIMEOUT, PersonExport, RetentionFailed, RetentionService, RetentionSettings,
 };
 pub use proofs::{ArchivedOneOnOneRead, Managed, ManagerContext, ManagerOf, PersonId, TeamId};
 pub use rights::{
