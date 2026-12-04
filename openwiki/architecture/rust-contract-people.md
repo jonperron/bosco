@@ -22,8 +22,8 @@ sources:
 Lot R4 step 4 of the Rust migration, service layer only: `PeopleService` and
 `TeamsService` in `crates/bosco-contract` port `apps/api/src/people/` and
 `apps/api/src/teams/`. `bosco-api` reaches people and teams only through
-these services; the import and handover routes are in
-[the Rust API](rust-api.md), the other people and teams routes come next.
+these services; their routes (people CRUD, teams, import, handover) are in
+[the Rust API](rust-api.md).
 
 ## Proofs per operation
 
@@ -98,8 +98,9 @@ problems listed. Codes (`PeopleCsvProblemCode::as_str`): `csv_syntax`,
 
 ## Error mapping for the routes
 
-Each variant is one Nest answer. The route's `IntoResponse` is an exhaustive
-match on it. Bodies are Nest's: `{ statusCode, message, error }` for a plain
+Each variant is one Nest answer. `bosco-api`'s `From<PeopleError>` and
+`From<TeamsError>` for `ApiError` (`src/error.rs`) are exhaustive matches on
+them, shared by every people and teams route, import and handover included. Bodies are Nest's: `{ statusCode, message, error }` for a plain
 exception (message = the variant's `Display`), or the body given.
 
 | Variant | Status | Body / code | Retry-After |

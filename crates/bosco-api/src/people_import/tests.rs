@@ -1,29 +1,18 @@
 use axum::http::HeaderValue;
+use axum::http::header::RETRY_AFTER;
+use serde_json::Value;
 
 use super::*;
 
-#[test]
-fn parses_uuids_as_nest_parse_uuid_pipe() {
-    let id = "6F9619FF-8B86-D011-B42D-00C04FC964FF";
-    assert_eq!(
-        parse_uuid(id).map(|uuid| uuid.to_string()),
-        Some(id.to_ascii_lowercase())
-    );
-    for refused in [
-        "",
-        "not-a-uuid",
-        "6f9619ff8b86d011b42d00c04fc964ff",
-        "{6f9619ff-8b86-d011-b42d-00c04fc964ff}",
-    ] {
-        assert_eq!(parse_uuid(refused), None, "{refused}");
-    }
+fn fields(body: &Value) -> JsonFields {
+    parse_fields(body.to_string().as_bytes()).unwrap()
 }
 
 #[test]
 fn validates_the_handover_body_with_class_validator_messages() {
     let valid = json!({ "toManagerEmail": "  Alex.Doe@example.test " });
     assert_eq!(
-        handover_email(Some(&valid)).unwrap().as_str(),
+        handover_email(&fields(&valid)).unwrap().as_str(),
         "Alex.Doe@example.test"
     );
     let all = vec![
@@ -31,17 +20,21 @@ fn validates_the_handover_body_with_class_validator_messages() {
         "toManagerEmail must be ASCII".to_owned(),
         "toManagerEmail must be an email".to_owned(),
     ];
-    assert_eq!(handover_email(None).unwrap_err(), all, "no body");
     assert_eq!(
-        handover_email(Some(&json!({ "toManagerEmail": 1 }))).unwrap_err(),
+        handover_email(&JsonFields::default()).unwrap_err(),
+        all,
+        "no body"
+    );
+    assert_eq!(
+        handover_email(&fields(&json!({ "toManagerEmail": 1 }))).unwrap_err(),
         all
     );
     assert_eq!(
-        handover_email(Some(&json!({ "toManagerEmail": "nope" }))).unwrap_err(),
+        handover_email(&fields(&json!({ "toManagerEmail": "nope" }))).unwrap_err(),
         ["toManagerEmail must be an email"],
     );
     assert_eq!(
-        handover_email(Some(
+        handover_email(&fields(
             &json!({ "toManagerEmail": "a@example.test", "role": "x" })
         ))
         .unwrap_err(),

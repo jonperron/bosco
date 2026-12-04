@@ -6,28 +6,26 @@ use std::sync::Arc;
 
 use axum::body::{Body, Bytes, to_bytes};
 use axum::extract::{FromRequestParts, Path, Request, State};
-use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE, RETRY_AFTER};
+use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
 use bosco_contract::module_jobs::{person_handed_over_queues, publish_person_handed_over};
-use bosco_contract::people::{PEOPLE_WRITES_RETRY_AFTER_SECONDS, PeopleError, PeopleService};
+use bosco_contract::people::{PeopleError, PeopleService};
 use bosco_contract::people_csv::PEOPLE_CSV_MAX_BYTES;
-use bosco_contract::validation::{Email, EmailRule};
+use bosco_contract::validation::Email;
 use bosco_contract::{DriverError, PersonId, RightsError};
 use serde::Serialize;
-use serde_json::{Value, json};
-use utoipa::openapi::schema::SchemaFormat;
-use utoipa::openapi::{ObjectBuilder, RefOr, Schema, Type};
-use utoipa::{PartialSchema, ToSchema};
+use serde_json::json;
+use utoipa::ToSchema;
+use utoipa::openapi::{ObjectBuilder, Type};
 
-use crate::error::{ApiError, nest_body};
+use crate::body::{JSON_BODY_LIMIT, JsonFields, collect, email_field, parse_fields, path_uuid};
+use crate::error::ApiError;
+use crate::people::UuidString;
 use crate::session::routes::RetryAfterSeconds;
 use crate::session::{AuthState, Manager};
-
-/// body-parser's default JSON bound, which Nest keeps: 100 KiB.
-const JSON_MAX_BYTES: usize = 100 * 1024;
 
 /// How long a body may take to arrive: Node's default `server.requestTimeout`, 300 s.
 const BODY_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
@@ -82,20 +80,6 @@ pub struct HandoverRequest {
     #[schema(format = Email, max_length = 320, example = "alex.doe@example.com")]
     to_manager_email: String,
 }
-
-/// The `id` path parameter: a uuid string, as Nest's `ParseUUIDPipe` documents it.
-struct UuidParam;
-
-impl PartialSchema for UuidParam {
-    fn schema() -> RefOr<Schema> {
-        ObjectBuilder::new()
-            .schema_type(Type::String)
-            .format(Some(SchemaFormat::Custom("uuid".to_owned())))
-            .into()
-    }
-}
-
-impl ToSchema for UuidParam {}
 
 #[utoipa::path(
     post,
@@ -167,7 +151,7 @@ async fn import_csv(State(state): State<PeopleImportState>, request: Request) ->
     operation_id = "PeopleController_handOver",
     tag = "People",
     security(("cookie" = [])),
-    params(("id" = inline(UuidParam), Path)),
+    params(("id" = inline(UuidString), Path)),
     request_body = HandoverRequest,
     responses(
         (status = 204, description = "The new manager now manages this person; you no longer do."),
@@ -200,29 +184,26 @@ async fn hand_over(
     request: Request,
 ) -> Response {
     let (mut parts, body) = request.into_parts();
-    let body = match read_body(&parts.headers, body, "application/json", JSON_MAX_BYTES).await {
+    let body = match read_body(&parts.headers, body, "application/json", JSON_BODY_LIMIT).await {
         Ok(body) => body,
         Err(refusal) => return refusal,
     };
-    // body-parser's strict JSON: an empty body is `{}`, a top-level scalar is refused.
-    let json = match body.as_deref() {
-        None => None,
-        Some([]) => Some(json!({})),
-        Some(bytes) => match serde_json::from_slice::<Value>(bytes) {
-            Ok(value) if value.is_object() || value.is_array() => Some(value),
-            _ => return bad_request(json!("Invalid JSON body.")),
-        },
+    // Another type or no body is `{}`, as Express leaves it.
+    let fields = match body.as_deref().map(parse_fields).transpose() {
+        Ok(fields) => fields.unwrap_or_default(),
+        Err(error) => return error.into_response(),
     };
     let manager = match Manager::from_request_parts(&mut parts, &state.auth).await {
         Ok(Manager(manager)) => manager,
         Err(error) => return error.into_response(),
     };
-    let Some(person_id) = parse_uuid(&id) else {
-        return bad_request(json!("Validation failed (uuid is expected)"));
+    let person_id = match path_uuid(&id) {
+        Ok(person_id) => person_id,
+        Err(error) => return error.into_response(),
     };
-    let email = match handover_email(json.as_ref()) {
+    let email = match handover_email(&fields) {
         Ok(email) => email,
-        Err(messages) => return bad_request(json!(messages)),
+        Err(messages) => return ApiError::InvalidBody(messages).into_response(),
     };
     let person = match state
         .auth
@@ -318,95 +299,21 @@ async fn read_body(
     }
 }
 
-/// Nest's `ParseUUIDPipe`: any 8-4-4-4-12 hexadecimal uuid, in any case.
-fn parse_uuid(raw: &str) -> Option<uuid::Uuid> {
-    let shaped = raw.len() == 36
-        && raw.char_indices().all(|(index, character)| match index {
-            8 | 13 | 18 | 23 => character == '-',
-            _ => character.is_ascii_hexdigit(),
-        });
-    shaped.then(|| uuid::Uuid::parse_str(raw).ok()).flatten()
-}
-
 /// `HandoverBody` through Nest's `ValidationPipe` (whitelist, forbidNonWhitelisted), with
 /// class-validator's messages: unknown properties first, then the decorators bottom-up.
-fn handover_email(body: Option<&Value>) -> Result<Email, Vec<String>> {
+fn handover_email(fields: &JsonFields) -> Result<Email, Vec<String>> {
     const FIELD: &str = "toManagerEmail";
-    const TOO_LONG: &str = "toManagerEmail must be shorter than or equal to 320 characters";
-    const NOT_ASCII: &str = "toManagerEmail must be ASCII";
-    const NOT_EMAIL: &str = "toManagerEmail must be an email";
-    let object = body.and_then(Value::as_object);
-    let mut messages: Vec<String> = object
-        .into_iter()
-        .flat_map(|object| object.keys())
-        .filter(|key| *key != FIELD)
-        .map(|key| format!("property {key} should not exist"))
-        .collect();
-    let rules = match object.and_then(|object| object.get(FIELD)) {
-        Some(Value::String(raw)) => match Email::parse(raw) {
-            Ok(email) if messages.is_empty() => return Ok(email),
-            Ok(_) => Vec::new(),
-            Err(rules) => rules,
-        },
-        // Not a string: every decorator fails.
-        _ => vec![EmailRule::TooLong, EmailRule::NotAscii, EmailRule::NotEmail],
-    };
-    for (rule, message) in [
-        (EmailRule::TooLong, TOO_LONG),
-        (EmailRule::NotAscii, NOT_ASCII),
-        (EmailRule::NotEmail, NOT_EMAIL),
-    ] {
-        if rules.contains(&rule) {
-            messages.push(message.to_owned());
-        }
+    let mut messages = fields.unknown(&[FIELD]);
+    let email = collect(&mut messages, email_field(FIELD, fields.get(FIELD)));
+    match email {
+        Some(email) if messages.is_empty() => Ok(email),
+        _ => Err(messages),
     }
-    Err(messages)
 }
 
-/// Each refusal as Nest answers it (`openwiki/architecture/rust-contract-people.md`).
+/// Each refusal as Nest answers it, through the shared `ApiError` mapping.
 fn people_error(error: PeopleError) -> Response {
-    let message = error.to_string();
-    match error {
-        PeopleError::NotManaged => nest_body(StatusCode::NOT_FOUND, &message, Some("Not Found")),
-        PeopleError::EmailTaken | PeopleError::LinkedPersonEmail | PeopleError::ManagerCycle => {
-            nest_body(StatusCode::CONFLICT, &message, Some("Conflict"))
-        }
-        PeopleError::NewManagerNotEligible => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Json(json!({ "statusCode": 422, "code": "new_manager_not_eligible", "message": message })),
-        )
-            .into_response(),
-        PeopleError::CsvTooLarge => code_body(StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large"),
-        PeopleError::CsvInvalid { problems } => {
-            let problems: Vec<Value> = problems
-                .iter()
-                .map(|problem| json!({ "line": problem.line, "code": problem.code.as_str() }))
-                .collect();
-            (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(json!({ "statusCode": 422, "code": "people_csv_invalid", "problems": problems })),
-            )
-                .into_response()
-        }
-        PeopleError::Busy => busy("people_writes_busy", &message),
-        PeopleError::ImportTimeout => busy("people_import_timeout", &message),
-        PeopleError::Database(error) => internal("people query", &error),
-    }
-}
-
-/// 503 with `Retry-After`, as Nest's `PeopleWritesBusyFilter`.
-fn busy(code: &str, message: &str) -> Response {
-    // So an operator sees contention; the request body is never logged.
-    tracing::warn!("People writes busy: answered 503 ({code})");
-    let mut response = (
-        StatusCode::SERVICE_UNAVAILABLE,
-        Json(json!({ "statusCode": 503, "code": code, "message": message })),
-    )
-        .into_response();
-    response
-        .headers_mut()
-        .insert(RETRY_AFTER, PEOPLE_WRITES_RETRY_AFTER_SECONDS.into());
-    response
+    ApiError::from(error).into_response()
 }
 
 /// `{ statusCode, code }`: body-parser's refusals and the import's media type.
@@ -416,11 +323,6 @@ fn code_body(status: StatusCode, code: &str) -> Response {
         Json(json!({ "statusCode": status.as_u16(), "code": code })),
     )
         .into_response()
-}
-
-fn bad_request(message: Value) -> Response {
-    let body = json!({ "message": message, "error": "Bad Request", "statusCode": 400 });
-    (StatusCode::BAD_REQUEST, Json(body)).into_response()
 }
 
 fn internal(context: &str, error: &dyn std::fmt::Display) -> Response {

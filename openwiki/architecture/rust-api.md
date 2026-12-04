@@ -233,11 +233,13 @@ body parsers run before its guards:
   `Manager`, then 415 for any other type or no body, then the import: 200
   `{ created, updated }`, 422 with the problems, 503 with `Retry-After: 5` when busy or timed
   out (the advisory lock `bosco.people_import` is taken in `bosco-db`).
-- Handover: a JSON body up to 100 KiB (413 past it); an invalid JSON or a top-level scalar
-  answers 400 with a fixed message (V8's parser messages are not reproduced). Then
-  `Manager`, then `ParseUUIDPipe`'s 400 "Validation failed (uuid is expected)", then
-  `HandoverBody` with class-validator's messages (unknown properties first, then max length,
-  ASCII, email), then 404 unless the caller manages the person, then the handover and the
+- Handover: a JSON body up to `JSON_BODY_LIMIT` (413 past it), read before the session
+  with the import's `read_body` (so a non-UTF-8 charset or a `Content-Encoding` is 415, as
+  Nest), then parsed and validated with `src/body.rs`'s helpers, as the CRUD routes: an
+  invalid JSON or a top-level scalar answers `MalformedJson`'s 400. Then `Manager`, then
+  `path_uuid` (400 "Validation failed (uuid is expected)"), then `HandoverBody` through
+  `JsonFields::unknown` and `email_field` (unknown properties first, then max length, ASCII,
+  email), then 404 unless the caller manages the person, then the handover and the
   `person.handed-over` event in one transaction, 204. `AppOptions::modules`
   (`BOSCO_MODULES`) picks the queues.
 - Both bodies must arrive within 300 s (Node's `requestTimeout`), else 408: they are read
