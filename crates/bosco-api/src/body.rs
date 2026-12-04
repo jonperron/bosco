@@ -77,7 +77,7 @@ fn is_json_media_type(value: &str) -> bool {
 
 /// body-parser's strict mode: an empty body is `{}`, a top level other than an object or an
 /// array is refused.
-fn parse_fields(bytes: &[u8]) -> Result<JsonFields, ApiError> {
+pub(crate) fn parse_fields(bytes: &[u8]) -> Result<JsonFields, ApiError> {
     match bytes.iter().find(|byte| !byte.is_ascii_whitespace()) {
         None => Ok(JsonFields::default()),
         Some(b'{' | b'[') => serde_json::from_slice(bytes).map_err(|_| ApiError::MalformedJson),
