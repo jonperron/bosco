@@ -30,7 +30,7 @@ session extractor has landed. The OpenAPI document is unchanged.
   unreadable or malformed, or a key whose fingerprint is not the stored one, refuses startup
   (`MasterKeyStartupError`), as Nest's `loadConfiguredMasterKey` plus
   `assertMasterKeyMatchesState`. No stored state yet accepts any key.
-- `bosco_contract::ManagerKeys::new(pool, Option<MasterKey>)`: `status`, `create`, `encrypt_for`,
+- `bosco_contract::ManagerKeys`, built by `bosco_core::manager_keys(pool, Option<MasterKey>)` only (`ManagerKeys::new` takes a core-only grant, see [bosco-core](rust-core.md)): `status`, `create`, `encrypt_for`,
   `decrypt_for`, each taking a `ManagerContext` (so only a signed-in manager, never a request
   id, names the owner). Keys stay in `bosco-crypto`'s `MasterKey` and `Plaintext` holders: no
   `Debug`, `Clone` or `Serialize`, zeroed on drop.

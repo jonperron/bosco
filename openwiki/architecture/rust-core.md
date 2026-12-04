@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: "Core-only operations in Rust (bosco-core)"
-description: The bosco-core crate - the master key startup check and rotation, local mode's rights, the core database calls of bosco-api, and how a crate depending on bosco-contract alone is kept from them (LocalModeGrant, compile-fail tests, deny.toml).
+description: The bosco-core crate - the master key startup check and rotation, local mode's rights, the core database calls of bosco-api, and how a crate depending on bosco-contract alone is kept from them (CoreGrant, compile-fail tests, deny.toml).
 tags: [rust, crypto, rights, contract, migration]
 sources:
   - resource: repo://crates/bosco-core/src/lib.rs
@@ -28,24 +28,30 @@ on `bosco-db`.
   [manager keys](rust-contract-keys.md); they moved here unchanged from `bosco-contract`.
 - Local mode's rights: `local_rights(pool, sharing)`, the only way to a
   `RightsService::local` and so to `local_manager()`, which signs in without a session.
+- The manager keys service: `manager_keys(pool, master_key)`, the only way to a
+  `ManagerKeys` (it holds the master key). `MasterKey` is re-exported from here, not from
+  `bosco-contract`.
 - The core database calls of `bosco-api`, re-exported from `bosco-db`: `connect`, `migrate`,
   `DbError`, `DriverError`, `accounts`, `sessions`, `is_module_name`. `bosco-contract` no
   longer re-exports them, so a crate on `bosco-contract` alone cannot create a session or an
   account and turn it into a `ManagerContext`.
 
 The manager-key operations a module uses (`ManagerKeys`: status, create, `encrypt_for`,
-`decrypt_for`) stay in `bosco-contract`.
+`decrypt_for`) stay in `bosco-contract`; a module is handed a built `ManagerKeys`.
 
 ## How the boundary holds
 
-- `RightsService::local(pool, sharing, grant)` takes a `bosco_db::accounts::LocalModeGrant`.
-  Only crates allowed to depend on `bosco-db` can build one, which leaves `bosco-contract` and
-  `bosco-core`.
+- `RightsService::local(pool, sharing, grant)` and `ManagerKeys::new(pool, key, grant)` take
+  a `bosco_db::accounts::CoreGrant`. It has no `Default` (inference would build it without
+  naming `bosco-db`), only `CoreGrant::issue()`, so only crates allowed to depend on `bosco-db`
+  can build one, which leaves `bosco-contract` and `bosco-core`.
 - `deny.toml` bans `bosco-db` for every crate except `bosco-contract` and `bosco-core`
   (`wrappers`). Lot R5 adds the module crate bans: module crates must not depend on
-  `bosco-core` or `bosco-db`.
+  `bosco-core` or `bosco-db`, nor on `bosco-crypto` (which would hand them `MasterKey`).
+  Until then the type-level part is what holds: no module crate exists yet.
 - Compile-fail doctests in `crates/bosco-core/src/lib.rs` show that, with `bosco-contract`
-  alone, `RightsService::local(pool, false)` (no grant), `rotate_master_key`,
+  alone, `RightsService::local` and `ManagerKeys::new` (without a grant, or with
+  `Default::default()`), `use bosco_contract::MasterKey`, `rotate_master_key`,
   `rotate_master_key_at` and `load_master_key` do not compile; a passing doctest shows the
   same calls through `bosco-core` do.
 

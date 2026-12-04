@@ -7,6 +7,7 @@ use bosco_crypto::{
     CryptoError, EncryptionContext, MasterKey, Plaintext, decrypt, encrypt, generate_manager_key,
 };
 use bosco_db::DriverError;
+use bosco_db::accounts::CoreGrant;
 use bosco_db::manager_keys::{self, ManagerKeyError, StoredManagerKey};
 use sqlx::PgPool;
 
@@ -81,8 +82,9 @@ pub struct ManagerKeys {
 }
 
 impl ManagerKeys {
-    /// `master_key` is what `bosco_core::load_master_key` returned at startup.
-    pub fn new(pool: PgPool, master_key: Option<MasterKey>) -> Self {
+    /// `master_key` is what `bosco_core::load_master_key` returned at startup. The grant keeps
+    /// it core-only (`bosco_core::manager_keys`): a module crate is handed a `ManagerKeys`.
+    pub fn new(pool: PgPool, master_key: Option<MasterKey>, _grant: CoreGrant) -> Self {
         Self { pool, master_key }
     }
 
