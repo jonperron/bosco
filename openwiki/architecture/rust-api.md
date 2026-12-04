@@ -1,7 +1,7 @@
 ---
 type: application
 title: Rust API crate (bosco-api, axum)
-description: The Rust port of apps/api (migration lot R4) - step 1 (environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels), step 2a (session extractors, write limiter, error mapping, session routes), step 2b (Google OIDC sign-in: login, callback, test-only issuer override), and the OpenAPI comparison with the Nest contract.
+description: "The Rust port of apps/api (migration lot R4) - steps 1 to 6 and R5: step 1 (environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels), step 2a (session extractors, write limiter, error mapping, session routes), step 2b (Google OIDC sign-in: login, callback, test-only issuer override), and the OpenAPI comparison with the Nest contract, plus the people, GDPR export and erase, manager key and module routes."
 tags: [api, rust, axum, configuration, security, health, openapi, migration, sessions, auth, oidc]
 sources:
   - resource: repo://crates/bosco-api/Cargo.toml
@@ -35,7 +35,20 @@ sources:
   - resource: repo://crates/bosco-api/src/people_import.rs
   - resource: repo://crates/bosco-api/src/manager_keys.rs
   - resource: repo://crates/bosco-api/tests/manager_key_routes.rs
+  - id: openwiki-source-7c7a4c4b81e392d6121624b8
+    resource: repo://apps/api/src/config/env.ts
+  - id: openwiki-source-1c817f67a0f0e474e11bcf9d
+    resource: repo://crates/bosco-api/src/gdpr/erase.rs
+  - id: openwiki-source-5cae2828e1450cea4316aeb1
+    resource: repo://crates/bosco-api/src/modules.rs
+  - id: openwiki-source-e09e4d2ae43c5b77426f8649
+    resource: repo://crates/bosco-api/src/serve.rs
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-04T20:09:48.950Z
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 ---
+
 
 # Rust API crate (`bosco-api`)
 
@@ -50,7 +63,10 @@ Step 1 covers the configuration, the health route, the web distribution, the sec
 headers and the log levels. Step 2a adds the database connection (migrated at startup, as
 Nest does), the session extractors, the write limiter, the error mapping and the session
 routes. Step 2b adds Google sign-in (`GET /api/auth/login`, `GET /api/auth/callback`), on
-the same pool. Every other route comes in the next steps.
+the same pool. Later steps add the people and team routes, the people import and handover,
+the GDPR export (R4 step 6), the manager key routes, the module routes and the ported
+modules (R5 steps 1, 2 and 4) and the GDPR erasure (R5 step 3); the sections below cover
+each. The pg-boss job workers stay on Nest until R6.
 
 ## Layout
 
@@ -70,6 +86,11 @@ the same pool. Every other route comes in the next steps.
 | `src/body.rs` | `JsonFields` (Express's JSON parser), class-validator's whitelist and field messages, `ParseUUIDPipe` | `ValidationPipe`, body-parser, `ParseUUIDPipe` |
 | `src/people.rs`, `src/teams.rs` | People CRUD and team routes on the contract services | `src/people/people.controller.ts`, `src/teams/teams.controller.ts` |
 | `src/gdpr.rs`, `src/gdpr/schema.rs` | `GET /api/people/{id}/export` and its OpenAPI schemas | `src/gdpr/person-export.controller.ts`, `person-export.dto.ts` |
+| `src/gdpr/erase.rs` | `DELETE /api/people/{id}`: the 1:1 note handover, every module's erase hook, then the core rows, under the people lock | `src/gdpr/person-erase.controller.ts`, `person-erase.service.ts` |
+| `src/people_import.rs` | `POST /api/people/import` and `POST /api/people/{id}/handover` | `src/people/people.controller.ts` |
+| `src/manager_keys.rs` | The signed-in manager's own key: whether it exists, and its one-time creation | `ManagerKeysController` |
+| `src/modules.rs` | The fixed module registry, `BOSCO_MODULES` resolution, startup checks, `GET /api/modules`, enabled modules' routes under `/api/modules/<name>` | `src/modules/registry.ts`, `modules.module.ts`, `modules.controller.ts` |
+| `src/serve.rs` | HTTP/1 server with the header read timeout and graceful shutdown | `app.listen` |
 | `src/openapi.rs` | utoipa document (OpenAPI 3.1), served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` |
 | `tests/openapi_contract.rs` | Compares that document with `apps/api/openapi.json` | `pnpm openapi:check` |
 
@@ -206,7 +227,8 @@ DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco cargo test -p bosco-api
 `GET`/`POST /api/people`, `GET`/`PATCH /api/people/{id}` and every `/api/teams` route
 (`GET`/`POST`, `GET`/`PATCH /{id}`, `POST /{id}/members`, `DELETE /{id}/members/{personId}`)
 run on `PeopleService` and `TeamsService` of `bosco-contract`. The CSV import and the handover
-are part 2 (below); `DELETE /api/people/{id}` (erasure) comes later.
+are part 2 (below); `DELETE /api/people/{id}` (erasure) came with R5 step 3, see GDPR export
+below.
 
 - Every handler takes `Manager` first (Origin, session, write limit, linked account), then
   parses the path ids, then the body, then asks `RightsService` for its proof, as Nest's guards,

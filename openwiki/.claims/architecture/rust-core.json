@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0ade3ae62bde59f7ca80d477b02e879a6c22f1301d6b9a26154979c65ea618d7",
+  "claims": [
+    {
+      "id": "claim_a9375446082e48b6b8843d4c622451d3",
+      "statement": "deny.toml lets only bosco-contract and bosco-core depend on bosco-db, only bosco-api depend on bosco-core, only bosco-contract, bosco-core and the fuzz harness depend on bosco-crypto, and only bosco-api depend on the career and example-notes module crates.",
+      "evidence": [
+        {
+          "resource": "repo://deny.toml#L46-L62",
+          "version": "repo-lines-v1:sha256:5696c1550a7b247852d686ffcd19a4d49b5d83c056b01cfbe3a1ed719b108383:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NDQ3ZGIzMmQwNjkyNGM3ZmY1MjA4ODhkY2IyNjVjZWMzZTY3ODkyNjIwM2U2YjE5NjQwYmM5MDdmMGIxYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTliOTBiZjg5MmQ3YmI5ODQ1ZmFhY2IxYTNlNDk0OGM5YTBlZGZlOTBjZDFiYzU5NDgyMWNiZWEwNTUxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllOTM1OGVmMWQ1NDNiNDE3YTAzMWYyMWIwMTE1Njc0MzE3OGU5NjYwYjY4MjQ3OTJhNjYyOGM5ZGQ3OTUyMWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a269fb5ed7ec4be4bb38443dc2513782",
+      "statement": "The career and example-notes module crates depend on bosco-contract.",
+      "evidence": [
+        {
+          "resource": "repo://modules/career/Cargo.toml#L13-L13",
+          "version": "repo-lines-v1:sha256:6d816129ad916d307e850abf489aa681a1e2c91f75b4ab52c519039d1750cb57:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ4MTYxMjlhZDkxNmQzMDdlODUwYWJmNDg5YWE2ODFhMWUyYzkxZjc1YjRhYjUyYzUxOTAzOWQxNzUwY2I1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ4MTYxMjlhZDkxNmQzMDdlODUwYWJmNDg5YWE2ODFhMWUyYzkxZjc1YjRhYjUyYzUxOTAzOWQxNzUwY2I1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFjODUyMzU3YjY3OTk1ZGIyZTVmMGZkMTVjOWRkMzM5MmJjYTg2YThlMmRiYjdkOWM5NzJmNzA4MjJlMmRjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzcxN2NmOGZkMjk2YTg5ZWYxZGU1NWUxMjY5NWI4NDA2ZjI3YzIzODYwNzg0Yjc3N2JmYzk4YWRhYzRlNjI1MiJ9"
+        },
+        {
+          "resource": "repo://modules/example-notes/Cargo.toml#L12-L12",
+          "version": "repo-lines-v1:sha256:6d816129ad916d307e850abf489aa681a1e2c91f75b4ab52c519039d1750cb57:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ4MTYxMjlhZDkxNmQzMDdlODUwYWJmNDg5YWE2ODFhMWUyYzkxZjc1YjRhYjUyYzUxOTAzOWQxNzUwY2I1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ4MTYxMjlhZDkxNmQzMDdlODUwYWJmNDg5YWE2ODFhMWUyYzkxZjc1YjRhYjUyYzUxOTAzOWQxNzUwY2I1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjlhMDlkYWVhZGU0MDc5NTIzYmM2NDIwZjZiY2ZhYWM4OTRjZjQ1OGJmNzAyZWE1YmE5MDM1ZTRjNmM3MDkyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzcxN2NmOGZkMjk2YTg5ZWYxZGU1NWUxMjY5NWI4NDA2ZjI3YzIzODYwNzg0Yjc3N2JmYzk4YWRhYzRlNjI1MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_006e3ad29af4432abe135742d5034f3c",
+      "statement": "bosco-core's local_rights and manager_keys are the constructors of local mode's RightsService and of ManagerKeys.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-core/src/lib.rs#L145-L154",
+          "version": "repo-lines-v1:sha256:8f52a3370ab776924ee4c211cdcc1a6d1263b94617ebbe6a45e170b8da982bdb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMzQwODJkNjU4NWViMmRhM2VjMDFlNWZlODRkMWJlZGVkN2YxZWVjOTdhNzQ2OGE0NzgwZGY3M2I0OGI2MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiNzgyMTM0MmRmZDM0MzAzNTIxYzNlZjY2YWM4NzdlN2I2Mzk3Nzc0MmM1MGE0ZTY2ZTU4OWEwM2EzMDM5MDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwNTUyZTJiMDZmZTc5NDQ1ODAyNzE0OWExYzRkZDBkNDBlM2UyYmU1YmNkNDZhMTlmZmUzNTEzZmY5OWVmYjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_62498120189e4ddc9569ae990bf4706c",
+      "statement": "module_database builds a lazy pool as the module's own Postgres role, and set_up_modules creates or refreshes enabled and previously set-up modules' roles and schemas and applies their migrations, never dropping.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-core/src/lib.rs#L156-L180",
+          "version": "repo-lines-v1:sha256:3b4a4ee5516a32b42c1f92d40786fc79abbb836836e9e326a495d43dea8208c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0YzQxOTJjZTc3YzUyNTAxZTcyYWQ5ZGIwNTUwNmRiZTQ2OTA4MWU5N2I2ZGMzY2M0YzI1YTI4ZmQ1NTI3OWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0OWZjYjQ2NzU3YjBjYzU0NjZmNWE3MDM2MTQwYjBkNTUyNTYyNTY1ZTM0NjAzOWEwMjJkMDBlN2QzOGRiNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZDdkYzQyZjEwMzA0YjcxOTE2MzY5MWNmYjMwOWExNTg5M2QxNmE2OWQ4OWUwMjNkZjI0NWJkOTM3NzgwMDMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-04T20:09:48.950Z"
+  }
+}

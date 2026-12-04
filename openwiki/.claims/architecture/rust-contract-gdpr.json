@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:daba4f95634e0eb7dc95343e895ce335c4333076d3361e0894ad23f530a63de2",
+  "claims": [
+    {
+      "id": "claim_b9a0565e233b46eb801318d0516c5837",
+      "statement": "ErasureModules::new takes the app connection string and every compiled module with its database, with no list of Nest-served modules.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/modules.rs#L41-L66",
+          "version": "repo-lines-v1:sha256:76f811cad28eb9e66de2b329734be091f5e4a99dca6ebf80caee61cb6cb86c87:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5MTA4MjJkZGY2MDk0ZDkzNzE4NDY2ZjRmYzMxODk3YWUxOGRjZTBjZDdkMTdkYjY3NmMxZmIzNDUzNzIxYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmYjA1NWNmMGE3OGU4NDIxYThmZGQ3NWM4OWM2NjAwYzc1NDU0Mzk4MmIwYWQ4NzY3MjFjMDllN2UzZmRkZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmExNTY4NjllNzM4MmYwNTU2OGZjZDQzZDI5YjU5ODBhNjljZjZkYWE4MzllN2ZkMGFlMDI3ZDZjNjQ1OGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_177ab3c765a045fd97b77dc45c44b136",
+      "statement": "Every module erase call runs with a 5 second statement timeout (MODULE_STATEMENT_TIMEOUT) inside a 30 second overall bound (MODULE_ERASE_TIMEOUT).",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/mod.rs#L255-L256",
+          "version": "repo-lines-v1:sha256:79728a29ab46024bfb9206b438ce958312057b525346c89009400c12a85e7d7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2VhN2UzYmM0NzEyZjQ0ZmIxZGI1YjFmZGEzNjQ2MGU0NWM0MTgyZTEzMzhjNmViMDUyZDNkNGEwMTE2ZjU3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2I5NGRlOWQ0NDM2YmJiZjY2OTU2MDQwMDdhMTU3MjU2MjI1NjY0ZGI1NjY1NDA2NTQ0MjhiYWQ5MWY3Yzk3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzYwNTNmYTIyYTk1OTczNzJiNmY3MmQ1YjQ3MTc0NTM3NjU5ZDVjZWVkZTNhOGEzNGE3YWJiZGQ1MjQ3NWM1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTI1MGFiZTQ5M2ZhZjFhZmRkM2M0NzhlMDcyNWJhY2YzMzA1NjU1OWNlYmRjZjIyZDRlOGY0OGMwMDU1NGZhZCJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/modules.rs#L29-L29",
+          "version": "repo-lines-v1:sha256:12731f7723ab2802731f51823089a73fd972f2ba26c9091a9439760e23378cad:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI3MzFmNzcyM2FiMjgwMjczMWY1MTgyMzA4OWE3M2ZkOTcyZjJiYTI2YzkwOTFhOTQzOTc2MGUyMzM3OGNhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI3MzFmNzcyM2FiMjgwMjczMWY1MTgyMzA4OWE3M2ZkOTcyZjJiYTI2YzkwOTFhOTQzOTc2MGUyMzM3OGNhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzlmYTFkNzc1OTViOTZjYTRkZWQwMDMwYjc1NDJjNWRmMWQ4MGRmZmEwZjVkMTUxZjZhMDRkNWM4NjBmYjQzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTI1YzA1NDRkMmRiOTFjMzQ1NGYwM2ViZDJkYzIwMzU0ZWQ4MDJjM2M1YTBlOWZjZWFmYjA3OWQ2NThmZWIxZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ca050aaeb88496dad7e631f52f02bef",
+      "statement": "A module erase failure or timeout is GdprError::ErasureIncomplete, whose log code is erasure_incomplete.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/mod.rs#L150-L186",
+          "version": "repo-lines-v1:sha256:e4133c13140d9cefdd0c618891872dc370edc1cbf6ef68dbbf607b25a394f98d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxNzYyYzhkZmE2ZjkzYmNlZmQ0MGUzZGY5MDljNGZkNTc1Yzc5ZmM4ZjVlNTAxNzZjNTRhN2EyMGE1ZGZjYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNDdmN2UxMTU2ZjRiYmNjMmIwMzEzMTAxYWY2OTUyNDY4NTU5OTY2ZTI5M2M0ZGQ4OGYwMGJmZGE2YjgwNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2N2FkMzk0MWYxODkwYmNlZmQ5ZDc1YjAwZDNjODY2NDRmYmI2MmI4YTRjMGViM2JiM2YwOTNiMDRmYzFkMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllZWU1MGNjNjI1ODE5YmEzOTVlN2U5MTNiOWFmNzM2MGMwYWQwMjkxZGMwNDg4ODJkMzNhNTIwMjQ2NGNjOGYifQ"
+        },
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/mod.rs#L380-L388",
+          "version": "repo-lines-v1:sha256:9764aca019a0347fcf14ac9bff3b3812ad4d2717ee04aa54c141d77b83a37a2f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc5NzRkYTk4ZGQxMjg1NTFlZGRhNWQ0NDgwYWVlZGRkY2JhYzkxM2M2MzUyYTljMjcwYzYyOGVjYmZhNGFiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA3MWM2ZTkyMmQ2NGUzYzJkMTJkMWI0MDA4NGMzMWNjNGU3ODA3ZmI0MmU3ZjcyMjljYzg4NjA1ZTdmYzhiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQ4MzM1ZDVjNTE2NDQ5M2E2ZGE4NTBmYzE4ZTkwNzgyMTczYTdiODEzN2I3NzU2ZjA5OTBmYzYzMjAxZjUxYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzc5NGQwMmE4MTIxOTQ0ZDE3NmQyNjVlOWJiOWNjNTlmNmFiODkwYmNhZGY4YWVmZGViZGJiYjRmMmVhODQ0NCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-04T20:09:48.950Z"
+  }
+}

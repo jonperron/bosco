@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b088d80fa6fb61d0358c22550c5220bd117187becabbaee169828e1186c9c83c",
+  "claims": [
+    {
+      "id": "claim_6f14834ed63347f6a1a2d014c5b82ef6",
+      "statement": "In URL mode every request goes to the server named by BOSCO_API_URL.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/test/api-target.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:b9b2a99e375a1aa8583328168bcc3a0610f8b24703b3755c175fa6340baf0b08:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjliMmE5OWUzNzVhMWFhODU4MzMyODE2OGJjYzNhMDYxMGY4YjI0NzAzYjM3NTVjMTc1ZmE2MzQwYmFmMGIwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjliMmE5OWUzNzVhMWFhODU4MzMyODE2OGJjYzNhMDYxMGY4YjI0NzAzYjM3NTVjMTc1ZmE2MzQwYmFmMGIwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTI2Mjg5ODUxNzExOWY1MTM2NjQ5YTdjYjg3MTU5ZmE1MzY1NTZjZGU1MzhlMzQ2OTJlYzdlNmFiNjNkOTNlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZlZTk0MGIyZTJlZjg0N2ViOGU4NjY1N2M4MThmZjk3YjhjOTU1NTI1NzFiMjEyNWU3ZDFhNzJhMDUzODk3YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_233d4fb7c6d04e6b9f1bf2d0a66f1ec1",
+      "statement": "BOSCO_TEST_NO_JOB_WORKER=1 turns off the scenarios that wait for a pg-boss worker, and the Rust black-box runner sets it because workers stay on Nest until R6.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/test/api-target.ts#L23-L23",
+          "version": "repo-lines-v1:sha256:7aefaca26ba75ee80ca796dc641c48e0618432c4a186aeb7c411284fbaede4ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FlZmFjYTI2YmE3NWVlODBjYTc5NmRjNjQxYzQ4ZTA2MTg0MzJjNGExODZhZWI3YzQxMTI4NGZiYWVkZTRlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FlZmFjYTI2YmE3NWVlODBjYTc5NmRjNjQxYzQ4ZTA2MTg0MzJjNGExODZhZWI3YzQxMTI4NGZiYWVkZTRlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTNiZmJkZWQzYmE1MTcwZTFhNTBjYWM0YTYyNGI0NDA1ZmI1ZjhmODdkMDEzZjJjNDJlNjljMmQ0ZTQzMzI5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFhNzk1OTY0MGY5MDVjZTI4MDY3ZjA0MmI2ZjA1MzliNDI5ZWRiZjAzOTFhMjQxMDMwNDBmZjIwMTQ2NWEwYyJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-api/scripts/blackbox.mjs#L294-L299",
+          "version": "repo-lines-v1:sha256:0d1b361084ae7a386ca61d547540c75c150dc1be7d740d932a735719432265b6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjMDM0Mjg4NzBlMzQ5NzI1ZDhjNzlhMjM2NzMwYjU5NWM3MjhmZTIyNjA1YTgxZmQ1NjBlYjc0OGFjOWVmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQyYWZjYTQzY2IxYzFhMDFkNmU1YzlhNGVjYWU3ODFiNDcyZWJhYzU2M2Y5MGI0ODI4NmNkMTA0NmI4YzUwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmJkMmI2OTI5MGIzNjBjNmJjZDYwNmVkOWQzOTI3YjA2ZWJiMzk4MTUwMDVkMjViZjY3OTFjNmEyZDgyZDJhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE3YTQ2ZDc2Y2ZlMmIwNmEwZmYyMmEwZTlkZjY2MTZlYTg5YjliNWY3OTcxOTJkOTQ5NTViNDQ5MTZkNmFjMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ef741f6f5f1c469b9f474fd8ceedbac1",
+      "statement": "The Rust black-box runner starts the binary with BOSCO_MODULES=career,example-notes and BOSCO_CURRENCY=CHF.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/scripts/blackbox.mjs#L190-L196",
+          "version": "repo-lines-v1:sha256:66b474e6c90474d5c2bd4f2d70e2f2b3f1372376ee52e24093317863897face3:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzJiZDc0M2Q5ZTkyNTIwMTZhNTk3YWUwMTcxMWI4MDYzMTg4MTc0NjQ0N2JjZjEwNmFhMTRiYzVlOGFjY2E4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDliM2JjNWZhYTZhNjVjMDMwNjM2N2ExYjA0MDk4ODk5ZjI4OGJjOGVkZWMyMmVjYmYyMWYzZjQ2MGQ5MWZmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWIxMGRkYmM4N2JmZDU5NDE4YzU4NDA4YmYwYjA4NzAwNTA5NzdhNDY3NmM5ZTI5NTQ3ZDJlYmE2Yzk1ODVhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzlmYmVjZWNkZTI1MDY0ODY3NWIyMzVhMWFmOGE1ZmY0MmMxYTRmNTA4MDQ3YjBkYTIwMGVmN2UyOTU1MDQ1YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_27137ed3974e461c8120565c4912a8bb",
+      "statement": "In Google mode the Rust black-box runner also runs the auth, manager keys, GDPR export, career export proof, career module, people, people import and teams files.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/scripts/blackbox.mjs#L17-L42",
+          "version": "repo-lines-v1:sha256:bd692f898a77fd07f10e349dcdbed132a25a291095f0ade6bb627397e54b5d6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkY2I4YWU5ZGJhZjA4OTM1YTI3ZjIyODBmMzRmZWNmMTY3MDU4NDBjNGFkN2JkMWM4MmU4OTI2MTFhYTM3NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkM2EzNzUwMDMzZTE5ZGRmMGU1NmU1YmFjYjE1NjI0Nzk1NmMwYjI2ZjhlMDJkZDY3ZWU1NDJlODFlZTdjZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYmViYjE2MTYyNzZhZGY3NTNjYzQ3ZjhkMDFjNjRhMDU3ZGY1ZjNjZmEwZmU0MDAzMjhhOGFhZjY1OTU4OWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea47f29ec2de4e07afa88116cc5af189",
+      "statement": "Files that need the in-process app are excluded from URL mode through IN_PROCESS_ONLY in vitest.blackbox.config.ts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/vitest.blackbox.config.ts#L12-L48",
+          "version": "repo-lines-v1:sha256:7a35cd882a12c7df23c5ca9041ec6def801ad1e7495b7275dc30b8394b0fb8a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYTM0NTlhZTNlNDE0N2ExZTAyMzZmMjYzMTM4ZjNjMjkzYjg0ZTlkY2YyMGMwMzRlYTdmNzExOGE1ZTljN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMWI1MzljMTA3MzBlNmVmZjQ0NzMyY2YzZjQ3ZGU2ZGJiMmEwNzhmNDc0ZmUwZDY0NGFhYThhMWUwZjIwODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyNjE2ZTg2ZjI2OThkY2ZlYmZjNjEyYTZjZGM1OTJiZmY3NzcxMzAwYzZkYjg1MTVjYWRlM2ZkZTRhM2NmZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmYzJhN2EyZTg0YzI0M2U3ZWNmZmMyYjUwYjMxNDcwOTA1NTg0OGNjNDFkYTQyNzIzNDkwM2RiNzk0YTQyMTcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-04T20:09:48.950Z"
+  }
+}

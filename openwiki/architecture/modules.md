@@ -18,12 +18,14 @@ sources:
   - resource: repo://packages/module-sdk/test/module-boundaries.test.ts
   - id: openwiki-source-3a661c1b416d46c7fba40545
     resource: repo://apps/api/test/modules/modules.integration.test.ts
+  - id: openwiki-source-5cae2828e1450cea4316aeb1
+    resource: repo://crates/bosco-api/src/modules.rs
   - id: openwiki-source-14582e74b0accd3b7ff1070c
     resource: repo://packages/db/test/modules.integration.test.ts
-generated: { by: "claude-code", at: "2026-11-30T19:48:13.148Z" }
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-30T19:48:13.148Z
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Module framework
@@ -177,7 +179,8 @@ superuser.
 
 `BOSCO_MODULES` is a comma list parsed by `validateEnv`; `createApp`
 resolves it against `REGISTERED_MODULES` (`src/modules/registry.ts`, static
-so no module code is loaded from outside the build; holds `example-notes`) and refuses
+so no module code is loaded from outside the build; holds `career` and
+`example-notes`) and refuses
 to start on an unknown name. Each enabled module
 becomes its own Nest module, mounted by `RouterModule` under
 `/api/modules/<name>/`, with `ManagerRoute()` (session + manager guards)
@@ -239,11 +242,6 @@ manager can open through `core.oneOnOne.decrypt`; undecryptable ones
 omitted) and a `gdprErase` hook (notes about the person) and a
 `gdprNoteHandover` hook (notes the person wrote as a manager move to the
 current manager of whoever they are about, still archived).
-
-## Not wired yet
-
-- The first product module (Carrière, see
-  [the career module](../modules/career.md)) comes in a later step.
 
 ## Rust module contract (lot R5, step 1)
 

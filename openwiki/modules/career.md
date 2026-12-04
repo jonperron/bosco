@@ -8,7 +8,14 @@ sources:
     resource: repo://apps/api/src/crypto/manager-keys.service.ts
   - id: career-source-one-on-one-rights
     resource: repo://apps/api/src/rights/one-on-one.ts
+  - id: openwiki-source-5cae2828e1450cea4316aeb1
+    resource: repo://crates/bosco-api/src/modules.rs
+  - id: openwiki-source-527c4a453d1f181ccd8010c5
+    resource: repo://modules/career/src/lib.rs
 generated: { by: "claude-code", at: "2026-11-30T00:00:00.000Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Career module (Carrière)

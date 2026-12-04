@@ -18,10 +18,14 @@ sources:
     resource: repo://apps/web/package.json
   - id: openwiki-source-f317ee207e1653d2033c81a4
     resource: repo://CONTRIBUTING.md
-generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
+  - id: openwiki-source-5cae2828e1450cea4316aeb1
+    resource: repo://crates/bosco-api/src/modules.rs
+  - id: openwiki-source-40275cb92c3610938f16ade3
+    resource: repo://pnpm-workspace.yaml
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-30T19:48:13.148Z
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Quickstart
@@ -33,9 +37,12 @@ with sign-in (local mode by default, Google Workspace opt-in), rights
 derived from manager attachments, people and team routes, per-manager
 encryption keys under an installation master key, and the module framework;
 a CI-checked OpenAPI contract and the typed client generated from it; and a
-bilingual (French / English) React + Vite interface served by the API. No
-product module is enabled yet. The README's status section still describes
-lot 2.
+bilingual (French / English) React + Vite interface served by the API. Two
+modules are compiled in, the `career` product module and the `example-notes`
+example, and `BOSCO_MODULES` enables them. A Rust backend (`crates/`, the
+axum server `bosco-api`) is replacing the NestJS API route by route; see
+[Rust API crate](architecture/rust-api.md). The README's status section
+still describes lot 2.
 
 ## Get running
 

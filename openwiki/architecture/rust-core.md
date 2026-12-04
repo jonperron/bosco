@@ -14,6 +14,14 @@ sources:
   - resource: repo://crates/bosco-db/src/accounts.rs
   - resource: repo://crates/bosco-contract/src/rights.rs
   - resource: repo://deny.toml
+  - id: openwiki-source-acdfc786894e72a49875b454
+    resource: repo://modules/career/Cargo.toml
+  - id: openwiki-source-6f3e7051c4fa434757578ceb
+    resource: repo://modules/example-notes/Cargo.toml
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-04T20:09:48.950Z
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 ---
 
 # Core-only operations in Rust (bosco-core)
@@ -50,6 +58,11 @@ on `bosco-db`.
   from `bosco-contract` unchanged. It erases departed people across every manager with no
   rights proof, through `GdprService::erase_departed` (also granted). R6's job queue calls
   `RetentionService::purge`.
+- The module databases: `module_database(app_connection_string, module)`, a lazy pool as the
+  module's own Postgres role, and `set_up_modules(pool, app_connection_string, registered,
+  enabled)`, which creates or refreshes the role and schema of each enabled module (and of
+  each disabled one set up before) and applies their migrations as their roles, never
+  dropping anything.
 - The core database calls of `bosco-api`, re-exported from `bosco-db`: `connect`, `migrate`,
   `DbError`, `DriverError`, `accounts`, `sessions`, `is_module_name`. `bosco-contract` no
   longer re-exports them, so a crate on `bosco-contract` alone cannot create a session or an
@@ -67,10 +80,12 @@ types (`ErasureStep`, `GdprCall`, `GdprError`, `MODULE_ERASE_TIMEOUT`) stay in
   `bosco_db::accounts::CoreGrant`. It has no `Default` (inference would build it without
   naming `bosco-db`), only `CoreGrant::issue()`, so only crates allowed to depend on `bosco-db`
   can build one, which leaves `bosco-contract` and `bosco-core`.
-- `deny.toml` bans `bosco-db` for every crate except `bosco-contract` and `bosco-core`
-  (`wrappers`). Lot R5 adds the module crate bans: module crates must not depend on
-  `bosco-core` or `bosco-db`, nor on `bosco-crypto` (which would hand them `MasterKey`).
-  Until then the type-level part is what holds: no module crate exists yet.
+- `deny.toml` bans `bosco-db` for every crate except `bosco-contract` and `bosco-core`,
+  `bosco-core` for every crate except `bosco-api`, and `bosco-crypto` (which would hand out
+  `MasterKey`) for every crate except `bosco-contract`, `bosco-core` and the fuzz harness
+  (`wrappers`). So the module crates (`bosco-module-career`, `bosco-module-example-notes`)
+  can depend on `bosco-contract` only, and each module crate may be depended on by
+  `bosco-api` alone, so no module reaches another module's tables.
 - Compile-fail doctests in `crates/bosco-core/src/lib.rs` show that, with `bosco-contract`
   alone, `RightsService::local` and `ManagerKeys::new` (without a grant, or with
   `Default::default()`), `use bosco_contract::MasterKey`, `rotate_master_key`,

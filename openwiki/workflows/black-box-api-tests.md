@@ -13,6 +13,9 @@ sources:
   - resource: repo://apps/api/vitest.integration.config.ts
   - resource: repo://apps/api/package.json
   - resource: repo://crates/bosco-api/scripts/blackbox.mjs
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Black-box API tests (URL mode)

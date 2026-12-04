@@ -5,7 +5,7 @@ description: How apps/api boots, validates its environment, migrates the core an
 tags: [api, nestjs, configuration, security, health, modules, encryption]
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-30T19:48:13.148Z
+    at: 2026-12-04T20:09:48.950Z
 sources:
   - id: openwiki-source-ec46bf0d04d6926ce46b7842
     resource: repo://apps/api/scripts/generate-openapi.mjs
@@ -39,7 +39,7 @@ sources:
     resource: repo://apps/api/vitest.config.ts
   - id: openwiki-source-1ff8d6f905ce8f5f1277f4d6
     resource: repo://apps/api/vitest.integration.config.ts
-generated: { by: "claude-code", at: "2026-11-30T19:48:13.148Z" }
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 ---
 
 # API application (NestJS)
@@ -65,7 +65,7 @@ committed contract, and [Web application](web.md) for the client side.
 | --- | --- |
 | `src/main.ts` | Composition root: loads `.env`, reads the package version, resolves the OIDC issuer (Google; the test-only `BOSCO_TEST_OIDC_ISSUER` of `src/auth/test-issuer.ts`, see [black-box tests](../workflows/black-box-api-tests.md)), calls `createApp`, applies the core migrations, checks the master key, starts the enabled modules (their migrations and job workers), listens on `PORT`. |
 | `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts`, the tests and the OpenAPI generator. |
-| `src/app.module.ts` | `registerAppModule(version, oidcIssuer, enabledModules)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `CryptoModule`, `PeopleModule`, `TeamsModule`, `ModulesModule.register(enabledModules)`). |
+| `src/app.module.ts` | `registerAppModule(version, oidcIssuer, enabledModules, registeredModules)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `CryptoModule`, `PeopleModule`, `TeamsModule`, `GdprModule`, `ModulesModule.register(enabledModules, registeredModules)`). |
 | `src/rotate-master-key.ts` | Entry of the master key rotation command (no HTTP route). |
 | `scripts/generate-openapi.mjs` | Regenerates `openapi.json` from a `createApp` instance. |
 
@@ -112,6 +112,11 @@ interface. Optional:
 | `WEB_DIST` | sibling `apps/web/dist` if it exists | blank means unset |
 | `BOSCO_MASTER_KEY_FILE` | unset: no encryption | path of a file holding the base64 32-byte master key; a missing or malformed file stops startup |
 | `BOSCO_MODULES` | empty: no module | comma-separated module names (lowercase words joined by hyphens), duplicates dropped; a malformed or unregistered name stops startup |
+
+`ENV_KEYS` also declares `BOSCO_CURRENCY` (the installation currency, given
+to modules through the core contract) and the retention windows `AUDIT_LOG_RETENTION_DAYS`,
+`DEPARTED_PEOPLE_RETENTION_DAYS`, `MODULE_RETENTION_DAYS` and
+`JOB_RETENTION_DAYS` (see [GDPR](gdpr.md)).
 
 Malformed values stop the app with an `EnvValidationError` naming the
 variable; unknown host variables are ignored. `ConfigModule` is registered

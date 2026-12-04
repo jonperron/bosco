@@ -1,7 +1,7 @@
 ---
 type: workflow
 title: Development workflow, CI and releases
-description: The local quality gate, the three GitHub Actions CI jobs (quality checks, PostgreSQL integration tests and the Playwright end-to-end smoke test), coverage floors, and how release-please turns Conventional Commits into versions.
+description: The local quality gate, the GitHub Actions CI jobs (quality checks, Rust checks, fuzzing, the sqlx cache, PostgreSQL integration tests, the Playwright end-to-end smoke test and the Docker compose smoke test), coverage floors, and how release-please turns Conventional Commits into versions.
 tags: [workflow, ci, testing, e2e, release]
 sources:
   - id: openwiki-source-3b8afd6a09547a6a87c1516c
@@ -28,10 +28,10 @@ sources:
     resource: repo://release-please-config.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-30T19:39:39.673Z
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Development workflow, CI and releases
@@ -85,7 +85,9 @@ locally; the API migrates it at startup): local mode (the default) on `127.0.0.1
 on `localhost` at the next port. It waits for `/api/health` on both and
 drives Chromium against the app exactly as it ships: one process, real
 security headers. Every spec runs against the local-mode server except
-`e2e/google.spec.ts`. They check that:
+`e2e/google.spec.ts`. With `E2E_BACKEND=rust`, each public port is
+instead a proxy (`e2e/mixed-proxy.ts`) in front of a Nest and a Rust
+server. They check that:
 
 - the home page loads in French and shows the API version from health;
 - switching to English updates the page and survives a reload;
@@ -96,6 +98,9 @@ security headers. Every spec runs against the local-mode server except
   (`e2e/teams.spec.ts`);
 - Google mode, signed out, links to `/api/auth/login`, and a refused
   sign-in shows a short message and cleans the address bar.
+- the career screens (`one-on-ones`, `objectives`, `training-plan`,
+  `career-profile`, `plan-builder` specs) and the person export
+  (`people-export.spec.ts`) work end to end.
 
 An auto fixture fails any test whose page logs a console error or throws,
 which catches a CSP that blocks the app. Install Chromium once per machine
@@ -104,12 +109,24 @@ with `pnpm --filter @bosco/web exec playwright install chromium`.
 ## CI (`.github/workflows/ci.yml`)
 
 Runs on every pull request and on pushes to `main`, with read-only
-permissions and in-progress runs cancelled per ref. Every job uses Node 24
-and the pnpm version from `packageManager`.
+permissions and in-progress runs cancelled per ref. The `quality`, `rust`,
+`integration` and `e2e` jobs set up Node 24 and the pnpm version from
+`packageManager`; `fuzz` and `sqlx-cache` use only the Rust toolchains, and
+`docker` only Docker.
 
 - **`quality`** (Lint, format, typecheck, tests): frozen install, then
   `lint`, `format:check`, `typecheck`, `test`, `openapi:check`,
   `i18n:check`.
+- **`rust`** (Rust fmt, clippy, deny, tests): a `postgres:19` service
+  container, then `cargo fmt --all --check`, `cargo clippy --locked
+  --workspace --all-targets -- -D warnings`, `cargo test --locked
+  --workspace` (with the integration tests) and cargo-deny (licences,
+  advisories, bans, sources).
+- **`fuzz`**: the `bosco-crypto` parser fuzz targets on a dated nightly,
+  60 s per target.
+- **`sqlx-cache`**: migrates a `postgres:19` service from
+  `packages/db/migrations` and fails when `cargo sqlx prepare --check`
+  finds the committed `.sqlx/` cache out of date.
 - **`integration`** (PostgreSQL): a `postgres:19` service container, frozen
   install, then `pnpm test:integration` with `DATABASE_URL` set
   ([core data model](../architecture/data-model.md)).
@@ -118,6 +135,9 @@ and the pnpm version from `packageManager`.
   `pnpm test:e2e`, then again with `E2E_BACKEND=rust` (mixed Nest and Rust running,
   see [Rust API](../architecture/rust-api.md)); on failure it uploads the Playwright report and traces
   for seven days.
+- **`docker`**: builds the image with a throwaway `.env` and master key,
+  checks that Google mode and local mode (loopback only) start healthy
+  under docker compose, then tears down.
 
 ## Releases
 
@@ -130,8 +150,10 @@ merging that PR tags the release.
   that breaking changes bump the minor while below 1.0.0
   (`bump-minor-pre-major`).
 - One version for the whole repo (`.release-please-manifest.json`), also
-  written into `apps/api`, `apps/web` and `packages/api-client`
-  `package.json` files. The API reports that version on `/api/health`.
+  written into the `apps/api`, `apps/web`, `packages/api-client`,
+  `crates/bosco-api`, `crates/bosco-crypto` and `crates/bosco-db`
+  `package.json` files, the workspace `Cargo.toml` and the matching
+  `Cargo.lock` entries. The API reports that version on `/api/health`.
 
 Commit rules are summarised in
 [Conventions](../conventions/factory.md#commits-and-prs).

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e5c44aa41895213f0422a923420bad8a13f85db26d3ea89539dbd175d16a28be",
+  "claims": [
+    {
+      "id": "claim_aa40e3e6e0144db69ee13bb78c24896a",
+      "statement": "Master key rotation in bosco-core rewraps manager keys in batches of DEFAULT_ROTATION_BATCH_SIZE, which is 100.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-core/src/key_rotation.rs#L123-L130",
+          "version": "repo-lines-v1:sha256:7965c3be36efc8105248e58594fd8b42c32b580adc17745efaa11587d7d52874:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzEzZDYyYzkxZGFlYzJiODY0ZTk1YTNlM2U4ZTMwZjQyODBhNTJhZmZmOTcyMzhhZGFlMjhjODBmN2I2YWZkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2Y0N2QyZDk4OThmNTU0YTUzN2I0YWFkNmY5OTQ2NTU5Njk0YjhiY2RhMDYxYmYyNzJjZDNkMDkyMjlmYWY2NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2EwYzBkZDdmZWNiYmNiOTRjZDEzYzQ3ODAzZGYzOGQ4YWZlZWU2NjM2YjgwYjU3ZjU3NTVmOTk1YjcxY2I3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjU4NDI5ZDE5NjA1NWIzMzQzYTFmZTVkNjY4ZDIzOTk2NzIxODIyN2E5NDJiNzFkNWI4NWViNGQ2MTUyOTZhMSJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-core/src/key_rotation.rs#L14-L14",
+          "version": "repo-lines-v1:sha256:f3668ed7ff45f1bc1eb33cbf8dfe41661dd132c4b236632a623c60426fd7273f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM2NjhlZDdmZjQ1ZjFiYzFlYjMzY2JmOGRmZTQxNjYxZGQxMzJjNGIyMzY2MzJhNjIzYzYwNDI2ZmQ3MjczZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM2NjhlZDdmZjQ1ZjFiYzFlYjMzY2JmOGRmZTQxNjYxZGQxMzJjNGIyMzY2MzJhNjIzYzYwNDI2ZmQ3MjczZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmIzOGY4ODZjYjkyNWI1NDAwYTE1ZTNjMmY4MDRjOTRjMzQxMzVjZWIyZjRhMGMzODYwMTNkZTc2ZDAwYmIxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmU1NTRlODdkYjFiYzU2OGIzYTY5NzE2ODk1Mzc5ZDBlMDRhZTcwNTJjZjkwMDA1N2M4OWVjNzg0NzBmMWI3NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a7328ae167f405f923af370a10095d9",
+      "statement": "ManagerKeys is built through bosco_core::manager_keys(pool, Option<MasterKey>).",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-core/src/lib.rs#L150-L156",
+          "version": "repo-lines-v1:sha256:f5db69764adc8874e4a236c377ee8f0cbfe9f89118c50cab2da22851d5cbb554:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRjNDE5MmNlNzdjNTI1MDFlNzJhZDlkYjA1NTA2ZGJlNDY5MDgxZTk3YjZkYzNjYzRjMjVhMjhmZDU1Mjc5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2FmMWQ4MWVkNTY4YTUxN2FiOTAwZGUxM2U5MmYwNDE4MDJhNjdmNTQ3NTc4OGE5MjQ4YTE3MzM5YTI1NmYwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjZiM2NiM2FkNGUzYjM1YzEzNjNkODJiZTA5YmJiZjQ3MjdlYmVjNjc2OWVmY2IzMDY4OTBhY2QxMmU0ZGRiZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ee8bb38a21b4a419a61f7925f18a6d0",
+      "statement": "KeyError has the NoMasterKey, KeyExists, NoManagerKey, MasterKeyBusy and MasterKeyMismatch variants, and only the busy and mismatch variants carry the codes master_key_busy and master_key_mismatch.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/keys.rs#L29-L56",
+          "version": "repo-lines-v1:sha256:3caf4d7232a6f8dbc2adcb8b23acc2856776fd950c25b0570c161d4600633c63:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZTIxZjVkMGE2NmFiMmE4Yjg2ZmI2NzBmMDNmMDFmNTg0OWQ4ZWE4YjcyZDI3MjA2NGRjZDNjNDJmYTNiNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5NTU3NjcwZWE0NTY5MDJlNjI5ZjU5OWNmMzVkNDc4NTQ5MzEzZWVkNTBjOGZjZDQxYTFhZGVkMmU0M2E5YmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd83badff47c45d38e03ba37192de0d1",
+      "statement": "bosco-api answers the master key busy and mismatch errors with a Retry-After of MASTER_KEY_RETRY_AFTER_SECONDS.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/error.rs#L140-L152",
+          "version": "repo-lines-v1:sha256:7548f3b3a6423cb485e5600df5d125e8db6df61ca5ac00dd8e3dd459c275085e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYjMzOWMxN2Q0Y2M1NGU3MGM0ZmNmZWNiNjExYmI5ZTdkMzYzZjI1YjE4ZTA5MjNhMWQzMDZjYzk1OTI0ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MzNkMTVkY2M4ZWIzMWZiMTkwZWRmZTU5OTQxOWM5OTlhMGJkOTMwOGM4ZGY2NDUxMzMwNTMwNTI2MTdmZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiZjhhZWNiMmFjZmExODAxZmNkMzlhN2M2MTYyMzMyNGZhODViZGE1YjM3ZTRhN2FhNTRhNWE2NzY2OTc4MDcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-04T20:09:48.950Z"
+  }
+}

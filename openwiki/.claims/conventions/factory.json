@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5deff42b13ceee21ec92983be19e4856e12470aa033c4ab18627f2386b1c848a",
+  "pageVersion": "sha256:60792e83aa04b02aecd314f9eba0f4fbc9316519d5dd040a301aed30d0e791e6",
   "claims": [
     {
       "id": "claim_13ace083706944d5ad4545ec77965c1c",
@@ -32,7 +32,7 @@
         },
         {
           "resource": "repo://.claude/rules/testing.md",
-          "version": "repo-file-v1:sha256:57fdd46cfd4936a1b8d0ff1e92aa48ae7e9c4afbd0ca705f3f8b972a56f48063"
+          "version": "repo-file-v1:sha256:6c4498991ac2e1876211ed1cde45d784c2aa5f50fd7461773fe74c50e596a78f"
         }
       ]
     },
@@ -71,22 +71,8 @@
       "statement": "The reviewer routing table maps changed paths to reviewer subagents, and docs-only changes need no reviewer.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L145-L160",
-          "version": "repo-lines-v1:sha256:2fc818b9db016e7f556f3adcd94cb6b56f1be611e44dd985335aaf0f84e69d64:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMmE4ZGE1MDZiNThiMzhkMDhkM2ZkMWVhNDBkZThiYmUxNDQ5OWIxYjJhZjc1ODJhYWFlNDI4NzkzNjEzMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4N2E3Y2M3NjgwNTMzYjg4NzNkYmM5MWZjOTk3MzVkZjA0ZmZjMDQyNDYyZmRkZWJmZWEwMmY1MzViZjBmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyNGE2MTNkMDg2ZjA5NDAyODU0NTUzNzliYjdhZGEzZmViOTJkNTFlMDBiYmQ1YTNmZWM5MjM3OTQ1ZDQxZTYifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_952f74b53196458a8102ef7a41d54809",
-      "statement": "The Claude review workflow, posting as github-actions[bot], reviews each new PR; @claude review re-requests it, and its comments are read and replied to through the GitHub API.",
-      "evidence": [
-        {
-          "resource": "repo://.claude/factory/project.md#L202-L240",
-          "version": "repo-lines-v1:sha256:3d89be92ac3fb73a95059c46c567c5eaf8d7f101526ff949dbc18eb7bef4934b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzODFiNmFiNmY2NzEzMzhjYzc5NzVlMmRlOGM1MzI5Mzg2Y2NmNjA4ZGU2NDQ3OGVlZTYzNjVkYWY3ZjVkM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGQ3NDQ2OTg5N2U2MTdkOWEyZWYxYTY1OTIxZTE2NWIyM2VjMjJmZDRlY2I3MTg1YjE5MTk4ZDQxMWFlZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4N2QzMDNkNmMzMTBmZmRmYmZhZWFmYTJlNWQ2OWM4ZTM4Mjk0ODVkMjY0ZGJjNDY3MmE2NWQ1ZDY1OWI5YmEifQ"
-        },
-        {
-          "resource": "repo://.github/workflows/claude-review.yml",
-          "version": "repo-file-v1:sha256:e8e5c71b3428d6bb58bb9220c9199e91e16c64cb9f8a8dd8cc3afc5f202cbfe0"
+          "resource": "repo://.claude/factory/project.md#L171-L181",
+          "version": "repo-lines-v1:sha256:6a1df54b1611869af245a32c4d6ddd589b07ba8476fa3e746ac1b9e958897b6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMmE4ZGE1MDZiNThiMzhkMDhkM2ZkMWVhNDBkZThiYmUxNDQ5OWIxYjJhZjc1ODJhYWFlNDI4NzkzNjEzMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NjFhNjk4NmNiN2RlYWU3MjEyNGZmMTBiZDc2N2VkNjE3NDUxMmUwMTk5OTYzZWVjNWY0ZmY5MzZhOTJiYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4N2E3Y2M3NjgwNTMzYjg4NzNkYmM5MWZjOTk3MzVkZjA0ZmZjMDQyNDYyZmRkZWJmZWEwMmY1MzViZjBmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhNTljMTc5Mjc1YzM4MTEzNTczYWM3ZWUwNWE1ODZkMTZhZjBmNzhiOTI1NTZjMjc1MTI4MDEwMDljYzA4OTEifQ"
         }
       ]
     },
@@ -95,24 +81,34 @@
       "statement": "PRs merge with gh pr merge --rebase only when all checks finished green, no thread is unanswered, the branch contains origin/main and mergeStateStatus is not DIRTY or BLOCKED, and PRs touching guardians such as .github workflows, .claude/factory, .claude/rules or root manifests, or breaking existing installs, are never auto-merged.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L269-L318",
-          "version": "repo-lines-v1:sha256:8808a3dbdf71e0132733ae75d1f4055410238d273c833546ef6845f292d81d43:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMmM3ZDRlODE2OGE2NDBmMGJlMmM3YjM4ZGIyYzI3NTAzMWIyZDU2YmFjZTJkZjQyMjQ3YmI1ZTJiNjBkNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhNjdmNWExZjhjNGYyZDhjNTAwNjI4MDEwYzVhYTA2Y2ExYjA3MGVmMWZlNjg3OGFlMTU5NWU3MDk1OTYzNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZTEzOTQ1M2U1NTNmNjNmYzFmM2RhZjFmOTg4MTYxN2YyNGIxMDhkOTg5OTA2ZDQ1NjI1ODIyYjBlYjk2ZmYifQ"
+          "resource": "repo://.claude/factory/project.md#L256-L301",
+          "version": "repo-lines-v1:sha256:1a677468df66eb4ce880b371d253cf230c7d48ae49c5cecd700815aa8644cfc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMmM3ZDRlODE2OGE2NDBmMGJlMmM3YjM4ZGIyYzI3NTAzMWIyZDU2YmFjZTJkZjQyMjQ3YmI1ZTJiNjBkNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZjgzNDdiMjIzNWZlNWFmYWU1ODNlMGEyMzgwMmRlNWY3OTI4ZmY5YTIzZDQxM2ExNGQ3M2RmYzlhMjc4YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMGJjZmZlNDYyMzc0Zjg5YjliZGRhNjA0MzMzOWJkMjRmMTc2OTY4NDY3YjAzYmEyMmUxN2U4ODE3MzViNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3YjY0NGUyZTNhNjllMWJiZjE1OTk3ZmY0MWRiY2JlNDIyYzEwNTgyNTRiY2JhYjZlYWEwM2QzNWQ1NWI0MGIifQ"
         }
       ]
     },
     {
       "id": "claim_00329130f6894460bd6b775e7eb310f4",
-      "statement": "The behaviour baseline is the sorted OpenAPI document plus the schema dump of a database built by replaying every migration, and later the GDPR export of the demo person, compared between refs.",
+      "statement": "The behaviour baseline is the committed sorted OpenAPI document, the schema dump of a database built from empty with every registered module set up, and the GDPR export of seed person 4, checked in CI and compared between refs.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L366-L382",
-          "version": "repo-lines-v1:sha256:d5a410c40a8539b8841619d0d7a8930b18133337f5435dda9958150392082938:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZjVkMjdlMjBlY2JjNmJiYTkyMGQ2NTFhZjI5NTY4YjZiZDc2OGNiODIyZmQ0OTQ3ZmI5M2Y5ZGM0YWY3M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNDlhZGNjMzE4ZGExNzg2OWExNGY5NDY1ZmQ5NWU4MmM4MWRjYTRiYTM4MWI4OWMyMTczYjA4MzFjN2UwZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNTk4NDAzYTE2MDk0ZDBhYzYxOGQ4MTdiZTVlZmFiOGNhMGI3MzNmNjc4YjFlYWZhM2I5NDdmZTI3YWU5Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.claude/factory/project.md#L352-L370",
+          "version": "repo-lines-v1:sha256:e9f9d5af5c0217db388b1db14539489a01b56756b520c0d57659d74a4054e37b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZjVkMjdlMjBlY2JjNmJiYTkyMGQ2NTFhZjI5NTY4YjZiZDc2OGNiODIyZmQ0OTQ3ZmI5M2Y5ZGM0YWY3M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhOWU2NmZhODRjYzFlODY3NjllMjUwYWU0OGUxOTA1YjA2ODRjMGI1Mzc1NmQ4MzZjYTBhZDA1M2RhNzMwNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNTk4NDAzYTE2MDk0ZDBhYzYxOGQ4MTdiZTVlZmFiOGNhMGI3MzNmNjc4YjFlYWZhM2I5NDdmZTI3YWU5Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMzY3OWIzZDhlNjg1YmU0ZTYyYjg1YjM5NDNkZTViZmVlZGI1MWQyMmNiZjg4NDc2ZWUzZjhkMzVjODUwZWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffca79cfd2814af2905b515d8c7315af",
+      "statement": "No automated PR reviewer is configured: the Claude review workflow was removed, and the bot-review-responder step reports no automated reviewer until a new bot is set up.",
+      "evidence": [
+        {
+          "resource": "repo://.claude/factory/project.md#L228-L235",
+          "version": "repo-lines-v1:sha256:989edaa196adaba705b81d6d9cfa44a48402b79f127ef7bd48db1977669582a2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODM4MWI2YWI2ZjY3MTMzOGNjNzk3NWUyZGU4YzUzMjkzODZjY2Y2MDhkZTY0NDc4ZWVlNjM2NWRhZjdmNWQzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFiM2YzOWQ1NjEyYzBkZDAwMTkxOTViZjEyZjYxMDIzM2U0MTg3N2U3MWRlNWMzZTM0MzQyZGY3ZWEwNDNhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdkZDc0NDY5ODk3ZTYxN2Q5YTJlZjFhNjU5MjFlMTY1YjIzZWMyMmZkNGVjYjcxODViMTkxOThkNDExYWVlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdlNDFmMGMwMWYwNzkzMDYzMTQwNmEwZWQ3MjI4YTI3YmNkYTA5YmRiZjY4Zjg2ODU4ZjU2YWRmMWU4OWM4OSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-11-30T19:39:39.673Z"
+    "at": "2026-12-04T20:09:48.950Z"
   }
 }
