@@ -109,6 +109,14 @@ impl RightsService {
         Ok(ManagerContext::new(*cache.get_or_init(|| person)))
     }
 
+    /// Local mode's manager, `None` for a Google-mode service (the GDPR erasure's guard).
+    pub(crate) async fn local_person(&self) -> Result<Option<PersonId>, RightsError> {
+        if self.local.is_none() {
+            return Ok(None);
+        }
+        Ok(Some(self.local_manager().await?.person_id()))
+    }
+
     /// The manager signed in with this session token (the `__Host-bosco_session` cookie):
     /// Nest's `findAccount` then `ManagerGuard`. The session row is the proof of sign-in, so
     /// no caller can name the manager. The account must be linked to a person.

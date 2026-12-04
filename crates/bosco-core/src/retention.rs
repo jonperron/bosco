@@ -1,23 +1,24 @@
 //! The daily retention purge (port of `apps/api/src/gdpr/retention.service.ts`): the logic only.
+//! Core-only: it erases across every manager with no rights proof, so module crates must not
+//! reach it.
 //! Nest schedules it as a pg-boss daily job (`ModuleJobs.daily('retention-purge')`); the Rust
 //! schedule comes with the job queue (lot R6), which calls [`RetentionService::purge`].
 //!
 //! Module seam (R5): Nest also runs each module's purge hook per `MODULE_RETENTION_DAYS`, one
 //! `module` category per module; that category comes with R5's `Module` trait. The departed
 //! people's module erasures go through the `erase_modules` closure, as in
-//! [`GdprService::erase`](super::GdprService::erase).
+//! [`erase_person`](crate::erase_person).
 
 use std::future::Future;
 
+use bosco_contract::{ErasureStep, GdprError, GdprService, PersonId};
+use bosco_db::accounts::CoreGrant;
 use bosco_db::audit_log::{
     AuditAction, AuditEntry, append_audit_entry, delete_audit_entries_before,
 };
 use bosco_db::person_erase::find_departed_people;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
-
-use super::{ErasureStep, GdprError, GdprService};
-use crate::proofs::PersonId;
 
 /// The install's retention settings (`.env`); `None` turns a category off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -103,7 +104,12 @@ impl RetentionService {
         for person in find_departed_people(&self.pool, before).await? {
             let erasure = self
                 .gdpr
-                .erase_departed(PersonId(person), before, &mut *erase_modules)
+                .erase_departed(
+                    PersonId(person),
+                    before,
+                    &mut *erase_modules,
+                    CoreGrant::issue(),
+                )
                 .await;
             let Err(error) = erasure else {
                 erased += 1;

@@ -9,6 +9,9 @@
 //! - local mode's rights: [`local_rights`], the only way to a
 //!   [`RightsService::local`](bosco_contract::RightsService::local) and so to its
 //!   [`local_manager`](bosco_contract::RightsService::local_manager);
+//! - the GDPR erasure: [`erase_person`] (local mode's manager comes from the rights service,
+//!   never from the caller) and the [`RetentionService`] purge, which erases across every
+//!   manager with no rights proof;
 //! - the sign-in writes: [`sign_in`] turns a verified OIDC identity into an account and a
 //!   session, so a way to a signed-in manager;
 //! - the core database calls `bosco-api` makes (connect, migrate, accounts, sessions), so that
@@ -24,6 +27,15 @@
 //!     let _keys = bosco_core::manager_keys(pool.clone(), None);
 //!     let identity = bosco_contract::local_manager_identity();
 //!     let _token = bosco_core::sign_in(&pool, &identity, None).await;
+//!     let _purge = bosco_core::RetentionService::new(pool.clone());
+//! }
+//!
+//! async fn erase(
+//!     gdpr: &bosco_contract::GdprService,
+//!     rights: &bosco_contract::RightsService,
+//!     subject: bosco_contract::GdprSubject,
+//! ) {
+//!     let _erased = bosco_core::erase_person(gdpr, rights, subject, |_| async { Ok(()) }).await;
 //! }
 //! ```
 //!
@@ -85,12 +97,33 @@
 //! // The account and session writes are not re-exported either.
 //! use bosco_contract::sessions::create_session;
 //! ```
+//!
+//! ```compile_fail,E0432
+//! // Nor the retention purge, which erases across every manager with no rights proof.
+//! use bosco_contract::RetentionService;
+//! ```
+//!
+//! ```compile_fail,E0061
+//! // The erasure takes a `CoreGrant` too, so a module cannot skip local mode's guard.
+//! async fn erase(
+//!     gdpr: &bosco_contract::GdprService,
+//!     rights: &bosco_contract::RightsService,
+//!     subject: bosco_contract::GdprSubject,
+//! ) {
+//!     let _ = gdpr.erase(subject, rights, |_| async { Ok(()) }).await;
+//! }
+//! ```
 
 mod key_rotation;
 mod master_key;
+mod retention;
 mod sign_in;
 
-use bosco_contract::{ManagerKeys, RightsService};
+use std::future::Future;
+
+use bosco_contract::{
+    ErasureStep, GdprError, GdprService, GdprSubject, ManagerKeys, RightsService,
+};
 use bosco_db::accounts::CoreGrant;
 use sqlx::PgPool;
 
@@ -100,6 +133,7 @@ pub use key_rotation::{
     rotate_master_key, rotate_master_key_at,
 };
 pub use master_key::{MasterKeyStartupError, load_master_key};
+pub use retention::{RetentionFailed, RetentionService, RetentionSettings};
 pub use sign_in::{SignInError, sign_in};
 
 // What `bosco-api` needs of the core database. It reaches the database only through this crate:
@@ -116,4 +150,21 @@ pub fn local_rights(pool: PgPool, one_on_one_sharing: bool) -> RightsService {
 /// The manager keys service; `master_key` is what [`load_master_key`] returned at startup.
 pub fn manager_keys(pool: PgPool, master_key: Option<MasterKey>) -> ManagerKeys {
     ManagerKeys::new(pool, master_key, CoreGrant::issue())
+}
+
+/// The GDPR erasure of the subject ([`GdprService::erase`]), the erase route's way in. With
+/// [`local_rights`], local mode's manager is refused ([`GdprError::LocalSelfErasure`]).
+/// `before_core` is the module step, bounded by [`bosco_contract::MODULE_ERASE_TIMEOUT`].
+pub async fn erase_person<F, Fut>(
+    gdpr: &GdprService,
+    rights: &RightsService,
+    subject: GdprSubject,
+    before_core: F,
+) -> Result<(), GdprError>
+where
+    F: FnOnce(ErasureStep) -> Fut,
+    Fut: Future<Output = Result<(), GdprError>>,
+{
+    gdpr.erase(subject, rights, before_core, CoreGrant::issue())
+        .await
 }
