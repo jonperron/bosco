@@ -6,6 +6,7 @@ pub mod accounts;
 pub mod audit_log;
 pub mod csv;
 mod error;
+pub mod jobs;
 pub mod managed_people_import;
 pub mod manager_keys;
 mod migrate;

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update bosco_jobs.job\n         set state = 'done', locked_until = null, finished_at = now()\n         where id = $1 and state = 'active' and attempts = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "68678437f49e2f914609a4b4f9d59b2652883e2cae0509c512d65eff03f9accb"
+}

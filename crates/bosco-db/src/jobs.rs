@@ -1,0 +1,293 @@
+//! The job queue's storage (lot R6, replaces pg-boss): rows in `bosco_jobs.job`, claimed with
+//! `FOR UPDATE SKIP LOCKED` under a lease, and the daily schedules in `bosco_jobs.schedule`.
+//! Delivery is at least once: a job whose lease runs out is taken back and run again.
+
+use std::time::Duration;
+
+use sqlx::{PgConnection, PgExecutor, PgPool};
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::DriverError;
+
+/// What can go wrong on the job queue.
+#[derive(Debug, thiserror::Error)]
+pub enum JobError {
+    /// The job is no longer this attempt's: its lease ran out and it went back to the queue (or
+    /// another worker holds it now). The worker drops its result.
+    #[error("the job's lease was lost; another attempt owns it")]
+    LeaseLost,
+    /// A stored kind outside the `job_kind_known` check: the schema and this build disagree.
+    #[error("unknown job kind {0:?}")]
+    UnknownKind(String),
+    #[error("database query failed: {0}")]
+    Query(#[from] DriverError),
+}
+
+impl From<sqlx::Error> for JobError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Query(error.into())
+    }
+}
+
+/// The closed set of job kinds, the `job_kind_known` check of the schema.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JobKind {
+    /// A core event delivered to a module (`person.handed-over`).
+    Event,
+    /// Work a module queued for itself.
+    Job,
+    /// A core daily task, queued by its schedule.
+    Daily,
+}
+
+impl JobKind {
+    /// The value stored in `bosco_jobs.job.kind`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Event => "event",
+            Self::Job => "job",
+            Self::Daily => "daily",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self, JobError> {
+        match value {
+            "event" => Ok(Self::Event),
+            "job" => Ok(Self::Job),
+            "daily" => Ok(Self::Daily),
+            other => Err(JobError::UnknownKind(other.to_owned())),
+        }
+    }
+}
+
+/// A job to queue. Checking the data (size, shape, declared name) is the caller's job.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NewJob<'a> {
+    /// `bosco-module.<name>` or `bosco-core.<task>`.
+    pub queue: &'a str,
+    pub kind: JobKind,
+    pub name: &'a str,
+    /// The core's manager for the job; `None` for a daily task.
+    pub manager_id: Option<Uuid>,
+    pub data: &'a serde_json::Value,
+    /// Runs allowed in all, the first included (4 for module work, 1 for a daily task).
+    pub max_attempts: i32,
+}
+
+/// A job a worker holds until its lease runs out.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClaimedJob {
+    pub id: Uuid,
+    pub queue: String,
+    pub kind: JobKind,
+    pub name: String,
+    pub manager_id: Option<Uuid>,
+    pub data: serde_json::Value,
+    /// This attempt's number, from 1: it ties [`complete`] and [`fail`] to this attempt.
+    pub attempt: i32,
+    pub max_attempts: i32,
+}
+
+/// What [`fail`] did with the job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailOutcome {
+    /// Back in the queue, not before `run_after`.
+    Retry { run_after: OffsetDateTime },
+    /// Every attempt is spent: the job stays `failed` until pruned.
+    Failed,
+}
+
+/// Queues a job on the caller's connection, so it commits or rolls back with the caller's
+/// transaction. Answers the job's id.
+pub async fn enqueue(conn: &mut PgConnection, job: &NewJob<'_>) -> Result<Uuid, JobError> {
+    let id = sqlx::query_scalar!(
+        "insert into bosco_jobs.job (queue, kind, name, manager_id, data, max_attempts)
+         values ($1, $2, $3, $4, $5, $6) returning id",
+        job.queue,
+        job.kind.as_str(),
+        job.name,
+        job.manager_id,
+        job.data,
+        job.max_attempts,
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok(id)
+}
+
+/// Takes the oldest due pending job of `queues`, if any, and holds it for `lease`. Two callers
+/// never get the same row: a row another transaction is claiming is skipped, not waited for.
+pub async fn claim(
+    executor: impl PgExecutor<'_>,
+    queues: &[String],
+    lease: Duration,
+) -> Result<Option<ClaimedJob>, JobError> {
+    let row = sqlx::query!(
+        "update bosco_jobs.job
+         set state = 'active', attempts = attempts + 1, locked_until = now() + make_interval(secs => $2)
+         where id = (
+           select id from bosco_jobs.job
+           where state = 'pending' and run_after <= now() and queue = any($1)
+           order by run_after
+           for update skip locked
+           limit 1
+         )
+         returning id, queue, kind, name, manager_id, data, attempts, max_attempts",
+        queues,
+        lease.as_secs_f64(),
+    )
+    .fetch_optional(executor)
+    .await?;
+    row.map(|row| {
+        Ok(ClaimedJob {
+            id: row.id,
+            queue: row.queue,
+            kind: JobKind::parse(&row.kind)?,
+            name: row.name,
+            manager_id: row.manager_id,
+            data: row.data,
+            attempt: row.attempts,
+            max_attempts: row.max_attempts,
+        })
+    })
+    .transpose()
+}
+
+/// Marks the claimed attempt done.
+pub async fn complete(executor: impl PgExecutor<'_>, job: &ClaimedJob) -> Result<(), JobError> {
+    let done = sqlx::query!(
+        "update bosco_jobs.job
+         set state = 'done', locked_until = null, finished_at = now()
+         where id = $1 and state = 'active' and attempts = $2",
+        job.id,
+        job.attempt,
+    )
+    .execute(executor)
+    .await?;
+    match done.rows_affected() {
+        0 => Err(JobError::LeaseLost),
+        _ => Ok(()),
+    }
+}
+
+/// Records the claimed attempt's failure. While attempts are left the job waits
+/// `min(5 s * 2^(attempt - 1), 300 s)` in the queue; after the last one it is `failed`.
+/// `error` is stored as given: pass the error's name and message, never row values or driver
+/// detail.
+pub async fn fail(
+    executor: impl PgExecutor<'_>,
+    job: &ClaimedJob,
+    error: &str,
+) -> Result<FailOutcome, JobError> {
+    // The exponent stops at 6 (320 s, past the cap) so a large attempt count cannot overflow.
+    let row = sqlx::query!(
+        r#"update bosco_jobs.job
+           set state = case when attempts < max_attempts then 'pending' else 'failed' end,
+               run_after = case when attempts < max_attempts
+                 then now() + least(
+                   interval '5 seconds' * power(2, least(attempts - 1, 6)),
+                   interval '300 seconds')
+                 else run_after end,
+               finished_at = case when attempts < max_attempts then null else now() end,
+               locked_until = null,
+               last_error = $3
+           where id = $1 and state = 'active' and attempts = $2
+           returning state, run_after"#,
+        job.id,
+        job.attempt,
+        error,
+    )
+    .fetch_optional(executor)
+    .await?
+    .ok_or(JobError::LeaseLost)?;
+    Ok(match row.state.as_str() {
+        "pending" => FailOutcome::Retry {
+            run_after: row.run_after,
+        },
+        _ => FailOutcome::Failed,
+    })
+}
+
+/// Takes back the jobs whose lease ran out (a crashed or stuck worker): to the queue while
+/// attempts are left, otherwise `failed`. Answers how many were taken back.
+pub async fn expire_leases(executor: impl PgExecutor<'_>) -> Result<u64, JobError> {
+    let expired = sqlx::query!(
+        "update bosco_jobs.job
+         set state = case when attempts < max_attempts then 'pending' else 'failed' end,
+             finished_at = case when attempts < max_attempts then null else now() end,
+             locked_until = null,
+             last_error = 'lease expired'
+         where state = 'active' and locked_until < now()"
+    )
+    .execute(executor)
+    .await?;
+    Ok(expired.rows_affected())
+}
+
+/// Deletes the `done` and `failed` jobs finished before `before`. Pending and active jobs are
+/// never pruned: a disabled module's work waits for it. Answers how many went.
+pub async fn prune(executor: impl PgExecutor<'_>, before: OffsetDateTime) -> Result<u64, JobError> {
+    let pruned = sqlx::query!(
+        "delete from bosco_jobs.job
+         where state in ('done', 'failed') and finished_at < $1",
+        before,
+    )
+    .execute(executor)
+    .await?;
+    Ok(pruned.rows_affected())
+}
+
+/// Creates the schedule `name`, first due at `next_run`, unless it exists: every instance seeds
+/// at startup and there is still one schedule.
+pub async fn seed_schedule(
+    executor: impl PgExecutor<'_>,
+    name: &str,
+    next_run: OffsetDateTime,
+) -> Result<(), JobError> {
+    sqlx::query!(
+        "insert into bosco_jobs.schedule (name, next_run) values ($1, $2)
+         on conflict (name) do nothing",
+        name,
+        next_run,
+    )
+    .execute(executor)
+    .await?;
+    Ok(())
+}
+
+/// If the schedule `name` is due, moves it to `next_run` and queues its daily job on `queue`,
+/// in one transaction. Of several instances ticking at once only one finds it due: the others
+/// wait on the row and then see the new `next_run`. Answers whether a job was queued.
+pub async fn tick_schedule(
+    pool: &PgPool,
+    name: &str,
+    queue: &str,
+    next_run: OffsetDateTime,
+) -> Result<bool, JobError> {
+    let mut tx = pool.begin().await?;
+    let advanced = sqlx::query_scalar!(
+        "update bosco_jobs.schedule set next_run = $2
+         where name = $1 and next_run <= now()
+         returning name",
+        name,
+        next_run,
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if advanced.is_none() {
+        tx.rollback().await?;
+        return Ok(false);
+    }
+    let job = NewJob {
+        queue,
+        kind: JobKind::Daily,
+        name,
+        manager_id: None,
+        data: &serde_json::json!({}),
+        max_attempts: 1,
+    };
+    enqueue(&mut tx, &job).await?;
+    tx.commit().await?;
+    Ok(true)
+}

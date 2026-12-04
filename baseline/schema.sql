@@ -17,6 +17,15 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
+-- Name: bosco_jobs; Type: SCHEMA; Schema: -; Owner: <app user>
+--
+
+CREATE SCHEMA bosco_jobs;
+
+
+ALTER SCHEMA bosco_jobs OWNER TO <app user>;
+
+--
 -- Name: core; Type: SCHEMA; Schema: -; Owner: <app user>
 --
 
@@ -108,6 +117,44 @@ ALTER FUNCTION core.manager_attachment_refuse_cycle() OWNER TO <app user>;
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: job; Type: TABLE; Schema: bosco_jobs; Owner: <app user>
+--
+
+CREATE TABLE bosco_jobs.job (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    queue text NOT NULL,
+    kind text NOT NULL,
+    name text NOT NULL,
+    manager_id uuid,
+    data jsonb DEFAULT '{}'::jsonb NOT NULL,
+    state text DEFAULT 'pending'::text NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    max_attempts integer NOT NULL,
+    run_after timestamp with time zone DEFAULT now() NOT NULL,
+    locked_until timestamp with time zone,
+    last_error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    finished_at timestamp with time zone,
+    CONSTRAINT job_kind_known CHECK ((kind = ANY (ARRAY['event'::text, 'job'::text, 'daily'::text]))),
+    CONSTRAINT job_state_known CHECK ((state = ANY (ARRAY['pending'::text, 'active'::text, 'done'::text, 'failed'::text])))
+);
+
+
+ALTER TABLE bosco_jobs.job OWNER TO <app user>;
+
+--
+-- Name: schedule; Type: TABLE; Schema: bosco_jobs; Owner: <app user>
+--
+
+CREATE TABLE bosco_jobs.schedule (
+    name text NOT NULL,
+    next_run timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE bosco_jobs.schedule OWNER TO <app user>;
 
 --
 -- Name: account; Type: TABLE; Schema: core; Owner: <app user>
@@ -698,6 +745,22 @@ ALTER TABLE ONLY module_example_notes.__bosco_migrations ALTER COLUMN id SET DEF
 
 
 --
+-- Name: job job_pkey; Type: CONSTRAINT; Schema: bosco_jobs; Owner: <app user>
+--
+
+ALTER TABLE ONLY bosco_jobs.job
+    ADD CONSTRAINT job_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: schedule schedule_pkey; Type: CONSTRAINT; Schema: bosco_jobs; Owner: <app user>
+--
+
+ALTER TABLE ONLY bosco_jobs.schedule
+    ADD CONSTRAINT schedule_pkey PRIMARY KEY (name);
+
+
+--
 -- Name: account account_oidc_subject_unique; Type: CONSTRAINT; Schema: core; Owner: <app user>
 --
 
@@ -1007,6 +1070,13 @@ ALTER TABLE ONLY module_example_notes.__bosco_migrations
 
 ALTER TABLE ONLY module_example_notes.note
     ADD CONSTRAINT note_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: job_claim; Type: INDEX; Schema: bosco_jobs; Owner: <app user>
+--
+
+CREATE INDEX job_claim ON bosco_jobs.job USING btree (queue, run_after) WHERE (state = 'pending'::text);
 
 
 --
