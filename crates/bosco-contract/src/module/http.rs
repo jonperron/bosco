@@ -134,27 +134,31 @@ impl IntoResponse for ContractError {
                     Some("Service Unavailable"),
                 )
             }
-            Self::Key(key) if key.code().is_some() => {
-                let code = key.code().unwrap_or_default();
-                tracing::warn!("module call refused: {code}");
-                // A fixed text per variant: no driver message reaches these two.
-                let message = key.to_string();
-                let mut response = (
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    Json(json!({ "code": code, "message": message, "statusCode": 503 })),
-                )
-                    .into_response();
-                response
-                    .headers_mut()
-                    .insert(RETRY_AFTER, MASTER_KEY_RETRY_AFTER_SECONDS.into());
-                response
-            }
-            other => {
-                tracing::error!("module call failed: contract error {}", kind(&other));
-                internal()
-            }
+            Self::Key(key) => match key.code() {
+                Some(code) => {
+                    tracing::warn!("module call refused: {code}");
+                    // A fixed text per variant: no driver message reaches these two.
+                    let message = key.to_string();
+                    let mut response = (
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        Json(json!({ "code": code, "message": message, "statusCode": 503 })),
+                    )
+                        .into_response();
+                    response
+                        .headers_mut()
+                        .insert(RETRY_AFTER, MASTER_KEY_RETRY_AFTER_SECONDS.into());
+                    response
+                }
+                None => contract_failure(&Self::Key(key)),
+            },
+            other => contract_failure(&other),
         }
     }
+}
+
+fn contract_failure(error: &ContractError) -> Response {
+    tracing::error!("module call failed: contract error {}", kind(error));
+    internal()
 }
 
 impl IntoResponse for ModuleError {
@@ -165,8 +169,9 @@ impl IntoResponse for ModuleError {
                 tracing::error!("module call failed: module database error");
                 internal()
             }
+            // A fixed label: the module's own text may carry personal data.
             Self::Other(_) => {
-                tracing::error!("module call failed");
+                tracing::error!("module call failed: module error other");
                 internal()
             }
         }

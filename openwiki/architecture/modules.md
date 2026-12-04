@@ -261,7 +261,7 @@ The crate `bosco-module-example-notes` sits next to the TypeScript, in `modules/
 
 - Routes: `GET` and `POST /api/modules/example-notes/people/{personId}/notes`, same statuses, bodies, messages and OpenAPI as Nest (`NotesApi`, nested by `bosco-api`'s document; the diff is the version line only). Archived is derived from the core's attachment, as in Nest.
 - Storage: its own `note` table through the module role (unqualified, the role's search path); the migrations stay the Drizzle ones, applied by Nest or by `bosco_core::set_up_modules`.
-- Encryption: `one_on_one_encrypt`/`one_on_one_decrypt` with the purpose `note:<id>` (Nest's `purposeOf`). `crates/bosco-api/tests/example_notes.rs` opens in TypeScript a note Rust sealed, and lists in Rust a note sealed as the TypeScript module does.
+- Encryption: `one_on_one_encrypt`/`one_on_one_decrypt` with the purpose `note:<id>` (Nest's `purposeOf`). `crates/bosco-api/tests/example_notes/notes.rs` opens in TypeScript a note Rust sealed, and lists in Rust a note sealed as the TypeScript module does.
 - GDPR: the export hook (the notes the exporting manager can open; the Rust export route now adds each enabled Rust module's section, and in mixed running none for the modules Nest still serves, career until its port) and the erase hook (notes about the person or written by them). No purge hook, as in Nest.
 - `person.handed-over`: declared in the manifest; the handover route publishes it into the module's pg-boss queue and Nest's workers run `ArchiveOnHandover` until R6.
 - Not yet in Rust: the manager-erasure note handover (`gdprNoteHandover`) and the erase route itself (step 3).

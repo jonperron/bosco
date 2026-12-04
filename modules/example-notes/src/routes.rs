@@ -40,6 +40,7 @@ pub fn router(db: ModuleDatabase) -> Router {
 #[derive(ToSchema)]
 pub struct CreateNoteBody {
     /// The note, in clear.
+    // utoipa takes a literal only: keep it equal to NOTE_MAX_LENGTH.
     #[schema(max_length = 10000)]
     text: String,
 }
@@ -126,7 +127,7 @@ impl ToSchema for RetryAfterSeconds {}
 
 /// The contract's encryption errors, as answers the manager can act on; any other is the
 /// contract's own answer (a plain 500 for most, never its text).
-fn keyed(error: ContractError) -> Response {
+fn map_key_error(error: ContractError) -> Response {
     match error {
         ContractError::NoManagerKey => HttpError::Conflict(NO_KEY).into_response(),
         ContractError::EncryptionNotConfigured => {
@@ -136,7 +137,7 @@ fn keyed(error: ContractError) -> Response {
     }
 }
 
-fn database(error: sqlx::Error) -> Response {
+fn map_database_error(error: sqlx::Error) -> Response {
     ModuleError::from(error).into_response()
 }
 
@@ -155,7 +156,11 @@ fn database(error: sqlx::Error) -> Response {
             body = [NoteResponse],
         ),
         (status = 401, description = "No valid session."),
-        (status = 403, description = "Not sent by the app itself, or the account is linked to no person."),
+        (
+            status = 403,
+            description = "Not sent by the app itself, or the account is linked to no \
+                person.",
+        ),
         (status = 409, description = "Create your encryption key before writing notes."),
         (status = 501, description = "Encryption is not configured on this install."),
     ),
@@ -179,7 +184,7 @@ async fn list(
     let author = managed_since.is_none().then_some(me.0);
     let rows = notes::about(db.pool(), person, author)
         .await
-        .map_err(database)?;
+        .map_err(map_database_error)?;
     let mut listed = Vec::new();
     for row in rows {
         let mine = row.author_manager_id == me.0;
@@ -188,8 +193,9 @@ async fn list(
             Ok(None) => continue,
             // A previous manager without a key any more: their notes are unreadable, not the list.
             Err(ContractError::NoManagerKey) if !mine => continue,
-            Err(error) => return Err(keyed(error)),
+            Err(error) => return Err(map_key_error(error)),
         };
+        // TextDecoder's replacement of invalid UTF-8, as Nest reads it.
         let text = String::from_utf8_lossy(plaintext.expose_secret()).into_owned();
         listed.push(view(&row, text, mine, archived(&row, mine, managed_since)));
     }
@@ -207,13 +213,20 @@ async fn list(
     responses(
         (status = 201, description = "", body = NoteResponse),
         (status = 401, description = "No valid session."),
-        (status = 403, description = "Not sent by the app itself, or the account is linked to no person."),
+        (
+            status = 403,
+            description = "Not sent by the app itself, or the account is linked to no \
+                person.",
+        ),
         (status = 404, description = "You do not manage this person."),
         (status = 409, description = "Create your encryption key before writing notes."),
         (
             status = 429,
             description = "Too many writes from your account; retry after Retry-After seconds.",
-            headers(("Retry-After" = inline(RetryAfterSeconds), description = "Seconds to wait before retrying.")),
+            headers((
+                "Retry-After" = inline(RetryAfterSeconds),
+                description = "Seconds to wait before retrying."
+            )),
         ),
         (status = 501, description = "Encryption is not configured on this install."),
     ),
@@ -231,11 +244,11 @@ async fn add(
     let ciphertext = core
         .one_on_one_encrypt(PersonId(person), body.text.as_bytes(), &purpose_of(id))
         .await
-        .map_err(keyed)?
+        .map_err(map_key_error)?
         .ok_or_else(|| HttpError::NotFound.into_response())?;
     let row = notes::insert(db.pool(), id, person, core.manager_id().0, &ciphertext)
         .await
-        .map_err(database)?;
+        .map_err(map_database_error)?;
     Ok((
         StatusCode::CREATED,
         Json(view(&row, body.text, true, false)),
