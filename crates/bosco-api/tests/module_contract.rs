@@ -3,7 +3,8 @@
 //! its export and erase hooks, its purpose-bound encryption, and its own Postgres role, which
 //! cannot read or write a core table. Against the compose Postgres.
 //!
-//! `DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco cargo test -p bosco-api --test module_contract`
+//! `DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco \
+//!   cargo test -p bosco-api --test module_contract`
 
 #![allow(
     clippy::unwrap_used,

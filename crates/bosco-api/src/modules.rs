@@ -171,7 +171,8 @@ pub fn router(auth: AuthState, services: Arc<ModuleServices>, modules: EnabledMo
     responses(
         (status = 200, description = "", body = EnabledModulesResponse),
         (status = 401, description = "No valid session."),
-        (status = 403, description = "Not sent by the app itself, or the account is linked to no person."),
+        (status = 403, description = "Not sent by the app itself, or the account is linked \
+            to no person."),
     ),
 )]
 pub async fn list(

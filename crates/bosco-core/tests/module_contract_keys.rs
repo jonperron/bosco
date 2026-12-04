@@ -133,7 +133,8 @@ fn seal_in_nest(wrapped_key: &[u8], master_key: &str, owner: &str, person: &str)
            db: null, keys, jobs: null, rights: null, managerId: () => owner, currency: 'EUR',\n\
          }});\n\
          const plain = await core.encrypt('plain note', 'note:1');\n\
-         const note = await seal(owner, '1:1 note', oneOnOnePurpose('contract-test', person, 'note:1'));\n\
+         const purpose = oneOnOnePurpose('contract-test', person, 'note:1');\n\
+         const note = await seal(owner, '1:1 note', purpose);\n\
          const hex = (b) => Buffer.from(b).toString('hex');\n\
          process.stdout.write(hex(plain) + ' ' + hex(note));\n"
     );

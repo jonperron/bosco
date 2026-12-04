@@ -1,4 +1,5 @@
-//! The core contract a module gets for one manager (port of `apps/api/src/modules/core-contract.ts`).
+//! The core contract a module gets for one manager
+//! (port of `apps/api/src/modules/core-contract.ts`).
 //! Rights are the core's: people come from the same access functions as the core's own routes,
 //! scoped to the contract's manager, and a call the manifest did not declare fails.
 //!
