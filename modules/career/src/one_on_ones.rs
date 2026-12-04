@@ -260,7 +260,7 @@ async fn writable(core: &CoreContract, db: &PgPool, id: Uuid) -> Result<OneOnOne
 }
 
 /// Sealed for the author through the core's 1:1 API, bound to the 1:1's person.
-async fn seal(
+pub(crate) async fn seal(
     core: &CoreContract,
     person: Uuid,
     text: &str,
@@ -276,7 +276,7 @@ async fn seal(
 /// checks the core's attachment again: a handover may have committed since the first check.
 /// shortcut: a handover committing between this check and the commit still slips through (the
 /// core's attachment cannot be locked from a module); the archive stamp then closes the row.
-async fn lock_active(
+pub(crate) async fn lock_active(
     core: &CoreContract,
     tx: &mut PgConnection,
     id: Uuid,
@@ -364,7 +364,7 @@ pub async fn add_agenda_item(
 }
 
 /// Appends a sealed item to a locked 1:1's agenda, within the item cap.
-async fn append_agenda_item(
+pub(crate) async fn append_agenda_item(
     tx: &mut PgConnection,
     id: Uuid,
     item: Uuid,

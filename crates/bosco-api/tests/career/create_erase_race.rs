@@ -1,7 +1,7 @@
-//! A 1:1, objective, growth or training write about a person racing that person's erasure: once
-//! the erasure commits, no row is about them. The erasure is held after its career step (on the
-//! person row its core step deletes), so the create comes in the window where the career rows
-//! are already erased but the person still exists.
+//! A 1:1, objective, growth, training or plan builder write about a person racing that
+//! person's erasure: once the erasure commits, no row is about them. The erasure is held after
+//! its career step (on the person row its core step deletes), so the create comes in the window
+//! where the career rows are already erased but the person still exists.
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -127,6 +127,23 @@ async fn training_item_put_during_the_erasure_of_its_person_is_refused() {
     write_during_the_erasure(Method::PUT, |_| {
         let item = json!({ "year": 2026, "title": "Course", "type": "course", "status": "done" });
         (format!("training-items/{}", Uuid::new_v4()), item)
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn plan_builder_save_during_the_erasure_of_its_person_is_refused() {
+    // No picks: the career step already erased Pat's assessments, so a pick would be refused
+    // (skill_not_pickable) before the save reaches the people lock.
+    write_during_the_erasure(Method::POST, |path| {
+        let item =
+            json!({ "year": 2026, "title": "Course", "type": "course", "status": "planned" });
+        let body = json!({
+            "pathId": path.path, "currentLevelId": path.levels[0],
+            "targetLevelId": path.levels[1], "targetDate": null, "competencyIds": [],
+            "trainingItems": [item], "agendaText": "Agree the growth plan",
+        });
+        ("plan-builder".to_owned(), body)
     })
     .await;
 }

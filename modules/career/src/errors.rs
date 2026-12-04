@@ -154,6 +154,11 @@ pub const TRAINING_CHARGE_LOCKED: CareerError = conflict(
      stay as they are. A planned item can move to one of your teams; spent money stays.",
 );
 
+pub const SKILL_NOT_PICKABLE: CareerError = conflict(
+    "skill_not_pickable",
+    "Pick only competencies of the path with a positive gap.",
+);
+
 /// The manager was erased while their write was in flight: their session is gone too.
 pub const MANAGER_GONE: CareerError = CareerError::Coded(
     StatusCode::UNAUTHORIZED,

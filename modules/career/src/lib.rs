@@ -1,9 +1,9 @@
 //! The career module (lot R5 step 4; port of `src/*.ts`): 1:1s with encrypted notes, the career
 //! profile and objectives (step 4a); the career paths, the growth routes (placement,
-//! assessments, skills to grow), the training plan (training items, team pools) and every GDPR
-//! slice (4b). The plan builder route is not ported yet. It reaches the core through its [`CoreContract`] only, and its
-//! tables through its own [`ModuleDatabase`]. Not registered yet: Nest serves career until
-//! step 4c.
+//! assessments, skills to grow), the training plan (training items, team pools), the plan
+//! builder and every GDPR slice (4b): everything of career is in Rust. It reaches the core
+//! through its [`CoreContract`] only, and its tables through its own [`ModuleDatabase`]. Not
+//! registered yet: Nest serves career until step 4c.
 
 /// The columns of [`OneOnOneRow`], for `concat!`: queries stay static strings.
 macro_rules! row_columns {
@@ -30,6 +30,9 @@ mod one_on_one_rows;
 mod one_on_ones;
 mod one_on_ones_gdpr;
 mod one_on_ones_routes;
+mod plan_builder;
+mod plan_builder_dto;
+mod plan_builder_routes;
 mod profile;
 mod training;
 mod training_dto;
@@ -117,6 +120,8 @@ static MANIFEST: ModuleManifest = ModuleManifest {
     training_routes::remove_item,
     training_routes::read_budget,
     training_routes::set_budget,
+    plan_builder_routes::gap,
+    plan_builder_routes::save,
 ))]
 pub struct CareerApi;
 
@@ -137,6 +142,7 @@ impl Module for Career {
             .merge(career_paths_routes::router())
             .merge(growth_routes::router())
             .merge(training_routes::router())
+            .merge(plan_builder_routes::router())
             .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
             .with_state(db)
     }
