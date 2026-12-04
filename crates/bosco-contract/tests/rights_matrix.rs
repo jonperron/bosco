@@ -12,7 +12,9 @@
 
 mod common;
 
-use bosco_contract::{ArchivedOneOnOne, PersonId, RightsError, RightsService, TeamId};
+use bosco_contract::{
+    ArchivedOneOnOne, OneOnOneNote, PersonId, RightsError, RightsService, TeamId,
+};
 use bosco_db::access;
 use bosco_db::sessions;
 use bosco_db::teams::{self, Membership};
@@ -462,10 +464,12 @@ async fn readable(
 ) -> bool {
     let rights = RightsService::new(pool.clone(), sharing);
     let reader = fixture.manager(&rights, reader).await.unwrap();
-    let note = ArchivedOneOnOne {
+    let note = ArchivedOneOnOne::from_stored(&OneOnOneNote {
         author: fixture.person(author),
         person: fixture.target,
-    };
+        ciphertext: Vec::new(),
+        purpose: "note:1".to_owned(),
+    });
     match rights.archived_one_on_one(&reader, note).await {
         Ok(proof) => {
             assert_eq!(proof.reader(), reader.person_id());

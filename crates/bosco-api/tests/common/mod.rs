@@ -33,9 +33,20 @@ fn with_database(base: &str, name: &str) -> String {
 
 /// Runs `body` with a pool on a fresh migrated database, then closes the pool and drops the
 /// database, also when `body` panics. A leaked connection fails the (non-forced) drop.
+#[allow(dead_code)] // not every test crate uses both helpers
 pub async fn with_migrated_pool<F, Fut>(body: F)
 where
     F: FnOnce(PgPool) -> Fut + Send + 'static,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    with_migrated_database(|pool, _| body(pool)).await;
+}
+
+/// [`with_migrated_pool`], also handing `body` the database's connection string.
+#[allow(dead_code)]
+pub async fn with_migrated_database<F, Fut>(body: F)
+where
+    F: FnOnce(PgPool, String) -> Fut + Send + 'static,
     Fut: Future<Output = ()> + Send + 'static,
 {
     let base = std::env::var("DATABASE_URL")
@@ -55,7 +66,7 @@ where
             pool.close().await;
             panic!("migrating the throwaway database failed: {error}");
         }
-        let run = tokio::spawn(body(pool.clone())).await;
+        let run = tokio::spawn(body(pool.clone(), url)).await;
         pool.close().await;
         if let Err(error) = run {
             std::panic::resume_unwind(error.into_panic());

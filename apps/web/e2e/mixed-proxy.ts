@@ -24,6 +24,8 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: /^\/api\/health$/, to: 'rust' },
   { path: /^\/api\/auth\/(login|callback|me|logout|logout-everywhere)$/, to: 'rust' },
   { path: /^\/api\/manager-key$/, to: 'rust' },
+  // The list only: module routes stay on Nest until each module crate is ported (lot R5).
+  { path: /^\/api\/modules$/, to: 'rust' },
   { path: /^\/api\/people(\/import)?$/, to: 'rust' },
   { path: /^\/api\/people\/[^/]+(\/export|\/handover)?$/, to: 'rust' },
   { path: /^\/api\/teams(\/.*)?$/, to: 'rust' },

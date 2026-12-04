@@ -20,6 +20,7 @@ use bosco_core::{
     MasterKey, MasterKeyRotationError, MasterKeyRotationResult, MasterKeyStartupError,
     load_master_key, manager_keys as keys_service, rotate_master_key,
 };
+use bosco_db::accounts::CoreGrant;
 use bosco_db::manager_keys;
 use common::fixture::sign_in;
 use common::with_migrated_pool;
@@ -237,14 +238,18 @@ async fn create_status_and_encryption_follow_the_nest_rules() {
             unconfigured.create(&alice).await,
             Err(KeyError::NoMasterKey)
         ));
-        let no_key = unconfigured.encrypt_for(&alice, b"x", "note:1").await;
+        let no_key = unconfigured
+            .encrypt_for(&alice, b"x", "note:1", CoreGrant::issue())
+            .await;
         assert!(
             matches!(no_key, Err(KeyError::NoMasterKey)),
             "master key checked first"
         );
 
         let keys = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-a")));
-        let missing = keys.encrypt_for(&alice, b"x", "note:1").await;
+        let missing = keys
+            .encrypt_for(&alice, b"x", "note:1", CoreGrant::issue())
+            .await;
         assert!(matches!(missing, Err(KeyError::NoManagerKey)), "no key yet");
         keys.create(&alice).await.unwrap();
         let expected = ManagerKeyStatus {
@@ -257,19 +262,26 @@ async fn create_status_and_encryption_follow_the_nest_rules() {
             "one key"
         );
 
-        let ciphertext = keys.encrypt_for(&alice, b"a note", "note:1").await.unwrap();
+        let ciphertext = keys
+            .encrypt_for(&alice, b"a note", "note:1", CoreGrant::issue())
+            .await
+            .unwrap();
         let plaintext = keys
-            .decrypt_for(&alice, &ciphertext, "note:1")
+            .decrypt_for(&alice, &ciphertext, "note:1", CoreGrant::issue())
             .await
             .unwrap();
         assert_eq!(plaintext.expose_secret(), b"a note");
-        let other_purpose = keys.decrypt_for(&alice, &ciphertext, "note:2").await;
+        let other_purpose = keys
+            .decrypt_for(&alice, &ciphertext, "note:2", CoreGrant::issue())
+            .await;
         assert!(
             matches!(other_purpose, Err(KeyError::Crypto(_))),
             "purpose is bound"
         );
         keys.create(&bob).await.unwrap();
-        let other_owner = keys.decrypt_for(&bob, &ciphertext, "note:1").await;
+        let other_owner = keys
+            .decrypt_for(&bob, &ciphertext, "note:1", CoreGrant::issue())
+            .await;
         assert!(
             matches!(other_owner, Err(KeyError::Crypto(_))),
             "owner is bound"
@@ -354,7 +366,7 @@ async fn typescript_keys_open_in_rust_and_rust_keys_open_in_typescript() {
         let expected = hex(field(&note["expect"], "plaintext"));
         let ts_ciphertext = hex(field(note, "ciphertext"));
         let opened = under_a
-            .decrypt_for(&ts_manager, &ts_ciphertext, purpose)
+            .decrypt_for(&ts_manager, &ts_ciphertext, purpose, CoreGrant::issue())
             .await
             .unwrap();
         assert_eq!(
@@ -366,7 +378,7 @@ async fn typescript_keys_open_in_rust_and_rust_keys_open_in_typescript() {
         // Rust to TypeScript: a Rust-made key and ciphertext open in @bosco/crypto.
         let rust_owner = rust_manager.person_id().0.to_string();
         let rust_ciphertext = under_a
-            .encrypt_for(&rust_manager, b"made in rust", "note:1")
+            .encrypt_for(&rust_manager, b"made in rust", "note:1", CoreGrant::issue())
             .await
             .unwrap();
         let key_a = master_key_hex(&vectors, "master-key-a");
@@ -388,7 +400,7 @@ async fn typescript_keys_open_in_rust_and_rust_keys_open_in_typescript() {
         assert_eq!(result, expected_result, "both keys moved, one per batch");
         let under_b = keys_service(pool.clone(), Some(master_key(&vectors, "master-key-b")));
         let opened = under_b
-            .decrypt_for(&ts_manager, &ts_ciphertext, purpose)
+            .decrypt_for(&ts_manager, &ts_ciphertext, purpose, CoreGrant::issue())
             .await
             .unwrap();
         assert_eq!(

@@ -52,13 +52,25 @@ pub fn local_manager_identity() -> OidcIdentity {
 }
 
 /// An archived 1:1 note (written before the person changed manager), as stored. Both ids come
-/// from the stored note, never from the request; the reader is the [`ManagerContext`].
+/// from the stored note, never from the request: it is built from the note's row
+/// ([`ArchivedOneOnOne::from_stored`]); the reader is the [`ManagerContext`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ArchivedOneOnOne {
     /// The manager who wrote the note.
-    pub author: PersonId,
+    author: PersonId,
     /// The person the note is about.
-    pub person: PersonId,
+    person: PersonId,
+}
+
+impl ArchivedOneOnOne {
+    pub(crate) fn new(author: PersonId, person: PersonId) -> Self {
+        Self { author, person }
+    }
+
+    /// The note as its module stored it.
+    pub fn from_stored(note: &crate::OneOnOneNote) -> Self {
+        Self::new(note.author, note.person)
+    }
 }
 
 /// Decides the rights for the features and modules to ask.

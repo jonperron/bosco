@@ -243,3 +243,13 @@ current manager of whoever they are about, still archived).
 
 - The first product module (Carrière, see
   [the career module](../modules/career.md)) comes in a later step.
+
+## Rust module contract (lot R5, step 1)
+
+The Rust side of this framework lives in `bosco-contract` (`crates/bosco-contract/src/module/`) and replaces `@bosco/module-sdk` as modules are ported. No module is ported yet: the registry is empty.
+
+- `Module` trait: `manifest()` (`ModuleManifest`: name, version, rights, migrations folder, declared events and jobs, `purge` flag; `schema()` gives `module_<name>`, `check()` runs Nest's manifest checks), `routes(db)` (an axum `Router` mounted under `/api/modules/<name>`), `export`, `erase` (on a transaction as the module role, which the core opens) and `purge` hooks. Every hook defaults to "none declared". Event and job handlers stay on Nest's pg-boss workers until R6: only their names are declared.
+- `CoreContract`: what a module handler gets, as an axum extractor the core inserts after its session and manager checks. Mirrors Nest's `CoreContract`: people and teams (`people:read`), `encrypt`/`decrypt` bound to `module:<name>:<purpose>`, the 1:1 calls under `one_on_one_purpose` (built from the stored row through `OneOnOneNote`, which is also how `ArchivedOneOnOne` is now built), audit entries before any plaintext, and `enqueue` of a declared job (pg-boss row, on the core pool as in Nest). The raw `ManagerKeys::encrypt_for`/`decrypt_for` now take a `CoreGrant`, so a module crate cannot call them. `crates/bosco-core/tests/module_contract_keys.rs` opens ciphertexts made by Nest's `buildCoreContract` and the other way round.
+- `ModuleDatabase`: a lazy pool connected as the module's own role (`bosco_core::module_database`); `crates/bosco-api/tests/module_contract.rs` proves that role gets 42501 on reading or writing a core table.
+- `bosco-api` (`src/modules.rs`): `REGISTERED_MODULES`, `resolve_enabled_modules` and `assert_module_retention` with Nest's semantics and messages, `bosco_core::set_up_modules` at startup, `GET /api/modules`. shortcut: `NEST_MODULES` (career, example-notes) are accepted and listed while Nest serves them.
+- `deny.toml`: each module crate `bosco-module-<name>` joins the bans with `wrappers = ["bosco-api"]`, so no module crate depends on another.

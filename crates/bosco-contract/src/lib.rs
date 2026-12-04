@@ -93,8 +93,17 @@
 
 mod gdpr;
 mod keys;
+mod module;
 mod proofs;
 mod rights;
+
+// Module crates build their routes with the axum this contract was built with.
+pub use axum;
+pub use module::{
+    ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAX_JOB_DATA_BYTES,
+    MAX_PURPOSE_LENGTH, ManagedContractPerson, Module, ModuleDatabase, ModuleError, ModuleFuture,
+    ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote, one_on_one_purpose,
+};
 
 pub use bosco_crypto::{CryptoError, Plaintext};
 pub use bosco_db::accounts::OidcIdentity;

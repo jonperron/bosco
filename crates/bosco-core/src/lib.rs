@@ -122,7 +122,8 @@ mod sign_in;
 use std::future::Future;
 
 use bosco_contract::{
-    ErasureStep, GdprError, GdprService, GdprSubject, ManagerKeys, RightsService,
+    ErasureStep, GdprError, GdprService, GdprSubject, ManagerKeys, Module, ModuleDatabase,
+    RightsService,
 };
 use bosco_db::accounts::CoreGrant;
 use sqlx::PgPool;
@@ -138,7 +139,7 @@ pub use sign_in::{SignInError, sign_in};
 
 // What `bosco-api` needs of the core database. It reaches the database only through this crate:
 // `deny.toml` bans a direct `bosco-api` -> `bosco-db` dependency.
-pub use bosco_db::modules::is_module_name;
+pub use bosco_db::modules::{ModuleError as ModuleSetupError, is_module_name};
 pub use bosco_db::{DbError, DriverError, accounts, connect, migrate, sessions};
 
 /// The rights of a local-mode install (`GOOGLE_AUTH_ENABLED` off). Build it only behind the
@@ -150,6 +151,52 @@ pub fn local_rights(pool: PgPool, one_on_one_sharing: bool) -> RightsService {
 /// The manager keys service; `master_key` is what [`load_master_key`] returned at startup.
 pub fn manager_keys(pool: PgPool, master_key: Option<MasterKey>) -> ManagerKeys {
     ManagerKeys::new(pool, master_key, CoreGrant::issue())
+}
+
+/// The module's own database: a lazy pool as its own Postgres role (the role Nest uses).
+pub fn module_database(
+    app_connection_string: &str,
+    module: &dyn Module,
+) -> Result<ModuleDatabase, ModuleSetupError> {
+    ModuleDatabase::connect_lazy(
+        app_connection_string,
+        module.manifest().name,
+        CoreGrant::issue(),
+    )
+}
+
+/// The setup part of Nest's `startEnabledModules`: creates or refreshes the role and schema of
+/// each enabled module, and of each disabled one set up before (the erasure runs its hook
+/// against the current schema), then applies their migrations as their roles. Never drops.
+pub async fn set_up_modules(
+    pool: &PgPool,
+    app_connection_string: &str,
+    registered: &[&'static dyn Module],
+    enabled: &[&'static dyn Module],
+) -> Result<(), ModuleSetupError> {
+    let setup = |module: &&'static dyn Module| bosco_db::modules::ModuleSetup {
+        name: module.manifest().name.to_owned(),
+        migrations_folder: module.manifest().migrations_folder.into(),
+    };
+    // Nest's order: the enabled ones as BOSCO_MODULES names them, then those set up before.
+    let mut setups: Vec<_> = enabled.iter().map(setup).collect();
+    for module in registered {
+        let name = module.manifest().name;
+        if enabled.iter().any(|on| on.manifest().name == name) {
+            continue;
+        }
+        let role = bosco_db::modules::module_role(app_connection_string, name)?;
+        if bosco_db::modules::is_module_set_up(pool, &role).await? {
+            setups.push(setup(module));
+        }
+    }
+    bosco_db::modules::set_up_modules(
+        pool,
+        app_connection_string,
+        &setups,
+        bosco_db::modules::LOCK_WAIT,
+    )
+    .await
 }
 
 /// The GDPR erasure of the subject ([`GdprService::erase`]), the erase route's way in. With

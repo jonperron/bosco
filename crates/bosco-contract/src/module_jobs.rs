@@ -7,7 +7,7 @@
 //! `module_jobs` integration test compares the row with one pg-boss's own `send` writes.
 
 use bosco_db::DriverError;
-use sqlx::{Postgres, Transaction};
+use sqlx::{PgConnection, Postgres, Transaction};
 
 use crate::people::PersonHandedOver;
 
@@ -132,16 +132,36 @@ pub async fn publish_person_handed_over(
 ) -> Result<(), ModuleJobError> {
     let recordset = person_handed_over_recordset(event);
     for queue in queues {
-        let inserted = sqlx::query(INSERT_JOB)
-            .bind(&recordset)
-            .bind(queue)
-            .fetch_optional(&mut **tx)
-            .await
-            .map_err(|error| ModuleJobError::Database(error.into()))?;
-        // `RETURNING id`: no row is a declined job.
-        if inserted.is_none() {
-            return Err(ModuleJobError::Declined);
-        }
+        insert_recordset(tx, queue, &recordset).await?;
+    }
+    Ok(())
+}
+
+/// Queues one job carrying `data` (Nest's `ModuleJob`) on `queue`, on `connection`: a
+/// transaction's to roll back with it.
+pub(crate) async fn insert_job(
+    connection: &mut PgConnection,
+    queue: &str,
+    data: &serde_json::Value,
+) -> Result<(), ModuleJobError> {
+    let recordset = serde_json::json!([{ "data": data, "singletonOffset": 0 }]).to_string();
+    insert_recordset(connection, queue, &recordset).await
+}
+
+async fn insert_recordset(
+    connection: &mut PgConnection,
+    queue: &str,
+    recordset: &str,
+) -> Result<(), ModuleJobError> {
+    let inserted = sqlx::query(INSERT_JOB)
+        .bind(recordset)
+        .bind(queue)
+        .fetch_optional(connection)
+        .await
+        .map_err(|error| ModuleJobError::Database(error.into()))?;
+    // `RETURNING id`: no row is a declined job.
+    if inserted.is_none() {
+        return Err(ModuleJobError::Declined);
     }
     Ok(())
 }

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use super::{AppOptions, SECURITY_HEADERS, build_app, has_dot_segment, is_api_path};
+use crate::modules::EnabledModules;
 
 const INDEX: &str = "<!doctype html><html><body><div id=\"root\"></div></body></html>";
 
@@ -40,7 +41,8 @@ impl Drop for WebDist {
 fn app(web_dist: Option<&Path>, api_docs: bool) -> Router {
     build_app(AppOptions {
         auth: None,
-        modules: Vec::new(),
+        modules: EnabledModules::names_only(Vec::new()),
+        currency: "EUR".to_owned(),
         master_key: None,
         version: "9.9.9-test",
         web_dist: web_dist.map(Path::to_path_buf),
