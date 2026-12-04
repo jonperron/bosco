@@ -122,3 +122,37 @@ async fn one_on_ones_first_tenure_stays_read_only_after_a_return() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn one_on_ones_full_lists_answer_too_many_items() {
+    with_fixture(|f| async move {
+        let (id, _, _) = f.seed(&f.current).await;
+        // Fill both lists to 100 (the seed added two agenda items and one action).
+        for sql in [
+            "insert into module_career.one_on_one_agenda_item \
+             (id, one_on_one_id, position, text, source) \
+             select gen_random_uuid(), $1, 10 + n, '\\x00', 'manual' from generate_series(1, 98) n",
+            "insert into module_career.one_on_one_action_item (id, one_on_one_id, text) \
+             select gen_random_uuid(), $1, '\\x00' from generate_series(1, 99) n",
+        ] {
+            sqlx::query(sql)
+                .bind(Uuid::parse_str(&id).unwrap())
+                .execute(&f.pool)
+                .await
+                .unwrap();
+        }
+        for list in ["agenda", "action-items"] {
+            let route = format!("/one-on-ones/{id}/{list}");
+            let body = Some(json!({ "text": "One too many" }));
+            let (status, answer) = f
+                .career(&f.off, &f.current, Method::POST, &route, body)
+                .await;
+            assert_eq!(
+                (status, &answer["code"]),
+                (StatusCode::CONFLICT, &json!("too_many_items")),
+                "{list}"
+            );
+        }
+    })
+    .await;
+}

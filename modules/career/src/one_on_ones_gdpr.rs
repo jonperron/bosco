@@ -31,8 +31,9 @@ pub async fn export(
         // readOnly carries no meaning in an export: every 1:1 is shown as read-only.
         match one_on_ones::read_one_on_one(db.pool(), core, &row, false).await {
             Ok(read) => exported.push(read),
+            // Nest's `unreadable` skips a refusal (not found) only; any other coded error fails.
             Err(
-                CareerError::Coded(..)
+                CareerError::Coded(_, "one_on_one_not_found", _)
                 | CareerError::Contract(
                     ContractError::NotDecryptable
                     | ContractError::NoManagerKey
@@ -41,7 +42,7 @@ pub async fn export(
             ) => {}
             Err(CareerError::Contract(other)) => return Err(other.into()),
             Err(CareerError::Module(error)) => return Err(error),
-            Err(CareerError::Http(_) | CareerError::BadRequest(_)) => {
+            Err(CareerError::Coded(..) | CareerError::Http(_) | CareerError::BadRequest(_)) => {
                 return Err(ModuleError::Other("Unexpected 1:1 export failure.".into()));
             }
         }
@@ -122,9 +123,9 @@ async fn hand_over_one(
         fields,
     };
     let resealed = reseal.reseal(note).await?;
-    if resealed.ciphertexts.len() < slots.len() {
+    if resealed.ciphertexts.len() != slots.len() {
         return Err(ModuleError::Other(
-            "The core returned too few ciphertexts.".into(),
+            "The core returned a ciphertext count that does not match the fields.".into(),
         ));
     }
     for (slot, ciphertext) in slots.iter().zip(resealed.ciphertexts) {

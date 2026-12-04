@@ -165,3 +165,29 @@ async fn profile_history_orders_newest_first_then_by_title_and_caps_at_fifty() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn objectives_key_results_past_twenty_answer_too_many_items() {
+    with_fixture(|f| async move {
+        let [id, ..] = seed_objective(&f, &f.off).await;
+        // The seed added one key result: 19 more fill the objective.
+        sqlx::query(
+            "insert into module_career.objective_key_result (id, objective_id, position, text) \
+             select gen_random_uuid(), $1, 10 + n, 'Filler' from generate_series(1, 19) n",
+        )
+        .bind(Uuid::parse_str(&id).unwrap())
+        .execute(&f.pool)
+        .await
+        .unwrap();
+        let route = format!("/objectives/{id}/key-results");
+        let body = Some(json!({ "text": "One too many" }));
+        let (status, answer) = f
+            .career(&f.off, &f.current, Method::POST, &route, body)
+            .await;
+        assert_eq!(
+            (status, &answer["code"]),
+            (StatusCode::CONFLICT, &json!("too_many_items"))
+        );
+    })
+    .await;
+}
