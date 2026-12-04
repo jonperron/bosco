@@ -14,10 +14,10 @@ sources:
     resource: repo://.claude/rules/testing.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
-generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-30T19:39:39.673Z
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Conventions: factory loop, worktrees and merging
@@ -108,8 +108,10 @@ ahead of the API and UI that use them.
 ## Behaviour baseline
 
 To prove what a change did, the factory compares, between two refs, the
-sorted OpenAPI contract and the schema of a database built by replaying every
-migration from empty (`pg_dump --schema-only`), and for later lots the GDPR
-export of the demo person, with the read-only `behaviour-differ` agent
-(`project.md`, Behaviour baseline). See
+committed baseline: the sorted OpenAPI contract (`apps/api/openapi.json`),
+the schema of a database built from empty with every registered module set
+up (`baseline/schema.sql`, `pg_dump --schema-only`), and the GDPR export of
+seed person 4 (`baseline/gdpr-export-demo.json`), with the read-only
+`behaviour-differ` agent (`project.md`, Behaviour baseline). CI checks the
+three files; `pnpm baseline:update` regenerates them. See
 [OpenAPI contract flow](../architecture/openapi-contract.md).

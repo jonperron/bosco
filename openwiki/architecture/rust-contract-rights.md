@@ -10,6 +10,9 @@ sources:
   - resource: repo://crates/bosco-contract/tests/rights_matrix.rs
   - resource: repo://apps/api/src/rights/one-on-one.ts
   - resource: repo://apps/api/test/rights/rights-matrix.integration.test.ts
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Rights core in Rust (bosco-contract)

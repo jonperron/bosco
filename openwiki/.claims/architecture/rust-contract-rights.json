@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:87857a7bff0c33cc53aed887ab4910eebd42662601640d8f1dfb16b402c1d118",
+  "claims": [
+    {
+      "id": "claim_dd1f1f70dc4840bda64dbdc08026f776",
+      "statement": "Sessions are looked up with an age limit of SESSION_LIFETIME_SECONDS, one hour.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/rights.rs#L134-L140",
+          "version": "repo-lines-v1:sha256:62ba57702b5f7b89da804eda7a3408b0ed0f67d525c7bb1774fdc0603ce02c12:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM0M2FmNmY3M2Y4ZTJlNjg4MWRiYmE3M2Y0ZWMxZjExMjg0YzQ4YTA2ODRmNTk3OTJjNzEyZjQyZThkY2Q4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTExYzNlZmY3OTc4ZWM4N2I5YjU5ZDQzYjllYjJhMjMzNDQ3ZGZjZmE4MmJkNjQzOGI2ZmE5NjBjODhkMmE1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdiYjNiZTA2NTE4ZjI1Y2Q5ODFiZjgyOTY2YWJlY2VjZDdlMGQ3MDQzN2I5YjVkMTMzZDNlNmNkMzI2OTllYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWMwY2M5NDIxYmEwNThkOWIzMWZjN2Y5YzMwZmY4MzU3ZDY5NGQ2MTJmMWQzYWVkODhmZmE4NWYwZGVmMDUyZiJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-contract/src/rights.rs#L14-L15",
+          "version": "repo-lines-v1:sha256:fa5a1c198e659674b21288829da09c39c4a31698d9184790df1f380dc38e83d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRhZGMxMzZkYjQzOGU5NDA5ZWYxNzc3MTgyNDNlZDE0MzZiMmMzNWUxNmY0NWViNjFmYTgyOWEwNzU5NjFlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdjMGJlNzk3NTJkNDMwNmEzNjAxZDk2ZGI5NTFmNGEzMzJkN2FkZTlkNTY2ZGNjNWRiMzc2MTAzMzgxMzI2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzUyNGNiYTVjYjVmMWFlNGI4OGM2NDc2YTRhMmQ2MzRiODJmNTA0NzJhMTIyOTRmYmRmZDc3MWI3M2RlOTUyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWNjNDdiZTc1OTBlYWM0NTlkODk4M2FiNWRjMmUyZmQxMzI2NGVhYzMzZTljOGE5ZjdiZDYxMzMzZGIzYjQ4NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_32ff70abaf084ddd82b573d6f9fb24a5",
+      "statement": "RightsService::new takes the pool and the ONE_ON_ONE_SHARING setting, and RightsService::local additionally takes a CoreGrant so only the core can build local mode's service.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/rights.rs#L85-L105",
+          "version": "repo-lines-v1:sha256:c219eb1927d6c601cbd693b5c5bd28917602bc2b526a1fca135e1d161e602805:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMzViN2NhM2E5ZWE1MDYxNWFiY2EzYmQ1N2QyMjQzNGExZTM0NjU3N2UwYzIwZTdmZjMzOTIyNTIyYzdjNzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzMmI4NTRkN2E0NDI1NThjMDE4ZDc0M2RlMjZlYzlmMzk1NzI5MGMxNjEzM2E4NDljOGEwZWY0YzNlZTYyYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMmVjOWJiMzhiOTMxMjJhNTg4NTExOGYyZjc2NjZkYTBmMTlmYTNmOTQ1ZWQ2ZDIyYjYyMDFjZDk1ODRhYWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_209fe521f0eb4ed891c82c6308303f0e",
+      "statement": "RightsService exposes managed, manager_of and archived_one_on_one checks that each take a ManagerContext.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/rights.rs#L146-L190",
+          "version": "repo-lines-v1:sha256:eed9f18b8a2b53ed2687a3a2730ac72f1443a91902ac1229d43e4b9da78ce7c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1YTFiZjVlMGFiZjg4M2QxYTU3ODcwM2VjODIwOWY4YTc5ZTY3OTczYjM4YzQzYTBlNjBlNDYwYTBjNDhiODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYTIwN2Y4NDIwZTU3ODcyYWU3YTY3ZjliYjU1NWVjNDlhMWNkMmI5MDBjOWY1NmE1MTI5MGY5ODAxYjRlM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1ZDA2NzliNDc2ZmMyNTNjYTdlZTRmNDM0OTFmNzRmNWJjZmZjNzAwZGJiZjEwMDY1ODlkNWRmNzNjN2Q5Y2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYmYxM2E3Njc0NjQxOWNmMmM3ZDA2MWY3ZWRiZjRhYTU2MjA3ZjE3OWUwZjI5MjE4OTAzNWMzMjBkMzY0OGIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-04T20:09:48.950Z"
+  }
+}

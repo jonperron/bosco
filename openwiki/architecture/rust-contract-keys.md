@@ -13,6 +13,13 @@ sources:
   - resource: repo://apps/api/src/crypto/master-key-rotation.ts
   - resource: repo://apps/api/src/crypto/master-key-state.filter.ts
   - resource: repo://apps/api/src/crypto/rotate-master-key.command.ts
+  - id: openwiki-source-04a6f178e08f3579f3e63a00
+    resource: repo://crates/bosco-api/src/error.rs
+  - id: openwiki-source-488b30e48657e3b8a29f5ac5
+    resource: repo://crates/bosco-core/src/lib.rs
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Manager keys and master key rotation in Rust

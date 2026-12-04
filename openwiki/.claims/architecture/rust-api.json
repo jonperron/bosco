@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3a2d56fe1b496880ceb88a33840ebbb03234994db5c567caab31c016cef993ce",
+  "claims": [
+    {
+      "id": "claim_d47692389a9f4cfea80f26092daf7938",
+      "statement": "The Rust config declares the same eighteen ENV_KEYS as the Nest API.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/src/config/env.ts#L7-L26",
+          "version": "repo-lines-v1:sha256:1078f1a996c654ec529b56bb08c68731ddc1cfc3c9ff19eae63598444013276f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNzIzNmRhMTViY2EyODMyNGNlZDEwZTE0ZmEyNTRhNmY5NmQzZGM5ZjFjZWUyNGI5MTAwYjZmNTVlZjI2YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZGM3NmQxMmU1MzA0ZDMwNzllZGI1Zjg5MDAwN2VhMDVmMjI2ZTRkOTNiNjk1Njg0NjBjYWZhZjgwMDc0NGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMDdhYmQ2ZmE5Y2MwNGVjMzQ3ZGU1NmZjYWM2MjJlZGFmMjlhOGEyMjhjMWI3ZDczNjhlYTRjZDFhMTA1YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyZDNlZjk5OWI1YzNmOWNkZWQ2NmE3ZTQ5ZjJiNzc1YzkyZWU0MTg2YjBhNTA5NjFjNjRlMzkxNjcyMjMxNTEifQ"
+        },
+        {
+          "resource": "repo://crates/bosco-api/src/config.rs#L15-L34",
+          "version": "repo-lines-v1:sha256:afe978946130e41bbcd181444808149c96dd2a8ed2d6559066b1b514852b5957:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkNTkzZTg1MGQxMTYwMDRkOTY5YzY1NWNmNjUyZDMzNzQyYzg4OGY3OGNkYjcxMDBhMzUxNTJlNzcwYTU0ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmODFhZjRjZjcxNGI2YmM4Zjg1ODJlNWEwYTRlMzMxMmI3YTNiYzBmOTBlZjk0YTMwYjZlMWJlNjMxMzVjNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwZjQxN2Y1NDk0MjY0NDMwOTczZDNlNzc4MGYwMzMyOGZlODAzMGQ3YjljMmM5M2I5NGNmMjdjYzIyNmMwZDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa6bb00527004508a2e8880ad52f2156",
+      "statement": "Unmatched requests answer Nest's 404 body with message 'Cannot <METHOD> <target>', error 'Not Found' and statusCode 404.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/app.rs#L255-L268",
+          "version": "repo-lines-v1:sha256:40e3d5132a2df3ee23e8b2d0410a92fcd009ca0a908e6bc45d1df9b0fd3a5be6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyZDkyMTVhOTNhZDVmZmVkYTZkOWYyNjg0MDgyNWRmMGNiYjYzNThkYjBjNGMyOThjMGJkMDNiMDdkN2Q2NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkNmE2ZWQyNjI5YTVlMjhmZWM2MTljNWU3ZjAzMDMwOWI5OGFmNzdkMzNlNzdhZmExZmQ0Nzc4MmUxMzFjNWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3aecaab721ef46d6b3c4e66f1c3356b3",
+      "statement": "serve.rs uses a 60 second header read timeout and waits 8 seconds for in-flight requests on shutdown.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/serve.rs#L1-L10",
+          "version": "repo-lines-v1:sha256:7fbf9af9d63075ec15c6f12e8b30f19d0a3eef2ae7abe334fbdecee65efb50ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTY5MmFhMTE2YTk1MmY2MDc2MjljMzdlMDhkZTViYjYwZDIyNzk2ZDU1MzU3ODVhNWJhMzcyNWUwN2NiOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NTQzMzg2YjYwNjc3MzNlMGYzMzI4ZjY4NjA4ZGIwZDgyNGFkNjE5MDg5YWEyNjYzMzA0Yjk5ZTFmNGU5MTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0ZmQwMmU1MDI2YWQ1NDdkY2I3YzY0OWQ5MDRlMDI1ZmFjODc3MDJmMWQ4YTZiOWViOGU5YzFhMDg3NmMwOGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c7668465b0a496a80880e66e3bc92d1",
+      "statement": "The router merges the health, auth, docs-json, GDPR, session, people, people import, manager key, modules and teams routes.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/app.rs#L94-L136",
+          "version": "repo-lines-v1:sha256:221ce59ac29d21729f9423650769961ed15880a70922550c5245b349368c7237:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NWNhMTQ4M2M0MTE1MTU0MTk3NzUwNzE0Yjk0ODc3MGI0YjMyMDY3Nzg1MmZlNWNlOTViOTRiNzI4ZTFlYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MGE3NmYyNmYyNDU1ZGZjMTI4YTdlZWM5MjAxMjZlODYxMWQzYzkyMjlmZTU5NDZiNWQzZDQyOWNjNDYxMDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1b80d9582ae24ff28714bcc8b72b592f",
+      "statement": "DELETE /api/people/{id} runs the 1:1 note handover, every module's erase hook, then the core rows, under the people lock.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/gdpr/erase.rs#L1-L3",
+          "version": "repo-lines-v1:sha256:f835c8f6165072d305d9eae5b0494cf5a302af6728c194eb6d0adcca6414b3c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA0NzMyZWM1NmY0NjAzZjIwMzc4ZjYzZmEzMmQ1NDVhYzRhZGFlMjllYWRlNmRiMWQ5ZjcxZmMyOGViNWJmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFhZTE3Y2M5MmRjYzhlYWNjNTViOGQzNGM2YjY5NGY4YmNmYjc5ZjdhMzRmNGQzNTMxZGM5ZjNhODA4MGNhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZkNzY2NmJlMWQ1NjE2MDVhZjE4NjYzNWFhZjM0MTExMGM4NTUxNzFkMjM3YmVjMmQzYjllZmQ1ZjIxZDRhYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3b10efbef1154ce2b3ad747544428001",
+      "statement": "modules.rs holds the fixed module registry, BOSCO_MODULES resolution, startup checks, GET /api/modules and the enabled modules' routes under /api/modules/<name>, and a unit test checks the registry matches the Nest registry.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/modules.rs#L1-L5",
+          "version": "repo-lines-v1:sha256:2547428536364046d3ee2ace663da7761d2f1976c537f239e86b7a17ea629483:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDEyYjdiYjE2Nzg4YjgxNjIwMmQyYzk0NDFhNThiMDFhMTc3MzhmZGI1M2Q1NGZmMWNhOTRlMDYzNmRlZDdlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQzYzIzNWIyYTViOGQ1MmYzMGE2MWU3MWFhMzMzZWJlYjhmNTdmYTI2NjM3MzU2ZmVjZmNlN2ZmYzA5MTg4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNkMTQxM2M3YmNlM2MzZDNjYTI0MjViYjQwOWEzMDk4ZTVkMzM0NjZiYzlmYzFlMTEwZjhiNWUwMzgwMTMxZiJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-api/src/modules.rs#L205-L230",
+          "version": "repo-lines-v1:sha256:ff5ff60390c57531f81392edc27dbbac1c08ea6ba4761edcde461bafcaa525ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NWZhNTUyYzU0MmQ1NTFhMzBhN2I5Njc3ZWY2NzU2OGEzYjgwODI2N2NjYjZkMDMzZjA1Zjc0YmUzMmJhOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxZjFhZDdlOGJiZGU5ZjhjYjNlNjE3YTkzM2MxOWY1ZmExZjZhNDQ3ZDAzYmMwMjUzMDcxMWE2ZGJjMWU5MDEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-04T20:09:48.950Z"
+  }
+}

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f97bf667da219e7490080bfb1b85ad7197e7b8b7af4f3284641e219e019edcdc",
+  "pageVersion": "sha256:6a96a988129f0158bbc9e90f62ac39a5fc2817d0b34e07b805ed4b5d9c7bda08",
   "claims": [
     {
       "id": "claim_822bd906bd8a4f91a1502ea8c2cbf90c",
       "statement": "Stored wrapped keys and ciphertexts use format version 3: version byte, nonce, then XChaCha20-Poly1305 output, with the manager key sealed under the master key and bound to the owner id.",
       "evidence": [
         {
-          "resource": "repo://packages/crypto/src/format.ts#L112-L120",
-          "version": "repo-lines-v1:sha256:2666247ada0315350f30bf8977095d79e88a673322ada89b5c8c0c47378ae927:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmYxMTM5N2Y5ZDdjNDdlMDBiMjI5NzMyYzRiMzU5MTgxMWZlYWYzNTM3ODM0ZmNkNTI2ZTgyMThhNDhjZWJhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://packages/crypto/src/format.ts#L140-L149",
+          "version": "repo-lines-v1:sha256:21faaf30fc77e6675e35d68abacfa196f7a9d8657de252de817a657ac744520d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmODdkYWRmNDQzOTI4YTBiMjA0NWZkNTM3MzllMGE0ZTE0ZmYyYTM4OTc2MDJhMjdjOGU0YTlmNjgwMTBmNzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://packages/crypto/src/format.ts#L3-L6",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://docs/crypto-envelope.en.md",
-          "version": "repo-file-v1:sha256:fd0e9b8045ee618b6483de89d03384c76e02b1dd29a6f4437e78298982e500e0"
+          "version": "repo-file-v1:sha256:7e090e9bcabcd62bd00038e39dc58ef79b53fb56cd28621d359413862fd8f8a5"
         },
         {
           "resource": "repo://packages/db/migrations/0007_drop_recovery_key.sql#L1-L4",
@@ -69,12 +69,12 @@
       "statement": "Modules encrypt and decrypt only through the core contract, which needs the crypto right, always uses the session's manager, and prefixes the purpose with module:<name>: so one module cannot decrypt another's data.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/modules/core-contract.ts#L60-L93",
-          "version": "repo-lines-v1:sha256:f1325e4227555f3bf722280e9563bcb3b34d11a7f362ed395d605c660320988f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ODM5NTkzMWVlODRlYjk3ZDI4YmQzZGI1NmI1YzJiZjIyOGFlNWQ5MjE2MDdjZGM3YmY1OTNhM2M5ZDk4MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwZGY0MDNhYjYyOGQzNjA1OGUzZmViNjczYzM4ODBhZDJhZmVhYjk0ZTM3NDUzYWNjY2RjMmM5ZTg3MTI3MTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2OWU5MGYwOTUxOWYzNjcyNThmMWFmZDA0OWYyYzdhYzJhZGI3ZjQwOWYwZmVkNzI3MDYwMzRjZDI2NzcwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3ZjkxNDAwMDE3NjNjZjQxNDNmMjllYjBiNWVkNGZmMTBkMjRkNTlkNjUxY2Y0MzFhYjc3NzllMDA4Nzk0YWMifQ"
+          "resource": "repo://apps/api/src/modules/core-contract.ts#L100-L180",
+          "version": "repo-lines-v1:sha256:6485710d5ed6d560d0f3e827541c6ad3dca46ccba09ec024cdc62a30c574fbcb:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNjdhZGIzMTY3NWQ5NTE1YmM1ZGU0YmRjMWUxMzY1MjUzY2YxNGQ0ZjJmYjAxZjk4NjJhNDYwYzU0MWJjMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyODcwMTY5N2VmZDNkZmMwY2M0NjJhNTllZTJlYjBjMTI1MTI3NTljOThlMjExYjkzZjhlZDk1NTBkZTM5MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhNDkxMGUxYjRmOGYyMTA2NWMwNjI0OGI2NDgwZGNlZWZkMzBmZjEwOTExZTQxNWFkNTY2Yzk0NzU2Yzc1NmEifQ"
         },
         {
-          "resource": "repo://apps/api/test/modules/core-contract.test.ts#L69-L87",
-          "version": "repo-lines-v1:sha256:b3840c27b2c08e7f8f0822c14390189640ce46124b46f295a2c44c38bf1f1f88:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlODk0YTdkYmZkMGNlY2NhYjBhNTQwNDFkMTdiYjliZGQ0ZDFlYzAwMGY1OGExZjVhZDM2NjQ2YjA3MjBmZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiZGJmMmE1NDcxNDIzNWI1N2ViNjg2YjI4NDhjYTk0MjU0YjhmZmE1ZjhkZDIzMjUwZTcyYzIxOTc0ZjE3ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZWI4ZDQ4NzIxNmZiM2YxMGIzZjEyZDQ1ZTM3ZjA4MmMwODhlMmRlODc3NDA1OGJiMzU1NDJlZDQ5YjhkMWIifQ"
+          "resource": "repo://apps/api/test/modules/core-contract.test.ts#L98-L150",
+          "version": "repo-lines-v1:sha256:27e829736885cae352997a46496ea74bc93cceddfa1810b50e7743e70bacc35c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlODk0YTdkYmZkMGNlY2NhYjBhNTQwNDFkMTdiYjliZGQ0ZDFlYzAwMGY1OGExZjVhZDM2NjQ2YjA3MjBmZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiZGJmMmE1NDcxNDIzNWI1N2ViNjg2YjI4NDhjYTk0MjU0YjhmZmE1ZjhkZDIzMjUwZTcyYzIxOTc0ZjE3ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2MGQ3NmZkNGY3MWYzNmVjY2ExYTQyNTY3MTAwYzkyNzg0YTE5NjY1NGIxZjY4MGQ0M2RhZjYwZTVkODQ1YmUifQ"
         }
       ]
     },
@@ -108,13 +108,13 @@
       "evidence": [
         {
           "resource": "repo://apps/api/test/crypto/no-master-key.integration.test.ts#L41-L62",
-          "version": "repo-lines-v1:sha256:ee111bfa1a0db9849aea2558dac9e9be030d46c0693220be214869a4b553dea9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOTAzNmNhZjkwNTBmZTMwODVkZTJlYTE5MzJjNTg2YzM5MzEwNTIzZjZkMTIyMGRiM2Y3OGZlOWNjOTE3ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhMDc4Zjc1N2U2ZDBmZWM0NjI3NzZhZTg2YWE3ZGUxMDczZTJmMDFiZGI2MDBmZWJhNjQ2MWIyNGIyMDVhNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0ODMzNGMwNWY2Y2M2YTY1OTgyNjM4YWFiMDkwYWI0MDQ0ZWRjMTBiN2M3YzQyNGMwOTJjOTIwNTU3OTA2NzkifQ"
+          "version": "repo-lines-v1:sha256:00b92cab18088e12ce2452e620a9cb402662a76df91a7b3fd52e67d287bbd05f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOTAzNmNhZjkwNTBmZTMwODVkZTJlYTE5MzJjNTg2YzM5MzEwNTIzZjZkMTIyMGRiM2Y3OGZlOWNjOTE3ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhMDc4Zjc1N2U2ZDBmZWM0NjI3NzZhZTg2YWE3ZGUxMDczZTJmMDFiZGI2MDBmZWJhNjQ2MWIyNGIyMDVhNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0ODMzNGMwNWY2Y2M2YTY1OTgyNjM4YWFiMDkwYWI0MDQ0ZWRjMTBiN2M3YzQyNGMwOTJjOTIwNTU3OTA2NzkifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-11-30T19:48:13.148Z"
+    "at": "2026-12-04T20:09:48.950Z"
   }
 }

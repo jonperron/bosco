@@ -18,6 +18,10 @@ sources:
   - resource: repo://apps/api/src/gdpr/person-export.service.ts
   - resource: repo://apps/api/src/gdpr/person-erase.service.ts
   - resource: repo://apps/api/src/gdpr/retention.service.ts
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-04T20:09:48.950Z
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 ---
 
 # GDPR core in Rust (bosco-contract)
@@ -227,12 +231,12 @@ database with a probe module (fixture migrations) and example-notes: the
 guard statuses, erasure of every module enabled or not, self erasure with the
 cookie cleared, `StillManages`, a module failure rolling its own transaction
 back (503, core intact) then a retry, a `pg_sleep` cancelled by the statement
-timeout (503 in about 5 s, people lock released), the Nest-served guard (a
-set-up `career` refuses, nothing deleted), the note handover (moved, archived,
+timeout (503 in about 5 s, people lock released), the note handover (moved, archived,
 re-sealed, readable by the new owner, `reencrypt` entry; 409
 `notes_subject_unmanaged`, 409 `notes_owner_no_key`, 501 with nothing moved;
 a tampered field dropped with a `discard` entry; an unsupported format failing
-with nothing dropped) and local mode (#100). Not ported: Nest's owner key gone
+with nothing dropped) and local mode (#100). The Nest-served guard test went
+with the guard in step 4c. Not ported: Nest's owner key gone
 mid-handover case.
 
 ```bash

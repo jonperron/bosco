@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d768c9fcce68c2f9fb4a8da3e765fa7219d7f98c59a6497a90fb0e0f45b507ba",
+  "pageVersion": "sha256:88c5a9864bc04d6b8d70a107927d2cda9082b1d856a6eaf404cc5cfc271225ae",
   "claims": [
     {
       "id": "claim_b71b4b3639bb40e0b7fd890b2da9e940",
@@ -77,8 +77,8 @@
       "statement": "The compose postgres service uses postgres:19 bound to 127.0.0.1.",
       "evidence": [
         {
-          "resource": "repo://docker-compose.yml#L1-L12",
-          "version": "repo-lines-v1:sha256:06544d082f5b17c4a90a07dd79ede23fc7b9e2368ecdd43d70052d66967abd88:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0Y2IyNjkyMzM2NDEwYWMyNzcxMjczYTExYmI5NzRlNmZlNDQ3ODUwMzExZGQ5NzhmOTM4N2MyMzk2ZmFkODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxM2Y0ZDk2NjFlOWQyYzNlMWEyODllNTgzMjI5OWJlYTE0Y2RiNjRiZjg4NjYxZGY3MTdiMTJmYTAyZDAxMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljODdmMmY1ZWNlN2M4ZTY0NTI2OTZlYWUwNDA2MDgxYWNiMjQ0YzA4NjJiNjYyOWY5NGViMTJiMWZmZGE4NmQifQ"
+          "resource": "repo://docker-compose.yml#L35-L44",
+          "version": "repo-lines-v1:sha256:afb4d424de584234d75965a25655374ac8abae7119c1494ba6527510a3a07387:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNzNmY2NkYzk5ZWE4MzU5NjdjN2RlZTdlZmJlZDFmM2NhODcyNjBkOTI5MzE4NTBmZGQ2NmRhOGNiMTJmMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhYTI2Zjk4MTBlOTgwZjQwMTU2MTFlMDQ1YzhlMTczMTM1MjA3OWI3MWZiNThiZTE0MTY3YjZlN2I4OGNmNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwYjAzMTYxMTRlYTIxZmNhZmU0NjUzNjNkY2U5MTBjM2UyODBlY2UxM2Q2ZDZlZDg0ZDgyN2IyNGNmOWVhNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhYzNjYmZjZDE3NWNhZjViYmQzYjJiMGI1OWI3NzU5NDBhMjcxMDJiN2Q0ZjY4ZDY0MDg1MDI5OTdiNDI4MTcifQ"
         }
       ]
     },
@@ -159,6 +159,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-11-30T19:39:39.673Z"
+    "at": "2026-12-04T20:09:48.950Z"
   }
 }

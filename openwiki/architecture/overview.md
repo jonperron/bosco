@@ -24,10 +24,10 @@ sources:
     resource: repo://tsconfig.base.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-30T19:39:39.673Z
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Monorepo architecture
@@ -43,7 +43,8 @@ core contract API) are listed in `CLAUDE.md`.
 
 ## Workspaces
 
-`pnpm-workspace.yaml` declares `apps/*`, `packages/*` and `modules/*`.
+`pnpm-workspace.yaml` declares `apps/*`, `packages/*`, `modules/*` and `crates/*`
+(the Rust crates carry a `package.json` so Turborepo runs their cargo tasks).
 
 | Workspace | Package | What it is | Page |
 | --- | --- | --- | --- |

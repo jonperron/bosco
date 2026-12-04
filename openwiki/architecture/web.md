@@ -31,7 +31,7 @@ sources:
 generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-11-30T19:39:39.673Z
+    at: 2026-12-04T20:09:48.950Z
 ---
 
 # Web application (React + Vite) and i18n
