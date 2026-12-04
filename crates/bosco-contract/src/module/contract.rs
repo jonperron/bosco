@@ -15,9 +15,10 @@ use bosco_crypto::{ErrorKind, Plaintext};
 use bosco_db::DriverError;
 use bosco_db::access::{self, AccessError};
 use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
+use bosco_db::people_lock::PeopleLockError;
 use bosco_db::teams::{self, TeamError};
 use serde_json::{Map, Value};
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 
 use super::{ModuleManifest, ModuleRight};
@@ -133,6 +134,17 @@ pub struct OneOnOneNote {
     pub purpose: String,
 }
 
+/// What [`CoreContract::hold_manager`] found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ManagerHold {
+    /// The manager exists; their erasure waits for the transaction to end.
+    Held,
+    /// The manager was erased while the request was in flight: record nothing of theirs.
+    Gone,
+    /// A people write held the lock past the transaction's `lock_timeout`: retry later.
+    Busy,
+}
+
 /// What the core lends the modules, built once at startup; it hands each request a
 /// [`CoreContract`] and never gives itself to a module.
 pub struct ModuleServices {
@@ -228,6 +240,23 @@ impl CoreContract {
     /// The manager this contract answers for, to record who wrote what. No right.
     pub fn manager_id(&self) -> PersonId {
         self.manager.person_id()
+    }
+
+    /// For a write that records [`Self::manager_id`] in the module's `transaction`: holds off
+    /// the manager's erasure until that transaction ends, then checks they still exist, so the
+    /// id cannot land after their erasure cleared it. Bounded by the transaction's
+    /// `lock_timeout`. No right.
+    pub async fn hold_manager(
+        &self,
+        transaction: &mut Transaction<'_, Postgres>,
+    ) -> Result<ManagerHold, ContractError> {
+        let manager = self.manager_id().0;
+        match access::hold_person(transaction, &self.services.pool, manager).await {
+            Ok(true) => Ok(ManagerHold::Held),
+            Ok(false) => Ok(ManagerHold::Gone),
+            Err(AccessError::PeopleLock(PeopleLockError::Busy)) => Ok(ManagerHold::Busy),
+            Err(other) => Err(other.into()),
+        }
     }
 
     /// The install's one currency, an ISO 4217 code (`BOSCO_CURRENCY`). No right.

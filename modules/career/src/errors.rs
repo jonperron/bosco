@@ -113,6 +113,13 @@ pub const TOO_MANY_COMPETENCIES: CareerError = conflict(
     "This path holds the most competencies.",
 );
 
+/// The manager was erased while their write was in flight: their session is gone too.
+pub const MANAGER_GONE: CareerError = CareerError::Coded(
+    StatusCode::UNAUTHORIZED,
+    "manager_gone",
+    "Your account no longer exists.",
+);
+
 /// Postgres' SQLSTATE of a database error, if it is one.
 pub fn sql_state(error: &sqlx::Error) -> Option<String> {
     match error {

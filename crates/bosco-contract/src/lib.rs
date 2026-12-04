@@ -103,9 +103,9 @@ pub use axum;
 pub use module::http;
 pub use module::{
     ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAX_JOB_DATA_BYTES,
-    MAX_PURPOSE_LENGTH, ManagedContractPerson, Module, ModuleDatabase, ModuleError, ModuleFuture,
-    ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote, ResealError, ResealOneOnOne,
-    Resealed, SealedField, SealedOneOnOne, one_on_one_purpose,
+    MAX_PURPOSE_LENGTH, ManagedContractPerson, ManagerHold, Module, ModuleDatabase, ModuleError,
+    ModuleFuture, ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote, ResealError,
+    ResealOneOnOne, Resealed, SealedField, SealedOneOnOne, one_on_one_purpose,
 };
 
 pub use bosco_crypto::{CryptoError, Plaintext};
