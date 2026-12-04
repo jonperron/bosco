@@ -1,7 +1,7 @@
 //! The career module (lot R5 step 4; port of `src/*.ts`): 1:1s with encrypted notes, the career
 //! profile and objectives (step 4a); the career paths, the growth routes (placement,
-//! assessments, skills to grow) and every GDPR slice (4b). The training plan and plan builder
-//! routes are not ported yet. It reaches the core through its [`CoreContract`] only, and its
+//! assessments, skills to grow), the training plan (training items, team pools) and every GDPR
+//! slice (4b). The plan builder route is not ported yet. It reaches the core through its [`CoreContract`] only, and its
 //! tables through its own [`ModuleDatabase`]. Not registered yet: Nest serves career until
 //! step 4c.
 
@@ -31,6 +31,9 @@ mod one_on_ones;
 mod one_on_ones_gdpr;
 mod one_on_ones_routes;
 mod profile;
+mod training;
+mod training_dto;
+mod training_routes;
 
 use bosco_contract::axum::Router;
 use bosco_contract::axum::extract::DefaultBodyLimit;
@@ -108,6 +111,12 @@ static MANIFEST: ModuleManifest = ModuleManifest {
     growth_routes::list_skills,
     growth_routes::set_skill,
     growth_routes::remove_skill,
+    training_routes::list_items,
+    training_routes::create_item,
+    training_routes::update_item,
+    training_routes::remove_item,
+    training_routes::read_budget,
+    training_routes::set_budget,
 ))]
 pub struct CareerApi;
 
@@ -127,6 +136,7 @@ impl Module for Career {
             .merge(objectives_routes::router())
             .merge(career_paths_routes::router())
             .merge(growth_routes::router())
+            .merge(training_routes::router())
             .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
             .with_state(db)
     }

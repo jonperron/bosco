@@ -31,3 +31,6 @@ mod paths_erase_race;
 mod paths_gdpr;
 mod paths_rights;
 mod rights;
+mod training;
+mod training_charge;
+mod training_rights;

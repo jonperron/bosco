@@ -187,8 +187,8 @@ fn the_career_contract_matches_nest_on_its_ported_paths() {
     }
     assert_eq!(
         paths.len(),
-        27,
-        "the 4a paths (1:1s, profile, objectives), the 4b career paths and growth"
+        30,
+        "the 4a paths (1:1s, profile, objectives), the 4b career paths, growth and training"
     );
     assert_eq!(
         lines, ACCEPTED,

@@ -52,7 +52,7 @@ fn request(f: &Fixture, route: &str, path: &Seeded) -> (Method, String, Option<V
 }
 
 /// Actor, token, and the refusal every route answers them (None: the route's success).
-fn actors(f: &Fixture) -> [(&'static str, String, Option<StatusCode>); 7] {
+pub fn actors(f: &Fixture) -> [(&'static str, String, Option<StatusCode>); 7] {
     [
         ("current", f.current.clone(), None),
         ("previous", f.previous.clone(), Some(StatusCode::NOT_FOUND)),

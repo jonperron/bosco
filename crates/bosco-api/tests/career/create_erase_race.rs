@@ -1,7 +1,7 @@
-//! A 1:1, objective or growth write about a person racing that person's erasure: once the erasure
-//! commits, no row is about them. The erasure is held after its career step (on the person row
-//! its core step deletes), so the create comes in the window where the career rows are already
-//! erased but the person still exists.
+//! A 1:1, objective, growth or training write about a person racing that person's erasure: once
+//! the erasure commits, no row is about them. The erasure is held after its career step (on the
+//! person row its core step deletes), so the create comes in the window where the career rows
+//! are already erased but the person still exists.
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -20,7 +20,8 @@ async fn about(pool: &PgPool, person: &str) -> i64 {
          + (select count(*) from module_career.objective where person_id = $1::uuid) \
          + (select count(*) from module_career.career_placement where person_id = $1::uuid) \
          + (select count(*) from module_career.assessment where person_id = $1::uuid) \
-         + (select count(*) from module_career.skill_to_grow where person_id = $1::uuid)",
+         + (select count(*) from module_career.skill_to_grow where person_id = $1::uuid) \
+         + (select count(*) from module_career.training_item where person_id = $1::uuid)",
     )
     .bind(person)
     .fetch_one(pool)
@@ -111,6 +112,21 @@ async fn skill_put_during_the_erasure_of_its_person_is_refused() {
     write_during_the_erasure(Method::PUT, |path| {
         let body = json!({ "nowLevel": 3, "targetLevel": 4 });
         (format!("skills/{}", path.competencies[0]), body)
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn training_item_create_during_the_erasure_of_its_person_is_refused() {
+    let item = json!({ "year": 2026, "title": "Course", "type": "course", "status": "planned" });
+    create_during_the_erasure("training-items", item).await;
+}
+
+#[tokio::test]
+async fn training_item_put_during_the_erasure_of_its_person_is_refused() {
+    write_during_the_erasure(Method::PUT, |_| {
+        let item = json!({ "year": 2026, "title": "Course", "type": "course", "status": "done" });
+        (format!("training-items/{}", Uuid::new_v4()), item)
     })
     .await;
 }
