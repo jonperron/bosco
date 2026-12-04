@@ -513,6 +513,15 @@ fn an_unreadable_env_file_stops_the_start() {
     );
 }
 
+#[cfg(not(feature = "test-issuer"))]
+#[test]
+fn a_set_test_oidc_issuer_stops_a_build_without_the_feature() {
+    let stub = ("BOSCO_TEST_OIDC_ISSUER", "http://127.0.0.1:4100");
+    let issue = single_issue(&google(&[stub, ("NODE_ENV", "test")]));
+    assert!(issue.contains("this build does not support"), "{issue}");
+}
+
+#[cfg(feature = "test-issuer")]
 #[test]
 fn the_oidc_issuer_is_google_unless_the_test_override_passes_its_guard() {
     assert_eq!(
