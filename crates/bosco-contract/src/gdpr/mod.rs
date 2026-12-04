@@ -5,25 +5,26 @@
 //! and [`GdprService::erase_departed`] take a `bosco-db` [`CoreGrant`], which module crates
 //! cannot build; `bosco_core::erase_person` and `bosco_core::RetentionService` are the way in.
 //!
-//! Module seam (R5): the modules' GDPR hooks belong to R5's `Module` trait, not built here.
-//! Each service takes the module step as a closure, called at the point Nest runs its module
-//! hooks; the callers pass a no-op until R5 exists.
+//! Module seam: each service takes the module step as a closure, called at the point Nest runs
+//! its module hooks. The erase route passes [`ErasureModules::erase`] (lot R5 step 3).
 //!
 //! - Export: the closure returns the `modules` section (by module name); it runs after the core
 //!   snapshot and before the `export` audit entry, so no export leaves without its trace.
 //! - Erase: the closure gets an [`ErasureStep`] and runs after the checks, under the people
 //!   lock, before the core rows go (Nest's `beforeCore`: the 1:1 note handover, then every
-//!   module's erase). Its error rolls the core back and comes out unchanged: R5 maps a module
-//!   failure to [`GdprError::ErasureIncomplete`]; [`ErasureStep::note_owners`] refuses with
+//!   module's erase). Its error rolls the core back and comes out unchanged: a module
+//!   failure is [`GdprError::ErasureIncomplete`]; [`ErasureStep::note_owners`] refuses with
 //!   [`GdprError::SubjectUnmanaged`].
 //!
 //! The whole step is bounded by [`MODULE_ERASE_TIMEOUT`], since the people lock is held meanwhile
-//! (Nest bounds each statement instead: `MODULE_ERASE_TIMEOUT_MS`). What R5's erase step must
+//! (each module statement is bounded too: [`MODULE_STATEMENT_TIMEOUT`]). What the erase step must
 //! keep (Nest does): every module erase idempotent, since the modules run on their own
 //! connections: a core failure (or the timeout) after them leaves them erased, and the retry runs
-//! them again. Erasing a manager also drops their key: the erase route waits for R5's handover.
+//! them again. Erasing a manager also drops their key: [`ErasureModules`] hands their 1:1
+//! notes over first.
 
 mod export;
+mod modules;
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -40,6 +41,7 @@ use serde_json::{Map, Value};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
+use crate::keys::KeyError;
 use crate::proofs::{Managed, ManagerContext, PersonId};
 use crate::rights::{RightsError, RightsService};
 
@@ -47,6 +49,7 @@ pub use export::{
     ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership, ExportedPerson,
     ExportedTeam, JsTime, PersonExport,
 };
+pub use modules::{ErasureModules, MODULE_STATEMENT_TIMEOUT};
 
 /// Whom a GDPR export or erasure is about, with the proof the manager may ask: themselves, or a
 /// person they manage now (Nest: "the person's current manager, or the person themselves").
@@ -141,6 +144,12 @@ pub enum GdprError {
     /// 409 `notes_subject_unmanaged`.
     #[error("a person the 1:1 notes are about has no manager")]
     SubjectUnmanaged,
+    /// 409 `notes_owner_no_key`: a manager who would receive the 1:1 notes has no key.
+    #[error("a manager who would receive the 1:1 notes has no key")]
+    OwnerNoKey,
+    /// 501 `NO_MASTER_KEY`: 1:1 notes to hand over, and the install has no master key.
+    #[error("encryption is not configured")]
+    NoMasterKey,
     /// 503 `erasure_incomplete`: a module could not erase; nothing of the core was deleted.
     #[error("a module could not erase its data")]
     ErasureIncomplete,
@@ -153,6 +162,9 @@ pub enum GdprError {
     /// 500. Log [`GdprError::code`], not the error itself.
     #[error(transparent)]
     Access(AccessError),
+    /// 500: a key check of the note handover failed. Log [`GdprError::code`].
+    #[error(transparent)]
+    Key(KeyError),
     /// 500. Log [`GdprError::code`], not the error itself.
     #[error(transparent)]
     Database(#[from] DriverError),
@@ -167,6 +179,8 @@ impl GdprError {
             Self::StillManages => "still_manages",
             Self::LocalSelfErasure => "local_self_erasure",
             Self::SubjectUnmanaged => "notes_subject_unmanaged",
+            Self::OwnerNoKey => "notes_owner_no_key",
+            Self::NoMasterKey => "no_master_key",
             Self::ErasureIncomplete => "erasure_incomplete",
             Self::PeopleWritesBusy => "people_writes_busy",
             Self::NotDeparted => "not_departed",
@@ -174,6 +188,7 @@ impl GdprError {
                 return error.code().unwrap_or_else(|| "error".to_owned());
             }
             Self::Access(_) => "error",
+            Self::Key(error) => error.code().unwrap_or("error"),
         };
         code.to_owned()
     }

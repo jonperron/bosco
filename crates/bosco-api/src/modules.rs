@@ -11,7 +11,7 @@ use axum::extract::{Extension, Request};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::routing::get;
 use axum::{Json, Router};
-use bosco_contract::{Module, ModuleDatabase, ModuleServices};
+use bosco_contract::{ErasureModules, Module, ModuleDatabase, ModuleServices};
 use bosco_core::ModuleSetupError;
 use serde::Serialize;
 use utoipa::ToSchema;
@@ -37,6 +37,9 @@ pub struct EnabledModules {
     pub names: Vec<String>,
     /// The Rust modules among them, each with its own database.
     pub hosted: Vec<(&'static dyn Module, ModuleDatabase)>,
+    /// What the GDPR erasure runs: every registered module, enabled or not, and the Nest-served
+    /// ones it must refuse for. `None` (no database URL) mounts no erase route.
+    pub erasure: Option<Arc<ErasureModules>>,
 }
 
 /// The registered modules `names` enables, in its order (Nest's `resolveEnabledModules`), after
@@ -108,17 +111,27 @@ pub fn assert_module_retention(
 }
 
 impl EnabledModules {
-    /// Gives each enabled Rust module its database, connected as its own role (lazy).
+    /// Gives each enabled Rust module its database, connected as its own role (lazy), and the
+    /// erasure every `registered` module (Nest's erasure runs every module compiled in).
     pub fn new(
         names: Vec<String>,
+        registered: &[&'static dyn Module],
         enabled: &[&'static dyn Module],
         database_url: &str,
     ) -> Result<Self, ModuleSetupError> {
-        let hosted = enabled
-            .iter()
-            .map(|module| Ok((*module, bosco_core::module_database(database_url, *module)?)))
-            .collect::<Result<_, ModuleSetupError>>()?;
-        Ok(Self { names, hosted })
+        let connect = |modules: &[&'static dyn Module]| {
+            modules
+                .iter()
+                .map(|module| Ok((*module, bosco_core::module_database(database_url, *module)?)))
+                .collect::<Result<Vec<_>, ModuleSetupError>>()
+        };
+        let hosted = connect(enabled)?;
+        let erasure = ErasureModules::new(database_url, connect(registered)?, &NEST_MODULES)?;
+        Ok(Self {
+            names,
+            hosted,
+            erasure: Some(Arc::new(erasure)),
+        })
     }
 
     /// Only names: no Rust module is enabled.
@@ -126,6 +139,7 @@ impl EnabledModules {
         Self {
             names,
             hosted: Vec::new(),
+            erasure: None,
         }
     }
 }

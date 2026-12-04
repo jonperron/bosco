@@ -29,6 +29,7 @@ use utoipa::{Modify, OpenApi};
         crate::people_import::import_csv,
         crate::people_import::hand_over,
         crate::gdpr::export,
+        crate::gdpr::erase::erase,
         crate::manager_keys::status,
         crate::manager_keys::create,
         crate::modules::list,

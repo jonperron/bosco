@@ -104,15 +104,16 @@ pub use module::http;
 pub use module::{
     ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAX_JOB_DATA_BYTES,
     MAX_PURPOSE_LENGTH, ManagedContractPerson, Module, ModuleDatabase, ModuleError, ModuleFuture,
-    ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote, one_on_one_purpose,
+    ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote, ResealError, ResealOneOnOne,
+    Resealed, SealedField, SealedOneOnOne, one_on_one_purpose,
 };
 
 pub use bosco_crypto::{CryptoError, Plaintext};
 pub use bosco_db::accounts::OidcIdentity;
 pub use gdpr::{
-    ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
-    ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
-    MODULE_ERASE_TIMEOUT, PersonExport,
+    ErasureModules, ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry,
+    ExportedMembership, ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService,
+    GdprSubject, JsTime, MODULE_ERASE_TIMEOUT, MODULE_STATEMENT_TIMEOUT, PersonExport,
 };
 pub use keys::{
     KEY_EXISTS, KeyError, MASTER_KEY_RETRY_AFTER_SECONDS, ManagerKeyStatus, ManagerKeys,

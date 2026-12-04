@@ -1,7 +1,8 @@
 //! `GET /api/people/{id}/export`: the GDPR export of one person (Nest's
-//! `PersonExportController`), with each enabled Rust module's section. The erase route comes
-//! with R5's module handover.
+//! `PersonExportController`), with each enabled Rust module's section; and
+//! `DELETE /api/people/{id}`, the erasure ([`erase`]).
 
+pub mod erase;
 pub(crate) mod schema;
 
 use std::sync::Arc;
@@ -10,7 +11,7 @@ use axum::extract::rejection::PathRejection;
 use axum::extract::{Extension, Path, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_DISPOSITION};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{delete, get};
 use axum::{Json, Router};
 
 use crate::body::path_uuid;
@@ -23,6 +24,7 @@ use bosco_contract::{
 };
 use serde_json::{Map, Value};
 
+pub use erase::EraseModules;
 pub use schema::PersonExportResponse;
 
 /// The enabled Rust modules, whose export hooks add their sections.
@@ -32,20 +34,27 @@ pub struct ExportModules {
     hosted: Arc<Vec<(&'static dyn Module, ModuleDatabase)>>,
 }
 
-/// The export route, on its state.
+/// The export route, and the erase route when the modules' erasure is known, on their state.
 pub fn router(
     state: AuthState,
     services: Arc<ModuleServices>,
     hosted: Vec<(&'static dyn Module, ModuleDatabase)>,
+    erasure: Option<EraseModules>,
 ) -> Router {
     let modules = ExportModules {
         services,
         hosted: Arc::new(hosted),
     };
-    Router::new()
+    let mut router = Router::new()
         .route("/api/people/{id}/export", get(export))
-        .layer(Extension(modules))
-        .with_state(state)
+        .layer(Extension(modules));
+    if let Some(erasure) = erasure {
+        router = router.route(
+            "/api/people/{id}",
+            delete(erase::erase).layer(Extension(erasure)),
+        );
+    }
+    router.with_state(state)
 }
 
 /// Each enabled module's section, through the contract of the manager exporting (a note they
@@ -149,13 +158,15 @@ fn gdpr_error(error: GdprError) -> ApiError {
         GdprError::StillManages
         | GdprError::LocalSelfErasure
         | GdprError::SubjectUnmanaged
+        | GdprError::OwnerNoKey
+        | GdprError::NoMasterKey
         | GdprError::ErasureIncomplete
         | GdprError::PeopleWritesBusy
         | GdprError::NotDeparted => {
             tracing::error!("gdpr export: unexpected erase-only error {}", error.code());
             ApiError::Internal
         }
-        GdprError::Access(_) | GdprError::Database(_) => {
+        GdprError::Access(_) | GdprError::Database(_) | GdprError::Key(_) => {
             tracing::error!("gdpr export failed: {}", error.code());
             ApiError::Internal
         }

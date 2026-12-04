@@ -18,7 +18,7 @@ use super::{AuthMode, AuthState, GoogleModeOnly, SESSION_COOKIE, SignedIn, read_
 use crate::error::ApiError;
 
 /// Express's `clearCookie(SESSION_COOKIE, COOKIE_BASE)`: same flags as the cookie it ends.
-const CLEARED_SESSION_COOKIE: &str = "__Host-bosco_session=; Path=/; \
+pub(crate) const CLEARED_SESSION_COOKIE: &str = "__Host-bosco_session=; Path=/; \
      Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax";
 
 /// The session routes, on their state.

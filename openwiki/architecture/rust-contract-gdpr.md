@@ -6,6 +6,10 @@ tags: [rust, gdpr, contract, migration]
 sources:
   - resource: repo://crates/bosco-contract/src/gdpr/mod.rs
   - resource: repo://crates/bosco-contract/src/gdpr/export.rs
+  - resource: repo://crates/bosco-contract/src/gdpr/modules.rs
+  - resource: repo://crates/bosco-contract/src/module/handover.rs
+  - resource: repo://crates/bosco-api/src/gdpr/erase.rs
+  - resource: repo://crates/bosco-api/tests/person_erase/main.rs
   - resource: repo://crates/bosco-core/src/retention.rs
   - resource: repo://crates/bosco-core/src/lib.rs
   - resource: repo://crates/bosco-contract/tests/gdpr.rs
@@ -88,15 +92,14 @@ Both are alphabetical today (`career`, `example-notes`).
 `ErasureStep::note_owners(subjects)` is the core half of the 1:1 note
 handover: the current manager of each person the erased manager's notes are
 about, or `SubjectUnmanaged` if one has none. The key check
-(`notes_owner_no_key`, `NO_MASTER_KEY`) and the re-encryption belong to the
-key service and R5. It hangs off the `ErasureStep` the erase closure gets,
+(`OwnerNoKey`, `NoMasterKey`) and the re-encryption are in
+`ErasureModules` (below). It hangs off the `ErasureStep` the erase closure gets,
 which only an erasure past its rights checks builds, so asking who manages
 a person needs no other proof.
 
-## Module seam (R5)
+## Module seam
 
-The modules' GDPR hooks belong to R5's `Module` trait, not built here. Each
-service takes the module step as a closure. Export's gets a `GdprCall {
+Each service takes the module step as a closure. Export's gets a `GdprCall {
 actor, person }`; erase's gets an `ErasureStep` (its `call()`, and
 `note_owners`). `actor` is `None` for the retention purge.
 
@@ -115,12 +118,43 @@ transaction rolls back and the lock goes (Nest bounds each statement instead:
 the tests shorten it (`GdprService::with_module_erase_timeout`; `bosco-core`'s
 dev-dependency enables it too, for the erase tests).
 
-Until R5, callers pass a no-op. What R5's erase step must keep, as Nest does:
+## The module step (lot R5 step 3)
 
-- every module erase idempotent: modules run on their own connections, so a
-  core failure after them leaves them erased, and a retry runs them again;
-- erasing a manager drops their key, so their 1:1 notes are lost unless the
-  handover ran: the erase route must not be wired before the handover is.
+`ErasureModules` (`gdpr/modules.rs`) is the erase route's module step,
+`ErasureModules::erase(step, keys)`, Nest's `beforeCore`. `bosco-api` builds
+it at startup from every registered module (enabled or not, each with its
+`bosco_core::module_database`) and `NEST_MODULES`. A module whose role and
+schema do not exist (never enabled) is skipped, as Nest does. In order:
+
+1. Mixed running: if a module Nest still serves (career) is set up, the
+   erasure refuses with `ErasureIncomplete` before anything moves: the Rust
+   erasure cannot run that module's hooks, and a half-erased person is not
+   acceptable. The mixed proxy keeps `DELETE /api/people/{id}` on Nest until
+   career's port (step 4), which removes the refusal with `NEST_MODULES`.
+2. Note handover (only with an actor; the retention purge has none): each
+   module's `Module::note_handover_subjects`, then `note_owners`, then a key
+   check per owner (`NoMasterKey` 501 without a master key, `OwnerNoKey` 409
+   without a key: refused rather than creating one), then each module's
+   `note_handover_reencrypt` with a resealer. The resealer opens each field
+   with the author's key under `one_on_one_purpose(module, person, purpose)`
+   and seals it for the owner under the same purpose; a field that does not
+   open (`CiphertextNotOpened` only) comes back `None` with a `discard` audit
+   entry (`one-on-one:author:<author>:<purpose>`), else a `reencrypt` entry
+   (`one-on-one:author:<author>:owner:<owner>:<purpose>`) precedes the seal.
+   Audit entries go on the core pool, so they stay when a later write rolls
+   back. An owner key gone since the check is `ResealError` (opaque to the
+   module), answered `OwnerNoKey`. The module stores each note at once, so a
+   retry moves only the rest.
+3. Each module's `Module::erase` in its own transaction.
+
+Every module call runs on a connection of the module's own pool, closed after
+use, with `statement_timeout` and `lock_timeout` set to
+`MODULE_STATEMENT_TIMEOUT` (5 s, Nest's `MODULE_ERASE_TIMEOUT_MS`), inside
+the 30 s overall bound: Postgres cancels a stuck statement, which the tokio
+timeout alone would not. Any module failure is logged with the module name
+and the Postgres code only, and answers `ErasureIncomplete`; the failing
+module's transaction rolls back, those before it stay erased (idempotent),
+and the core is untouched.
 
 ## Retention
 
@@ -144,15 +178,10 @@ trait.
 
 ## Error mapping for the routes
 
-R4's GDPR routes port the export only (`GET /api/people/:id/export`, the
-subject being the manager or a person they manage). The Rust erase route
-(`DELETE /api/people/:id`) is not wired in R4: it moves to R5 with the module
-handover (the note handover and the modules' erase), since erasing a manager
-without it loses their 1:1 notes.
-
-The export route maps `NotManaged` (and `resolve`'s `RightsError::NotFound`) to the 404
-below and every other variant to a logged 500. The R5 erase route
-calls `bosco_core::erase_person` with the request's `GdprSubject`, the app's
+The export route (`GET /api/people/:id/export`) maps `NotManaged` (and
+`resolve`'s `RightsError::NotFound`) to the 404 below and every other variant
+to a logged 500. The erase route (`crates/bosco-api/src/gdpr/erase.rs`,
+`DELETE /api/people/:id`, lot R5 step 3) calls `bosco_core::erase_person` with the request's `GdprSubject`, the app's
 `RightsService` (`AuthState`'s single service, local or Google as built at
 startup; never a fresh `RightsService::new`, which would skip local mode's guard) and the module step
 (note handover, then the modules' erase), and maps each `GdprError` variant to Nest's status and body
@@ -164,13 +193,14 @@ startup; never a fresh `RightsService::new`, which would skip local mode's guard
 | `StillManages` | 409 | `still_manages` | `STILL_MANAGES` |
 | `LocalSelfErasure` | 409 | `local_self_erasure` | `LOCAL_SELF_ERASURE` |
 | `SubjectUnmanaged` | 409 | `notes_subject_unmanaged` | `SUBJECT_UNMANAGED` |
+| `OwnerNoKey` | 409 | `notes_owner_no_key` | `OWNER_NO_KEY` |
+| `NoMasterKey` | 501 | none (Nest's `NotImplementedException` body) | `NO_MASTER_KEY` |
 | `ErasureIncomplete` | 503 | `erasure_incomplete` | `ERASURE_INCOMPLETE` |
 | `PeopleWritesBusy` | 503, `Retry-After: 5` | `people_writes_busy` | "Another people write is in progress; try again shortly." |
 | `NotDeparted` | never on a route (retention only) | `not_departed` | - |
-| `Access`, `Database` | 500 | none | Nest's generic body; log `code()` only, never the error's `Display` |
+| `Access`, `Database`, `Key` | 500 | none | Nest's generic body; log `code()` only, never the error's `Display` |
 
-Still to add with the key service and R5 (Nest answers them on the erase
-route): 409 `notes_owner_no_key` (`OWNER_NO_KEY`) and 501 `NO_MASTER_KEY`.
+Erasing yourself (Google mode) also clears the session cookie, as Nest does.
 The 401/403/429 of the session and write limiter come from the extractor.
 `GdprError::code()` gives these codes (or the Postgres code, else `error`)
 for the logs and the purge's audit entries; never a message, which may quote
@@ -193,6 +223,19 @@ local account refuses every erasure),
 erasing the departed with its purge entries and idempotence, a failing
 departed erasure failing the run, a `not_departed` skip that does not, and a
 day count out of range.
+
+`bosco-api`'s `tests/person_erase/` runs the route against a throwaway
+database with a probe module (fixture migrations) and example-notes: the
+guard statuses, erasure of every module enabled or not, self erasure with the
+cookie cleared, `StillManages`, a module failure rolling its own transaction
+back (503, core intact) then a retry, a `pg_sleep` cancelled by the statement
+timeout (503 in about 5 s, people lock released), the Nest-served guard (a
+set-up `career` refuses, nothing deleted), the note handover (moved, archived,
+re-sealed, readable by the new owner, `reencrypt` entry; 409
+`notes_subject_unmanaged`, 409 `notes_owner_no_key`, 501 with nothing moved;
+a tampered field dropped with a `discard` entry; an unsupported format failing
+with nothing dropped) and local mode (#100). Not ported: Nest's owner key gone
+mid-handover case.
 
 ```bash
 DATABASE_URL=postgres://bosco:bosco@127.0.0.1:<port>/bosco \

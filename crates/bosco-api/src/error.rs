@@ -52,6 +52,12 @@ pub enum ApiError {
         message: String,
         mismatch: bool,
     },
+    /// A refusal Nest's routes build themselves: `{ statusCode, code, message }`.
+    Refused {
+        status: StatusCode,
+        code: &'static str,
+        message: &'static str,
+    },
     /// Past the write limit: retry after this many seconds.
     TooManyWrites { retry_after: u64 },
     /// A failure the caller cannot act on: nothing about it reaches the response.
@@ -144,6 +150,11 @@ impl IntoResponse for ApiError {
                     .insert(RETRY_AFTER, MASTER_KEY_RETRY_AFTER_SECONDS.into());
                 response
             }
+            Self::Refused {
+                status,
+                code,
+                message,
+            } => coded(status, json!({ "code": code, "message": message })),
             Self::TooManyWrites { retry_after } => {
                 let mut response = nest_body(
                     StatusCode::TOO_MANY_REQUESTS,
