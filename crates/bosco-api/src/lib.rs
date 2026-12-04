@@ -9,6 +9,7 @@ pub mod health;
 pub mod logging;
 pub mod openapi;
 pub mod people;
+pub mod people_import;
 pub mod serve;
 pub mod session;
 pub mod teams;

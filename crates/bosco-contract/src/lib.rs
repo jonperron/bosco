@@ -107,6 +107,7 @@ pub use rights::{
 };
 
 // People and teams (lot R4 step 4).
+pub mod module_jobs;
 pub mod people;
 pub mod people_csv;
 pub mod teams;

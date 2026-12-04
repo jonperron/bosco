@@ -20,7 +20,7 @@ use crate::auth::{self, GoogleSignIn};
 use crate::health::{HealthState, get_health};
 use crate::openapi;
 use crate::session::{self, AuthState};
-use crate::{people, teams};
+use crate::{people, people_import, teams};
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -60,6 +60,8 @@ pub struct AppOptions {
     pub auth: Option<AuthState>,
     /// Google sign-in; `None` in local mode, where its routes answer 404.
     pub google: Option<GoogleSignIn>,
+    /// `BOSCO_MODULES`: the modules core events are queued for.
+    pub modules: Vec<String>,
 }
 
 /// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
@@ -90,6 +92,7 @@ pub fn build_app(options: AppOptions) -> Router {
         router = router
             .merge(session::router(auth.clone()))
             .merge(people::router(auth.clone()))
+            .merge(people_import::router(auth.clone(), &options.modules))
             .merge(teams::router(auth));
     }
     let web_dist = options.web_dist;

@@ -29,6 +29,7 @@ sources:
   - resource: repo://crates/bosco-contract/src/sign_in.rs
   - resource: repo://crates/bosco-api/tests/openapi_contract.rs
   - resource: repo://crates/bosco-api/scripts/blackbox.mjs
+  - resource: repo://crates/bosco-api/src/people_import.rs
 ---
 
 # Rust API crate (`bosco-api`)
@@ -192,7 +193,7 @@ DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco cargo test -p bosco-api
 `GET`/`POST /api/people`, `GET`/`PATCH /api/people/{id}` and every `/api/teams` route
 (`GET`/`POST`, `GET`/`PATCH /{id}`, `POST /{id}/members`, `DELETE /{id}/members/{personId}`)
 run on `PeopleService` and `TeamsService` of `bosco-contract`. The CSV import and the handover
-come in part 2; `DELETE /api/people/{id}` (erasure) later.
+are part 2 (below); `DELETE /api/people/{id}` (erasure) comes later.
 
 - Every handler takes `Manager` first (Origin, session, write limit, linked account), then
   parses the path ids, then the body, then asks `RightsService` for its proof, as Nest's guards,
@@ -216,6 +217,29 @@ come in part 2; `DELETE /api/people/{id}` (erasure) later.
 
 `tests/people_routes.rs` holds the HTTP-only cases on a throwaway database: 401, 403 Origin, mass
 assignment, null field, malformed ids and JSON, the body bound, and one pass over every route.
+
+## People import and handover (step 4, routes part 2)
+
+`src/people_import.rs` serves `POST /api/people/import` and `POST /api/people/{id}/handover`
+on `bosco-contract`'s `PeopleService`, with the error table of
+[people in Rust](rust-contract-people.md). Each reads its body before the session, as Nest's
+body parsers run before its guards:
+
+- Import: a `text/csv` body (any case, `charset` UTF-8 or absent) up to
+  `PEOPLE_CSV_MAX_BYTES`, else 413 `{ statusCode, code: "payload_too_large" }` (declared
+  length first, then while reading). Another charset or a `Content-Encoding` answers 415
+  `unsupported_media_type` (shortcut: body-parser also decodes other charsets and inflates
+  gzip). Bytes decode as iconv-lite does (invalid bytes replaced, BOM dropped). Then
+  `Manager`, then 415 for any other type or no body, then the import: 200
+  `{ created, updated }`, 422 with the problems, 503 with `Retry-After: 5` when busy or timed
+  out (the advisory lock `bosco.people_import` is taken in `bosco-db`).
+- Handover: a JSON body up to 100 KiB (413 past it); an invalid JSON or a top-level scalar
+  answers 400 with a fixed message (V8's parser messages are not reproduced). Then
+  `Manager`, then `ParseUUIDPipe`'s 400 "Validation failed (uuid is expected)", then
+  `HandoverBody` with class-validator's messages (unknown properties first, then max length,
+  ASCII, email), then 404 unless the caller manages the person, then the handover and the
+  `person.handed-over` event in one transaction, 204. `AppOptions::modules`
+  (`BOSCO_MODULES`) picks the queues.
 
 ## Run it
 
@@ -254,9 +278,9 @@ and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 `test/web-serving.e2e.test.ts`; with `--google`, it also starts the standalone stub issuer
 on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
 and runs the whole `test/auth/auth.integration.test.ts`, then
-`test/people/people.integration.test.ts` and `test/teams/teams.integration.test.ts` (their
-fixture signs in with session cookies). Until the handover route is ported, their 10 handover
-tests fail (9 people, 1 team). The TS workspaces must be built first
+`test/people/people.integration.test.ts`, `test/people/people-import.integration.test.ts` and
+`test/teams/teams.integration.test.ts` (their fixture signs in with session cookies). The TS
+workspaces must be built first
 (`pnpm exec turbo run build --filter='@bosco/api^...'`). `local-mode.integration.test.ts`
 needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mode skips three tests that need in-process options
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`

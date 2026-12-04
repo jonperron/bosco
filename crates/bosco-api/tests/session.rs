@@ -71,6 +71,7 @@ fn app(state: AuthState) -> Router {
         api_docs: false,
         auth: Some(state),
         google: None,
+        modules: Vec::new(),
     })
     .merge(probe)
 }

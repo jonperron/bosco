@@ -88,6 +88,10 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   graceful stop (10 s) before the core pool closes. Modules get no pg-boss
   handle (the boundary test forbids importing it) and module roles cannot
   read `pgboss`.
+- Rust migration (lot R4, until R6): the Rust handover route inserts the
+  `person.handed-over` rows itself with pg-boss's own `send` statement, in
+  the handover's transaction (`bosco-contract` `module_jobs`, see
+  [people in Rust](rust-contract-people.md)); the Nest workers run them.
 - A disabled module has no worker and no new events; its queued jobs stay
   (retention 10 years) and run when it is enabled again.
 - Threat model: pg-boss sends `NOTIFY` with the queue name
