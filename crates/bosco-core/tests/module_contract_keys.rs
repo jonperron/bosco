@@ -29,7 +29,7 @@ static CONTRACT_TEST: ModuleManifest = ModuleManifest {
     name: "contract-test",
     version: "0.0.0",
     rights: &[ModuleRight::Crypto],
-    migrations_folder: "",
+    migrations: bosco_contract::ModuleMigrations::NONE,
     events: &[],
     jobs: &[],
     purge: false,

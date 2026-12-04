@@ -2,8 +2,8 @@
 //! profile and objectives (step 4a); the career paths, the growth routes (placement,
 //! assessments, skills to grow), the training plan (training items, team pools), the plan
 //! builder and every GDPR slice (4b): everything of career is in Rust. It reaches the core
-//! through its [`CoreContract`] only, and its tables through its own [`ModuleDatabase`]. Not
-//! registered yet: Nest serves career until step 4c.
+//! through its [`CoreContract`] only, and its tables through its own [`ModuleDatabase`].
+//! Registered in `bosco-api` since step 4c.
 
 /// The columns of [`OneOnOneRow`], for `concat!`: queries stay static strings.
 macro_rules! row_columns {
@@ -43,7 +43,7 @@ use bosco_contract::axum::extract::DefaultBodyLimit;
 use bosco_contract::http::JSON_BODY_LIMIT;
 use bosco_contract::{
     CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest,
-    ModuleRight, PersonId, ResealOneOnOne,
+    ModuleMigrations, ModuleRight, PersonId, ResealOneOnOne,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -59,9 +59,33 @@ static MANIFEST: ModuleManifest = ModuleManifest {
         ModuleRight::Crypto,
         ModuleRight::EventsSubscribe,
     ],
-    // shortcut: the build checkout's path, as the tests need; the image ships the folder at its
-    // own path when the Rust binary replaces Nest (lot R7).
-    migrations_folder: concat!(env!("CARGO_MANIFEST_DIR"), "/migrations"),
+    // Embedded: the binary needs no source tree. The test below checks the list against the
+    // journal.
+    migrations: ModuleMigrations {
+        journal: include_str!("../migrations/meta/_journal.json"),
+        files: &[
+            (
+                "0001_career_paths",
+                include_str!("../migrations/0001_career_paths.sql"),
+            ),
+            (
+                "0002_one_on_ones",
+                include_str!("../migrations/0002_one_on_ones.sql"),
+            ),
+            (
+                "0003_edited_by_nullable",
+                include_str!("../migrations/0003_edited_by_nullable.sql"),
+            ),
+            (
+                "0004_objectives",
+                include_str!("../migrations/0004_objectives.sql"),
+            ),
+            (
+                "0005_training_plan",
+                include_str!("../migrations/0005_training_plan.sql"),
+            ),
+        ],
+    },
     // `ArchiveOnHandover` ([`archive_handed_over`]), run by Nest's pg-boss workers until R6.
     events: &[CoreEvent::PersonHandedOver],
     jobs: &[],
@@ -198,11 +222,14 @@ mod tests {
             ["people:read", "crypto", "events:subscribe"],
             "rights"
         );
-        assert!(
-            std::path::Path::new(MANIFEST.migrations_folder)
-                .join("meta/_journal.json")
-                .is_file(),
-            "migrations folder"
-        );
+        let journal: Value = serde_json::from_str(MANIFEST.migrations.journal).unwrap();
+        let tags: Vec<&str> = journal["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["tag"].as_str().unwrap())
+            .collect();
+        let embedded: Vec<&str> = MANIFEST.migrations.files.iter().map(|f| f.0).collect();
+        assert_eq!(embedded, tags, "every journal migration is embedded");
     }
 }

@@ -68,7 +68,7 @@ async fn set_ciphertext(install: &Install, note: &str, ciphertext: &[u8]) {
 
 #[tokio::test]
 async fn moves_the_notes_to_the_current_manager_still_archived() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let s = scenario(&install).await;
         let (_, before, _) = stored(&install, &s.note).await.unwrap();
 
@@ -131,7 +131,7 @@ async fn nothing_moved(install: &Install, s: &Scenario, before: &(Uuid, Vec<u8>,
 
 #[tokio::test]
 async fn refuses_when_a_person_the_notes_are_about_has_no_manager() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let s = scenario(&install).await;
         sqlx::query(
             "update core.manager_attachment set ended_at = started_at + interval '1 second' \
@@ -158,7 +158,7 @@ async fn refuses_when_a_person_the_notes_are_about_has_no_manager() {
 
 #[tokio::test]
 async fn refuses_when_the_current_manager_has_no_key() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let s = scenario(&install).await;
         sqlx::query("delete from core.manager_key where manager_person_id = $1")
             .bind(uuid(&s.current_id))
@@ -182,7 +182,7 @@ async fn refuses_when_the_current_manager_has_no_key() {
 
 #[tokio::test]
 async fn refuses_with_501_without_a_master_key() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let s = scenario(&install).await;
         let before = stored(&install, &s.note).await.unwrap();
 
@@ -202,7 +202,7 @@ async fn refuses_with_501_without_a_master_key() {
 
 #[tokio::test]
 async fn drops_a_field_that_no_longer_opens_with_a_content_free_trace() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let s = scenario(&install).await;
         let (_, mut ciphertext, _) = stored(&install, &s.note).await.unwrap();
         *ciphertext.last_mut().unwrap() ^= 0xff;
@@ -237,7 +237,7 @@ async fn drops_a_field_that_no_longer_opens_with_a_content_free_trace() {
 
 #[tokio::test]
 async fn fails_on_a_format_this_code_cannot_read_and_drops_nothing() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let s = scenario(&install).await;
         let (_, mut ciphertext, _) = stored(&install, &s.note).await.unwrap();
         ciphertext[0] = 0x7f;

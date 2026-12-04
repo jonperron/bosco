@@ -176,7 +176,7 @@ pub async fn set_up_modules(
 ) -> Result<(), ModuleSetupError> {
     let setup = |module: &&'static dyn Module| bosco_db::modules::ModuleSetup {
         name: module.manifest().name.to_owned(),
-        migrations_folder: module.manifest().migrations_folder.into(),
+        migrations: module.manifest().migrations,
     };
     // Nest's order: the enabled ones as BOSCO_MODULES names them, then those set up before.
     let mut setups: Vec<_> = enabled.iter().map(setup).collect();

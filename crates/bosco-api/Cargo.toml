@@ -14,7 +14,8 @@ axum = "0.8.9"
 base64 = "0.22"
 bosco-contract = { version = "0.0.1", path = "../bosco-contract" }
 bosco-core = { version = "0.0.1", path = "../bosco-core" }
-bosco-module-example-notes = { version = "0.0.1", path = "../../modules/example-notes" }
+bosco-module-career = { version = "0.0.1", path = "../../modules/career" }
+bosco-module-example-notes ={ version = "0.0.1", path = "../../modules/example-notes" }
 httpdate = "1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["server", "server-graceful", "service", "tokio"] }
@@ -41,8 +42,6 @@ uuid = "1"
 test-issuer = []
 
 [dev-dependencies]
-# Mounted by the career tests only: Nest serves career until lot R5 step 4c registers it.
-bosco-module-career = { version = "0.0.1", path = "../../modules/career" }
 # The integration tests create and drop their throwaway database themselves.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

@@ -2,7 +2,6 @@
 //! own Postgres role and schema, derived the same way as in Nest, so both share one install.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use base64::Engine;
@@ -61,11 +60,27 @@ impl From<sqlx::Error> for ModuleError {
     }
 }
 
-/// What the core needs to set a module up: its name and its Drizzle migrations folder.
+/// A module's Drizzle migrations, embedded in the binary at build time (`include_str!`), so an
+/// image needs no source tree: the `meta/_journal.json` text and each `(tag, sql)` file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ModuleMigrations {
+    pub journal: &'static str,
+    pub files: &'static [(&'static str, &'static str)],
+}
+
+impl ModuleMigrations {
+    /// No migration: a module without tables (tests).
+    pub const NONE: Self = Self {
+        journal: r#"{"entries":[]}"#,
+        files: &[],
+    };
+}
+
+/// What the core needs to set a module up: its name and its Drizzle migrations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleSetup {
     pub name: String,
-    pub migrations_folder: PathBuf,
+    pub migrations: ModuleMigrations,
 }
 
 /// The Postgres identity of a module: its own role, its own schema, and how to connect as it.
@@ -238,7 +253,7 @@ pub async fn set_up_modules(
         )?;
     for module in modules {
         let identity = module_role(app_connection_string, &module.name)?;
-        let migrations = read_migrations(&module.name, &module.migrations_folder)?;
+        let migrations = read_migrations(&module.name, module.migrations)?;
         provision_role(&mut conn, &identity).await?;
         migrate_module(&identity, &migrations).await?;
     }
@@ -304,15 +319,16 @@ struct ModuleMigration {
 
 /// Reads `meta/_journal.json` and each `<tag>.sql` it lists, in journal order: the statements
 /// split on `--> statement-breakpoint`, the journal's `when`, the sha256 of the file.
-fn read_migrations(module: &str, folder: &Path) -> Result<Vec<ModuleMigration>, ModuleError> {
+fn read_migrations(
+    module: &str,
+    migrations: ModuleMigrations,
+) -> Result<Vec<ModuleMigration>, ModuleError> {
     let failure = |reason: &str| ModuleError::Migrations {
         module: module.to_owned(),
         reason: reason.to_owned(),
     };
-    let journal = std::fs::read_to_string(folder.join("meta").join("_journal.json"))
-        .map_err(|_| failure("no readable meta/_journal.json"))?;
-    let journal: serde_json::Value =
-        serde_json::from_str(&journal).map_err(|_| failure("meta/_journal.json is not JSON"))?;
+    let journal: serde_json::Value = serde_json::from_str(migrations.journal)
+        .map_err(|_| failure("meta/_journal.json is not JSON"))?;
     let entries = journal
         .get("entries")
         .and_then(serde_json::Value::as_array)
@@ -328,15 +344,18 @@ fn read_migrations(module: &str, folder: &Path) -> Result<Vec<ModuleMigration>, 
                 .get("when")
                 .and_then(serde_json::Value::as_i64)
                 .ok_or_else(|| failure("a journal entry has no when"))?;
-            let sql = std::fs::read_to_string(folder.join(format!("{tag}.sql")))
-                .map_err(|_| failure("a migration file of the journal is missing"))?;
+            let sql = migrations
+                .files
+                .iter()
+                .find_map(|(file, sql)| (*file == tag).then_some(*sql))
+                .ok_or_else(|| failure("a migration file of the journal is missing"))?;
             Ok(ModuleMigration {
                 statements: sql
                     .split("--> statement-breakpoint")
                     .map(str::to_owned)
                     .collect(),
                 folder_millis,
-                hash: sha256_hex(&sql),
+                hash: sha256_hex(sql),
             })
         })
         .collect()

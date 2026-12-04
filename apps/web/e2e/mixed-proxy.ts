@@ -19,15 +19,11 @@ interface ApiRoute {
  * The list mirrors the routers crates/bosco-api/src/app.rs merges.
  */
 export const API_ROUTES: readonly ApiRoute[] = [
-  // Person erasure stays on Nest while career is: the Rust erasure refuses (503
-  // erasure_incomplete) when a Nest-served module is set up, and career is here. Moves to Rust
-  // with career's port (lot R5 step 4).
-  { method: 'DELETE', path: /^\/api\/people\/[^/]+$/, to: 'nest' },
   { path: /^\/api\/health$/, to: 'rust' },
   { path: /^\/api\/auth\/(login|callback|me|logout|logout-everywhere)$/, to: 'rust' },
   { path: /^\/api\/manager-key$/, to: 'rust' },
-  // The list, and each module whose crate is ported (lot R5); the others stay on Nest.
-  { path: /^\/api\/modules(\/example-notes(\/.*)?)?$/, to: 'rust' },
+  // The list and every module: all are ported (career since lot R5 step 4c).
+  { path: /^\/api\/modules(\/(career|example-notes)(\/.*)?)?$/, to: 'rust' },
   { path: /^\/api\/people(\/import)?$/, to: 'rust' },
   { path: /^\/api\/people\/[^/]+(\/export|\/handover)?$/, to: 'rust' },
   { path: /^\/api\/teams(\/.*)?$/, to: 'rust' },

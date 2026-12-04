@@ -34,3 +34,6 @@ CHANGELOG.md
 
 # sqlx offline query cache, written by cargo sqlx prepare (CI checks it byte for byte)
 .sqlx/
+
+# vitest file snapshots, written by their test (compared byte for byte)
+apps/api/test/**/__snapshots__/

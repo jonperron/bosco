@@ -1,6 +1,5 @@
 //! The install every scenario starts from: example-notes enabled, a probe module compiled in and
-//! set up but not enabled, optionally a module named `career` set up (served by Nest), and
-//! helpers to call the API and read rows.
+//! set up but not enabled, and helpers to call the API and read rows.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -13,7 +12,8 @@ use bosco_api::app::{AppOptions, build_app};
 use bosco_api::modules::EnabledModules;
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
 use bosco_contract::{
-    Module, ModuleError, ModuleFuture, ModuleManifest, PersonId, PgPool, RightsService,
+    Module, ModuleError, ModuleFuture, ModuleManifest, ModuleMigrations, PersonId, PgPool,
+    RightsService,
 };
 use bosco_core::MasterKey;
 use bosco_module_example_notes::EXAMPLE_NOTES;
@@ -25,17 +25,26 @@ use uuid::Uuid;
 use crate::common::with_migrated_database;
 use crate::fixture::{MASTER_KEY, ORIGIN, create_handover_queue};
 
-const FIXTURE_MIGRATIONS: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../modules/fixture/migrations"
-);
+const FIXTURE_MIGRATIONS: ModuleMigrations = ModuleMigrations {
+    journal: include_str!("../../../../modules/fixture/migrations/meta/_journal.json"),
+    files: &[
+        (
+            "0000_items",
+            include_str!("../../../../modules/fixture/migrations/0000_items.sql"),
+        ),
+        (
+            "0001_notes",
+            include_str!("../../../../modules/fixture/migrations/0001_notes.sql"),
+        ),
+    ],
+};
 
 const fn manifest(name: &'static str) -> ModuleManifest {
     ModuleManifest {
         name,
         version: "0.0.0",
         rights: &[],
-        migrations_folder: FIXTURE_MIGRATIONS,
+        migrations: FIXTURE_MIGRATIONS,
         events: &[],
         jobs: &[],
         purge: false,
@@ -43,7 +52,6 @@ const fn manifest(name: &'static str) -> ModuleManifest {
 }
 
 static PROBE_MANIFEST: ModuleManifest = manifest("erase-probe");
-static CAREER_MANIFEST: ModuleManifest = manifest("career");
 
 /// A module whose erase deletes the person's notes; a note with purpose `fail` makes it fail
 /// after the delete, `sleep` makes it run a 60 s statement. Per row, so parallel scenarios do
@@ -51,8 +59,6 @@ static CAREER_MANIFEST: ModuleManifest = manifest("career");
 pub struct Probe(&'static ModuleManifest);
 
 pub static PROBE: Probe = Probe(&PROBE_MANIFEST);
-/// Stands for Nest's career module: same name, so the Rust erasure sees it as Nest-served.
-static CAREER: Probe = Probe(&CAREER_MANIFEST);
 
 impl Module for Probe {
     fn manifest(&self) -> &'static ModuleManifest {
@@ -123,8 +129,8 @@ impl Install {
     }
 }
 
-/// Runs `body` on a fresh [`Install`]; `career` also sets up a module named career.
-pub async fn with_install<F, Fut>(career: bool, body: F)
+/// Runs `body` on a fresh [`Install`].
+pub async fn with_install<F, Fut>(body: F)
 where
     F: FnOnce(Install) -> Fut + Send + 'static,
     Fut: Future<Output = ()> + Send + 'static,
@@ -134,12 +140,6 @@ where
         bosco_core::set_up_modules(&pool, &url, &registered, &registered)
             .await
             .unwrap();
-        if career {
-            let nest: [&'static dyn Module; 1] = [&CAREER];
-            bosco_core::set_up_modules(&pool, &url, &nest, &nest)
-                .await
-                .unwrap();
-        }
         create_handover_queue(&url);
         // The probe is compiled in and set up, but not enabled.
         let names = vec!["example-notes".to_owned()];

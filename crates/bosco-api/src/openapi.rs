@@ -71,14 +71,19 @@ impl Modify for NestContract {
 /// The document served at `/api/docs-json` when `API_DOCS_ENABLED` is on.
 pub fn document() -> Result<Value, serde_json::Error> {
     // Each registered module's routes, under its mount point.
-    document_with(vec![(
-        "/api/modules/example-notes",
-        bosco_module_example_notes::NotesApi::openapi(),
-    )])
+    document_with(vec![
+        (
+            "/api/modules/career",
+            bosco_module_career::CareerApi::openapi(),
+        ),
+        (
+            "/api/modules/example-notes",
+            bosco_module_example_notes::NotesApi::openapi(),
+        ),
+    ])
 }
 
-/// The document with `modules` (mount point, the module's part) nested; the contract test also
-/// mounts the ported modules not registered yet.
+/// The document with `modules` (mount point, the module's part) nested.
 pub fn document_with(
     modules: Vec<(&str, utoipa::openapi::OpenApi)>,
 ) -> Result<Value, serde_json::Error> {

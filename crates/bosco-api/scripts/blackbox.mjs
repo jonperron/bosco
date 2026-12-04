@@ -27,7 +27,15 @@ const FILES = [
 const GOOGLE_FILES = [
   'test/auth/auth.integration.test.ts',
   'test/crypto/manager-keys.integration.test.ts',
+  // Compares the export with the snapshot the Nest run wrote (lot R5 step 4c).
+  'test/gdpr/career-export.integration.test.ts',
   'test/gdpr/person-export.integration.test.ts',
+  'test/modules/career-objectives.integration.test.ts',
+  'test/modules/career-one-on-ones.integration.test.ts',
+  'test/modules/career-paths.integration.test.ts',
+  'test/modules/career-plan-builder.integration.test.ts',
+  'test/modules/career-profile.integration.test.ts',
+  'test/modules/career-training-plan.integration.test.ts',
   'test/people/people.integration.test.ts',
   'test/people/people-import.integration.test.ts',
   'test/teams/teams.integration.test.ts',
@@ -82,6 +90,28 @@ if (build.status !== 0) process.exit(build.status ?? 1);
 await admin(`CREATE DATABASE "${databaseName}"`);
 // No FORCE (testing.md): the server and the test pools are closed by then.
 const dropDatabase = () => admin(`DROP DATABASE IF EXISTS "${databaseName}"`);
+
+// The modules' pg-boss queues, as Nest's ModuleJobs.start creates them: a handover queues
+// person.handed-over in them. Nest's workers run module jobs until lot R6; here none runs.
+const queues = spawnSync(
+  process.execPath,
+  [
+    '--input-type=module',
+    '-e',
+    `import { PgBoss } from 'pg-boss';
+     const boss = new PgBoss({ connectionString: process.argv[1], schema: 'pgboss', max: 2 });
+     boss.on('error', (error) => { console.error(error); process.exitCode = 1; });
+     await boss.start();
+     for (const name of ['career', 'example-notes']) await boss.createQueue('bosco-module.' + name);
+     await boss.stop({ graceful: false });`,
+    databaseUrl.href,
+  ],
+  { cwd: path.join(root, 'apps', 'api'), stdio: 'inherit' },
+);
+if (queues.status !== 0) {
+  await dropDatabase();
+  process.exit(queues.status ?? 1);
+}
 
 /** Polls `url` until it answers 2xx, for at most 10 s. */
 async function waitFor(url, isAlive) {
@@ -160,6 +190,9 @@ async function startServer(port) {
     DATABASE_URL: databaseUrl.href,
     HOST: '127.0.0.1',
     BOSCO_MASTER_KEY_FILE: masterKeyFile,
+    // As the URL-mode suite requires (openwiki/workflows/black-box-api-tests.md).
+    BOSCO_MODULES: 'career,example-notes',
+    BOSCO_CURRENCY: 'CHF',
     ...(google && {
       NODE_ENV: 'test',
       BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
@@ -260,6 +293,8 @@ function vitest(args) {
         ...process.env,
         BOSCO_API_URL: url,
         BOSCO_BLACKBOX_WEB_DIST: webDist,
+        // No pg-boss worker runs the queued module jobs: Nest's do until lot R6.
+        BOSCO_TEST_NO_JOB_WORKER: '1',
         DATABASE_URL: databaseUrl.href,
         BOSCO_MASTER_KEY_FILE: masterKeyFile,
         ...(google && {

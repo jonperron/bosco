@@ -11,22 +11,28 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bosco_db::modules::{
-    LOCK_WAIT, ModuleError, ModuleSetup, is_module_set_up, module_role, set_up_modules,
+    LOCK_WAIT, ModuleError, ModuleMigrations, ModuleSetup, is_module_set_up, module_role,
+    set_up_modules,
 };
 use common::with_migrated_pool;
 use sqlx::postgres::PgRow;
 use sqlx::{AssertSqlSafe, Connection, PgConnection, PgPool, Row};
 use url::Url;
 
-fn fixture_folder() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../packages/db/test/fixtures/module-migrations")
-}
+const FIXTURE_MIGRATIONS: ModuleMigrations = ModuleMigrations {
+    journal: include_str!(
+        "../../../packages/db/test/fixtures/module-migrations/meta/_journal.json"
+    ),
+    files: &[(
+        "0000_items",
+        include_str!("../../../packages/db/test/fixtures/module-migrations/0000_items.sql"),
+    )],
+};
 
 fn setup(name: &str) -> ModuleSetup {
     ModuleSetup {
         name: name.to_owned(),
-        migrations_folder: fixture_folder(),
+        migrations: FIXTURE_MIGRATIONS,
     }
 }
 
