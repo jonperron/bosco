@@ -43,6 +43,11 @@ inventing a replacement.
   update a PR whose branch lives elsewhere, work on a new local branch from
   `origin/<branch>` and push with
   `--force-with-lease=<branch>:origin/<branch> origin <local>:<branch>`.
+- A small local model (no subagents) rebases a PR with
+  `scripts/rebase-pr.sh` and `.claude/factory/local-rebase.md`: the script
+  does the worktree, generated files, baseline check, gate and lease push;
+  the model resolves only code conflicts. Hand-resolved files still need a
+  reviewer before merge.
 - `gh` is on the normal PATH; use it bare.
 - A `git fetch` can fail on a ref lock while another agent fetches in
   parallel: run it again.
