@@ -93,6 +93,12 @@ pub fn document_with(
             api.nest(mount, module)
         });
     let mut document = serde_json::to_value(api)?;
+    // Nest's swagger always lists both, empty; utoipa leaves an empty list out.
+    if let Some(root) = document.as_object_mut() {
+        for key in ["servers", "tags"] {
+            root.entry(key).or_insert_with(|| json!([]));
+        }
+    }
     if let Some(schemas) = document.pointer_mut("/components/schemas") {
         nullable_as_nest(schemas);
     }
