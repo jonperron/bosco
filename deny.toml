@@ -45,12 +45,13 @@ wildcards = "deny"
 allow-wildcard-paths = true
 # Only bosco-contract and bosco-core may depend on bosco-db: bosco-api reaches the database
 # through them. Only bosco-api may depend on bosco-core (master key, local manager, sign-in),
-# and only bosco-contract and bosco-core on bosco-crypto (raw key material). So module crates
-# (lot R5) can depend on bosco-contract only; R5 adds the module -> module bans here.
+# and only bosco-contract, bosco-core and the fuzz harness on bosco-crypto (raw key material).
+# So module crates (lot R5) can depend on bosco-contract only; R5 adds the module -> module
+# bans here.
 deny = [
   { crate = "bosco-db", wrappers = ["bosco-contract", "bosco-core"] },
   { crate = "bosco-core", wrappers = ["bosco-api"] },
-  { crate = "bosco-crypto", wrappers = ["bosco-contract", "bosco-core"] },
+  { crate = "bosco-crypto", wrappers = ["bosco-contract", "bosco-core", "bosco-crypto-fuzz"] },
 ]
 
 [sources]

@@ -69,3 +69,14 @@ The manager-key operations a module uses (`ManagerKeys`: status, create, `encryp
 `tests/manager_keys.rs` (moved from `bosco-contract`, it reuses that crate's `tests/common`),
 which needs the compose Postgres (`DATABASE_URL`) and `pnpm install` for the tsx
 cross-implementation check.
+
+## Unsafe code is what the grant relies on
+
+`CoreGrant` is a zero-sized type: code allowed to use `unsafe` could forge one with
+`std::mem::transmute(())`. The grant guards against misuse by safe code, not against hostile
+code. So every crate under `crates/` and `modules/` must forbid `unsafe`, by inheriting the
+workspace lints (`[lints] workspace = true`) or by its own `[lints.rust] unsafe_code = "forbid"`
+(the fuzz harness, which has its own workspace). `crates/bosco-core/tests/workspace_lints.rs`
+fails CI when a crate does neither, and checks that the root `Cargo.toml` keeps
+`unsafe_code = "forbid"`. `deny.toml` adds the dependency side: only `bosco-api` may depend on
+`bosco-core`, and only `bosco-contract`, `bosco-core` and the fuzz harness on `bosco-crypto`.
