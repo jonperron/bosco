@@ -6,7 +6,7 @@ use bosco_db::accounts::{self, AccountError, OidcIdentity};
 use bosco_db::sessions::{self, SessionError};
 use sqlx::PgPool;
 
-use crate::SESSION_LIFETIME_SECONDS;
+use bosco_contract::SESSION_LIFETIME_SECONDS;
 
 /// Why a verified identity got no session.
 #[derive(Debug, thiserror::Error)]
