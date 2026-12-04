@@ -14,8 +14,9 @@ use bosco_api::config::{Env, EnvValidationError, load_env_from};
 use bosco_api::logging::init_logging;
 use bosco_api::serve::{HEADER_READ_TIMEOUT, SHUTDOWN_GRACE, serve};
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
-use bosco_contract::accounts::{AccountError, upsert_account_from_oidc};
-use bosco_contract::{DbError, PgPool, RightsService, connect, local_manager_identity, migrate};
+use bosco_contract::{PgPool, RightsService, local_manager_identity};
+use bosco_core::accounts::{AccountError, upsert_account_from_oidc};
+use bosco_core::{DbError, connect, local_rights, migrate};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tracing::{error, info, warn};
@@ -143,7 +144,7 @@ async fn connect_auth(env: &Env) -> Result<AuthState, StartupError> {
             let account = upsert_account_from_oidc(&pool, &local_manager_identity()).await?;
             (
                 AuthMode::Local { account },
-                RightsService::local(pool.clone(), sharing),
+                local_rights(pool.clone(), sharing),
             )
         }
     };

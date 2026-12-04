@@ -204,6 +204,8 @@ importers:
 
   crates/bosco-contract: {}
 
+  crates/bosco-core: {}
+
   crates/bosco-crypto: {}
 
   crates/bosco-db: {}

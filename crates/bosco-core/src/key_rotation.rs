@@ -8,7 +8,7 @@ use bosco_db::{DbError, DriverError};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::keys::same_bytes;
+use crate::master_key::same_bytes;
 
 /// Keys rewrapped per transaction, as in Nest.
 pub const DEFAULT_ROTATION_BATCH_SIZE: u32 = 100;

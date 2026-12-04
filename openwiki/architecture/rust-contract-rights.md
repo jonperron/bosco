@@ -62,8 +62,10 @@ tables through `bosco-db` (`access::is_managed_by`, `access::was_manager_of`,
   expired token, `RightsError::Unlinked` (403) when the account has no person.
 - `local_manager()`: local mode's one manager (`local_manager_identity()`:
   subject `local`, `manager@localhost`), created if missing, then its person
-  cached. Only a service built with `RightsService::local(pool, sharing)` has
-  one; `RightsService::new` (Google mode) answers `RightsError::NoSession`.
+  cached. Only a service built with `RightsService::local(pool, sharing, grant)`
+  has one, and the `bosco_db::accounts::LocalModeGrant` it takes keeps it core-only:
+  `bosco-api` calls `bosco_core::local_rights(pool, sharing)` (see
+  [bosco-core](rust-core.md)); `RightsService::new` (Google mode) answers `RightsError::NoSession`.
   `bosco-api` calls it only after its own-loopback-origin check; there is no
   public `ManagerContext` constructor. `RightsError::Account` carries an
   upsert failure (a 500 at the edge).
@@ -114,10 +116,12 @@ matrix through `cargo test --workspace`.
 
 ## Dependency on bosco-db (temporary)
 
-The crate re-exports what `bosco-api` needs of `bosco-db` (`connect`, `migrate`,
-`DbError`, `DriverError`, the `accounts` and `sessions` modules, `is_module_name`,
-`PgPool`): `deny.toml` lets only `bosco-contract` depend on `bosco-db`
-(`wrappers = ["bosco-contract"]`), so `bosco-api` cannot reach it directly.
+What `bosco-api` needs of `bosco-db` (`connect`, `migrate`, `DbError`,
+`DriverError`, the `accounts` and `sessions` modules, `is_module_name`) is
+re-exported by [`bosco-core`](rust-core.md), not by this crate, so a crate that
+depends on `bosco-contract` alone cannot create sessions or accounts. `deny.toml`
+lets only `bosco-contract` and `bosco-core` depend on `bosco-db`
+(`wrappers = ["bosco-contract", "bosco-core"]`), so `bosco-api` cannot reach it directly.
 
 The crate depends on `bosco-db` for now. Lot R5 splits the module-facing part
 (the proofs and the contract modules see) from the part that queries the

@@ -6,9 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# shortcut: depends on bosco-db for the rights queries; R5 splits the module-facing part out so
-# module crates never depend on bosco-db (cargo-deny ban). The split also keeps the master key
-# operations (load_master_key*, MasterKey, rotate_master_key*, ManagerKeys::new) core-only.
+# Depends on bosco-db for the rights and key queries; module crates depend on this crate only
+# (cargo-deny ban, lot R5). Core-only operations (master key startup check and rotation, local
+# mode's rights) are in bosco-core.
 [dependencies]
 bosco-crypto = { path = "../bosco-crypto" }
 bosco-db = { path = "../bosco-db" }
@@ -34,7 +34,6 @@ bosco-contract = { path = ".", features = ["test-support"] }
 # The tests bind uuids and open connections themselves: not left to bosco-db's features.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "uuid"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-serde_json = "1"
 
 [lints]
 workspace = true

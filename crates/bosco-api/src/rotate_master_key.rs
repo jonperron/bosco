@@ -8,7 +8,7 @@ use std::ffi::OsStr;
 use std::process::ExitCode;
 
 use bosco_api::config::parse_dotenv;
-use bosco_contract::{
+use bosco_core::{
     DEFAULT_ROTATION_BATCH_SIZE, MasterKeyRotationError, load_master_key_from_file,
     rotate_master_key_at,
 };

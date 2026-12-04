@@ -19,9 +19,10 @@ use axum::response::Response;
 use axum::routing::post;
 use bosco_api::app::{AppOptions, build_app};
 use bosco_api::session::{AuthMode, AuthState, Manager, WRITE_LIMIT, WriteLimiter};
-use bosco_contract::accounts::{Account, OidcIdentity, upsert_account_from_oidc};
-use bosco_contract::sessions::create_session;
 use bosco_contract::{PgPool, RightsError, RightsService, local_manager_identity};
+use bosco_core::accounts::{Account, OidcIdentity, upsert_account_from_oidc};
+use bosco_core::local_rights;
+use bosco_core::sessions::create_session;
 use common::with_migrated_pool;
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -49,7 +50,7 @@ async fn local_state(pool: &PgPool) -> (AuthState, Account) {
         mode: AuthMode::Local {
             account: account.clone(),
         },
-        rights: RightsService::local(pool.clone(), false),
+        rights: local_rights(pool.clone(), false),
         pool: pool.clone(),
         write_limiter: Arc::new(WriteLimiter::default()),
     };
@@ -416,7 +417,7 @@ async fn only_a_local_rights_service_has_a_local_manager() {
             google.local_manager().await,
             Err(RightsError::NoSession)
         ));
-        let local = RightsService::local(pool.clone(), false);
+        let local = local_rights(pool.clone(), false);
         let first = local.local_manager().await.unwrap();
         let cached = local.local_manager().await.unwrap();
         assert_eq!(first.person_id(), cached.person_id());

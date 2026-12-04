@@ -19,6 +19,12 @@ pub struct Account {
     pub person_id: Option<Uuid>,
 }
 
+/// Permission to build local mode's rights (`bosco_contract::RightsService::local`), which mint
+/// a manager without a session. Only crates allowed to depend on this one build it: `deny.toml`
+/// bans `bosco-db` from `bosco-api` and the module crates, so in practice `bosco-core`.
+#[derive(Debug, Default)]
+pub struct LocalModeGrant(());
+
 /// Claims of an ID token the caller has already verified (signature, issuer, domain, email).
 #[derive(Debug, Clone)]
 pub struct OidcIdentity {

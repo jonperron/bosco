@@ -7,8 +7,8 @@ use axum::http::header::RETRY_AFTER;
 use axum::response::{IntoResponse, Response};
 use bosco_contract::RightsError;
 use bosco_contract::people::{PEOPLE_WRITES_RETRY_AFTER_SECONDS, PeopleError};
-use bosco_contract::sessions::SessionError;
 use bosco_contract::teams::TeamsError;
+use bosco_core::sessions::SessionError;
 use serde_json::json;
 
 /// What a request can be refused with.

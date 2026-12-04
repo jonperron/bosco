@@ -10,8 +10,9 @@ use std::time::Instant;
 
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
-use bosco_contract::accounts::Account;
-use bosco_contract::{ManagerContext, PgPool, RightsService, SESSION_LIFETIME_SECONDS, sessions};
+use bosco_contract::{ManagerContext, PgPool, RightsService, SESSION_LIFETIME_SECONDS};
+use bosco_core::accounts::Account;
+use bosco_core::sessions;
 
 use crate::error::ApiError;
 

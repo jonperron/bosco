@@ -43,9 +43,10 @@ ignore = false
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
-# Only bosco-contract may depend on bosco-db: bosco-api (and, from lot R5, every module crate)
-# reaches the database through the contract. Lot R5 adds the module -> module bans here.
-deny = [{ crate = "bosco-db", wrappers = ["bosco-contract"] }]
+# Only bosco-contract and bosco-core may depend on bosco-db: bosco-api reaches the database
+# through them. Lot R5 adds the module crate bans here: module crates must not depend on
+# bosco-core or bosco-db (nor on each other), only on bosco-contract.
+deny = [{ crate = "bosco-db", wrappers = ["bosco-contract", "bosco-core"] }]
 
 [sources]
 unknown-registry = "deny"
