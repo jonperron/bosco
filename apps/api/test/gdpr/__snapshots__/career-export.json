@@ -1,0 +1,270 @@
+{
+  "manager": {
+    "account": {
+      "createdAt": "<time>",
+      "displayName": "current",
+      "email": "current@example.test",
+      "id": "<id 0>",
+      "updatedAt": "<time>"
+    },
+    "auditEntries": [
+      {
+        "action": "decrypt",
+        "actorPersonId": "<id 1>",
+        "module": "career",
+        "occurredAt": "<time>",
+        "purpose": "one-on-one:author:<id 1>:one_on_one_action_item.text:<id 2>:<id 3>",
+        "subjectPersonId": "<id 4>"
+      },
+      {
+        "action": "decrypt",
+        "actorPersonId": "<id 1>",
+        "module": "career",
+        "occurredAt": "<time>",
+        "purpose": "one-on-one:author:<id 1>:one_on_one_agenda_item.text:<id 2>:<id 5>",
+        "subjectPersonId": "<id 4>"
+      },
+      {
+        "action": "decrypt",
+        "actorPersonId": "<id 1>",
+        "module": "career",
+        "occurredAt": "<time>",
+        "purpose": "one-on-one:author:<id 1>:one_on_one_agenda_item.text:<id 6>:<id 7>",
+        "subjectPersonId": "<id 4>"
+      },
+      {
+        "action": "decrypt",
+        "actorPersonId": "<id 1>",
+        "module": "career",
+        "occurredAt": "<time>",
+        "purpose": "one-on-one:author:<id 1>:one_on_one.private_notes:<id 2>",
+        "subjectPersonId": "<id 4>"
+      },
+      {
+        "action": "decrypt",
+        "actorPersonId": "<id 1>",
+        "module": "career",
+        "occurredAt": "<time>",
+        "purpose": "one-on-one:author:<id 1>:one_on_one.shared_summary:<id 2>",
+        "subjectPersonId": "<id 4>"
+      },
+      {
+        "action": "export",
+        "actorPersonId": "<id 1>",
+        "module": null,
+        "occurredAt": "<time>",
+        "purpose": null,
+        "subjectPersonId": "<id 4>"
+      }
+    ],
+    "exportedAt": "<time>",
+    "managerAttachments": [
+      {
+        "endedAt": null,
+        "managerId": "<id 8>",
+        "startedAt": "<time>"
+      }
+    ],
+    "modules": {
+      "career": {
+        "assessments": [],
+        "cells": [
+          {
+            "competencyId": "<id 9>",
+            "description": "Designs a whole area.",
+            "editedAt": "<time>",
+            "expectedLevel": 4,
+            "id": "<id 10>",
+            "levelId": "<id 11>"
+          }
+        ],
+        "competencies": [
+          {
+            "editedAt": "<time>",
+            "hint": "",
+            "id": "<id 9>",
+            "name": "System design",
+            "pathId": "<id 12>"
+          }
+        ],
+        "levels": [
+          {
+            "editedAt": "<time>",
+            "id": "<id 13>",
+            "name": "Jr",
+            "pathId": "<id 12>"
+          },
+          {
+            "editedAt": "<time>",
+            "id": "<id 11>",
+            "name": "Sr",
+            "pathId": "<id 12>"
+          }
+        ],
+        "objectives": [],
+        "oneOnOnes": [],
+        "paths": [
+          {
+            "editedAt": "<time>",
+            "id": "<id 12>",
+            "name": "Engineering"
+          }
+        ],
+        "placement": null,
+        "skillsToGrow": [],
+        "trainingItems": []
+      },
+      "example-notes": {
+        "notes": []
+      }
+    },
+    "ownedTeams": [],
+    "person": {
+      "createdAt": "<time>",
+      "displayName": "current",
+      "email": "current@example.test",
+      "id": "<id 1>",
+      "updatedAt": "<time>"
+    },
+    "teamMemberships": []
+  },
+  "person": {
+    "account": null,
+    "auditEntries": [],
+    "exportedAt": "<time>",
+    "managerAttachments": [
+      {
+        "endedAt": "<time>",
+        "managerId": "<id 14>",
+        "startedAt": "<time>"
+      },
+      {
+        "endedAt": null,
+        "managerId": "<id 1>",
+        "startedAt": "<time>"
+      }
+    ],
+    "modules": {
+      "career": {
+        "assessments": [
+          {
+            "assessedOn": "2026-11-30",
+            "competencyId": "<id 9>",
+            "managerLevel": 3,
+            "selfLevel": 2
+          }
+        ],
+        "cells": [],
+        "competencies": [],
+        "levels": [],
+        "objectives": [
+          {
+            "closedOn": null,
+            "dueOn": "2026-12-15",
+            "id": "<id 15>",
+            "keyResults": [
+              {
+                "id": "<id 16>",
+                "text": "Ship the index"
+              }
+            ],
+            "oneOnOneIds": [
+              "<id 2>"
+            ],
+            "personId": "<id 4>",
+            "progress": 0,
+            "setOn": "<today>",
+            "status": "on_track",
+            "title": "Lead the search rewrite",
+            "updatedAt": "<time>",
+            "year": 2026
+          }
+        ],
+        "oneOnOnes": [
+          {
+            "actionItemCount": 0,
+            "actionItems": [],
+            "agenda": [
+              {
+                "id": "<id 7>",
+                "source": "plan_builder",
+                "text": "Agree the growth plan"
+              }
+            ],
+            "archivedAt": null,
+            "id": "<id 6>",
+            "personId": "<id 4>",
+            "privateNotes": "",
+            "readOnly": true,
+            "scheduledAt": "<time>",
+            "sharedSummary": ""
+          },
+          {
+            "actionItemCount": 1,
+            "actionItems": [
+              {
+                "doneAt": null,
+                "id": "<id 3>",
+                "text": "Book a course"
+              }
+            ],
+            "agenda": [
+              {
+                "id": "<id 5>",
+                "source": "manual",
+                "text": "Feedback"
+              }
+            ],
+            "archivedAt": null,
+            "id": "<id 2>",
+            "personId": "<id 4>",
+            "privateNotes": "Private notes",
+            "readOnly": true,
+            "scheduledAt": "2026-11-30T09:00:00.000Z",
+            "sharedSummary": "Summary to send"
+          }
+        ],
+        "paths": [],
+        "placement": {
+          "currentLevelId": "<id 13>",
+          "pathId": "<id 12>",
+          "targetDate": "2027-06-30",
+          "targetLevelId": "<id 11>"
+        },
+        "skillsToGrow": [
+          {
+            "competencyId": "<id 9>",
+            "draft": true,
+            "nowLevel": 2,
+            "targetLevel": 4
+          }
+        ],
+        "trainingItems": [
+          {
+            "competencyId": null,
+            "costCents": null,
+            "draft": true,
+            "id": "<id 17>",
+            "status": "planned",
+            "title": "Architecture course",
+            "type": "course",
+            "whenText": "",
+            "year": 2026
+          }
+        ]
+      },
+      "example-notes": {
+        "notes": []
+      }
+    },
+    "ownedTeams": [],
+    "person": {
+      "createdAt": "<time>",
+      "displayName": "Target",
+      "email": "target@example.test",
+      "id": "<id 4>",
+      "updatedAt": "<time>"
+    },
+    "teamMemberships": []
+  }
+}

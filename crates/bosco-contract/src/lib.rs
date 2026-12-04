@@ -110,6 +110,7 @@ pub use module::{
 
 pub use bosco_crypto::{CryptoError, Plaintext};
 pub use bosco_db::accounts::OidcIdentity;
+pub use bosco_db::modules::ModuleMigrations;
 pub use gdpr::{
     ErasureModules, ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry,
     ExportedMembership, ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService,

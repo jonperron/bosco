@@ -49,10 +49,19 @@ static MANIFEST: ModuleManifest = ModuleManifest {
         ModuleRight::Crypto,
         ModuleRight::Jobs,
     ],
-    migrations_folder: concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../modules/fixture/migrations"
-    ),
+    migrations: bosco_contract::ModuleMigrations {
+        journal: include_str!("../../../modules/fixture/migrations/meta/_journal.json"),
+        files: &[
+            (
+                "0000_items",
+                include_str!("../../../modules/fixture/migrations/0000_items.sql"),
+            ),
+            (
+                "0001_notes",
+                include_str!("../../../modules/fixture/migrations/0001_notes.sql"),
+            ),
+        ],
+    },
     events: &[],
     jobs: &["ping"],
     purge: false,

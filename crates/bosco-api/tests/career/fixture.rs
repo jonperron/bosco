@@ -13,9 +13,9 @@ use axum::body::{Body, to_bytes};
 use axum::extract::Request;
 use axum::http::{Method, StatusCode};
 use bosco_api::app::{AppOptions, build_app};
-use bosco_api::modules::EnabledModules;
+use bosco_api::modules::{EnabledModules, REGISTERED_MODULES};
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
-use bosco_contract::{ErasureModules, Module, PgPool, RightsService};
+use bosco_contract::{Module, PgPool, RightsService};
 use bosco_core::MasterKey;
 use bosco_core::accounts::{OidcIdentity, upsert_account_from_oidc};
 use bosco_core::sessions::create_session;
@@ -172,7 +172,6 @@ pub fn run_nest(body: &str, args: &[&str]) -> String {
 /// `off` and `on` serve career with sharing off and on.
 pub struct Fixture {
     pub pool: PgPool,
-    url: String,
     enabled: EnabledModules,
     pub off: Router,
     pub on: Router,
@@ -187,7 +186,7 @@ pub struct Fixture {
 }
 
 impl Fixture {
-    async fn new(pool: PgPool, url: String, enabled: EnabledModules) -> Self {
+    async fn new(pool: PgPool, enabled: EnabledModules) -> Self {
         let (previous, _) = manager(&pool, "previous").await;
         let (current, current_id) = manager(&pool, "current").await;
         let (other, _) = manager(&pool, "other").await;
@@ -214,7 +213,6 @@ impl Fixture {
             off: Router::new(),
             on: Router::new(),
             pool,
-            url,
             enabled,
             previous,
             current,
@@ -244,16 +242,10 @@ impl Fixture {
         self.app_with(modules, sharing)
     }
 
-    /// Career enabled, sharing off, and the erase route running career's hooks: in production
-    /// it refuses while Nest serves career (NEST_MODULES, until step 4c).
+    /// Career enabled, sharing off, and the erase route as production wires it: every module of
+    /// `REGISTERED_MODULES` (career included since step 4c) runs its erase hook.
     pub fn erasing_app(&self) -> Router {
-        let hosted = self.enabled.hosted.clone();
-        let erasure = ErasureModules::new(&self.url, hosted, &[]).unwrap();
-        let modules = EnabledModules {
-            erasure: Some(Arc::new(erasure)),
-            ..self.enabled.clone()
-        };
-        self.app_with(modules, false)
+        self.app_with(self.enabled.clone(), false)
     }
 
     fn app_with(&self, modules: EnabledModules, sharing: bool) -> Router {
@@ -363,16 +355,16 @@ where
     Fut: Future<Output = ()> + Send + 'static,
 {
     with_migrated_database(|pool, url| async move {
-        let registered: [&'static dyn Module; 1] = [&CAREER];
-        bosco_core::set_up_modules(&pool, &url, &registered, &registered)
+        // The production registry: the erase route runs every registered module's hooks.
+        let enabled: [&'static dyn Module; 1] = [&CAREER];
+        bosco_core::set_up_modules(&pool, &url, REGISTERED_MODULES, &enabled)
             .await
             .unwrap();
         create_handover_queue(&url);
         let enabled =
-            EnabledModules::new(vec!["career".into()], &registered, &registered, &url).unwrap();
+            EnabledModules::new(vec!["career".into()], REGISTERED_MODULES, &enabled, &url).unwrap();
         let module_pool = enabled.hosted[0].1.pool().clone();
-        let run =
-            tokio::spawn(async move { body(Fixture::new(pool, url, enabled).await).await }).await;
+        let run = tokio::spawn(async move { body(Fixture::new(pool, enabled).await).await }).await;
         module_pool.close().await;
         if let Err(error) = run {
             std::panic::resume_unwind(error.into_panic());

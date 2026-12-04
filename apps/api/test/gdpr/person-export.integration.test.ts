@@ -31,8 +31,8 @@ import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/ri
 // it; it holds the core rows about them and what each enabled module returns that the exporting
 // manager can read in clear; every export leaves an audit entry.
 //
-// URL mode (pnpm --filter @bosco/api-rs test:blackbox -- --google): the Rust server runs no
-// module until R5, so the module rows are skipped and its export has no module section.
+// URL mode (pnpm --filter @bosco/api-rs test:blackbox -- --google): the server is a build with
+// career and example-notes, not the test-only fixture module, so the fixture rows are skipped.
 const modulesServed = !blackBox;
 const withModules = it.skipIf(!modulesServed);
 
@@ -177,7 +177,9 @@ describe('GET /api/people/:id/export', () => {
           purpose: null,
         },
       ],
-      modules: modulesServed ? { fixture: { notes: [] } } : {},
+      modules: modulesServed
+        ? { fixture: { notes: [] } }
+        : { career: expect.objectContaining({ oneOnOnes: [] }), 'example-notes': { notes: [] } },
     });
   });
 

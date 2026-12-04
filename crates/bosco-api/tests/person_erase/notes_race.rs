@@ -38,7 +38,7 @@ async fn until_waiting(pool: &PgPool, waits: i64, task: &JoinHandle<(StatusCode,
 
 #[tokio::test]
 async fn note_create_during_the_erasure_of_its_person_is_refused() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let app = install.app(true);
         let (current, _) = manager(&install.pool, "current").await;
         create_key(&app, &current).await;

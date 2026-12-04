@@ -71,9 +71,10 @@ pub struct ModuleManifest {
     pub name: &'static str,
     pub version: &'static str,
     pub rights: &'static [ModuleRight],
-    /// The module's Drizzle migrations folder (with `meta/_journal.json`), from the repository
-    /// root, applied into the module's schema as its own role.
-    pub migrations_folder: &'static str,
+    /// The module's Drizzle migrations, embedded at build time (`include_str!` of its
+    /// `migrations/meta/_journal.json` and each SQL file), applied into the module's schema as
+    /// its own role. Embedded, so the binary runs without the source tree (Docker image).
+    pub migrations: bosco_db::modules::ModuleMigrations,
     /// The core events the module handles (run by Nest until R6). Needs `events:subscribe`.
     pub events: &'static [CoreEvent],
     /// The module's job names, lowercase words joined by hyphens (run by Nest until R6). Needs
@@ -254,7 +255,7 @@ mod tests {
             name,
             version: "0.0.0",
             rights,
-            migrations_folder: "",
+            migrations: bosco_db::modules::ModuleMigrations::NONE,
             events,
             jobs,
             purge: false,

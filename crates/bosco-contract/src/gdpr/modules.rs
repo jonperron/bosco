@@ -1,8 +1,8 @@
-//! The module step of an erasure (Nest's `beforeCore` in `person-erase.service.ts`): refuse
-//! while a module Nest still serves holds data, hand the erased manager's 1:1 notes over, then
-//! run every module's erase hook. Each module runs as its own role, on a connection whose
-//! statements and lock waits are bounded by [`MODULE_STATEMENT_TIMEOUT`]; the whole step stays
-//! inside [`MODULE_ERASE_TIMEOUT`](super::MODULE_ERASE_TIMEOUT).
+//! The module step of an erasure (Nest's `beforeCore` in `person-erase.service.ts`): hand the
+//! erased manager's 1:1 notes over, then run every module's erase hook. Each module runs as its
+//! own role, on a connection whose statements and lock waits are bounded by
+//! [`MODULE_STATEMENT_TIMEOUT`]; the whole step stays inside
+//! [`MODULE_ERASE_TIMEOUT`](super::MODULE_ERASE_TIMEOUT).
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -37,21 +37,18 @@ struct ErasureModule {
     role: ModuleRole,
 }
 
-/// Every module an erasure must reach: the Rust modules compiled in (enabled or not), and the
-/// modules Nest still serves (mixed running), which the Rust erasure cannot run.
+/// Every module an erasure must reach: the modules compiled in, enabled or not.
 pub struct ErasureModules {
     modules: Vec<ErasureModule>,
-    nest_served: Vec<(&'static str, ModuleRole)>,
     statement_timeout: Duration,
 }
 
 impl ErasureModules {
-    /// `compiled` is every Rust module compiled in, in registry order, with its database
-    /// (`bosco_core::module_database`); `nest_served` the modules Nest still serves.
+    /// `compiled` is every module compiled in, in registry order, with its database
+    /// (`bosco_core::module_database`).
     pub fn new(
         app_connection_string: &str,
         compiled: Vec<(&'static dyn Module, ModuleDatabase)>,
-        nest_served: &[&'static str],
     ) -> Result<Self, ModuleSetupError> {
         let role = |name: &str| module_role(app_connection_string, name);
         let modules = compiled
@@ -61,13 +58,8 @@ impl ErasureModules {
                 Ok(ErasureModule { module, db, role })
             })
             .collect::<Result<_, ModuleSetupError>>()?;
-        let nest_served = nest_served
-            .iter()
-            .map(|name| Ok((*name, role(name)?)))
-            .collect::<Result<_, ModuleSetupError>>()?;
         Ok(Self {
             modules,
-            nest_served,
             statement_timeout: MODULE_STATEMENT_TIMEOUT,
         })
     }
@@ -85,15 +77,6 @@ impl ErasureModules {
     /// The module step, for `GdprService::erase`'s closure. A module never set up on this
     /// install (never enabled) holds no rows and has no role: skipped, as Nest does.
     pub async fn erase(&self, step: ErasureStep, keys: &ManagerKeys) -> Result<(), GdprError> {
-        // shortcut: while Nest serves a module, the Rust erasure cannot run its hooks; it refuses
-        // before anything moves rather than leave that module's data behind. Goes with the last
-        // Nest module's port (lot R5).
-        for (name, role) in &self.nest_served {
-            if is_module_set_up(&step.pool, role).await? {
-                tracing::error!("GDPR erasure refused: module {name} is still served by Nest");
-                return Err(GdprError::ErasureIncomplete);
-            }
-        }
         let set_up = self.set_up(&step.pool).await?;
         // The retention purge has no actor: a departed person wrote no 1:1 notes as a manager.
         if let Some(actor) = step.call.actor {

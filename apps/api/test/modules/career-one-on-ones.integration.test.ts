@@ -9,7 +9,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, blackBox, type AppUnderTest } from '../api-target.js';
+import { api, blackBox, jobWorker, type AppUnderTest } from '../api-target.js';
 
 import { WRITE_LIMIT } from '@/auth/write-limit.js';
 import { createApp } from '@/app.factory.js';
@@ -413,28 +413,31 @@ describe('stored data', () => {
     expect(movedPerson.body).toMatchObject({ code: 'one_on_one_unreadable' });
   });
 
-  it('keeps a first-tenure 1:1 read-only after a return, even if the event never ran', async () => {
-    const seeded = await seed(app, 'current');
-    await handOver(app, 'current', 'other@example.test', seeded);
-    const back = await api(app)
-      .post(`/api/people/${fixture.targetId}/handover`)
-      .set('Cookie', fixture.cookies.other)
-      .set('Origin', ORIGIN)
-      .send({ toManagerEmail: 'current@example.test' });
-    expect(back.status).toBe(204);
-    // As if the archive event had been lost: only the core's attachment tells it apart.
-    await asModuleRole((client) =>
-      client.query('update one_on_one set archived_at = null where id = $1', [seeded.id]),
-    );
-    const client = as(app, 'current');
-    const changed = await client.patch(`/one-on-ones/${seeded.id}`, { privateNotes: 'changed' });
-    expect(changed.status).toBe(409);
-    expect(changed.body).toMatchObject({ code: 'one_on_one_read_only' });
-    const read = await client.get(`/one-on-ones/${seeded.id}`);
-    expect(read.body).toMatchObject({ readOnly: true, privateNotes: NOTES });
-    const list = await client.get(`/people/${fixture.targetId}/one-on-ones`);
-    expect(list.body).toEqual([expect.objectContaining({ id: seeded.id, readOnly: true })]);
-  });
+  it.skipIf(!jobWorker)(
+    'keeps a first-tenure 1:1 read-only after a return, even if the event never ran',
+    async () => {
+      const seeded = await seed(app, 'current');
+      await handOver(app, 'current', 'other@example.test', seeded);
+      const back = await api(app)
+        .post(`/api/people/${fixture.targetId}/handover`)
+        .set('Cookie', fixture.cookies.other)
+        .set('Origin', ORIGIN)
+        .send({ toManagerEmail: 'current@example.test' });
+      expect(back.status).toBe(204);
+      // As if the archive event had been lost: only the core's attachment tells it apart.
+      await asModuleRole((client) =>
+        client.query('update one_on_one set archived_at = null where id = $1', [seeded.id]),
+      );
+      const client = as(app, 'current');
+      const changed = await client.patch(`/one-on-ones/${seeded.id}`, { privateNotes: 'changed' });
+      expect(changed.status).toBe(409);
+      expect(changed.body).toMatchObject({ code: 'one_on_one_read_only' });
+      const read = await client.get(`/one-on-ones/${seeded.id}`);
+      expect(read.body).toMatchObject({ readOnly: true, privateNotes: NOTES });
+      const list = await client.get(`/people/${fixture.targetId}/one-on-ones`);
+      expect(list.body).toEqual([expect.objectContaining({ id: seeded.id, readOnly: true })]);
+    },
+  );
 
   it('audits every decryption under the career module', async () => {
     const seeded = await seed(app, 'current');
@@ -460,7 +463,7 @@ describe('stored data', () => {
   });
 });
 
-describe.each([
+describe.skipIf(!jobWorker).each([
   { sharing: true, successor: 'read' },
   { sharing: false, successor: 'none' },
 ])('archived after a manager change, sharing $sharing', ({ sharing, successor }) => {

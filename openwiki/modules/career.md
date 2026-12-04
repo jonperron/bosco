@@ -29,8 +29,8 @@ slice starts after lot 7 (module framework) is merged.
 
 Rust port (lot R5): the 1:1s, the profile and the objectives (step 4a), the career paths
 and the module's full GDPR export and erase (step 4b), then growth, the training plan and
-the plan builder (step 4b part 2) are ported to the crate `bosco-module-career`, still
-served by Nest until step 4c; see
+the plan builder (step 4b part 2) are ported to the crate `bosco-module-career`, and
+step 4c registers the crate in `bosco-api`, so Rust serves career; see
 [the module framework](../architecture/modules.md#career-in-rust-first-part-lot-r5-step-4a),
 [its second part](../architecture/modules.md#career-in-rust-second-part-lot-r5-step-4b)
 and [its third part](../architecture/modules.md#career-in-rust-third-part-lot-r5-step-4b-part-2).

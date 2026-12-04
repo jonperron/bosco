@@ -9,7 +9,7 @@ mod routes;
 use bosco_contract::axum::Router;
 use bosco_contract::{
     CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest,
-    ModuleRight, PersonId, ResealOneOnOne,
+    ModuleMigrations, ModuleRight, PersonId, ResealOneOnOne,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -24,9 +24,12 @@ static MANIFEST: ModuleManifest = ModuleManifest {
         ModuleRight::Crypto,
         ModuleRight::EventsSubscribe,
     ],
-    // shortcut: the build checkout's path, as the tests and the black-box run need; the image
-    // ships the folder at its own path when the Rust binary replaces Nest (lot R7).
-    migrations_folder: concat!(env!("CARGO_MANIFEST_DIR"), "/migrations"),
+    // Embedded: the binary needs no source tree. The test below checks the list against the
+    // journal.
+    migrations: ModuleMigrations {
+        journal: include_str!("../migrations/meta/_journal.json"),
+        files: &[("0000_notes", include_str!("../migrations/0000_notes.sql"))],
+    },
     // `ArchiveOnHandover` (handed-over.handler.ts), run by Nest's pg-boss workers until R6. The
     // list does not depend on it: archived is derived from the core's attachment.
     events: &[CoreEvent::PersonHandedOver],
@@ -97,11 +100,14 @@ mod tests {
             ["people:read", "crypto", "events:subscribe"],
             "rights"
         );
-        assert!(
-            std::path::Path::new(MANIFEST.migrations_folder)
-                .join("meta/_journal.json")
-                .is_file(),
-            "migrations folder"
-        );
+        let journal: Value = serde_json::from_str(MANIFEST.migrations.journal).unwrap();
+        let tags: Vec<&str> = journal["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["tag"].as_str().unwrap())
+            .collect();
+        let embedded: Vec<&str> = MANIFEST.migrations.files.iter().map(|f| f.0).collect();
+        assert_eq!(embedded, tags, "every journal migration is embedded");
     }
 }

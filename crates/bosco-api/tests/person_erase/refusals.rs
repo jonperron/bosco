@@ -1,5 +1,4 @@
-//! The route's refusals, the core and every module erased, a failing or stuck module, and the
-//! guard for modules Nest still serves.
+//! The route's refusals, the core and every module erased, a failing or stuck module.
 
 use std::time::{Duration, Instant};
 
@@ -16,7 +15,7 @@ use crate::setup::{
 
 #[tokio::test]
 async fn refuses_without_session_origin_valid_id_or_right() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let app = install.app(true);
         let (token, _) = manager(&install.pool, "alice").await;
         let (other, _) = manager(&install.pool, "bob").await;
@@ -60,7 +59,7 @@ async fn refuses_without_session_origin_valid_id_or_right() {
 
 #[tokio::test]
 async fn erases_the_core_and_every_module_enabled_or_not() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let app = install.app(true);
         let pool = &install.pool;
         let (token, _) = manager(pool, "alice").await;
@@ -103,7 +102,7 @@ async fn erases_the_core_and_every_module_enabled_or_not() {
 
 #[tokio::test]
 async fn a_manager_erases_themselves_unless_they_still_manage_someone() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let app = install.app(true);
         let pool = &install.pool;
         let (busy, busy_id) = manager(pool, "busy").await;
@@ -137,7 +136,7 @@ async fn a_manager_erases_themselves_unless_they_still_manage_someone() {
 
 #[tokio::test]
 async fn a_failing_module_rolls_back_and_a_retry_completes() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let app = install.app(true);
         let pool = &install.pool;
         let (token, _) = manager(pool, "alice").await;
@@ -182,7 +181,7 @@ async fn a_failing_module_rolls_back_and_a_retry_completes() {
 
 #[tokio::test]
 async fn postgres_cancels_a_stuck_module_statement_and_the_lock_goes() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let app = install.app(true);
         let pool = &install.pool;
         let (token, _) = manager(pool, "alice").await;
@@ -213,32 +212,6 @@ async fn postgres_cancels_a_stuck_module_statement_and_the_lock_goes() {
         let body = Some(json!({ "displayName": "Sam B" }));
         let (status, _) = call(&app, Method::PATCH, &uri, &token, body).await;
         assert_eq!(status, StatusCode::OK, "people write after");
-    })
-    .await;
-}
-
-#[tokio::test]
-async fn refuses_while_a_module_nest_serves_is_set_up() {
-    with_install(true, |install| async move {
-        let app = install.app(true);
-        let pool = &install.pool;
-        let (token, _) = manager(pool, "alice").await;
-        create_key(&app, &token).await;
-        let sam = person_of(&app, &token, "Sam").await;
-        add(&app, &token, &sam, "note").await;
-        add_probe_note(pool, &sam, "ok").await;
-
-        let (status, body) = erase(&app, Some(&token), &sam).await;
-        assert_eq!(
-            (status, body),
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                refusal("erasure_incomplete", 503, ERASURE_INCOMPLETE)
-            )
-        );
-        assert_eq!(people(pool, &sam).await, 1, "core kept");
-        assert_eq!(example_notes(pool, &sam).await, 1, "notes kept");
-        assert_eq!(probe_notes(pool, &sam).await, 1, "probe kept");
     })
     .await;
 }

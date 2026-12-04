@@ -22,13 +22,10 @@ use crate::session::{AuthState, Manager};
 /// Every module compiled into this image; `BOSCO_MODULES` picks among them. Static on purpose:
 /// no module code is ever loaded from outside the build. Module crates join it as they are
 /// ported (lot R5 steps 2 to 5).
-pub static REGISTERED_MODULES: &[&dyn Module] = &[&bosco_module_example_notes::EXAMPLE_NOTES];
-
-/// shortcut: the modules Nest still serves while their crates are not ported (mixed running):
-/// accepted in `BOSCO_MODULES` and listed by `GET /api/modules` like registered ones, with no
-/// Rust routes (the mixed proxy sends their paths to Nest). Each leaves this list when its crate
-/// joins [`REGISTERED_MODULES`].
-pub const NEST_MODULES: [&str; 1] = ["career"];
+pub static REGISTERED_MODULES: &[&dyn Module] = &[
+    &bosco_module_career::CAREER,
+    &bosco_module_example_notes::EXAMPLE_NOTES,
+];
 
 /// The modules `BOSCO_MODULES` enables, in its order.
 #[derive(Clone)]
@@ -37,8 +34,8 @@ pub struct EnabledModules {
     pub names: Vec<String>,
     /// The Rust modules among them, each with its own database.
     pub hosted: Vec<(&'static dyn Module, ModuleDatabase)>,
-    /// What the GDPR erasure runs: every registered module, enabled or not, and the Nest-served
-    /// ones it must refuse for. `None` (no database URL) mounts no erase route.
+    /// What the GDPR erasure runs: every registered module, enabled or not. `None` (no database
+    /// URL) mounts no erase route.
     pub erasure: Option<Arc<ErasureModules>>,
 }
 
@@ -52,14 +49,10 @@ pub fn resolve_enabled_modules(
     let unknown: Vec<&str> = names
         .iter()
         .map(String::as_str)
-        .filter(|name| !is_registered(name) && !NEST_MODULES.contains(name))
+        .filter(|name| !is_registered(name))
         .collect();
     if !unknown.is_empty() {
-        let known: Vec<&str> = registered
-            .iter()
-            .map(|m| m.manifest().name)
-            .chain(NEST_MODULES)
-            .collect();
+        let known: Vec<&str> = registered.iter().map(|m| m.manifest().name).collect();
         return Err(EnvValidationError {
             issues: vec![format!(
                 "BOSCO_MODULES names unknown modules: {} (registered: {})",
@@ -84,7 +77,7 @@ pub fn resolve_enabled_modules(
 
 /// Each module `MODULE_RETENTION_DAYS` names must be compiled in and declare a purge hook
 /// (Nest's `assertModuleRetention`): a silently ignored setting would hide a misconfigured
-/// install. shortcut: Nest's modules pass while Nest runs their purge.
+/// install.
 pub fn assert_module_retention(
     registered: &[&'static dyn Module],
     retention: &BTreeMap<String, u32>,
@@ -92,7 +85,6 @@ pub fn assert_module_retention(
     let unusable: Vec<&str> = retention
         .keys()
         .map(String::as_str)
-        .filter(|name| !NEST_MODULES.contains(name))
         .filter(|name| {
             !registered
                 .iter()
@@ -126,7 +118,7 @@ impl EnabledModules {
                 .collect::<Result<Vec<_>, ModuleSetupError>>()
         };
         let hosted = connect(enabled)?;
-        let erasure = ErasureModules::new(database_url, connect(registered)?, &NEST_MODULES)?;
+        let erasure = ErasureModules::new(database_url, connect(registered)?)?;
         Ok(Self {
             names,
             hosted,
@@ -212,12 +204,36 @@ mod tests {
         }
     }
 
+    /// Erasure only reaches compiled modules: one Nest still registers but Rust does not compile
+    /// would keep its data after an erase, so both registries must list the same modules.
+    #[test]
+    fn the_registered_modules_match_the_nest_registry() {
+        let registry = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../apps/api/src/modules/registry.ts",
+        ))
+        .unwrap();
+        let mut nest: Vec<&str> = registry
+            .split("from '@bosco/module-")
+            .skip(1)
+            .filter_map(|rest| rest.split('\'').next())
+            .filter(|name| *name != "sdk")
+            .collect();
+        nest.sort_unstable();
+        let mut rust: Vec<&str> = REGISTERED_MODULES
+            .iter()
+            .map(|m| m.manifest().name)
+            .collect();
+        rust.sort_unstable();
+        assert_eq!(rust, nest, "REGISTERED_MODULES differs from registry.ts");
+    }
+
     const fn manifest(name: &'static str, purge: bool) -> ModuleManifest {
         ModuleManifest {
             name,
             version: "0.0.0",
             rights: &[],
-            migrations_folder: "",
+            migrations: bosco_contract::ModuleMigrations::NONE,
             events: &[],
             jobs: &[],
             purge,
@@ -234,18 +250,14 @@ mod tests {
 
     #[test]
     fn resolves_bosco_modules_in_its_order_as_nest() {
-        let enabled = resolve_enabled_modules(&REGISTERED, &names(&["plain", "career", "notes"]));
+        let enabled = resolve_enabled_modules(&REGISTERED, &names(&["plain", "notes"]));
         let enabled: Vec<&str> = enabled.unwrap().iter().map(|m| m.manifest().name).collect();
-        assert_eq!(
-            enabled,
-            ["plain", "notes"],
-            "Rust modules, BOSCO_MODULES order"
-        );
-        let unknown = resolve_enabled_modules(&REGISTERED, &names(&["notes", "nope", "gone"]));
+        assert_eq!(enabled, ["plain", "notes"], "BOSCO_MODULES order");
+        // No module is served by Nest any more (lot R5 step 4c): an unregistered name is refused.
+        let unknown = resolve_enabled_modules(&REGISTERED, &names(&["notes", "career", "gone"]));
         assert_eq!(
             unknown.err().unwrap().issues,
-            ["BOSCO_MODULES names unknown modules: nope, gone \
-              (registered: notes, plain, career)"]
+            ["BOSCO_MODULES names unknown modules: career, gone (registered: notes, plain)"]
         );
     }
 
@@ -264,11 +276,12 @@ mod tests {
         let retention = |pairs: &[&str]| -> BTreeMap<String, u32> {
             pairs.iter().map(|name| ((*name).to_owned(), 30)).collect()
         };
-        assert!(assert_module_retention(&REGISTERED, &retention(&["notes", "career"])).is_ok());
-        let refused = assert_module_retention(&REGISTERED, &retention(&["gone", "plain", "notes"]));
+        assert!(assert_module_retention(&REGISTERED, &retention(&["notes"])).is_ok());
+        let refused =
+            assert_module_retention(&REGISTERED, &retention(&["career", "plain", "notes"]));
         assert_eq!(
             refused.err().unwrap().issues,
-            ["MODULE_RETENTION_DAYS names modules that have no purge hook: gone, plain"]
+            ["MODULE_RETENTION_DAYS names modules that have no purge hook: career, plain"]
         );
     }
 }

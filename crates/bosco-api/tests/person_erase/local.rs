@@ -15,7 +15,7 @@ use crate::setup::{erase, people, refusal, send, with_install};
 
 #[tokio::test]
 async fn the_local_manager_cannot_erase_themselves_but_erases_their_reports() {
-    with_install(false, |install| async move {
+    with_install(|install| async move {
         let pool = &install.pool;
         let account = upsert_account_from_oidc(pool, &local_manager_identity())
             .await

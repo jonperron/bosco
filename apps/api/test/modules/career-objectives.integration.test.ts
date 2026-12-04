@@ -4,7 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, blackBox, type AppUnderTest } from '../api-target.js';
+import { api, blackBox, jobWorker, type AppUnderTest } from '../api-target.js';
 
 import { createApp } from '@/app.factory.js';
 import { startEnabledModules } from '@/modules/modules.module.js';
@@ -419,7 +419,7 @@ describe('manager change', () => {
     }
   });
 
-  it('refuses to link a 1:1 archived by a manager change', async () => {
+  it.skipIf(!jobWorker)('refuses to link a 1:1 archived by a manager change', async () => {
     const seeded = await seed(app, 'current');
     await handOver(app, 'current', 'other@example.test');
     await archived(app, 'current', seeded.freeId);
