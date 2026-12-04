@@ -95,10 +95,9 @@ mod gdpr;
 mod keys;
 mod proofs;
 mod rights;
-mod sign_in;
 
-pub use bosco_db::accounts::OidcIdentity;
 pub use bosco_crypto::{CryptoError, Plaintext};
+pub use bosco_db::accounts::OidcIdentity;
 pub use gdpr::{
     ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry, ExportedMembership,
     ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService, GdprSubject, JsTime,
@@ -120,5 +119,4 @@ pub mod people_csv;
 pub mod teams;
 pub mod validation;
 
-pub use sign_in::{SignInError, sign_in};
 pub use sqlx::PgPool;

@@ -29,7 +29,7 @@ sources:
   - resource: repo://crates/bosco-api/src/auth/oidc.rs
   - resource: repo://crates/bosco-api/src/auth/web.rs
   - resource: repo://crates/bosco-api/src/auth/issuer.rs
-  - resource: repo://crates/bosco-contract/src/sign_in.rs
+  - resource: repo://crates/bosco-core/src/sign_in.rs
   - resource: repo://crates/bosco-api/tests/openapi_contract.rs
   - resource: repo://crates/bosco-api/scripts/blackbox.mjs
   - resource: repo://crates/bosco-api/src/people_import.rs
@@ -132,7 +132,7 @@ Same wire contract as Nest, so a login started on one server can end on the othe
   minute: Google rotates keys), with `iss`, `aud` (and `azp`), `exp`/`nbf` (30 s tolerance),
   `iat`, `sub` and the nonce checked. Then `email_verified` must be the boolean `true` and
   `hd` the company domain (any case); otherwise `?auth_error=denied` (silent: signed out).
-- `bosco_contract::sign_in` creates the account at first login (or updates it), purges
+- `bosco_core::sign_in` creates the account at first login (or updates it), purges
   expired sessions, ends the browser's previous session, and opens a new one: the same
   `core.session` row as Nest (`sha256(token)` hex), cookie `__Host-bosco_session` with
   `Max-Age=3600`. An email or person held by another account is `denied`; a database or
@@ -154,9 +154,10 @@ Same wire contract as Nest, so a login started on one server can end on the othe
 
 ## Sessions (step 2a)
 
-`bosco-api` reaches the database only through `bosco-contract` (pool, migrator, `accounts`,
-`sessions`, `RightsService`); `deny.toml` bans a direct `bosco-db` dependency
-(`wrappers = ["bosco-contract"]`). `main` connects, migrates and, in local mode, creates the
+`bosco-api` reaches the database only through `bosco-core` (migrator, `accounts`, `sessions`,
+`sign_in`, `local_rights`) and `bosco-contract` (pool, `RightsService`); `deny.toml` bans a
+direct `bosco-db` dependency (`wrappers = ["bosco-contract", "bosco-core"]`), see
+[bosco-core](rust-core.md). `main` connects, migrates and, in local mode, creates the
 local manager (`local_manager_identity()`) before it listens; the result is an `AuthState`.
 
 - `SignedIn` (Nest's `SessionGuard`). Google mode: a write (anything but GET, HEAD, OPTIONS)
