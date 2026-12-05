@@ -16,6 +16,7 @@ bosco-contract = { version = "0.0.1", path = "../bosco-contract" }
 bosco-core = { version = "0.0.1", path = "../bosco-core" }
 bosco-module-career = { version = "0.0.1", path = "../../modules/career" }
 bosco-module-example-notes ={ version = "0.0.1", path = "../../modules/example-notes" }
+bosco-module-surveys = { version = "0.0.1", path = "../../modules/surveys" }
 bosco-module-tasks = { version = "0.0.1", path = "../../modules/tasks" }
 httpdate = "1"
 hyper = { version = "1", features = ["http1", "server"] }

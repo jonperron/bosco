@@ -65,6 +65,7 @@ deny = [
   { crate = "bosco-module-career", wrappers = ["bosco-api"] },
   { crate = "bosco-module-example-notes", wrappers = ["bosco-api"] },
   { crate = "bosco-module-fixture", wrappers = ["bosco-api"] },
+  { crate = "bosco-module-surveys", wrappers = ["bosco-api"] },
   { crate = "bosco-module-tasks", wrappers = ["bosco-api"] },
 ]
 

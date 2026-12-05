@@ -116,7 +116,7 @@ superuser.
 
 `REGISTERED_MODULES` (`crates/bosco-api/src/modules.rs`) is static, so no
 module code is loaded from outside the build; it holds `career`,
-`example-notes` and `tasks`. `BOSCO_MODULES` is a comma list resolved against it, in its
+`example-notes`, `surveys` and `tasks`. `BOSCO_MODULES` is a comma list resolved against it, in its
 order; an unknown name stops startup. Each enabled module's router is nested
 under `/api/modules/<name>` behind the session and manager checks. A module
 with the `public` right also exposes `public_routes`, a separate router
@@ -131,7 +131,7 @@ env.
 
 A module may export what it holds about a person, erase it, hand over notes
 a departing manager wrote, and purge on a retention schedule
-(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks). The erasure runs every registered module's hook,
+(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks, `surveys` closed surveys). The erasure runs every registered module's hook,
 enabled or not. Details in [GDPR core in Rust](rust-contract-gdpr.md) and
 [GDPR and audit](gdpr.md).
 
@@ -244,3 +244,7 @@ A Rust module whose manifest has `ModuleRight::Public` (`public`) serves `Module
 ## Tasks
 
 `modules/tasks` (`bosco-module-tasks`) is in the Rust `REGISTERED_MODULES` and its document is mounted in `openapi::document`. The `deny.toml` bans guard its dependencies. Spec: [Tasks](../modules/tasks.md).
+
+## Surveys
+
+`modules/surveys` (`bosco-module-surveys`) is in the Rust `REGISTERED_MODULES`; its manager document is mounted at `/api/modules/surveys` and its public one at `/api/public/modules/surveys` in `openapi::document`. It is the first product module with the `public`, `jobs` and `mail` rights. The `deny.toml` bans guard its dependencies. Spec: [Surveys](../modules/surveys.md).
