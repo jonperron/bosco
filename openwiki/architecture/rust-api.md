@@ -347,7 +347,7 @@ plain `integer`. See [OpenAPI contract flow](openapi-contract.md).
 
 `pnpm --filter @bosco/api test:integration` (`apps/api/scripts/blackbox.mjs`) builds this
 binary with `--features test-issuer`, starts it on a throwaway database and runs the
-black-box suite over HTTP, in local and Google mode. See [Black-box API
+black-box suite over HTTP, in Google mode only (local mode is covered by `tests/session.rs`). See [Black-box API
 tests](../workflows/black-box-api-tests.md).
 
 ## Job runner and daily purge (R6 step 3)

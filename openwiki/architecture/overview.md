@@ -59,7 +59,7 @@ modules under `modules/*` are Cargo workspace members only.
 | `apps/web` | `@bosco/web` | React + Vite frontend, French and English | [Web application](web.md) |
 | `packages/api-client` | `@bosco/api-client` | Typed `openapi-fetch` client generated from the contract | [OpenAPI contract flow](openapi-contract.md) |
 | `packages/db` | `@bosco/db` | TypeScript mirror of the `core` schema and query helpers for the tests, and the demo seed (`pnpm db:seed`); no migrations | [Core data model](data-model.md) |
-| `packages/crypto` | `@bosco/crypto` | TypeScript envelope encryption (format v3), used by the tests and seed to read and write what the server stores | [Encryption](encryption.md) |
+| `packages/crypto` | `@bosco/crypto` | TypeScript envelope encryption (format v3), used by the tests to read and write what the server stores | [Encryption](encryption.md) |
 | `modules/fixture` | crate `bosco-module-fixture` | Test-only module proving the framework; dev-dependency of `bosco-api` only, never registered | [Module framework](modules.md) |
 | `modules/career` | crate `bosco-module-career` | The career product module (1:1s, objectives, paths, training plan, plan builder) | [Career module](../modules/career.md) |
 | `modules/example-notes` | crate `bosco-module-example-notes` | Example module (encrypted notes) | [Module framework](modules.md) |

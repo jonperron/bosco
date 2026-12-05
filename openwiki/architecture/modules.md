@@ -118,8 +118,9 @@ superuser.
 module code is loaded from outside the build; it holds `career` and
 `example-notes`. `BOSCO_MODULES` is a comma list resolved against it, in its
 order; an unknown name stops startup. Each enabled module's router is nested
-under `/api/modules/<name>` behind the session and manager checks (a route
-of a module with the `public` right can skip them, see below). A disabled
+under `/api/modules/<name>` behind the session and manager checks. A module
+with the `public` right also exposes `public_routes`, a separate router
+mounted at `/api/public/modules/<name>` (see below), never on this one. A disabled
 module is not mounted: its routes answer 404 and its schema and rows stay.
 `GET /api/modules` (manager session) answers `{enabled: string[]}`, so the
 web app shows a module's UI only when it runs. The OpenAPI contract is
