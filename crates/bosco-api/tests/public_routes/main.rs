@@ -318,11 +318,17 @@ async fn the_token_keeps_its_case_and_a_trailing_slash_is_ignored() {
             StatusCode::NOT_FOUND,
             "another token"
         );
-        let module_case = format!("/api/public/modules/Ballot/ballots/{MIXED_CASE_LINK}");
+        let prefix_case = format!("/API/Public/Modules/Ballot/ballots/{MIXED_CASE_LINK}");
         assert_eq!(
-            call(&app, Method::GET, &module_case, None).await.status,
+            call(&app, Method::GET, &prefix_case, None).await.status,
+            StatusCode::OK,
+            "the prefix and module name ignore case, the token keeps it"
+        );
+        let route_case = format!("/api/public/modules/ballot/Ballots/{MIXED_CASE_LINK}");
+        assert_eq!(
+            call(&app, Method::GET, &route_case, None).await.status,
             StatusCode::NOT_FOUND,
-            "the whole public path keeps its case, module name included"
+            "below the module name the path is the module's, as sent"
         );
     })
     .await;

@@ -191,9 +191,19 @@ fn normalize_api_uri(uri: &Uri) -> Option<Uri> {
         .strip_suffix('/')
         .filter(|rest| !rest.is_empty())
         .unwrap_or(path);
-    // Public module routes carry case-sensitive tokens (base64url): their case is kept.
-    let normalized = if trimmed.starts_with("/api/public/") {
-        trimmed.to_owned()
+    // Public module routes carry case-sensitive tokens (base64url): only their prefix,
+    // `/api/public/modules/<name>`, ignores case; the rest is kept as sent.
+    let is_public = trimmed
+        .get(..12)
+        .is_some_and(|start| start.eq_ignore_ascii_case("/api/public/"));
+    let normalized = if is_public {
+        let mut segments = trimmed.splitn(6, '/');
+        let prefix: Vec<String> = segments
+            .by_ref()
+            .take(5)
+            .map(str::to_ascii_lowercase)
+            .collect();
+        segments.fold(prefix.join("/"), |path, rest| format!("{path}/{rest}"))
     } else {
         trimmed.to_ascii_lowercase()
     };
