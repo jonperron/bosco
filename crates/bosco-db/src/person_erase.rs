@@ -200,8 +200,9 @@ impl CheckedErasure {
             r#"delete from bosco_jobs.job
                where manager_id = $1
                   or last_error like '%' || $1::text || '%'
-                  or jsonb_path_exists(data, 'strict $.** ? (@ == $id)',
-                                       jsonb_build_object('id', $1::text))"#,
+                  or exists (
+                    select 1 from jsonb_path_query(data, 'strict $.** ? (@.type() == "string")') as value
+                    where lower(value #>> '{}') = $1::text)"#,
             person_id,
         )
         .execute(&mut *tx)

@@ -16,9 +16,9 @@ use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tracing::instrument::WithSubscriber;
 
-use crate::RightsError;
 use crate::module::{Module, ModuleDatabase, ModuleError, ModuleEvent, ModuleServices};
 use crate::module_jobs::{PERSON_HANDED_OVER, module_queue, parse_person_handed_over};
+use crate::{ContractError, RightsError};
 
 /// How the runner paces itself; [`Default`] is the production setting.
 #[derive(Debug, Clone, Copy)]
@@ -87,6 +87,10 @@ impl RunFailure {
                     .and_then(|db| db.code())
                     .map_or_else(|| "unknown".to_owned(), |code| code.into_owned());
                 format!("DatabaseError: module database query failed, SQLSTATE {code}")
+            }
+            // The job name may derive from job input: name the module only.
+            Self::Module(ModuleError::Contract(ContractError::UnknownJob { module, .. })) => {
+                format!("ContractError: Module \"{module}\" declares an unknown job.")
             }
             Self::Module(ModuleError::Contract(error)) => format!("ContractError: {error}"),
             Self::Module(ModuleError::Reseal(error)) => format!("ResealError: {error}"),
@@ -160,8 +164,13 @@ impl Runner {
         let halted =
             |stopped: &watch::Receiver<bool>| *stopped.borrow() || stopped.has_changed().is_err();
         while !halted(&stopped) {
-            if let Err(error) = jobs::expire_leases(self.services.pool()).await {
-                tracing::error!("Job lease expiry failed: {error}");
+            match jobs::expire_leases(self.services.pool()).await {
+                Ok(0) => {}
+                Ok(taken_back) => tracing::warn!(
+                    "{taken_back} job(s) taken back after their lease ran out; those with no \
+                     attempt left are given up."
+                ),
+                Err(error) => tracing::error!("Job lease expiry failed: {error}"),
             }
             while !halted(&stopped) && !queues.is_empty() {
                 match jobs::claim(self.services.pool(), &queues, self.config.lease).await {

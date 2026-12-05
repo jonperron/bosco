@@ -102,21 +102,21 @@ fn start_with(
     })
 }
 
-async fn count(pool: &PgPool, sql: &str) -> i64 {
-    sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_owned()))
-        .fetch_one(pool)
-        .await
-        .unwrap()
-}
-
 /// Waits until no fixture work is pending or active.
 async fn drained(pool: &PgPool) {
     let started = Instant::now();
-    let sql = format!(
-        "select count(*) from bosco_jobs.job where queue = '{QUEUE}' \
-         and state in ('pending', 'active')"
-    );
-    while count(pool, &sql).await > 0 {
+    loop {
+        let open: i64 = sqlx::query_scalar(
+            "select count(*) from bosco_jobs.job where queue = $1 \
+             and state in ('pending', 'active')",
+        )
+        .bind(QUEUE)
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        if open == 0 {
+            return;
+        }
         assert!(started.elapsed() < Duration::from_secs(60), "queue drained");
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -545,20 +545,29 @@ impl Module for Misbehaving {
 static PANICS: Misbehaving = Misbehaving { panics: true };
 static HANGS: Misbehaving = Misbehaving { panics: false };
 
-/// Runs one `record` on `module` with `lease`; answers the job's state and the logs.
+async fn count_failed_runs(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("select count(*) from bosco_jobs.job where last_error is not null")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+/// Runs two `record` jobs on `module` with `lease`; answers the job's state and the logs.
 async fn run_misbehaving(
     install: &Install,
     module: &'static Misbehaving,
     lease: Duration,
 ) -> ((String, i32, Option<String>), Vec<String>) {
     drop_events(&install.pool).await;
+    // Two jobs: the runner must survive the first to reach the second.
+    queue_record(install, &install.current, "").await;
     queue_record(install, &install.current, "").await;
     let db = install.enabled().hosted[0].1.clone();
     let logs = Logs::default();
     let config = RunnerConfig { lease, ..config() };
     let runner = start_with(&install.pool, &[(module, db)], config, &logs);
     let started = Instant::now();
-    while job_state(&install.pool, "job").await.2.is_none() {
+    while count_failed_runs(&install.pool).await < 2 {
         assert!(started.elapsed() < Duration::from_secs(30), "failed");
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -573,6 +582,13 @@ async fn a_panicking_handler_fails_its_job_and_the_runner_goes_on() {
         let (state, logs) = run_misbehaving(&install, &PANICS, Duration::from_secs(900)).await;
         let message = "HandlerPanicked: The handler panicked.";
         assert_eq!(state, ("pending".to_owned(), 1, Some(message.to_owned())));
+        // The same runner went on to the second job queued behind the first.
+        let attempts: Vec<i32> =
+            sqlx::query_scalar("select attempts from bosco_jobs.job where kind = 'job'")
+                .fetch_all(&install.pool)
+                .await
+                .unwrap();
+        assert_eq!(attempts, [1, 1], "both jobs ran and panicked");
         assert!(
             logs.iter()
                 .any(|line| line.contains("WARN") && line.contains(message)),
