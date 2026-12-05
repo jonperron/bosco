@@ -1594,7 +1594,7 @@
             "type": "number"
           },
           "texts": {
-            "description": "Text only: the non-empty answers, in random order. Counts, mean and texts stay empty\nfor a question fewer than 3 people answered.",
+            "description": "Text only: the non-empty answers, in random order. Counts, mean and texts stay empty\nfor a question fewer than 5 people answered.",
             "items": {
               "type": "string"
             },
@@ -1812,7 +1812,7 @@
             "type": "string"
           },
           "results": {
-            "description": "Per question, in order; null in the list and below 3 answers.",
+            "description": "Per question, in order; null in the list and below 5 answers.",
             "items": {
               "$ref": "#/components/schemas/QuestionResult"
             },
@@ -6032,6 +6032,9 @@
           "404": {
             "description": "Someone in personIds is not a person you manage."
           },
+          "422": {
+            "description": "More than 100 recipients (`too_many_recipients`)."
+          },
           "429": {
             "description": "Too many writes from your account.",
             "headers": {
@@ -6144,7 +6147,7 @@
                 }
               }
             },
-            "description": "The survey, its counts, and its results once 3 answers exist."
+            "description": "The survey, its counts, and its results once 5 answers exist."
           },
           "401": {
             "description": "No valid session."
@@ -6212,6 +6215,9 @@
           },
           "409": {
             "description": "The survey is no longer a draft: its questions are frozen."
+          },
+          "422": {
+            "description": "More than 100 recipients (`too_many_recipients`)."
           },
           "429": {
             "description": "Too many writes from your account.",
@@ -6412,7 +6418,7 @@
                 }
               }
             },
-            "description": "Each recipient without an answer will get a new link by mail."
+            "description": "Every recipient, answered or not, will get a reminder by mail: a new link, which does not work for someone who already answered."
           },
           "401": {
             "description": "No valid session."

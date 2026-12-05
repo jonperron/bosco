@@ -7,7 +7,7 @@ use utoipa::ToSchema;
 use crate::model::{Question, QuestionKind};
 
 /// Fewer answers than this show no result at all.
-pub const MIN_ANSWERS: usize = 3;
+pub const MIN_ANSWERS: usize = 5;
 
 /// One question's result.
 #[derive(Debug, PartialEq, Serialize, ToSchema)]
@@ -21,7 +21,7 @@ pub struct QuestionResult {
     /// Scale only: the mean of the given values.
     mean: Option<f64>,
     /// Text only: the non-empty answers, in random order. Counts, mean and texts stay empty
-    /// for a question fewer than 3 people answered.
+    /// for a question fewer than 5 people answered.
     texts: Vec<String>,
 }
 
@@ -118,22 +118,40 @@ mod tests {
     }
 
     #[test]
-    fn two_answers_show_nothing_three_show_the_aggregates() {
-        let two = [json!([1, 0, "a"]), json!([2, 1, "b"])];
-        assert_eq!(results(&questions(), &two), None, "below the threshold");
-        let three = [json!([1, 0, "a"]), json!([4, 1, " "]), json!([4, 1, null])];
-        let shown = results(&questions(), &three).unwrap();
-        assert_eq!(shown[0].counts, vec![1, 0, 0, 2, 0], "scale counts");
+    fn four_answers_show_nothing_five_show_the_aggregates() {
+        let four = [
+            json!([1, 0, "a"]),
+            json!([2, 1, "b"]),
+            json!([3, 1, "c"]),
+            json!([4, 1, "d"]),
+        ];
+        assert_eq!(results(&questions(), &four), None, "below the threshold");
+        let five = [
+            json!([1, 0, "a"]),
+            json!([4, 1, " "]),
+            json!([4, 1, null]),
+            json!([2, 0, "b"]),
+            json!([4, 1, null]),
+        ];
+        let shown = results(&questions(), &five).unwrap();
+        assert_eq!(shown[0].counts, vec![1, 1, 0, 3, 0], "scale counts");
         assert_eq!(shown[0].mean, Some(3.0), "scale mean");
-        assert_eq!(shown[1].counts, vec![1, 2], "choice counts");
+        assert_eq!(shown[1].counts, vec![2, 3], "choice counts");
         assert_eq!(shown[1].mean, None, "no mean for a choice");
         assert_eq!(
             (shown[2].answered, &shown[2].texts),
-            (2, &Vec::<String>::new()),
-            "a question two people answered shows nothing"
+            (3, &Vec::<String>::new()),
+            "a question three people answered shows nothing"
         );
-        let texts = [json!([1, 0, "a"]), json!([2, 1, " "]), json!([3, 1, "b"])];
+        let texts = [
+            json!([1, 0, "a"]),
+            json!([2, 1, " "]),
+            json!([3, 1, "b"]),
+            json!([3, 1, "c"]),
+            json!([3, 1, "d"]),
+            json!([3, 1, "e"]),
+        ];
         let shown = results(&questions(), &texts).unwrap();
-        assert_eq!(shown[2].texts.len(), 2, "blank texts left out");
+        assert_eq!(shown[2].texts.len(), 5, "blank texts left out");
     }
 }
