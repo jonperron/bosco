@@ -1,4 +1,4 @@
-// `sqlx::migrate!` embeds packages/db/migrations at build time: rebuild when they change.
+// `sqlx::migrate!` embeds the migrations folder at build time: rebuild when it changes.
 fn main() {
-    println!("cargo:rerun-if-changed=../../packages/db/migrations");
+    println!("cargo:rerun-if-changed=migrations");
 }

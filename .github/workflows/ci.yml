@@ -58,8 +58,8 @@ jobs:
   rust:
     name: Rust fmt, clippy, deny, tests
     runs-on: ubuntu-latest
-    # bosco-db's integration tests need the database, the Nest migrator (pnpm) and docker
-    # (pg_dump in the postgres:19 image, preinstalled on the runner).
+    # The integration tests need the database (each migrates its own throwaway one) and pnpm,
+    # for the TypeScript demo seed and the TypeScript cross-checks.
     services:
       postgres:
         image: postgres:19
@@ -176,8 +176,8 @@ jobs:
       - name: sqlx-cli
         run: cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres
 
-      - name: Migrate from packages/db/migrations
-        run: sqlx migrate run --source packages/db/migrations
+      - name: Migrate from crates/bosco-db/migrations
+        run: sqlx migrate run --source crates/bosco-db/migrations
 
       - name: Regenerate .sqlx/ and fail on drift
         run: cargo sqlx prepare --workspace --check -- --all-targets
