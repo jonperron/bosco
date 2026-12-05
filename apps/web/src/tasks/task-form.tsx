@@ -34,14 +34,17 @@ export default function TaskForm({ task, people, onSave, onDelete, onCancel }: T
     const day = dueDate === '' ? null : dueDate;
     const time = day === null || startTime === '' ? null : startTime;
     const person = personId === '' ? null : personId;
+    const minutes = time === null || duration === '' ? null : Number(duration);
+    const scheduleChanged =
+      day !== (task.dueDate ?? null) ||
+      time !== (task.startTime ?? null) ||
+      minutes !== (task.durationMinutes ?? null);
+    // Only what changed goes out, so a save from a stale form keeps other edits; the schedule
+    // goes as a whole since its rules tie the three fields together.
     onSave({
-      title,
-      notes,
-      dueDate: day,
-      startTime: time,
-      durationMinutes: time === null || duration === '' ? null : Number(duration),
-      // Unchanged fields stay out: a former report's link cannot be set again, and a done task
-      // keeps the day it was done.
+      ...(title === task.title ? {} : { title }),
+      ...(notes === task.notes ? {} : { notes }),
+      ...(scheduleChanged ? { dueDate: day, startTime: time, durationMinutes: minutes } : {}),
       ...(person === (task.personId ?? null) ? {} : { personId: person }),
       ...(done === Boolean(task.doneAt) ? {} : { done }),
     });

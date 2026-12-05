@@ -18,7 +18,7 @@ export interface Slot {
 
 // shortcut: the overdue list reads every dated task up to yesterday, done ones included, and
 // filters on the client; add a server-side filter if a manager's history gets large.
-const FIRST_DAY = '1970-01-01';
+const FIRST_DAY = '0001-01-01';
 
 async function list(query: { from: string; to: string } | { undated: 'true' }): Promise<TaskList> {
   try {

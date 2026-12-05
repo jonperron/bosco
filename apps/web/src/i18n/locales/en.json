@@ -641,6 +641,7 @@
       "save": "Save",
       "cancel": "Cancel",
       "delete": "Delete"
-    }
+    },
+    "peopleFailed": "We could not load the people you manage: {{reason}}"
   }
 }

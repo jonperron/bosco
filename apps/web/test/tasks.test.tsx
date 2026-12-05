@@ -54,7 +54,7 @@ function answer(lists: { week?: Task[]; undated?: Task[]; overdue?: Task[]; toda
     if (path === '/api/people') return Promise.resolve(ok([sam]));
     const query = (options as { params: { query: Record<string, string> } }).params.query;
     if (query['undated'] === 'true') return Promise.resolve(ok(lists.undated ?? []));
-    if (query['from'] === '1970-01-01') return Promise.resolve(ok(lists.overdue ?? []));
+    if (query['from'] === '0001-01-01') return Promise.resolve(ok(lists.overdue ?? []));
     if (query['from'] === query['to']) return Promise.resolve(ok(lists.today ?? []));
     return Promise.resolve(ok(lists.week ?? []));
   });
@@ -256,8 +256,6 @@ describe('TasksPanel', () => {
 
     expect(patchBodies()).toEqual([
       {
-        title: 'Send the budget',
-        notes: '',
         dueDate: '2026-12-04',
         startTime: '10:15',
         durationMinutes: 45,
@@ -277,6 +275,25 @@ describe('TasksPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit: Old follow-up' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(mocks.del.mock.calls[0]?.[1]).toEqual({ params: { path: { id: 't-4' } } });
+  });
+
+  it('says so in the form when the people cannot be loaded, with a retry', async () => {
+    answer({ week: [allDay] });
+    const tasksOnly = mocks.get.getMockImplementation();
+    mocks.get.mockImplementation((path, options) =>
+      path === '/api/people'
+        ? Promise.resolve({ response: { status: 503 } })
+        : (tasksOnly as Call)(path, options),
+    );
+    render(<TasksPanel />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit: Send the budget' }));
+    expect(await screen.findByText(/could not load the people you manage/)).toBeDefined();
+
+    answer({ week: [allDay] });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    const form = screen.getByRole('form', { name: 'Edit the task' });
+    expect(await within(form).findByRole('option', { name: 'Sam Doe' })).toBeDefined();
+    expect(screen.queryByText(/could not load the people you manage/)).toBeNull();
   });
 
   it('shows a write failure and keeps the form open', async () => {

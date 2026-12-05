@@ -1552,10 +1552,9 @@
         "type": "object"
       },
       "TaskBody": {
-        "description": "A create or change body (a change may give any subset). Null clears a field.",
+        "description": "A create or change body (a change may give any subset). Null clears a field, except the\ntitle, the notes and done, which take a value.",
         "properties": {
           "done": {
-            "nullable": true,
             "type": "boolean"
           },
           "dueDate": {
@@ -1573,7 +1572,6 @@
           },
           "notes": {
             "maxLength": 4000,
-            "nullable": true,
             "type": "string"
           },
           "personId": {
@@ -1591,7 +1589,6 @@
             "description": "Required on create.",
             "maxLength": 200,
             "minLength": 1,
-            "nullable": true,
             "type": "string"
           }
         },

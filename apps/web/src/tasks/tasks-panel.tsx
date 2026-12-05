@@ -40,6 +40,7 @@ export default function TasksPanel() {
   const [monday, setMonday] = useState(() => weekStart(today));
   const [lists, setLists] = useState<Lists | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
+  const [peopleProblem, setPeopleProblem] = useState<Problem | null>(null);
   const [editing, setEditing] = useState<Task | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [title, setTitle] = useState('');
@@ -65,16 +66,22 @@ export default function TasksPanel() {
 
   useEffect(() => onTasksChange(() => void reload()), [reload]);
 
-  // The edit form's person choices; a failed load only empties them, the tasks still show.
-  useEffect(() => {
-    let current = true;
-    void loadPeople().then((loaded) => {
-      if (current && loaded.kind === 'loaded') setPeople(loaded.people);
-    });
-    return () => {
-      current = false;
-    };
+  // The edit form's person choices; a failed load says so in the form, the tasks still show.
+  const latestPeople = useRef(0);
+  const reloadPeople = useCallback(async () => {
+    const current = ++latestPeople.current;
+    const loaded = await loadPeople();
+    if (current !== latestPeople.current) return;
+    setPeople(loaded.kind === 'loaded' ? loaded.people : []);
+    setPeopleProblem(loaded.kind === 'loaded' ? null : loaded.problem);
   }, []);
+
+  useEffect(() => {
+    void reloadPeople();
+    return () => {
+      latestPeople.current += 1;
+    };
+  }, [reloadPeople]);
 
   const allTasks = lists === null ? [] : [lists.week, lists.undated, lists.overdue];
   const findTask = (id: string) =>
@@ -165,6 +172,16 @@ export default function TasksPanel() {
         <>
           <p role="alert">{t(`tasks.problem.${loadProblem}`)}</p>
           <button type="button" onClick={() => void reload()}>
+            {t('tasks.retry')}
+          </button>
+        </>
+      )}
+      {editing !== null && peopleProblem !== null && (
+        <>
+          <p role="alert">
+            {t('tasks.peopleFailed', { reason: t(`people.problem.${peopleProblem}`) })}
+          </p>
+          <button type="button" onClick={() => void reloadPeople()}>
             {t('tasks.retry')}
           </button>
         </>

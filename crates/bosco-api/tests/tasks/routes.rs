@@ -196,3 +196,30 @@ async fn tasks_refuse_broken_bodies() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn tasks_table_refuses_rows_that_break_the_body_rules() {
+    with_fixture(|f| async move {
+        let author = f.author_id.parse::<uuid::Uuid>().unwrap();
+        for (case, title, start, minutes) in [
+            ("empty title", "", None, None),
+            ("off-step start time", "Task", Some("09:10"), None),
+            ("off-step duration", "Task", Some("09:00"), Some(20)),
+            ("duration over a day", "Task", Some("09:00"), Some(1455)),
+        ] {
+            let inserted = sqlx::query(
+                "insert into task (id, author_manager_id, title, due_date, start_time, \
+                 duration_minutes) values ($1, $2, $3, date '2026-03-03', $4::time, $5)",
+            )
+            .bind(uuid::Uuid::new_v4())
+            .bind(author)
+            .bind(title)
+            .bind(start)
+            .bind(minutes)
+            .execute(f.module.pool())
+            .await;
+            assert!(inserted.is_err(), "the table accepted a row with {case}");
+        }
+    })
+    .await;
+}

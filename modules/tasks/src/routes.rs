@@ -60,15 +60,16 @@ pub struct TaskResponse {
     created_at: JsTime,
 }
 
-/// A create or change body (a change may give any subset). Null clears a field.
+/// A create or change body (a change may give any subset). Null clears a field, except the
+/// title, the notes and done, which take a value.
 #[derive(ToSchema)]
 #[schema(rename_all = "camelCase")]
 #[allow(dead_code)] // documents the body; [`TaskChanges`] parses it
 pub struct TaskBody {
     /// Required on create.
-    #[schema(min_length = 1, max_length = 200)]
+    #[schema(min_length = 1, max_length = 200, nullable = false)]
     title: Option<String>,
-    #[schema(max_length = 4000)]
+    #[schema(max_length = 4000, nullable = false)]
     notes: Option<String>,
     /// A person you manage now.
     #[schema(format = "uuid")]
@@ -79,6 +80,7 @@ pub struct TaskBody {
     start_time: Option<String>,
     #[schema(minimum = 15, maximum = 1440, multiple_of = 15)]
     duration_minutes: Option<i32>,
+    #[schema(nullable = false)]
     done: Option<bool>,
 }
 
