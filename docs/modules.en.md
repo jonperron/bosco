@@ -205,6 +205,12 @@ sent). Plain text; the address comes from the core, never from the module;
 the subject is one non-blank line of at most 200 characters, the body at
 most 64 KiB. Each attempt writes one `mail` audit entry (manager, person,
 module; no body) before the send, and nothing is sent if that write fails.
+A manager is limited to 100 attempts per hour (sliding window, all modules
+together, attempts the SMTP server refused included; not configurable):
+beyond it the call returns `MailRateLimited` (HTTP 429, code
+`mail_rate_limited`, `Retry-After` in seconds), writes no audit entry and
+sends nothing. A job whose handler returns it fails for good and the mail
+is dropped: re-queue it later if you still want it.
 Call it from a module job and mark the mail sent in the job's transaction,
 since jobs retry. It needs `SMTP_URL` and `SMTP_FROM`
 (see [the install guide](install.en.md)).

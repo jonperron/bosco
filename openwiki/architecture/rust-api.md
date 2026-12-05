@@ -110,7 +110,9 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
   `SMTP_URL` must use TLS (`smtps://`, or `smtp://...?tls=required`; plain `smtp://` only
   to a loopback host), and no message repeats it (it holds the password). Startup then
   refuses an enabled module that declares the `mail` right while they are unset
-  (`modules::assert_module_mail`). See [Module framework](modules.md).
+  (`modules::assert_module_mail`). A manager is capped at 100 mail attempts per hour
+  (`MAIL_LIMIT_PER_HOUR`, not configurable): beyond it 429, code `mail_rate_limited`, with
+  `Retry-After`. See [Module framework](modules.md).
 - `.env` is read from the working directory (Nest reads `apps/api/.env`); a variable set
   in the process environment wins, a missing file is normal, and an unreadable file stops
   the start. `parse_dotenv` ports the line pattern of Node's dotenv 16: no `$VAR`
