@@ -81,6 +81,14 @@ pub fn document() -> Result<Value, serde_json::Error> {
             bosco_module_example_notes::NotesApi::openapi(),
         ),
         (
+            "/api/modules/surveys",
+            bosco_module_surveys::SurveysApi::openapi(),
+        ),
+        (
+            "/api/public/modules/surveys",
+            bosco_module_surveys::SurveysPublicApi::openapi(),
+        ),
+        (
             "/api/modules/tasks",
             bosco_module_tasks::TasksApi::openapi(),
         ),

@@ -71,6 +71,34 @@
         ],
         "type": "object"
       },
+      "AnswerBody": {
+        "description": "The token and one answer per question, in order: 1 to 5 for a scale, the option's index for\na choice, a text (up to 2000 characters), or null to leave a question out.",
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerValue"
+            },
+            "type": "array"
+          },
+          "token": {
+            "maxLength": 43,
+            "minLength": 43,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "answers"
+        ],
+        "type": "object"
+      },
+      "AnswerValue": {
+        "type": [
+          "integer",
+          "string",
+          "null"
+        ]
+      },
       "AssessmentBody": {
         "properties": {
           "assessedOn": {
@@ -367,6 +395,34 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "Counts": {
+        "description": "How many were asked, sent the link, answered; never who.",
+        "properties": {
+          "answered": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "missing": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recipients": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sent": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recipients",
+          "sent",
+          "answered",
+          "missing"
         ],
         "type": "object"
       },
@@ -836,6 +892,14 @@
           "text"
         ],
         "type": "object"
+      },
+      "Language": {
+        "description": "The language of the mail and of the answer page.",
+        "enum": [
+          "fr",
+          "en"
+        ],
+        "type": "string"
       },
       "ManagerKeyStatusResponse": {
         "properties": {
@@ -1445,6 +1509,105 @@
         ],
         "type": "object"
       },
+      "PublicForm": {
+        "description": "What the answer page shows.",
+        "properties": {
+          "closesOn": {
+            "description": "Last day answers are taken, `YYYY-MM-DD`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "language",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "Question": {
+        "additionalProperties": false,
+        "description": "One question; `options` only for a choice.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/QuestionKind"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "type": "array"
+          },
+          "prompt": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "QuestionKind": {
+        "enum": [
+          "scale",
+          "choice",
+          "text"
+        ],
+        "type": "string"
+      },
+      "QuestionResult": {
+        "description": "One question's result.",
+        "properties": {
+          "answered": {
+            "description": "How many answered this question.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "counts": {
+            "description": "Scale: answers per value 1 to 5; choice: per option; text: empty.",
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "mean": {
+            "description": "Scale only: the mean of the given values.",
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "texts": {
+            "description": "Text only: the non-empty answers, in random order. Counts, mean and texts stay empty\nfor a question fewer than 3 people answered.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answered",
+          "counts",
+          "texts"
+        ],
+        "type": "object"
+      },
       "ReorderAgendaBody": {
         "properties": {
           "itemIds": {
@@ -1548,6 +1711,132 @@
           "nowLevel",
           "targetLevel",
           "competencyId"
+        ],
+        "type": "object"
+      },
+      "SurveyBody": {
+        "additionalProperties": false,
+        "description": "A create or replace body: the whole draft.",
+        "properties": {
+          "closesOn": {
+            "description": "Last day answers are taken, `YYYY-MM-DD`, included.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "personIds": {
+            "description": "People you manage now; picked one by one or by team.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "language",
+          "questions",
+          "personIds"
+        ],
+        "type": "object"
+      },
+      "SurveyResponse": {
+        "description": "A survey as its author sees it.",
+        "properties": {
+          "canRemind": {
+            "description": "Open, someone has not answered, and no reminder in the last 24 hours.",
+            "type": "boolean"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "closesOn": {
+            "description": "Last day answers are taken, `YYYY-MM-DD`, included.",
+            "nullable": true,
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "personIds": {
+            "description": "The people asked (the read of one survey only; empty in the list).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array"
+          },
+          "remindedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "results": {
+            "description": "Per question, in order; null in the list and below 3 answers.",
+            "items": {
+              "$ref": "#/components/schemas/QuestionResult"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "state": {
+            "description": "`draft`, `open` or `closed` (by hand or once the closing day has passed).",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "language",
+          "questions",
+          "state",
+          "canRemind",
+          "createdAt",
+          "counts",
+          "personIds"
         ],
         "type": "object"
       },
@@ -1777,6 +2066,20 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "TokenBody": {
+        "description": "The token from the link's fragment.",
+        "properties": {
+          "token": {
+            "maxLength": 43,
+            "minLength": 43,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ],
         "type": "object"
       },
@@ -5659,6 +5962,503 @@
         ]
       }
     },
+    "/api/modules/surveys/surveys": {
+      "get": {
+        "operationId": "SurveysController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SurveyResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Your surveys, newest first."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      },
+      "post": {
+        "operationId": "SurveysController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            },
+            "description": "The new draft."
+          },
+          "400": {
+            "description": "A field breaks its rule."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "Someone in personIds is not a person you manage."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      }
+    },
+    "/api/modules/surveys/surveys/{id}": {
+      "delete": {
+        "operationId": "SurveysController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted, with its answers."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such survey of yours."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write holds the survey; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      },
+      "get": {
+        "operationId": "SurveysController_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            },
+            "description": "The survey, its counts, and its results once 3 answers exist."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such survey of yours."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      },
+      "put": {
+        "operationId": "SurveysController_replace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            },
+            "description": "The changed draft."
+          },
+          "400": {
+            "description": "A field breaks its rule."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such survey of yours, or someone in personIds is not a person you manage."
+          },
+          "409": {
+            "description": "The survey is no longer a draft: its questions are frozen."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      }
+    },
+    "/api/modules/surveys/surveys/{id}/close": {
+      "post": {
+        "operationId": "SurveysController_close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            },
+            "description": "Closed: the links no longer work."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such survey of yours."
+          },
+          "409": {
+            "description": "The survey is not open."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      }
+    },
+    "/api/modules/surveys/surveys/{id}/open": {
+      "post": {
+        "operationId": "SurveysController_open",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            },
+            "description": "Open: each recipient will get their link by mail."
+          },
+          "400": {
+            "description": "The closing day has passed."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such survey of yours, or a recipient is no longer a person you manage."
+          },
+          "409": {
+            "description": "The survey is no longer a draft."
+          },
+          "422": {
+            "description": "Fewer than 3 recipients (`too_few_recipients`)."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      }
+    },
+    "/api/modules/surveys/surveys/{id}/reminders": {
+      "post": {
+        "operationId": "SurveysController_remind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            },
+            "description": "Each recipient without an answer will get a new link by mail."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such survey of yours."
+          },
+          "409": {
+            "description": "The survey is not open, or everyone answered."
+          },
+          "429": {
+            "description": "A reminder went less than 24 hours ago, or too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: surveys"
+        ]
+      }
+    },
     "/api/modules/tasks/tasks": {
       "get": {
         "operationId": "TasksController_list",
@@ -6415,6 +7215,109 @@
         ],
         "tags": [
           "People"
+        ]
+      }
+    },
+    "/api/public/modules/surveys/answers": {
+      "post": {
+        "operationId": "SurveysPublic_answer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Answered; the link no longer works."
+          },
+          "400": {
+            "description": "An answer does not fit its question."
+          },
+          "403": {
+            "description": "Not sent by the app's own page."
+          },
+          "404": {
+            "description": "No survey to answer with this link."
+          },
+          "429": {
+            "description": "Too many requests from your address.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The survey is busy; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "module: surveys (public)"
+        ]
+      }
+    },
+    "/api/public/modules/surveys/form": {
+      "post": {
+        "operationId": "SurveysPublic_form",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicForm"
+                }
+              }
+            },
+            "description": "The survey to answer."
+          },
+          "403": {
+            "description": "Not sent by the app's own page."
+          },
+          "404": {
+            "description": "No survey to answer with this link."
+          },
+          "429": {
+            "description": "Too many requests from your address.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "module: surveys (public)"
         ]
       }
     },

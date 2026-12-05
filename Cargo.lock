@@ -192,6 +192,7 @@ dependencies = [
  "bosco-module-career",
  "bosco-module-example-notes",
  "bosco-module-fixture",
+ "bosco-module-surveys",
  "bosco-module-tasks",
  "httpdate",
  "hyper",
@@ -321,6 +322,19 @@ dependencies = [
  "bosco-contract",
  "serde_json",
  "sqlx",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "bosco-module-surveys"
+version = "0.0.1"
+dependencies = [
+ "bosco-contract",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
  "utoipa",
  "uuid",
 ]
