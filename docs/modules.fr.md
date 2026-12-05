@@ -107,7 +107,12 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
    ou `_`, 64 octets au plus), à toute profondeur. Toute autre chaîne, chiffré
    compris, est refusée (`ContractError::JobDataNotIds`, un 500 simple en
    HTTP, sans rien renvoyer). Une tâche dont le gestionnaire la renvoie échoue définitivement, sans nouvel essai. Les nombres ne sont pas contrôlés : ne
-   stockez jamais une valeur personnelle sous forme de nombre. Le module implémente `Module::run_job`, qui s'exécute avec
+   stockez jamais une valeur personnelle sous forme de nombre. `enqueue` refuse de mettre en file une tâche pour un
+   manager effacé (401 `manager_gone`) ou dont les données nomment une
+   personne effacée (404), et répond 503 `people_writes_busy`
+   (`Retry-After: 5`) tant qu'une écriture sur les personnes tient le
+   verrou ; un module qui tient ce verrou dans sa propre transaction doit
+   mettre en file avant de le prendre. Le module implémente `Module::run_job`, qui s'exécute avec
    le contrat du manager qui a mis la tâche en file ; les données écrites par
    le module ne choisissent jamais le manager.
 7. Gestionnaires. `handle_event` et `run_job` reçoivent `(input, core, db)`,

@@ -72,6 +72,13 @@ handlers. Its routes get two things from the core:
   values as numbers. Ciphertext strings are refused. The handler gets the contract
   of the manager who queued it; module-written data never chooses the
   manager. A job whose manager is no longer a manager fails at once.
+  `enqueue` refuses with `ManagerGone` (401 `manager_gone` by default) if the
+  manager was erased, `PersonErased` (404) if `data` names, as any string
+  value, a person whose erasure committed (recognised by their `erase` audit
+  entry, so only while audit retention keeps it), and `PeopleWritesBusy`
+  (503 `people_writes_busy`, `Retry-After: 5`). The runner fails a handler's
+  `ManagerGone` or `PersonErased` for good. It cannot run in the module's own
+  transaction: the queue is a core table its role cannot write.
 - The queue is a core migration (schema `bosco_jobs`, tables `job` and
   `schedule`); module roles cannot read it. One runner per instance
   (`bosco_contract::jobs`, started by `serve`) polls every 2 s, runs one job
@@ -89,9 +96,11 @@ handlers. Its routes get two things from the core:
   data holds their id as a string value (or whose `last_error` names it);
   `enqueue` accepts only id strings, so that match covers every string in a
   job (a personal value stored as a number is not caught); the
-  export does not include job rows. `enqueue` takes no erasure lock: a job
-  enqueued concurrently and committed after the erasure's delete can survive
-  it.
+  export does not include job rows. `enqueue` runs in its own core
+  transaction holding the people-writes lock shared (bounded 5 s), so a job
+  enqueued during an erasure either commits first (the erasure deletes it) or
+  is refused after the erasure commits. A module holding the lock in its own
+  transaction should enqueue before taking it.
 - A module note write racing an erasure can leave an orphan note: module
   writes do not take the people lock. A write by the erasing manager during
   an erasure can survive it, and free text naming a person is not erased
