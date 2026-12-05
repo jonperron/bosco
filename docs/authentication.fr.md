@@ -209,6 +209,10 @@ Google (marqueur `bosco.googleSignedIn` dans `localStorage`, posé quand
 tout le navigateur (`bosco.silentSignInAt`) ; pendant ce délai il reste sur
 le panneau déconnecté. La section (tout hash simple `#mot` : `#people`,
 `#teams`, `#plan-builder`, `#settings`) est restaurée ensuite.
+Le lien « Se connecter avec Google » garde la page de la même façon : le hash
+est enregistré dans `sessionStorage` (`bosco.returnHash`) uniquement, jamais
+envoyé au serveur ; une connexion ouverte dans un nouvel onglet arrive sur
+Aujourd'hui.
 Un formulaire à moitié rempli est perdu quand la session expire.
 
 ## Mise à jour

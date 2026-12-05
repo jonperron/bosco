@@ -6,7 +6,7 @@ import { apiClient } from './api';
 import EraseConfirm from './people/erase-confirm';
 import { erasePerson } from './people/people-api';
 import { ExportStatus, usePersonExport } from './people/use-person-export';
-import { forgetSignedIn, rememberSignedIn } from './silent-sign-in';
+import { forgetSignedIn, rememberReturnHash, rememberSignedIn } from './silent-sign-in';
 
 export type Account =
   ApiPaths['/api/auth/me']['get']['responses'][200]['content']['application/json'];
@@ -160,7 +160,7 @@ export default function AuthPanel({ onAccountChange }: AuthPanelProps) {
       {problem !== null && <p role="alert">{t(`home.auth.problem.${problem}`)}</p>}
       {session.kind === 'signedOut' && (
         // A full-page navigation: the API redirects to Google, then back to the app.
-        <a ref={signInLink} href="/api/auth/login">
+        <a ref={signInLink} href="/api/auth/login" onClick={rememberReturnHash}>
           {t('home.auth.signIn')}
         </a>
       )}

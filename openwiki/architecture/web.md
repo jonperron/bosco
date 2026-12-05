@@ -125,6 +125,10 @@ authentication guide, `docs/authentication.en.md`):
   `/api/auth/login?silent=1`, at most once per 5 minutes for the whole
   browser (`bosco.silentSignInAt`, shared between tabs; a clock moved back
   far ends the wait), then the section is restored; sessions last 1 hour;
+- the explicit "Sign in with Google" link (`/api/auth/login`) also saves the
+  plain `#word` hash, in `sessionStorage` only (`bosco.returnHash`, never sent
+  to the server), so the section is restored too; a sign-in opened in a new
+  tab lands on Today;
 - `?auth_error=denied|failed` shows a short message, then is removed from
   the address bar with `history.replaceState`;
 - any other failure of the check (network, 5xx, 403) shows only "We could
