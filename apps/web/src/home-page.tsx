@@ -165,6 +165,9 @@ export default function HomePage() {
               careerEnabled={careerEnabled}
             />
           )}
+          {shown === 'plan-builder' && modules === null && (
+            <p role="status">{t('career.plan.loading')}</p>
+          )}
           {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
           {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}
           <div className="app-slot" hidden={!settingsShown}>

@@ -207,8 +207,9 @@ Google (marqueur `bosco.googleSignedIn` dans `localStorage`, posé quand
 `/api/auth/me` répond en mode Google, effacé à la déconnexion) passe par
 `/api/auth/login?silent=1`, au plus une fois toutes les 5 minutes pour
 tout le navigateur (`bosco.silentSignInAt`) ; pendant ce délai il reste sur
-le panneau déconnecté. La section (`#people`, `#teams`) est restaurée
-ensuite. Un formulaire à moitié rempli est perdu quand la session expire.
+le panneau déconnecté. La section (tout hash simple `#mot` : `#people`,
+`#teams`, `#plan-builder`, `#settings`) est restaurée ensuite.
+Un formulaire à moitié rempli est perdu quand la session expire.
 
 ## Mise à jour
 

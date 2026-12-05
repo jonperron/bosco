@@ -153,6 +153,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Paramètres' })).toBeDefined();
     expect(screen.getByRole('region', { name: 'auth-panel' })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Langue' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Clé de chiffrement' })).toBeDefined();
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
 
     // Signing out there leaves the people page unreachable.
@@ -409,6 +410,8 @@ describe('HomePage plan builder page', () => {
     await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
     const heading = screen.getByRole('heading', { level: 1, name: 'Construire un plan' });
     expect(screen.queryByRole('region', { name: 'plan-builder' })).toBeNull();
+    // Not a blank page while the module list is on its way.
+    expect(screen.getByRole('status').textContent).toBe('Chargement des parcours de carrière…');
 
     await act(async () => enable({ data: { enabled: ['career'] }, error: undefined }));
     expect(await screen.findByRole('region', { name: 'plan-builder' })).toBeDefined();
