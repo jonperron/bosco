@@ -1,0 +1,315 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { i18n } from '../src/i18n';
+import Root from '../src/root';
+import type { Survey } from '../src/surveys/surveys-api';
+import SurveysPanel from '../src/surveys/surveys-panel';
+
+type Answer = { data?: unknown; error?: unknown; response: { status: number; ok?: boolean } };
+type Call = (path: string, options?: unknown) => Promise<Answer>;
+
+const mocks = vi.hoisted(() => ({
+  get: vi.fn<Call>(),
+  post: vi.fn<Call>(),
+  put: vi.fn<Call>(),
+  del: vi.fn<Call>(),
+}));
+
+vi.mock('@bosco/api-client', () => ({
+  createApiClient: () => ({
+    use: vi.fn(),
+    GET: mocks.get,
+    POST: mocks.post,
+    PUT: mocks.put,
+    DELETE: mocks.del,
+  }),
+}));
+
+const TOKEN = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
+const people = ['Sam Doe', 'Lee Roe', 'Kim Poe', 'Ana Loe'].map((displayName, index) => ({
+  id: `p-${index}`,
+  displayName,
+  email: `person${index}@example.com`,
+}));
+
+const survey = (fields: Partial<Survey>): Survey => ({
+  id: 's-1',
+  title: 'Team climate',
+  language: 'en',
+  questions: [{ kind: 'scale', prompt: 'How do you feel?' }],
+  state: 'draft',
+  canRemind: false,
+  createdAt: '2026-12-01T09:00:00Z',
+  counts: { recipients: 0, sent: 0, answered: 0, missing: 0 },
+  personIds: [],
+  results: null,
+  ...fields,
+});
+
+const ok = (data?: unknown, status = 200): Answer => ({ data, response: { status, ok: true } });
+const refused = (status: number): Answer => ({ response: { status, ok: false } });
+
+/** Answers the reads: the list, one survey, the people and the teams. */
+function answer(list: Survey[], one: Survey = list[0] ?? survey({})) {
+  mocks.get.mockImplementation((path) => {
+    if (path === '/api/modules/surveys/surveys') return Promise.resolve(ok(list));
+    if (path === '/api/modules/surveys/surveys/{id}') return Promise.resolve(ok(one));
+    if (path === '/api/people') return Promise.resolve(ok(people));
+    if (path === '/api/teams') return Promise.resolve(ok([{ id: 't-1', name: 'Platform' }]));
+    if (path === '/api/teams/{id}') {
+      return Promise.resolve(
+        ok({
+          id: 't-1',
+          name: 'Platform',
+          members: people.slice(0, 3).map((person) => ({
+            personId: person.id,
+            displayName: person.displayName,
+            startedAt: '2026-01-01T00:00:00Z',
+          })),
+        }),
+      );
+    }
+    return Promise.resolve(refused(404));
+  });
+}
+
+const bodyOf = (mock: typeof mocks.post, path: string) =>
+  (mock.mock.calls.find(([called]) => called === path)?.[1] as { body: unknown } | undefined)?.body;
+
+beforeEach(async () => {
+  for (const mock of Object.values(mocks)) mock.mockReset();
+  await i18n.changeLanguage('en');
+  window.history.replaceState(null, '', '/');
+});
+
+afterEach(cleanup);
+
+describe('SurveysPanel', () => {
+  it('shows a loading state, then an error with a retry that works, then the empty list', async () => {
+    mocks.get.mockResolvedValueOnce(refused(500));
+    render(<SurveysPanel />);
+    expect(screen.getByRole('status').textContent).toBe('Loading your surveys…');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Something went wrong. Please try again.',
+    );
+
+    answer([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/No survey yet/)).toBeDefined();
+  });
+
+  it('creates a draft with questions and a team picked as recipients', async () => {
+    answer([]);
+    mocks.post.mockResolvedValue(ok(survey({ id: 's-new' }), 201));
+    const user = userEvent.setup();
+    render(<SurveysPanel />);
+    await screen.findByText(/No survey yet/);
+
+    await user.click(screen.getByRole('button', { name: 'New survey' }));
+    const form = screen.getByRole('form', { name: 'New survey' });
+    await user.type(within(form).getByLabelText('Title'), 'Team climate');
+    await user.selectOptions(within(form).getByLabelText(/Language/), 'en');
+    await user.type(within(form).getByLabelText('Question'), 'How do you feel?');
+    await user.click(within(form).getByRole('button', { name: 'Add a question' }));
+    const second = within(form).getByRole('group', { name: 'Question 2' });
+    await user.type(within(second).getByLabelText('Question'), 'Which day?');
+    await user.selectOptions(within(second).getByLabelText('Kind of answer'), 'choice');
+    await user.type(within(second).getByLabelText(/Options/), 'Monday{enter}Friday');
+    // The team adds its members; one more picked by hand; one unticked again.
+    await user.selectOptions(await within(form).findByLabelText('Team'), 't-1');
+    await user.click(within(form).getByRole('button', { name: "Add the team's members" }));
+    await user.click(within(form).getByRole('checkbox', { name: 'Ana Loe' }));
+    await user.click(within(form).getByRole('checkbox', { name: 'Sam Doe' }));
+    expect(within(form).getByText(/3 people picked/)).toBeDefined();
+    await user.click(within(form).getByRole('button', { name: 'Save the draft' }));
+
+    expect(bodyOf(mocks.post, '/api/modules/surveys/surveys')).toEqual({
+      title: 'Team climate',
+      language: 'en',
+      closesOn: null,
+      questions: [
+        { kind: 'scale', prompt: 'How do you feel?' },
+        { kind: 'choice', prompt: 'Which day?', options: ['Monday', 'Friday'] },
+      ],
+      personIds: ['p-1', 'p-2', 'p-3'],
+    });
+    await waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith('/api/modules/surveys/surveys/{id}', {
+        params: { path: { id: 's-new' } },
+      }),
+    );
+  });
+
+  it('shows the 422 of a survey opened with fewer than 3 recipients', async () => {
+    const draft = survey({ counts: { recipients: 2, sent: 0, answered: 0, missing: 0 } });
+    answer([draft]);
+    mocks.post.mockResolvedValue(refused(422));
+    const user = userEvent.setup();
+    render(<SurveysPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Team climate' }));
+    expect(await screen.findByText('2 recipients.')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Open and send the links' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'A survey opens only with 3 recipients or more: add people to the draft first.',
+    );
+  });
+
+  it('shows counts only, no results below 3 answers, and the 24-hour reminder limit', async () => {
+    const remindedAt = '2026-12-04T09:00:00Z';
+    const open = survey({
+      state: 'open',
+      remindedAt,
+      counts: { recipients: 4, sent: 4, answered: 2, missing: 2 },
+    });
+    answer([open]);
+    const user = userEvent.setup();
+    render(<SurveysPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Team climate' }));
+    const detail = await screen.findByRole('article', { name: 'Team climate' });
+    const counts = detail.querySelector('dl');
+    expect(counts?.textContent).toBe('Links sent4Answered2Missing2');
+    expect(within(detail).getByText('Results show once 3 people have answered.')).toBeDefined();
+    const remind = within(detail).getByRole('button', { name: 'Send a reminder' });
+    expect(remind).toHaveProperty('disabled', true);
+    expect(remind.getAttribute('aria-describedby')).toBeTruthy();
+    expect(within(detail).getByText(/the next one is possible from/)).toBeDefined();
+  });
+
+  it('shows the 429 of a reminder sent within 24 hours', async () => {
+    const open = survey({
+      state: 'open',
+      canRemind: true,
+      counts: { recipients: 4, sent: 4, answered: 2, missing: 2 },
+    });
+    answer([open]);
+    mocks.post.mockResolvedValue(refused(429));
+    const user = userEvent.setup();
+    render(<SurveysPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Team climate' }));
+    await user.click(await screen.findByRole('button', { name: 'Send a reminder' }));
+    expect(mocks.post).toHaveBeenCalledWith('/api/modules/surveys/surveys/{id}/reminders', {
+      params: { path: { id: 's-1' } },
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'A reminder already went out less than 24 hours ago. Try again later.',
+    );
+  });
+
+  it('shows each result from 3 answers: distribution, mean, texts; none below', async () => {
+    const closed = survey({
+      state: 'closed',
+      questions: [
+        { kind: 'scale', prompt: 'How do you feel?' },
+        { kind: 'choice', prompt: 'Which day?', options: ['Monday', 'Friday'] },
+        { kind: 'text', prompt: 'Anything else?' },
+        { kind: 'text', prompt: 'Rarely answered' },
+      ],
+      counts: { recipients: 4, sent: 4, answered: 4, missing: 0 },
+      results: [
+        { answered: 4, counts: [0, 1, 0, 2, 1], mean: 3.75, texts: [] },
+        { answered: 3, counts: [1, 2], texts: [] },
+        { answered: 3, counts: [], texts: ['More coffee', 'All good', 'More coffee'] },
+        { answered: 1, counts: [], texts: [] },
+      ],
+    });
+    answer([closed]);
+    const user = userEvent.setup();
+    render(<SurveysPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Team climate' }));
+    const detail = await screen.findByRole('article', { name: 'Team climate' });
+    expect(within(detail).getByText('Mean: 3.8 out of 5')).toBeDefined();
+    expect(within(detail).getByText('Friday').parentElement?.textContent).toBe('Friday 2');
+    expect(within(detail).getAllByText('More coffee')).toHaveLength(2);
+    expect(
+      within(detail).getByText('Fewer than 3 people answered this question: no result shown.'),
+    ).toBeDefined();
+    expect(within(detail).queryByRole('button', { name: 'Send a reminder' })).toBeNull();
+  });
+});
+
+describe('the answer page', () => {
+  const form = {
+    title: 'Climat d’équipe',
+    language: 'fr',
+    closesOn: '2026-12-20',
+    questions: [
+      { kind: 'scale', prompt: 'Comment allez-vous ?' },
+      { kind: 'choice', prompt: 'Quel jour ?', options: ['Lundi', 'Vendredi'] },
+      { kind: 'text', prompt: 'Autre chose ?' },
+    ],
+  };
+
+  it('strips the token from the address bar, posts it, and answers in the survey language', async () => {
+    window.history.replaceState(null, '', `/s#${TOKEN}`);
+    mocks.post.mockImplementation((path) =>
+      Promise.resolve(path.endsWith('/form') ? ok(form) : ok(undefined, 204)),
+    );
+    const user = userEvent.setup();
+    render(<Root pathname="/s" />);
+
+    expect(window.location.hash).toBe('');
+    expect(window.location.href).not.toContain(TOKEN);
+    expect(mocks.get).not.toHaveBeenCalled();
+    const page = await screen.findByRole('form', { name: 'Climat d’équipe' });
+    expect(bodyOf(mocks.post, '/api/public/modules/surveys/form')).toEqual({ token: TOKEN });
+    // The app is in English; the survey is French, and so is its page.
+    expect(within(page).getByText(/Vos réponses sont anonymes/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Français' })).toBeNull();
+
+    await user.click(within(page).getByRole('radio', { name: '4' }));
+    await user.click(within(page).getByRole('radio', { name: 'Vendredi' }));
+    await user.click(within(page).getByRole('button', { name: 'Envoyer mes réponses' }));
+
+    expect(bodyOf(mocks.post, '/api/public/modules/surveys/answers')).toEqual({
+      token: TOKEN,
+      answers: [4, 1, null],
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Merci' })).toBeDefined();
+  });
+
+  it('shows the same invalid link for no token, an unknown token and a used one', async () => {
+    render(<Root pathname="/s" />);
+    const noToken = screen.getByRole('heading', { level: 1 }).parentElement?.textContent;
+    expect(mocks.post).not.toHaveBeenCalled();
+    cleanup();
+
+    window.history.replaceState(null, '', `/s#${TOKEN}`);
+    mocks.post.mockResolvedValue(refused(404));
+    render(<Root pathname="/s" />);
+    await screen.findByRole('heading', { level: 1, name: 'This link does not work' });
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.textContent).toBe(noToken);
+    cleanup();
+
+    // Used between loading the form and sending it: the answer's 404 lands there too.
+    window.history.replaceState(null, '', `/s#${TOKEN}`);
+    mocks.post.mockImplementation((path) =>
+      Promise.resolve(path.endsWith('/form') ? ok(form) : refused(404)),
+    );
+    const user = userEvent.setup();
+    render(<Root pathname="/s" />);
+    await user.click(await screen.findByRole('button', { name: 'Envoyer mes réponses' }));
+    await screen.findByRole('heading', { level: 1, name: 'This link does not work' });
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.textContent).toBe(noToken);
+  });
+
+  it('keeps the answers and says so when sending fails, with the limit in its own words', async () => {
+    window.history.replaceState(null, '', `/s#${TOKEN}`);
+    mocks.post.mockImplementation((path) =>
+      Promise.resolve(path.endsWith('/form') ? ok({ ...form, language: 'en' }) : refused(429)),
+    );
+    const user = userEvent.setup();
+    render(<Root pathname="/s" />);
+    await user.type(await screen.findByLabelText('Autre chose ?'), 'Merci');
+    await user.click(screen.getByRole('button', { name: 'Send my answers' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Too many attempts from this network. Please wait a moment and try again.',
+    );
+    expect(screen.getByLabelText('Autre chose ?')).toHaveProperty('value', 'Merci');
+  });
+});

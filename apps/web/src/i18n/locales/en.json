@@ -648,5 +648,121 @@
       "delete": "Delete"
     },
     "peopleFailed": "We could not load the people you manage: {{reason}}"
+  },
+  "surveys": {
+    "title": "Surveys",
+    "new": "New survey",
+    "anonymity": "Answers are anonymous: you see how many people answered, never who, and results only from 3 answers.",
+    "loading": "Loading your surveys…",
+    "loadingOne": "Loading the survey…",
+    "retry": "Try again",
+    "none": "No survey yet: create one to ask the people you manage a few questions.",
+    "listCounts": "{{answered}} of {{sent}} answered",
+    "peopleFailed": "The people to ask could not be loaded: {{reason}}",
+    "state": {
+      "draft": "Draft",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "language": {
+      "fr": "French",
+      "en": "English"
+    },
+    "kind": {
+      "scale": "Scale from 1 to 5",
+      "choice": "One choice among options",
+      "text": "Free text"
+    },
+    "form": {
+      "new": "New survey",
+      "edit": "Edit the draft",
+      "title": "Title",
+      "language": "Language of the mail and the answer page",
+      "closesOn": "Last day to answer (optional)",
+      "question": "Question {{number}}",
+      "prompt": "Question",
+      "kind": "Kind of answer",
+      "options": "Options, one per line (2 to 6)",
+      "removeQuestion": "Remove question {{number}}",
+      "addQuestion": "Add a question",
+      "recipients": "Recipients",
+      "recipientsHint_one": "{{count}} person picked. A survey opens with 3 recipients or more.",
+      "recipientsHint_other": "{{count}} people picked. A survey opens with 3 recipients or more.",
+      "team": "Team",
+      "noTeam": "Pick a team",
+      "addTeam": "Add the team's members",
+      "teamFailed": "The team's members could not be loaded. Please try again.",
+      "noPeople": "You manage nobody yet: add people in My people first.",
+      "save": "Save the draft",
+      "cancel": "Cancel"
+    },
+    "detail": {
+      "closesOn": "answers until {{day}}",
+      "recipients_one": "{{count}} recipient.",
+      "recipients_other": "{{count}} recipients.",
+      "openHint": "Opening mails each recipient a personal link and freezes the questions. A survey opens with 3 recipients or more.",
+      "edit": "Edit",
+      "open": "Open and send the links",
+      "close": "Close the survey",
+      "delete": "Delete",
+      "remind": "Send a reminder",
+      "reminderLimit": "A reminder mails a new link to everyone who has not answered, at most once every 24 hours.",
+      "nextReminder": "A reminder went out less than 24 hours ago: the next one is possible from {{when}}.",
+      "everyoneAnswered": "Everyone answered: no reminder to send."
+    },
+    "counts": {
+      "sent": "Links sent",
+      "answered": "Answered",
+      "missing": "Missing"
+    },
+    "results": {
+      "title": "Results",
+      "tooFew": "Results show once {{count}} people have answered.",
+      "tooFewForQuestion": "Fewer than 3 people answered this question: no result shown.",
+      "answered_one": "{{count}} answer",
+      "answered_other": "{{count}} answers",
+      "mean": "Mean: {{mean}} out of 5",
+      "noText": "No text was written."
+    },
+    "attention": {
+      "missing_one": "Survey \"{{title}}\": {{count}} answer missing.",
+      "missing_other": "Survey \"{{title}}\": {{count}} answers missing.",
+      "act": "Go to {{title}} in Surveys",
+      "loading": "Loading your surveys…",
+      "failed": "Your surveys could not be loaded."
+    },
+    "problem": {
+      "invalid": "Check the survey: a title, 1 to 20 questions, 2 to 6 options per choice, a closing day not in the past.",
+      "signedOut": "Sign in to see your surveys.",
+      "notLinked": "Your account is not linked to a person yet. Please sign in again.",
+      "notFound": "This survey or one of its recipients is not yours any more.",
+      "conflict": "This survey changed state meanwhile: it is no longer a draft, or no longer open.",
+      "notEligible": "This action is not allowed.",
+      "tooMany": "Too many changes in a short time. Please wait a moment.",
+      "busy": "Bosco is busy. Please try again in a moment.",
+      "failed": "Something went wrong. Please try again.",
+      "open": {
+        "notEligible": "A survey opens only with 3 recipients or more: add people to the draft first.",
+        "invalid": "This survey cannot open: it has no recipient, or its closing day has passed."
+      },
+      "remind": {
+        "tooMany": "A reminder already went out less than 24 hours ago. Try again later.",
+        "conflict": "No reminder to send: the survey is closed, or everyone answered."
+      }
+    },
+    "answer": {
+      "loading": "Loading the survey…",
+      "anonymous": "Your answers are anonymous: your manager sees only totals, and only once at least 3 people have answered. You can leave any question out.",
+      "closesOn": "Answers are taken until {{day}}.",
+      "scaleHint": "1: not at all, 5: completely.",
+      "send": "Send my answers",
+      "thanksTitle": "Thank you",
+      "thanks": "Your answers were sent. You can close this page.",
+      "problem": {
+        "invalid": "Check your answers: a text holds up to 2000 characters.",
+        "tooMany": "Too many attempts from this network. Please wait a moment and try again.",
+        "failed": "Your answers could not be sent. Please try again."
+      }
+    }
   }
 }

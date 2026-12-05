@@ -77,6 +77,10 @@ vi.mock('../src/tasks/today-tasks-card', () => ({
 vi.mock('../src/tasks/tasks-panel', () => ({
   default: () => <section aria-label="tasks-panel" />,
 }));
+// And for the surveys screen (surveys.test.tsx).
+vi.mock('../src/surveys/surveys-panel', () => ({
+  default: () => <section aria-label="surveys-panel" />,
+}));
 // And for the teams panel (teams-panel.test.tsx).
 vi.mock('../src/teams/teams-panel', () => ({
   default: () => <section aria-label="teams-panel" />,
@@ -477,6 +481,67 @@ describe('HomePage plan builder page', () => {
     expect(screen.queryByRole('region', { name: 'tasks-panel' }) !== null).toBe(shown);
     expect(screen.queryByRole('region', { name: 'today-tasks' })).toBeNull();
   });
+});
+
+describe('HomePage surveys', () => {
+  afterEach(cleanup);
+
+  const survey = (state: string, missing: number, title: string) => ({
+    id: `s-${title}`,
+    title,
+    state,
+    counts: { recipients: 4, sent: 4, answered: 4 - missing, missing },
+  });
+
+  it.each([
+    [['surveys'], true],
+    [['tasks'], false],
+  ])(
+    'with modules %j, lists open surveys missing answers and the screen: %s',
+    async (enabled, shown) => {
+      mocks.get.mockImplementation(((path: string) =>
+        Promise.resolve(
+          path === '/api/modules'
+            ? { data: { enabled }, error: undefined }
+            : path === '/api/modules/surveys/surveys'
+              ? {
+                  data: [
+                    survey('open', 2, 'Climat'),
+                    survey('open', 0, 'Complet'),
+                    survey('draft', 4, 'Brouillon'),
+                  ],
+                  error: undefined,
+                }
+              : { data: { status: 'ok', version: '0.0.1', uptimeSeconds: 12 }, error: undefined },
+        )) as never);
+      const user = userEvent.setup();
+      render(<HomePage />);
+
+      await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+      await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/modules'));
+      if (shown) {
+        // Career is off: "Needs your attention" stands alone, with the survey only.
+        const card = await screen.findByRole('region', { name: 'À traiter' });
+        expect(
+          within(card).getByText('Questionnaire « Climat » : 2 réponses manquantes.'),
+        ).toBeDefined();
+        expect(within(card).queryByText(/Complet|Brouillon/)).toBeNull();
+        expect(
+          within(card).getByRole('link', { name: 'Aller à Climat dans Questionnaires' }),
+        ).toBeDefined();
+      } else {
+        expect(mocks.get).not.toHaveBeenCalledWith('/api/modules/surveys/surveys');
+      }
+      expect(screen.queryByRole('link', { name: 'Questionnaires' }) !== null).toBe(shown);
+      await goTo('#surveys');
+      expect(screen.queryByRole('region', { name: 'surveys-panel' }) !== null).toBe(shown);
+      if (shown) {
+        expect(
+          screen.getByRole('link', { name: 'Questionnaires' }).getAttribute('aria-current'),
+        ).toBe('page');
+      }
+    },
+  );
 });
 
 describe('HomePage modules', () => {

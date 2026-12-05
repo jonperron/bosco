@@ -648,5 +648,121 @@
       "delete": "Supprimer"
     },
     "peopleFailed": "Impossible de charger les personnes que vous managez : {{reason}}"
+  },
+  "surveys": {
+    "title": "Questionnaires",
+    "new": "Nouveau questionnaire",
+    "anonymity": "Les réponses sont anonymes : vous voyez combien de personnes ont répondu, jamais qui, et les résultats seulement à partir de 3 réponses.",
+    "loading": "Chargement de vos questionnaires…",
+    "loadingOne": "Chargement du questionnaire…",
+    "retry": "Réessayer",
+    "none": "Aucun questionnaire pour l’instant : créez-en un pour poser quelques questions aux personnes que vous managez.",
+    "listCounts": "{{answered}} réponse(s) sur {{sent}}",
+    "peopleFailed": "Impossible de charger les personnes à interroger : {{reason}}",
+    "state": {
+      "draft": "Brouillon",
+      "open": "Ouvert",
+      "closed": "Clos"
+    },
+    "language": {
+      "fr": "Français",
+      "en": "Anglais"
+    },
+    "kind": {
+      "scale": "Échelle de 1 à 5",
+      "choice": "Un choix parmi des options",
+      "text": "Texte libre"
+    },
+    "form": {
+      "new": "Nouveau questionnaire",
+      "edit": "Modifier le brouillon",
+      "title": "Titre",
+      "language": "Langue du mail et de la page de réponse",
+      "closesOn": "Dernier jour pour répondre (facultatif)",
+      "question": "Question {{number}}",
+      "prompt": "Question",
+      "kind": "Type de réponse",
+      "options": "Options, une par ligne (2 à 6)",
+      "removeQuestion": "Retirer la question {{number}}",
+      "addQuestion": "Ajouter une question",
+      "recipients": "Destinataires",
+      "recipientsHint_one": "{{count}} personne choisie. Un questionnaire s’ouvre avec 3 destinataires ou plus.",
+      "recipientsHint_other": "{{count}} personnes choisies. Un questionnaire s’ouvre avec 3 destinataires ou plus.",
+      "team": "Équipe",
+      "noTeam": "Choisir une équipe",
+      "addTeam": "Ajouter les membres de l’équipe",
+      "teamFailed": "Impossible de charger les membres de l’équipe. Réessayez.",
+      "noPeople": "Vous ne managez encore personne : ajoutez d’abord des personnes dans Mes personnes.",
+      "save": "Enregistrer le brouillon",
+      "cancel": "Annuler"
+    },
+    "detail": {
+      "closesOn": "réponses jusqu’au {{day}}",
+      "recipients_one": "{{count}} destinataire.",
+      "recipients_other": "{{count}} destinataires.",
+      "openHint": "L’ouverture envoie à chaque destinataire un lien personnel par mail et fige les questions. Un questionnaire s’ouvre avec 3 destinataires ou plus.",
+      "edit": "Modifier",
+      "open": "Ouvrir et envoyer les liens",
+      "close": "Clore le questionnaire",
+      "delete": "Supprimer",
+      "remind": "Envoyer un rappel",
+      "reminderLimit": "Un rappel envoie un nouveau lien à chaque personne qui n’a pas répondu, au plus une fois toutes les 24 heures.",
+      "nextReminder": "Un rappel est parti il y a moins de 24 heures : le prochain est possible à partir du {{when}}.",
+      "everyoneAnswered": "Tout le monde a répondu : aucun rappel à envoyer."
+    },
+    "counts": {
+      "sent": "Liens envoyés",
+      "answered": "Réponses",
+      "missing": "Manquantes"
+    },
+    "results": {
+      "title": "Résultats",
+      "tooFew": "Les résultats s’affichent dès que {{count}} personnes ont répondu.",
+      "tooFewForQuestion": "Moins de 3 personnes ont répondu à cette question : aucun résultat affiché.",
+      "answered_one": "{{count}} réponse",
+      "answered_other": "{{count}} réponses",
+      "mean": "Moyenne : {{mean}} sur 5",
+      "noText": "Aucun texte écrit."
+    },
+    "attention": {
+      "missing_one": "Questionnaire « {{title}} » : {{count}} réponse manquante.",
+      "missing_other": "Questionnaire « {{title}} » : {{count}} réponses manquantes.",
+      "act": "Aller à {{title}} dans Questionnaires",
+      "loading": "Chargement de vos questionnaires…",
+      "failed": "Impossible de charger vos questionnaires."
+    },
+    "problem": {
+      "invalid": "Vérifiez le questionnaire : un titre, 1 à 20 questions, 2 à 6 options par choix, une date de clôture qui n’est pas passée.",
+      "signedOut": "Connectez-vous pour voir vos questionnaires.",
+      "notLinked": "Votre compte n’est pas encore relié à une personne. Reconnectez-vous.",
+      "notFound": "Ce questionnaire ou l’un de ses destinataires ne vous est plus rattaché.",
+      "conflict": "Ce questionnaire a changé d’état entre-temps : il n’est plus en brouillon, ou plus ouvert.",
+      "notEligible": "Cette action n’est pas autorisée.",
+      "tooMany": "Trop de modifications en peu de temps. Patientez un instant.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez.",
+      "open": {
+        "notEligible": "Un questionnaire ne s’ouvre qu’avec 3 destinataires ou plus : ajoutez d’abord des personnes au brouillon.",
+        "invalid": "Ce questionnaire ne peut pas s’ouvrir : il n’a aucun destinataire, ou sa date de clôture est passée."
+      },
+      "remind": {
+        "tooMany": "Un rappel est déjà parti il y a moins de 24 heures. Réessayez plus tard.",
+        "conflict": "Aucun rappel à envoyer : le questionnaire est clos, ou tout le monde a répondu."
+      }
+    },
+    "answer": {
+      "loading": "Chargement du questionnaire…",
+      "anonymous": "Vos réponses sont anonymes : votre manager ne voit que des totaux, et seulement une fois que 3 personnes au moins ont répondu. Vous pouvez passer n’importe quelle question.",
+      "closesOn": "Réponses acceptées jusqu’au {{day}}.",
+      "scaleHint": "1 : pas du tout, 5 : tout à fait.",
+      "send": "Envoyer mes réponses",
+      "thanksTitle": "Merci",
+      "thanks": "Vos réponses ont bien été envoyées. Vous pouvez fermer cette page.",
+      "problem": {
+        "invalid": "Vérifiez vos réponses : un texte fait au plus 2000 caractères.",
+        "tooMany": "Trop de tentatives depuis ce réseau. Patientez un instant puis réessayez.",
+        "failed": "Impossible d’envoyer vos réponses. Réessayez."
+      }
+    }
   }
 }

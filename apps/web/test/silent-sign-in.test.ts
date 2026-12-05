@@ -9,6 +9,8 @@ import {
 } from '../src/silent-sign-in';
 
 const NOW = 1_800_000_000_000;
+// The shape of a public survey token: 43 base64url characters.
+const TOKEN = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 
 describe('startSilentSignIn', () => {
   beforeEach(() => {
@@ -82,6 +84,24 @@ describe('startSilentSignIn', () => {
 
     expect(startSilentSignIn(navigate, NOW)).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('never goes through Google from a public token page, nor keeps its token', () => {
+    rememberSignedIn();
+    window.history.replaceState(null, '', `/s#${TOKEN}`);
+    const navigate = vi.fn();
+
+    expect(startSilentSignIn(navigate, NOW)).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('bosco.returnHash')).toBeNull();
+  });
+
+  it('never saves a token-shaped hash as the section to come back to', () => {
+    rememberSignedIn();
+    window.history.replaceState(null, '', `/#${TOKEN}`);
+
+    expect(startSilentSignIn(vi.fn(), NOW)).toBe(true);
+    expect(sessionStorage.getItem('bosco.returnHash')).toBeNull();
   });
 
   it('does nothing when the browser storage is unavailable', () => {

@@ -33,6 +33,8 @@ interface SidebarProps {
   currentPage?: Page;
   /** The tasks module runs: its Tasks screen is listed. */
   tasksEnabled?: boolean;
+  /** The surveys module runs: its Surveys screen is listed. */
+  surveysEnabled?: boolean;
 }
 
 /** Marks the link to the page on screen for assistive technology and the highlight. */
@@ -46,6 +48,7 @@ export default function Sidebar({
   careerEnabled = false,
   currentPage = 'home',
   tasksEnabled = false,
+  surveysEnabled = false,
 }: SidebarProps) {
   const { t } = useTranslation();
 
@@ -95,6 +98,16 @@ export default function Sidebar({
                     <path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
                   </Icon>
                   {t('tasks.title')}
+                </a>
+              </li>
+            )}
+            {surveysEnabled && (
+              <li>
+                <a href="#surveys" {...current('surveys', currentPage)}>
+                  <Icon size={18}>
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </Icon>
+                  {t('surveys.title')}
                 </a>
               </li>
             )}

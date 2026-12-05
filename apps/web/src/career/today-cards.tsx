@@ -3,6 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import { personPageHash } from '../current-page';
 import { initialsOf } from '../initials';
+import {
+  attentionCount,
+  SurveyAttentionItems,
+  SurveyAttentionProblem,
+} from '../surveys/survey-attention';
+import type { SurveyAttention } from '../surveys/survey-attention';
 import { loadOneOnOneOverview } from './one-on-one-overview';
 import type { OneOnOneEntry, OverviewLoad } from './one-on-one-overview';
 import { useFormatDate } from './use-format-date';
@@ -65,9 +71,10 @@ function OneOnOneRows({ entries }: { entries: OneOnOneEntry[] }) {
 
 /**
  * The today view's cards from the career module's 1:1s: the next ones (or the last ones when
- * none is scheduled) and the people nobody met for a while.
+ * none is scheduled) and the people nobody met for a while, with the surveys still missing
+ * answers when that module runs.
  */
-export default function TodayCards() {
+export default function TodayCards({ surveys = [] }: { surveys?: SurveyAttention }) {
   const { t } = useTranslation();
   const [load, setLoad] = useState<OverviewLoad | null>(null);
   const meetingsHeading = useId();
@@ -93,6 +100,7 @@ export default function TodayCards() {
   const showUpcoming = overview === null || overview.upcoming.length > 0;
   const entries = overview === null ? [] : showUpcoming ? overview.upcoming : overview.latest;
   const source = <p className="today-source">{t('today.source')}</p>;
+  const attentionTotal = (overview?.attention.length ?? 0) + attentionCount(surveys);
 
   return (
     <div className="app-cards">
@@ -118,14 +126,14 @@ export default function TodayCards() {
         <header className="card-head">
           <h2 id={attentionHeading}>{t('today.attention.title')}</h2>
           {overview !== null && (
-            <span>{t('today.attention.count', { count: overview.attention.length })}</span>
+            <span>{t('today.attention.count', { count: attentionTotal })}</span>
           )}
         </header>
         {overview === null ? (
           <Pending load={load} onRetry={() => void reload()} />
         ) : (
           <>
-            {overview.attention.length > 0 ? (
+            {attentionTotal > 0 ? (
               <ul className="today-attention">
                 {overview.attention.map(({ person, weeks }) => (
                   <li key={person.id} className={weeks === null ? undefined : 'today-warning'}>
@@ -143,10 +151,12 @@ export default function TodayCards() {
                     </span>
                   </li>
                 ))}
+                <SurveyAttentionItems attention={surveys} />
               </ul>
             ) : (
               <p>{t('today.attention.none')}</p>
             )}
+            <SurveyAttentionProblem attention={surveys} />
             {source}
           </>
         )}

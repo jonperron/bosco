@@ -4,6 +4,8 @@
  * per window for the whole browser, and lands where the manager was. Local mode never arms it.
  */
 
+import { isPublicPath } from './public/public-page';
+
 /** Set while a manager is signed in with Google; cleared at sign-out, in every tab. */
 const SIGNED_IN_KEY = 'bosco.googleSignedIn';
 /** When this browser last tried a silent sign-in (epoch milliseconds); shared by its tabs. */
@@ -16,7 +18,8 @@ export const SILENT_RETRY_MS = 5 * 60 * 1000;
 export const SILENT_LOGIN_PATH = '/api/auth/login?silent=1';
 
 // Only a plain page of this app (#people, #teams): never a URL, so never an open redirect.
-const SECTION_HASH = /^#[A-Za-z][\w-]*$/;
+// Capped well below a public token's 43 characters, so a token never lands in storage.
+const SECTION_HASH = /^#[A-Za-z][\w-]{0,31}$/;
 
 /** Storage can throw (privacy settings, sandboxed frame): then there is no silent sign-in. */
 function attempt<T>(action: () => T, fallback: T): T {
@@ -63,6 +66,8 @@ export function startSilentSignIn(
   now: number = Date.now(),
 ): boolean {
   return attempt(() => {
+    // A public token page has no session to renew, and its hash is a token.
+    if (isPublicPath(window.location.pathname)) return false;
     if (localStorage.getItem(SIGNED_IN_KEY) === null) return false;
     const last = Number(localStorage.getItem(ATTEMPT_KEY));
     // Either side of now: a clock moved back a little still waits, one moved back far does not.

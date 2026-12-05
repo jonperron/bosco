@@ -25,11 +25,15 @@ const masterKeyFile = path.join(mkdtempSync(path.join(tmpdir(), 'bosco-e2e-')), 
 writeFileSync(masterKeyFile, Buffer.alloc(32, 7).toString('base64'), { mode: 0o600 });
 
 const databaseUrl = process.env['DATABASE_URL'] ?? '';
+// surveys.spec.ts runs an SMTP sink on this loopback port while it needs the mails.
+const smtpPort = Number(process.env['E2E_SMTP_PORT'] ?? 2525);
 const local = {
   PORT: String(port),
   DATABASE_URL: databaseUrl,
-  BOSCO_MODULES: 'career,tasks',
+  BOSCO_MODULES: 'career,tasks,surveys',
   BOSCO_MASTER_KEY_FILE: masterKeyFile,
+  SMTP_URL: `smtp://127.0.0.1:${smtpPort}`,
+  SMTP_FROM: 'Bosco <bosco@example.com>',
 };
 // Placeholders: Google discovery only happens at the first sign-in.
 const google = {
