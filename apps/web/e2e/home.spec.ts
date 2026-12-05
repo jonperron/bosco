@@ -83,4 +83,13 @@ test('local mode: the manager adds a person and sees them listed', async ({ page
     'Personne E2E ajouté(e).',
   );
   await expect(page.getByRole('listitem').filter({ hasText: email })).toBeVisible();
+
+  // The person opens on a page of their own, which survives a reload.
+  // Earlier runs may have left people with the same name: pick the row with this run's email.
+  const row = page.getByRole('listitem').filter({ hasText: email });
+  await row.getByRole('link', { name: 'Personne E2E' }).click();
+  await expect(page).toHaveURL(/#person-[0-9a-f-]{36}$/);
+  await page.reload();
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Modifier Personne E2E' })).toBeVisible();
 });

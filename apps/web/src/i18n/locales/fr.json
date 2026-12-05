@@ -34,6 +34,11 @@
   },
   "people": {
     "title": "Mes personnes",
+    "page": {
+      "title": "Fiche de la personne",
+      "back": "Retour à mes personnes",
+      "notFound": "Cette personne ne fait pas (ou plus) partie de vos personnes."
+    },
     "list": {
       "loading": "Chargement de vos personnes…",
       "empty": "Vous ne gérez encore personne.",

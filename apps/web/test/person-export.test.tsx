@@ -2,8 +2,8 @@ import type { ApiPaths } from '@bosco/api-client';
 
 import { i18n } from '../src/i18n';
 import { exportFileName } from '../src/people/export-file';
-import PeoplePanel from '../src/people/people-panel';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import PersonPage from '../src/people/person-page';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -49,12 +49,12 @@ const saved: { name: string; href: string }[] = [];
 // Export and erase sit behind the row's "More actions" disclosure: open it.
 async function renderSam(more = 'More actions for Sam Doé') {
   mocks.people.mockResolvedValue(ok([sam]));
-  render(<PeoplePanel />);
+  render(<PersonPage personId={sam.id} />);
   await waitFor(() => expect(screen.queryByText('Loading your people…')).toBeNull());
   fireEvent.click(await screen.findByRole('button', { name: more }));
 }
 
-describe('PersonRow export', () => {
+describe('PersonPage export', () => {
   beforeEach(async () => {
     mocks.people.mockReset();
     mocks.exportCall.mockReset();
@@ -116,8 +116,7 @@ describe('PersonRow export', () => {
 
     await user.click(screen.getByRole('button', { name: 'Export the data of Sam Doé' }));
 
-    const item = screen.getByRole('listitem');
-    expect((await within(item).findByRole('alert')).textContent).toBe(
+    expect((await screen.findByRole('alert')).textContent).toBe(
       'This person is not among the people you manage any more.',
     );
     expect(saved).toEqual([]);

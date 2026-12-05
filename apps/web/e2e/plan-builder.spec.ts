@@ -42,6 +42,7 @@ test('local mode: the manager assesses, picks a skill, adds a training item, sav
   await addPerson.getByLabel('E-mail').fill(`e2e.plan.${run}@example.com`);
   await addPerson.getByRole('button', { name: 'Ajouter' }).click();
 
+  await page.getByRole('link', { name: person, exact: true }).click();
   await page.getByRole('button', { name: `Plan de formation de ${person}` }).click();
   const tab = page.getByRole('region', { name: `Plan de formation de ${person}` });
   await tab.getByRole('button', { name: `Construire un plan pour ${person}` }).click();

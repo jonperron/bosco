@@ -1,26 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { personPageHash } from '../current-page';
+import { initialsOf } from '../initials';
 import { createPerson, loadPeople } from './people-api';
 import type { PeopleList, PersonFields, Problem } from './people-api';
 import PersonForm from './person-form';
-import PersonRow from './person-row';
 import ProblemMessage from './problem-message';
 
 const EMPTY_PERSON: PersonFields = { displayName: '', email: '' };
 
-interface PeoplePanelProps {
-  /** The example-notes module runs: each person offers their 1:1 notes. */
-  notesEnabled?: boolean;
-  /** The career module runs: each person offers their 1:1s. */
-  careerEnabled?: boolean;
-}
-
-/** "My people": the people the signed-in manager manages, and the actions on them. */
-export default function PeoplePanel({
-  notesEnabled = false,
-  careerEnabled = false,
-}: PeoplePanelProps) {
+/** "My people": the people the signed-in manager manages, each a link to their own page. */
+export default function PeoplePanel() {
   const { t } = useTranslation();
   const [list, setList] = useState<PeopleList | null>(null);
   const [notice, setNotice] = useState('');
@@ -45,15 +36,6 @@ export default function PeoplePanel({
     };
   }, []);
 
-  // Each change replaces the last notice: a stale "added" must not outlive the next action.
-  const changed = useCallback(async () => {
-    setNotice('');
-    await reload();
-  }, [reload]);
-
-  // A failed write leaves the list alone, but the old notice must not stay beside its alert.
-  const attempted = useCallback(() => setNotice(''), []);
-
   const create = async (fields: PersonFields): Promise<Problem | null> => {
     setNotice('');
     const problem = await createPerson(fields);
@@ -62,13 +44,6 @@ export default function PeoplePanel({
       await reload();
     }
     return problem;
-  };
-
-  // The row is gone with its buttons: keep keyboard focus in the panel.
-  const gone = async (message: string) => {
-    setNotice(message);
-    heading.current?.focus();
-    await reload();
   };
 
   return (
@@ -104,15 +79,17 @@ export default function PeoplePanel({
           ) : (
             <ul>
               {list.people.map((person) => (
-                <PersonRow
-                  key={person.id}
-                  person={person}
-                  careerEnabled={careerEnabled}
-                  onAttempt={attempted}
-                  onChanged={changed}
-                  onGone={gone}
-                  notesEnabled={notesEnabled}
-                />
+                <li key={person.id}>
+                  <span className="row-avatar" aria-hidden="true">
+                    {initialsOf(person.displayName)}
+                  </span>
+                  <span className="row-who">
+                    <a className="row-name" href={personPageHash(person.id)}>
+                      {person.displayName}
+                    </a>
+                    <span className="row-sub">{person.email}</span>
+                  </span>
+                </li>
               ))}
             </ul>
           )}

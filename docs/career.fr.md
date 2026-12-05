@@ -13,7 +13,7 @@ sont chiffrées.
 
 ## L'écran des 1:1
 
-Quand le module est activé, chaque ligne de « Mes personnes » a un bouton
+Quand le module est activé, la page de chaque personne (ouverte depuis « Mes personnes ») a un bouton
 « 1:1 » (aucun si le module est désactivé ; l'écran lit les modules activés dans `GET /api/modules`). Il
 affiche :
 
@@ -32,7 +32,7 @@ chiffrement).
 
 ## L'écran des objectifs
 
-Quand le module est activé, chaque ligne de « Mes personnes » a aussi un
+Quand le module est activé, la page de chaque personne a aussi un
 bouton « Objectifs », qui ouvre la région « Objectifs de <nom> » :
 
 - un sélecteur d'année (cette année et les quatre précédentes) et « n sur m

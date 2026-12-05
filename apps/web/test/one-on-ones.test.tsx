@@ -1,6 +1,6 @@
 import OneOnOnesTab from '../src/career/one-on-ones-tab';
 import { i18n } from '../src/i18n';
-import PeoplePanel from '../src/people/people-panel';
+import PersonPage from '../src/people/person-page';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -368,7 +368,7 @@ describe('OneOnOnesTab', () => {
   });
 });
 
-describe('PeoplePanel with the career module', () => {
+describe('PersonPage with the career module', () => {
   const sam = { id: SAM, displayName: 'Sam Doe', email: 'sam.doe@example.com' };
 
   beforeEach(async () => {
@@ -382,14 +382,14 @@ describe('PeoplePanel with the career module', () => {
 
   it('offers the 1:1s tab when the career module is enabled', async () => {
     mocks.get.mockResolvedValue(ok([sam]));
-    render(<PeoplePanel careerEnabled />);
+    render(<PersonPage personId={SAM} careerEnabled />);
 
     expect(await screen.findByRole('button', { name: '1:1s with Sam Doe' })).toBeDefined();
   });
 
   it('has no 1:1s tab when the module is not enabled', async () => {
     mocks.get.mockResolvedValue(ok([sam]));
-    render(<PeoplePanel />);
+    render(<PersonPage personId={SAM} />);
 
     await screen.findByText(/Sam Doe/);
     expect(screen.queryByRole('button', { name: '1:1s with Sam Doe' })).toBeNull();
@@ -401,7 +401,7 @@ describe('PeoplePanel with the career module', () => {
       Promise.resolve(path === '/api/people' ? ok([sam]) : ok([])),
     );
     const user = userEvent.setup();
-    render(<PeoplePanel careerEnabled />);
+    render(<PersonPage personId={SAM} careerEnabled />);
     const tab = await screen.findByRole('button', { name: '1:1s with Sam Doe' });
 
     await user.click(tab);

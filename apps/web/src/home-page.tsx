@@ -6,11 +6,12 @@ import AuthPanel from './auth-panel';
 import type { Account } from './auth-panel';
 import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
-import { useCurrentPage } from './current-page';
+import { pageOf, personIdOf, useCurrentHash } from './current-page';
 import type { Page } from './current-page';
 import { loadEnabledModules } from './modules-api';
 import LanguageSwitch from './language-switch';
 import PeoplePanel from './people/people-panel';
+import PersonPage from './people/person-page';
 import Sidebar from './sidebar';
 import { restoreReturnHash } from './silent-sign-in';
 import TasksPanel from './tasks/tasks-panel';
@@ -51,6 +52,7 @@ export function partOfDay(now: Date): 'morning' | 'afternoon' | 'evening' {
 /** The heading of every page but the today view, which greets the manager instead. */
 const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
   people: 'people.title',
+  person: 'people.page.title',
   teams: 'teams.title',
   tasks: 'tasks.title',
   'plan-builder': 'career.plan.title',
@@ -68,7 +70,9 @@ export default function HomePage() {
   const signedIn = account !== null;
   // null until the enabled modules are known.
   const [modules, setModules] = useState<string[] | null>(null);
-  const currentPage = useCurrentPage();
+  const hash = useCurrentHash();
+  const currentPage = pageOf(hash);
+  const personId = personIdOf(hash);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousPage = useRef<Page | null>(null);
 
@@ -137,13 +141,14 @@ export default function HomePage() {
   const pageTitle = shown === 'home' ? null : t(PAGE_TITLE[shown]);
   const greets = pageTitle === null;
 
+  // A person's page belongs to People in the sidebar.
   return (
     <div className="app-shell">
       <Sidebar
         account={account}
         careerEnabled={careerEnabled}
         tasksEnabled={tasksEnabled}
-        currentPage={shown}
+        currentPage={shown === 'person' ? 'people' : shown}
       />
       <main id="home" className="app-main">
         <header>
@@ -175,10 +180,12 @@ export default function HomePage() {
         {/* One page at a time. AuthPanel keeps its slot on every page, only hidden: moving or
             unmounting it would lose the session state it owns. */}
         <div className="app-cards">
-          {shown === 'people' && (
-            <PeoplePanel
-              notesEnabled={modules?.includes('example-notes') ?? false}
+          {shown === 'people' && <PeoplePanel />}
+          {shown === 'person' && personId !== null && (
+            <PersonPage
+              personId={personId}
               careerEnabled={careerEnabled}
+              notesEnabled={modules?.includes('example-notes') ?? false}
             />
           )}
           {shown === 'tasks' && tasksEnabled && <TasksPanel />}

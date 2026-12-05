@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { personPageHash } from '../current-page';
 import { initialsOf } from '../initials';
 import { loadOneOnOneOverview } from './one-on-one-overview';
 import type { OneOnOneEntry, OverviewLoad } from './one-on-one-overview';
@@ -49,7 +50,7 @@ function OneOnOneRows({ entries }: { entries: OneOnOneEntry[] }) {
     <ul className="today-rows">
       {entries.slice(0, SHOWN).map(({ person, scheduledAt }) => (
         <li key={`${person.id}-${scheduledAt}`}>
-          <a href="#people">
+          <a href={personPageHash(person.id)}>
             <span className="today-avatar" aria-hidden="true">
               {initialsOf(person.displayName)}
             </span>
@@ -136,7 +137,9 @@ export default function TodayCards() {
                           : t('today.attention.weeks', { name: person.displayName, count: weeks })}
                       </strong>
                       <br />
-                      <a href="#people">{t('today.attention.act', { name: person.displayName })}</a>
+                      <a href={personPageHash(person.id)}>
+                        {t('today.attention.act', { name: person.displayName })}
+                      </a>
                     </span>
                   </li>
                 ))}

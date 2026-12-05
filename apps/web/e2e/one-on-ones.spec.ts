@@ -18,6 +18,7 @@ test('local mode: the manager starts a 1:1, fills it in, and finds it again', as
   await addPerson.getByLabel('E-mail').fill(`e2e.${run}@example.com`);
   await addPerson.getByRole('button', { name: 'Ajouter' }).click();
 
+  await page.getByRole('link', { name: person, exact: true }).click();
   await page.getByRole('button', { name: `1:1 avec ${person}` }).click();
   const tab = page.getByRole('region', { name: `1:1 avec ${person}` });
   await tab.getByRole('button', { name: 'Démarrer un 1:1' }).click();

@@ -349,6 +349,7 @@ h3 {
 
 /* The people and teams lists need the room: they span the whole row. */
 .app-main #people,
+.app-main #person,
 .app-main #teams {
   grid-column: 1 / -1;
 }

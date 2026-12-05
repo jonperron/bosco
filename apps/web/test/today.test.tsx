@@ -121,11 +121,19 @@ describe('TodayCards', () => {
 
     const upcoming = await screen.findByRole('region', { name: 'Upcoming 1:1s' });
     const row = within(upcoming).getByRole('link', { name: /Sam Doe/ });
-    expect(row.getAttribute('href')).toBe('#people');
-    expect(within(upcoming).getByRole('link', { name: 'All people' })).toBeDefined();
+    // Each person opens their own page; "All people" opens the list.
+    expect(row.getAttribute('href')).toBe('#person-p-sam');
+    expect(within(upcoming).getByRole('link', { name: 'All people' }).getAttribute('href')).toBe(
+      '#people',
+    );
 
     const attention = screen.getByRole('region', { name: 'Needs your attention' });
     expect(within(attention).getByText('1 item')).toBeDefined();
+    expect(
+      within(attention)
+        .getByRole('link', { name: /Lee Roe/ })
+        .getAttribute('href'),
+    ).toBe('#person-p-lee');
     expect(within(attention).getByText('No 1:1 with Lee Roe for 5 weeks.')).toBeDefined();
     expect(screen.getAllByText(/Source: your 1:1s in the career module/)).toHaveLength(2);
   });

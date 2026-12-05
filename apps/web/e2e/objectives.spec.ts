@@ -18,6 +18,7 @@ test('local mode: the manager sets an objective, adds a key result and links a 1
   await addPerson.getByLabel('E-mail').fill(`e2e.${run}@example.com`);
   await addPerson.getByRole('button', { name: 'Ajouter' }).click();
 
+  await page.getByRole('link', { name: person, exact: true }).click();
   const oneOnOnes = page.getByRole('region', { name: `1:1 avec ${person}` });
   await page.getByRole('button', { name: `1:1 avec ${person}` }).click();
   await oneOnOnes.getByRole('button', { name: 'Démarrer un 1:1' }).click();
