@@ -12,6 +12,8 @@ publish.workspace = true
 [dependencies]
 # The Module trait's routes and the CoreContract extractor; re-exported for module crates.
 axum = "0.8.9"
+# Public route tokens (module/public_token.rs): base64url links, OS randomness, SHA-256 stored.
+base64 = "0.22"
 bosco-crypto = { path = "../bosco-crypto" }
 bosco-db = { path = "../bosco-db" }
 # MIT: the core's outbound SMTP mail, rustls (ring) with the platform's root certificates.
@@ -23,10 +25,12 @@ lettre = { version = "0.11.25", default-features = false, features = [
   "smtp-transport",
   "tokio1-rustls",
 ] }
+getrandom = "0.4"
 regex = "1"
 # The GDPR export document is serialised here (Serialize only: a proof never deserialises).
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres"] }
 thiserror = "2"
 time = "0.3"

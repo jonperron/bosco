@@ -575,5 +575,10 @@
       "act": "Go to {{name}} in My people",
       "none": "Nothing needs your attention."
     }
+  },
+  "public": {
+    "language": "Language",
+    "invalidTitle": "This link does not work",
+    "invalidLink": "It is not valid, has already been used, or has expired. Ask the person who sent it for a new one."
   }
 }

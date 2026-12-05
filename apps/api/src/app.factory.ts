@@ -35,7 +35,7 @@ export interface CreateAppOptions {
 
 /**
  * Creates, but does not listen on, the fully wired application.
- * Testable entry point shared by main.ts and the OpenAPI generation script.
+ * Testable entry point shared by main.ts and the tests.
  */
 export async function createApp(options: CreateAppOptions = {}): Promise<INestApplication> {
   const registered = options.registeredModules ?? REGISTERED_MODULES;

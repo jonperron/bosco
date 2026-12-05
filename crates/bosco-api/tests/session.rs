@@ -77,6 +77,7 @@ fn app(state: AuthState) -> Router {
         currency: "EUR".to_owned(),
         master_key: None,
         mailer: None,
+        trusted_proxies: Default::default(),
     })
     .merge(probe)
 }

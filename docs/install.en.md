@@ -53,6 +53,11 @@ Then edit `.env`:
   by default (git-ignored and docker-ignored).
 - `BOSCO_PUBLISH` (Google mode): address and port the app is published on,
   `127.0.0.1:3000` by default, for a reverse proxy on the same machine.
+- `TRUSTED_PROXIES` (optional): comma-separated IPs or CIDR ranges (IPv4
+  and IPv6; IPv4-mapped entries read as IPv4) of the reverse proxies whose
+  `X-Forwarded-For` is believed, see
+  [Google sign-in](#google-sign-in-google-mode). Unset: no peer is trusted.
+  An invalid entry stops startup with a message naming it.
 - `PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
   `GOOGLE_WORKSPACE_DOMAIN` (Google mode): all four are required.
   `PUBLIC_URL` is the public https origin, without a path (plain http only
@@ -129,7 +134,29 @@ key reads every note.
 Create the OAuth client as described in
 [Creating the Google OAuth client](authentication.en.md#creating-the-google-oauth-client),
 with the redirect URI `<PUBLIC_URL>/api/auth/callback`. Put a TLS reverse
-proxy in front of `BOSCO_PUBLISH` that serves `PUBLIC_URL`.
+proxy in front of `BOSCO_PUBLISH` that serves `PUBLIC_URL`. The proxy must
+append to or overwrite `X-Forwarded-For` (nginx:
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, Caddy does it
+by default). Only one proxy layer is supported: the per-IP limit on public
+module routes reads the right-most hop, and only when the TCP peer is inside
+`TRUSTED_PROXIES`. Without it, no peer is trusted (loopback included) and all
+public clients share one limit window.
+
+With the compose `bosco` service, a proxy on the host reaches the container
+from the gateway of the compose network. Find it, and trust it:
+
+```bash
+docker network inspect bosco_default --format '{{(index .IPAM.Config 0).Gateway}}'
+# .env
+TRUSTED_PROXIES=172.19.0.1/32
+```
+
+The gateway changes if the network is recreated: check it again after
+`docker compose down`. Every process of the machine that connects to the
+published port arrives from that gateway too and could choose its address, so
+keep `BOSCO_PUBLISH` on `127.0.0.1`. For a proxy container on the compose
+network, trust its own address, which is fixed only if you set it with
+`ipv4_address`.
 
 ## Start
 

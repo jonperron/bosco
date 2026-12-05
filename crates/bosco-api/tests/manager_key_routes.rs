@@ -44,6 +44,7 @@ fn app(pool: &PgPool, master_key: Option<MasterKey>) -> Router {
         currency: "EUR".to_owned(),
         master_key,
         mailer: None,
+        trusted_proxies: Default::default(),
     })
 }
 

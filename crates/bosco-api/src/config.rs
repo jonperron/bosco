@@ -11,9 +11,10 @@ use regex::Regex;
 use url::Url;
 
 use crate::auth::issuer::resolve_oidc_issuer;
+use crate::trusted_proxies::TrustedProxies;
 
 /// Every variable the socle declares in the environment.
-pub const ENV_KEYS: [&str; 20] = [
+pub const ENV_KEYS: [&str; 21] = [
     "PORT",
     "HOST",
     "WEB_DIST",
@@ -34,6 +35,7 @@ pub const ENV_KEYS: [&str; 20] = [
     "JOB_RETENTION_DAYS",
     "SMTP_URL",
     "SMTP_FROM",
+    "TRUSTED_PROXIES",
 ];
 
 /// The variables only Google sign-in uses: required when it is on, refused when it is off.
@@ -77,6 +79,8 @@ pub struct Env {
     pub job_retention_days: u32,
     /// Outbound mail (`SMTP_URL`, `SMTP_FROM`), checked but not connected; `None` when unset.
     pub mailer: Option<Mailer>,
+    /// Reverse proxies whose `X-Forwarded-For` the public routes believe; empty by default.
+    pub trusted_proxies: TrustedProxies,
 }
 
 /// Every problem found in the environment, in the order the Nest API reports them.
@@ -345,6 +349,9 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
     )
     .unwrap_or(7);
     let mailer = parse_smtp(read("SMTP_URL"), read("SMTP_FROM"), &mut issues);
+    let trusted_proxies = TrustedProxies::parse(read("TRUSTED_PROXIES"))
+        .map_err(|issue| issues.push(issue))
+        .unwrap_or_default();
     let database_url = read("DATABASE_URL");
     if database_url.is_empty() {
         issues.push("DATABASE_URL is required".to_owned());
@@ -401,6 +408,7 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
                 module_retention_days: module_days,
                 job_retention_days: job_days,
                 mailer,
+                trusted_proxies,
             })
         }
         _ => Err(EnvValidationError { issues }),

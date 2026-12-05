@@ -45,6 +45,7 @@ fn app(web_dist: Option<&Path>, api_docs: bool) -> Router {
         currency: "EUR".to_owned(),
         master_key: None,
         mailer: None,
+        trusted_proxies: Default::default(),
         version: "9.9.9-test",
         web_dist: web_dist.map(Path::to_path_buf),
         api_docs,

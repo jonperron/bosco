@@ -130,6 +130,7 @@ async fn run() -> Result<(), StartupError> {
         currency: env.currency.clone(),
         master_key,
         mailer: env.mailer.clone(),
+        trusted_proxies: env.trusted_proxies.clone(),
     });
     let listener = listen(&env).await.map_err(|source| StartupError::Listen {
         port: env.port,

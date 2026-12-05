@@ -18,10 +18,12 @@ use utoipa::ToSchema;
 
 use crate::config::EnvValidationError;
 use crate::session::{AuthState, Manager};
+use crate::trusted_proxies::TrustedProxies;
 
 /// Every module compiled into this image; `BOSCO_MODULES` picks among them. Static on purpose:
-/// no module code is ever loaded from outside the build. Module crates join it as they are
-/// ported (lot R5 steps 2 to 5).
+/// no module code is ever loaded from outside the build. This is the source registry: a module
+/// may exist in Rust only (Nest's `registry.ts` must be a subset, see the test below); a new one
+/// also mounts its document in `openapi::document`.
 pub static REGISTERED_MODULES: &[&dyn Module] = &[
     &bosco_module_career::CAREER,
     &bosco_module_example_notes::EXAMPLE_NOTES,
@@ -169,13 +171,23 @@ pub struct EnabledModulesResponse {
     pub enabled: Vec<String>,
 }
 
-/// `GET /api/modules` and every enabled module's routes. A disabled module is not mounted: its
-/// routes answer 404 like any unknown path.
-pub fn router(auth: AuthState, services: Arc<ModuleServices>, modules: EnabledModules) -> Router {
+/// `GET /api/modules`, every enabled module's routes, and the public routes of those with the
+/// `public` right. A disabled module is not mounted: its routes answer 404 like any unknown path.
+pub fn router(
+    auth: AuthState,
+    services: Arc<ModuleServices>,
+    modules: EnabledModules,
+    trusted_proxies: &TrustedProxies,
+) -> Router {
     let mut router = Router::new()
         .route("/api/modules", get(list))
         .layer(Extension(Arc::new(modules.names)))
-        .with_state(auth.clone());
+        .with_state(auth.clone())
+        .merge(crate::public_modules::router(
+            &auth.mode,
+            trusted_proxies,
+            &modules.hosted,
+        ));
     for (module, db) in modules.hosted {
         let manifest = module.manifest();
         let services = Arc::clone(&services);
@@ -232,27 +244,34 @@ mod tests {
     }
 
     /// Erasure only reaches compiled modules: one Nest still registers but Rust does not compile
-    /// would keep its data after an erase, so both registries must list the same modules.
+    /// would keep its data after an erase, so every Nest module must be registered here. Rust is
+    /// the source: modules only Rust serves are allowed.
     #[test]
-    fn the_registered_modules_match_the_nest_registry() {
+    fn the_nest_registry_is_part_of_the_registered_modules() {
         let registry = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../apps/api/src/modules/registry.ts",
         ))
         .unwrap();
-        let mut nest: Vec<&str> = registry
+        let nest: Vec<&str> = registry
             .split("from '@bosco/module-")
             .skip(1)
             .filter_map(|rest| rest.split('\'').next())
             .filter(|name| *name != "sdk")
             .collect();
-        nest.sort_unstable();
-        let mut rust: Vec<&str> = REGISTERED_MODULES
-            .iter()
-            .map(|m| m.manifest().name)
+        assert!(!nest.is_empty(), "no module import found in registry.ts");
+        let missing: Vec<&str> = nest
+            .into_iter()
+            .filter(|name| {
+                !REGISTERED_MODULES
+                    .iter()
+                    .any(|m| m.manifest().name == *name)
+            })
             .collect();
-        rust.sort_unstable();
-        assert_eq!(rust, nest, "REGISTERED_MODULES differs from registry.ts");
+        assert!(
+            missing.is_empty(),
+            "registry.ts modules missing from REGISTERED_MODULES: {missing:?}"
+        );
     }
 
     const fn manifest(name: &'static str, purge: bool) -> ModuleManifest {

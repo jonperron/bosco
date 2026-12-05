@@ -24,6 +24,7 @@ use crate::health::{HealthState, get_health};
 use crate::modules::{self, EnabledModules};
 use crate::openapi;
 use crate::session::{self, AuthState};
+use crate::trusted_proxies::TrustedProxies;
 use crate::{manager_keys, people, people_import, teams};
 use bosco_contract::{Mailer, ManagerKeys, ModuleServices, PgPool};
 
@@ -74,6 +75,8 @@ pub struct AppOptions {
     pub master_key: Option<MasterKey>,
     /// Outbound mail for modules with the `mail` right (`SMTP_URL`); `None` when unset.
     pub mailer: Option<Mailer>,
+    /// `TRUSTED_PROXIES`: whose `X-Forwarded-For` the public routes' write limit believes.
+    pub trusted_proxies: TrustedProxies,
 }
 
 /// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
@@ -159,6 +162,7 @@ pub fn build_app_with_services(options: AppOptions) -> (Router, Option<CoreServi
                 auth.clone(),
                 Arc::clone(&module_services),
                 options.modules,
+                &options.trusted_proxies,
             ))
             .merge(teams::router(auth));
         core = Some(CoreServices {
@@ -196,7 +200,22 @@ fn normalize_api_uri(uri: &Uri) -> Option<Uri> {
         .strip_suffix('/')
         .filter(|rest| !rest.is_empty())
         .unwrap_or(path);
-    let normalized = trimmed.to_ascii_lowercase();
+    // Public module routes are the module's own: only their prefix,
+    // `/api/public/modules/<name>`, ignores case; the rest is kept as sent.
+    let is_public = trimmed
+        .get(..12)
+        .is_some_and(|start| start.eq_ignore_ascii_case("/api/public/"));
+    let normalized = if is_public {
+        let mut segments = trimmed.splitn(6, '/');
+        let prefix: Vec<String> = segments
+            .by_ref()
+            .take(5)
+            .map(str::to_ascii_lowercase)
+            .collect();
+        segments.fold(prefix.join("/"), |path, rest| format!("{path}/{rest}"))
+    } else {
+        trimmed.to_ascii_lowercase()
+    };
     let target = match uri.query() {
         Some(query) => format!("{normalized}?{query}"),
         None => normalized,

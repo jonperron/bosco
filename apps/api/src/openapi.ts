@@ -2,11 +2,11 @@ import { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 
 /**
- * The single OpenAPI contract of the API, built from the routes.
+ * The OpenAPI document of the Nest routes, served at `/api/docs`.
  *
- * Both the running app (`/api/docs`) and the committed contract
- * (`apps/api/openapi.json`, checked by `pnpm openapi:check`) go through
- * this function, so they cannot drift apart.
+ * The committed contract (`apps/api/openapi.json`) is generated from the
+ * Rust API; `test/openapi-nest-subset.test.ts` checks that every path and
+ * schema this document holds is there, identical.
  */
 export function buildOpenapiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()

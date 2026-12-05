@@ -96,7 +96,8 @@ their turn. There is no wait limit yet.
   deleted. Sessions are the exception: they are deleted with their account.
 
 bosco is for managers only, for their own use: a manager creates records for
-people who never log in, and no collaborator accounts are planned. People
+people who never log in, and no collaborator accounts are planned (a module may serve them a
+token-scoped public form, which is not an account). People
 are entered by hand or imported from CSV; the screens and routes for both
 come in later lots, with authentication.
 

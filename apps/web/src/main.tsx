@@ -7,7 +7,7 @@ import '@fontsource-variable/space-grotesk';
 import './app.css';
 import './rows.css';
 import './teams/teams.css';
-import HomePage from './home-page';
+import Root from './root';
 import './i18n';
 
 const container = document.getElementById('root');
@@ -18,6 +18,6 @@ if (container === null) {
 const root = createRoot(container);
 root.render(
   <StrictMode>
-    <HomePage />
+    <Root pathname={window.location.pathname} />
   </StrictMode>,
 );

@@ -565,3 +565,21 @@ fn smtp_url_and_from_go_together_and_need_tls() {
         "the password is never echoed"
     );
 }
+
+#[test]
+fn trusted_proxies_default_to_none_and_an_invalid_one_stops_startup() {
+    use crate::trusted_proxies::TrustedProxies;
+    assert_eq!(valid(&vars(&[])).trusted_proxies, TrustedProxies::default());
+    assert_eq!(
+        valid(&vars(&[("TRUSTED_PROXIES", " ")])).trusted_proxies,
+        TrustedProxies::default()
+    );
+    let set = valid(&vars(&[("TRUSTED_PROXIES", "172.17.0.1/32, fd00::/8")]));
+    assert!(set.trusted_proxies.contains("172.17.0.1".parse().unwrap()));
+    assert!(set.trusted_proxies.contains("fd00::1".parse().unwrap()));
+    assert_eq!(
+        single_issue(&vars(&[("TRUSTED_PROXIES", "172.17.0.1, proxy")])),
+        "TRUSTED_PROXIES: \"proxy\" is not an IP address or CIDR range \
+         (such as 172.17.0.1/32 or fd00::/8)"
+    );
+}

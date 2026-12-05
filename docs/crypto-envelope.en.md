@@ -4,7 +4,8 @@
 > API stores and uses the manager keys (section "In the API" below); the
 > module contract that exposes encrypt/decrypt to modules arrives in lot 7.
 
-bosco is for managers only: collaborators never log in. A manager's private
+bosco is for managers only: collaborators never log in and have no accounts (a module may serve them
+a token-scoped public form, see `modules.en.md`). A manager's private
 data (one-on-one notes first) is encrypted with a key that belongs to that
 manager. This guide explains the scheme and the API a module uses.
 
