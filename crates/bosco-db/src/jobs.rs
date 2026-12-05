@@ -118,6 +118,7 @@ pub async fn enqueue(conn: &mut PgConnection, job: &NewJob<'_>) -> Result<Uuid, 
 
 /// Takes the oldest due pending job of `queues`, if any, and holds it for `lease`. Two callers
 /// never get the same row: a row another transaction is claiming is skipped, not waited for.
+/// A kind this build does not know (a newer schema) is left in the queue, attempts untouched.
 pub async fn claim(
     executor: impl PgExecutor<'_>,
     queues: &[String],
@@ -125,10 +126,11 @@ pub async fn claim(
 ) -> Result<Option<ClaimedJob>, JobError> {
     let row = sqlx::query!(
         "update bosco_jobs.job
-         set state = 'active', attempts = attempts + 1, locked_until = now() + make_interval(secs => $2)
+         set state = 'active', attempts = attempts + 1, locked_until = clock_timestamp() + make_interval(secs => $2)
          where id = (
            select id from bosco_jobs.job
-           where state = 'pending' and run_after <= now() and queue = any($1)
+           where state = 'pending' and run_after <= clock_timestamp() and queue = any($1)
+             and kind in ('event', 'job', 'daily')
            order by run_after, created_at
            for update skip locked
            limit 1
@@ -159,7 +161,7 @@ pub async fn claim(
 pub async fn complete(executor: impl PgExecutor<'_>, job: &ClaimedJob) -> Result<(), JobError> {
     let done = sqlx::query!(
         "update bosco_jobs.job
-         set state = 'done', locked_until = null, finished_at = now()
+         set state = 'done', locked_until = null, finished_at = clock_timestamp()
          where id = $1 and state = 'active' and attempts = $2",
         job.id,
         job.attempt,
@@ -186,11 +188,11 @@ pub async fn fail(
         r#"update bosco_jobs.job
            set state = case when attempts < max_attempts then 'pending' else 'failed' end,
                run_after = case when attempts < max_attempts
-                 then now() + least(
+                 then clock_timestamp() + least(
                    interval '5 seconds' * power(2, least(attempts - 1, 6)),
                    interval '300 seconds')
                  else run_after end,
-               finished_at = case when attempts < max_attempts then null else now() end,
+               finished_at = case when attempts < max_attempts then null else clock_timestamp() end,
                locked_until = null,
                last_error = left($3, 1000)
            where id = $1 and state = 'active' and attempts = $2
@@ -216,10 +218,10 @@ pub async fn expire_leases(executor: impl PgExecutor<'_>) -> Result<u64, JobErro
     let expired = sqlx::query!(
         "update bosco_jobs.job
          set state = case when attempts < max_attempts then 'pending' else 'failed' end,
-             finished_at = case when attempts < max_attempts then null else now() end,
+             finished_at = case when attempts < max_attempts then null else clock_timestamp() end,
              locked_until = null,
              last_error = 'lease expired'
-         where state = 'active' and locked_until < now()"
+         where state = 'active' and locked_until < clock_timestamp()"
     )
     .execute(executor)
     .await?;
@@ -269,9 +271,13 @@ pub async fn tick_schedule(
     next_run: OffsetDateTime,
 ) -> Result<bool, JobError> {
     let mut tx = pool.begin().await?;
+    // A stalled holder of the row fails this tick (a query error) instead of pinning a connection.
+    sqlx::query!("set local lock_timeout = '5s'")
+        .execute(&mut *tx)
+        .await?;
     let advanced = sqlx::query_scalar!(
         "update bosco_jobs.schedule set next_run = $2
-         where name = $1 and next_run <= now() and $2 > now()
+         where name = $1 and next_run <= clock_timestamp() and $2 > clock_timestamp()
          returning name",
         name,
         next_run,

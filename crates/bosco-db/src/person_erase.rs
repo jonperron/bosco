@@ -148,9 +148,10 @@ pub async fn begin_person_erasure(
 impl CheckedErasure {
     /// Erases everything the core holds about the person: the teams they own (with every
     /// membership), their memberships, every manager attachment naming them (as the person or
-    /// as the manager), their encryption key, their account (sessions cascade) and the person;
-    /// then appends an `erase` audit entry. Audit rows are kept. Answers the transaction, still
-    /// holding the people lock, for the caller to commit.
+    /// as the manager), the jobs queued for them or naming them, their encryption key, their
+    /// account (sessions cascade) and the person; then appends an `erase` audit entry. Audit rows
+    /// are kept. Answers the transaction, still holding the people lock, for the caller to
+    /// commit.
     pub async fn erase_core(self) -> Result<Transaction<'static, Postgres>, ErasureError> {
         let Self {
             mut tx,
@@ -185,6 +186,18 @@ impl CheckedErasure {
         sqlx::query!(
             "delete from core.manager_key where manager_person_id = $1",
             person_id
+        )
+        .execute(&mut *tx)
+        .await?;
+        // Jobs queued for the manager, and jobs whose data holds the id as any string value
+        // (the shape varies by module), pending and finished alike.
+        sqlx::query!(
+            r#"delete from bosco_jobs.job
+               where manager_id = $1
+                  or last_error like '%' || $1::text || '%'
+                  or jsonb_path_exists(data, 'strict $.** ? (@ == $id)',
+                                       jsonb_build_object('id', $1::text))"#,
+            person_id,
         )
         .execute(&mut *tx)
         .await?;

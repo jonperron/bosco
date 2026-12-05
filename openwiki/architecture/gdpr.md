@@ -169,7 +169,9 @@ in Google mode only, "Delete my account and data" in the account area;
 local mode does not offer self-deletion.
 
 Not done yet: `pgboss.job` rows naming the manager are not erased (they
-are only deleted after `JOB_RETENTION_DAYS`). A concurrent note write racing an erasure can leave an orphan
+are only deleted after `JOB_RETENTION_DAYS`). In the Rust core, `erase_core` already deletes
+`bosco_jobs.job` rows whose `manager_id` is the erased person, whose `data` holds the id as a JSON
+string value, or whose `last_error` contains it; the queue is not served yet (R6 step 1). A concurrent note write racing an erasure can leave an orphan
 note, because module writes do not take the people lock.
 
 ## Retention (daily purge)
