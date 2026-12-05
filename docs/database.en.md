@@ -25,17 +25,20 @@ The host port is `${POSTGRES_PORT:-5432}`; if 5432 is taken, change
 `POSTGRES_PORT` and `DATABASE_URL` together in `.env`.
 
 The seed is idempotent and refuses to run when the database already holds
-an organisation, people or teams that are not demo data, or any account
-(a manager has signed in), except the local-mode account (subject `local`)
-linked to the demo person below.
+an organisation, people or teams that are not demo data (the local
+account's own person excepted), or any account other than the local-mode
+account (subject `local`).
 
-The seed also inserts a `Local manager` person, email `manager@localhost`
-(the local-mode account's email), who reports to no one, manages the 12 demo
-people directly and owns both demo teams. In local auth mode the implicit
-account links to that person at first start, so the manager sees the demo
-people and teams. If the API has already
-started in local mode on the database, the local account is linked to a
-fresh person and the seed refuses. Seed once, before use: rerunning puts back demo rows deleted since.
+The demo manager is the local account's person when it is linked: the seed
+reads it, so it owns both demo teams and manages the 12 demo people
+directly, and the `Local manager` demo person is not inserted. In local
+mode, start the server (it migrates and creates that person), then run
+`pnpm db:seed`: the local manager sees the demo. Otherwise the seed inserts
+a `Local manager` person, email `manager@localhost`, who reports to no one,
+with the same role. In Google mode nothing changes: seed before anyone signs
+in. Known limit: module rows (tasks, career paths) of a local manager who
+used the app without people are not checked. Seed once, before use:
+rerunning puts back demo rows deleted since.
 
 ## Tests
 

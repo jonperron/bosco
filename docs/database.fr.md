@@ -27,18 +27,20 @@ Le port hôte est `${POSTGRES_PORT:-5432}` ; si 5432 est pris, changer
 
 Le seed est idempotent et refuse de tourner quand la base contient déjà une
 organisation, des personnes ou des équipes qui ne sont pas des données de
-démonstration, ou un compte (un manager s'est connecté), sauf le compte du mode local (sujet `local`)
-lié à la personne de démonstration ci-dessous.
+démonstration (hors la personne du compte local), ou un compte autre que le
+compte du mode local (sujet `local`).
 
-Le seed insère aussi une personne `Local manager`, e-mail `manager@localhost`
-(l'e-mail du compte du mode local), qui ne dépend de personne, manage
-directement les 12 personnes de démonstration et possède les deux équipes de
-démonstration. En mode d'authentification local, le compte implicite se lie à
-cette personne au premier démarrage : le manager voit donc les personnes et
-équipes de démo. Si l'API a déjà
-démarré en mode local sur la base, le compte local est lié à une nouvelle
-personne et le seed refuse. Lancer le seed une seule fois, avant usage : le
-relancer remet les lignes de démo supprimées depuis.
+Le manager de démonstration est la personne du compte local quand elle est
+liée : le seed la lit, elle possède les deux équipes de démonstration et
+manage directement les 12 personnes de démonstration, et la personne de démo
+`Local manager` n'est pas insérée. En mode local, démarrez le serveur (il
+migre et crée cette personne), puis lancez `pnpm db:seed` : le manager local
+voit la démo. Sinon le seed insère une personne `Local manager`, e-mail
+`manager@localhost`, qui ne dépend de personne, avec le même rôle. En mode
+Google rien ne change : lancez le seed avant toute connexion. Limite connue :
+les lignes de module (tâches, parcours) d'un manager local qui a utilisé
+l'app sans personnes ne sont pas vérifiées. Lancer le seed une seule fois,
+avant usage : le relancer remet les lignes de démo supprimées depuis.
 
 ## Tests
 
