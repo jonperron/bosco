@@ -7,7 +7,8 @@ self-hosted tool that gathers an engineering manager's daily work.
 
 ## Environment
 
-- Node.js 24 or newer, pnpm through corepack (`corepack pnpm`);
+- Node.js 24 or newer, pnpm through corepack (`corepack pnpm`), and the
+  Rust toolchain (the backend is Rust, under `crates/`);
 - clone, then install: `pnpm install`;
 - full check (lint, format, types, tests):
 
@@ -25,9 +26,11 @@ self-hosted tool that gathers an engineering manager's daily work.
 
 - database (Docker): `docker compose up -d postgres`, `cp .env.example .env`
   (if port 5432 is taken, change `POSTGRES_PORT` and `DATABASE_URL`
-  together), then `pnpm db:migrate` and, for demo data, `pnpm db:seed`;
-  `pnpm test:integration` runs the schema tests against it (`pnpm test`
-  needs no database). See the [database guide](docs/database.en.md)
+  together), then start the server (`cargo run -p bosco-api`), which migrates the
+  database, and, for demo data, run `pnpm db:seed`; `pnpm test:integration`
+  runs the black-box API suite against the Rust binary, and
+  `cargo test --workspace` the Rust tests (`pnpm test` runs the unit tests
+  only, no database). See the [database guide](docs/database.en.md)
   and, to sign in locally, the [authentication guide](docs/authentication.en.md);
   to write a module, see the [modules guide](docs/modules.en.md);
 

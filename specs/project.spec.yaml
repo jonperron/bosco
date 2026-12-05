@@ -20,7 +20,8 @@ tags:
   - engineering-management
   - typescript
   - monorepo
-  - nestjs
+  - rust
+  - axum
   - react
   - postgres
 
@@ -32,14 +33,14 @@ exports:
   - name: '@bosco/api'
     path: apps/api
     version: 0.0.1
-    description: NestJS backend API
+    description: Test-only workspace, OpenAPI contract and black-box suite for the Rust backend
 
   - name: '@bosco/web'
     path: apps/web
     version: 0.0.1
     description: React + Vite frontend
 
-# API endpoints (to be generated from NestJS)
+# API endpoints (to be generated from the Rust routes)
 api:
   base_url: /api/v1
   endpoints:

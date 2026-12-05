@@ -3,17 +3,24 @@
 [English](database.en.md) · Français
 
 bosco stocke tout dans PostgreSQL, sa seule dépendance externe. Le paquet
-`@bosco/db` (`packages/db`) contient le schéma Drizzle, les migrations
-rejouables et le jeu de démonstration.
+crate `bosco-db` (`crates/bosco-db`) possède les migrations SQL rejouables
+(`crates/bosco-db/migrations`) et les requêtes ; le serveur Rust les applique
+au démarrage. Le paquet `@bosco/db` (`packages/db`) n'est plus qu'une
+bibliothèque de test et de développement : il insère les données de
+démonstration avec le query builder Drizzle.
 
 ## Lancer Postgres en local
 
 ```bash
 docker compose up -d postgres   # postgres:19, lié à 127.0.0.1 uniquement
 cp .env.example .env            # définit DATABASE_URL
-pnpm db:migrate                 # applique les migrations ; relançable
+cargo run -p bosco-api          # migre la base au démarrage ; relançable
 pnpm db:seed                    # données de démonstration fictives (example.com)
 ```
+
+Il n'y a pas de commande de migration à part : démarrer le serveur migre la
+base, et `pnpm db:seed` a besoin de ces tables, donc lancez-le après que le
+serveur a migré.
 
 Le port hôte est `${POSTGRES_PORT:-5432}` ; si 5432 est pris, changer
 `POSTGRES_PORT` et `DATABASE_URL` ensemble dans `.env`.
@@ -28,31 +35,33 @@ Le seed insère aussi une personne `Local manager`, e-mail `manager@localhost`
 directement les 12 personnes de démonstration et possède les deux équipes de
 démonstration. En mode d'authentification local, le compte implicite se lie à
 cette personne au premier démarrage : le manager voit donc les personnes et
-équipes de démo. Lancer le seed sur une base vide avant le premier démarrage
-de l'API : si l'API démarre d'abord, le compte local est lié à une nouvelle
+équipes de démo. Si l'API a déjà
+démarré en mode local sur la base, le compte local est lié à une nouvelle
 personne et le seed refuse. Lancer le seed une seule fois, avant usage : le
 relancer remet les lignes de démo supprimées depuis.
 
 ## Tests
 
 - `pnpm test` n'a besoin d'aucune base ;
-- `pnpm test:integration` lance les tests du schéma sur un vrai Postgres. Il
-  faut `DATABASE_URL` et un rôle autorisé à `CREATE DATABASE` : il crée une
-  base jetable et la supprime à la fin.
+- `cargo test -p bosco-db` lance les tests des migrations et du schéma sur un
+  vrai Postgres. Il faut `DATABASE_URL` et un rôle autorisé à
+  `CREATE DATABASE` : il crée une base jetable et la supprime à la fin ;
+- `pnpm test:integration` lance la suite boîte noire (`apps/api`) contre le
+  binaire Rust, sur une base jetable.
 
 ## Nouvelles migrations
 
-Modifier `packages/db/src/schema.ts`, puis générer la migration avec
-`pnpm --filter @bosco/db db:generate` (drizzle-kit). Les contraintes qui
-interdisent le chevauchement des périodes sont des contraintes `EXCLUDE`,
-que drizzle-kit ne sait pas exprimer : elles vivent dans une migration
-écrite à la main (`0001_period_overlap.sql`).
+Ajouter un fichier SQL écrit à la main dans `crates/bosco-db/migrations`
+(numéro suivant, par exemple `0015_nom.sql`), appliqué dans l'ordre par sqlx.
+Les contraintes qui interdisent le chevauchement des périodes sont des
+contraintes `EXCLUDE`, dans `0001_period_overlap.sql`. Mettre à jour à la
+main le schéma Drizzle de `packages/db/src/schema.ts`, car le seed et les
+fixtures de test s'en servent.
 
-L'API applique les migrations en attente au démarrage, avant d'écouter ;
-`pnpm db:migrate` fait de même à la main. Les deux prennent un verrou
-consultatif Postgres : plusieurs instances de l'API qui démarrent en même
-temps migrent sans risque, chacune à son tour. Il n'y a pas encore de
-limite d'attente.
+L'API applique les migrations en attente au démarrage, avant d'écouter. Elle
+prend un verrou consultatif Postgres : plusieurs instances de l'API qui
+démarrent en même temps migrent sans risque, chacune à son tour. Il n'y a
+pas encore de limite d'attente.
 
 ## Le modèle de données `core`
 
