@@ -261,8 +261,10 @@ Behaviour:
 ## Retries and shutdown
 
 A failed handler is retried 3 times (4 attempts in all), with exponential
-backoff (5 s base, doubling, 300 s cap). Each failure is logged with the
-error name and message, so keep personal data out of error messages; the
+backoff (5 s base, doubling, 300 s cap). Each failure is stored and logged
+as an error name and message: your handler's own error text is not kept,
+only the generic "The module's handler failed." (a database error keeps its
+SQLSTATE code only), so diagnose through your module's own logs, if any; the
 final failure is logged as an error. A job whose manager is no longer a
 manager (erased) fails at once, with no retry.
 
