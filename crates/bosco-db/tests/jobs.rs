@@ -8,8 +8,8 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use bosco_db::jobs::{
-    ClaimedJob, FailOutcome, JobError, JobKind, NewJob, claim, complete, enqueue, expire_leases,
-    fail, fail_for_good, prune, seed_schedule, tick_schedule,
+    ClaimedJob, FailOutcome, JobError, JobKind, NewJob, claim, complete, defer, enqueue,
+    expire_leases, fail, fail_for_good, prune, seed_schedule, tick_schedule,
 };
 use common::with_migrated_pool;
 use serde_json::json;
@@ -196,6 +196,66 @@ async fn a_failure_for_good_fails_the_job_with_attempts_left() {
             ("failed".to_owned(), Some("Error: gone".to_owned()), true)
         );
         assert!(claim(&pool, &queues(), LEASE).await.unwrap().is_none());
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_deferred_job_waits_the_given_time_and_keeps_its_attempts() {
+    with_migrated_pool(|pool, _| async move {
+        let id = enqueue_on(&pool, QUEUE, 1).await;
+        // More deferrals than attempts allowed: none of them spends one.
+        for round in 1..=3 {
+            let job = claim_one(&pool).await;
+            assert_eq!(job.attempt, 1, "round {round}: the attempt was given back");
+            let before = db_now(&pool).await;
+            let wait = Duration::from_secs(1800);
+            let run_after = defer(&pool, &job, wait, "Error: capped").await.unwrap();
+            assert_backoff(run_after - before, 1800, &format!("round {round}"));
+            assert_eq!(
+                state_of(&pool, id).await,
+                (
+                    "pending".to_owned(),
+                    Some("Error: capped".to_owned()),
+                    false
+                ),
+                "round {round}"
+            );
+            assert!(claim(&pool, &queues(), LEASE).await.unwrap().is_none());
+            // The deferred attempt no longer holds the job.
+            assert!(matches!(
+                defer(&pool, &job, wait, "late").await,
+                Err(JobError::LeaseLost)
+            ));
+            make_due(&pool, id).await;
+        }
+        let job = claim_one(&pool).await;
+        complete(&pool, &job).await.unwrap();
+        assert_eq!(state_of(&pool, id).await.0, "done");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_deferral_after_the_lease_was_taken_back_is_refused() {
+    with_migrated_pool(|pool, _| async move {
+        let id = enqueue_on(&pool, QUEUE, 2).await;
+        let crashed = claim(&pool, &queues(), Duration::ZERO)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(expire_leases(&pool).await.unwrap(), 1);
+        let retried = claim_one(&pool).await;
+        assert!(matches!(
+            defer(&pool, &crashed, Duration::from_secs(60), "late").await,
+            Err(JobError::LeaseLost)
+        ));
+        assert_eq!(
+            state_of(&pool, id).await.0,
+            "active",
+            "the new attempt keeps it"
+        );
+        complete(&pool, &retried).await.unwrap();
     })
     .await;
 }

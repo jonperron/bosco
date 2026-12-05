@@ -123,7 +123,8 @@ pub enum ContractError {
     #[error("The mail could not be sent.")]
     MailFailed,
     /// Nothing sent or audited: the manager made [`MAIL_LIMIT_PER_HOUR`] mail attempts in the
-    /// last hour. HTTP 429 with `Retry-After`; a job fails without retrying.
+    /// last hour. HTTP 429 with `Retry-After`; a job returning it runs again once a slot frees,
+    /// without spending an attempt.
     #[error("Too many mails were sent in the last hour; try again later.")]
     MailRateLimited { retry_after_seconds: u64 },
 }

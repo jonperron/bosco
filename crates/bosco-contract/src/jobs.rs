@@ -116,20 +116,30 @@ enum RunFailure {
 }
 
 impl RunFailure {
-    /// A retry cannot help: the manager is gone for good, their mail cap is reached (the
-    /// backoff retries would all land inside the hour and only spend attempts), or the handler
-    /// queued job data the contract refuses (the same data is refused on every run).
+    /// A retry cannot help: the manager or person is gone for good, or the handler queued job
+    /// data the contract refuses (the same data is refused on every run).
     fn is_final(&self) -> bool {
         matches!(
             self,
             Self::ManagerGone
                 | Self::Module(ModuleError::Contract(
-                    ContractError::MailRateLimited { .. }
-                        | ContractError::JobDataNotIds
+                    ContractError::JobDataNotIds
                         | ContractError::ManagerGone
                         | ContractError::PersonErased
                 ))
         )
+    }
+
+    /// The manager's mail cap is reached: the run waits until a slot frees, its attempt given
+    /// back, rather than spending retries that would all land inside the hour and then drop it.
+    /// The wait is kept within the cap's hour and never zero, whatever the handler returned.
+    fn mail_cap_wait(&self) -> Option<Duration> {
+        match self {
+            Self::Module(ModuleError::Contract(ContractError::MailRateLimited {
+                retry_after_seconds,
+            })) => Some(Duration::from_secs((*retry_after_seconds).clamp(1, 3600))),
+            _ => None,
+        }
     }
 
     fn describe(&self) -> String {
@@ -311,22 +321,32 @@ impl Runner {
             Ok(()) => jobs::complete(self.services.pool(), &job).await,
             Err(failure) => {
                 let described = failure.describe();
-                let recorded = if failure.is_final() {
-                    jobs::fail_for_good(self.services.pool(), &job, &described).await
+                if let Some(wait) = failure.mail_cap_wait() {
+                    let deferred = jobs::defer(self.services.pool(), &job, wait, &described).await;
+                    if let Ok(run_after) = deferred {
+                        tracing::info!("{label}: mail cap reached; deferred until {run_after}");
+                    }
+                    deferred.map(|_| ())
                 } else {
-                    jobs::fail(self.services.pool(), &job, &described).await
-                };
-                let attempt = job.attempt;
-                match recorded {
-                    Ok(FailOutcome::Retry { .. }) => tracing::warn!(
-                        "{label} failed on attempt {attempt}: {described}; will retry"
-                    ),
-                    Ok(FailOutcome::Failed) => tracing::error!(
-                        "{label} failed on attempt {attempt}: {described}; giving up"
-                    ),
-                    Err(_) => tracing::warn!("{label} failed on attempt {attempt}: {described}"),
+                    let recorded = if failure.is_final() {
+                        jobs::fail_for_good(self.services.pool(), &job, &described).await
+                    } else {
+                        jobs::fail(self.services.pool(), &job, &described).await
+                    };
+                    let attempt = job.attempt;
+                    match recorded {
+                        Ok(FailOutcome::Retry { .. }) => tracing::warn!(
+                            "{label} failed on attempt {attempt}: {described}; will retry"
+                        ),
+                        Ok(FailOutcome::Failed) => tracing::error!(
+                            "{label} failed on attempt {attempt}: {described}; giving up"
+                        ),
+                        Err(_) => {
+                            tracing::warn!("{label} failed on attempt {attempt}: {described}")
+                        }
+                    }
+                    recorded.map(|_| ())
                 }
-                recorded.map(|_| ())
             }
         };
         match recorded {
@@ -432,41 +452,60 @@ mod tests {
     use super::{ContractError, RunFailure, next_daily_run};
 
     #[test]
-    fn a_gone_manager_and_a_mail_cap_fail_the_job_for_good_other_failures_retry() {
-        let limited = ContractError::MailRateLimited {
-            retry_after_seconds: 60,
+    fn a_gone_manager_and_refused_data_fail_for_good_a_mail_cap_waits_others_retry() {
+        let limited = |retry_after_seconds| {
+            RunFailure::Module(
+                ContractError::MailRateLimited {
+                    retry_after_seconds,
+                }
+                .into(),
+            )
         };
-        for (failure, expected, case) in [
-            (RunFailure::ManagerGone, true, "manager gone"),
-            (RunFailure::Module(limited.into()), true, "mail cap"),
+        let seconds = |seconds| Some(std::time::Duration::from_secs(seconds));
+        for (failure, final_, waits, case) in [
+            (RunFailure::ManagerGone, true, None, "manager gone"),
+            (limited(60), false, seconds(60), "mail cap"),
+            (limited(0), false, seconds(1), "mail cap, no wait given"),
+            (
+                limited(u64::MAX),
+                false,
+                seconds(3600),
+                "mail cap, wait past the hour",
+            ),
             (
                 RunFailure::Module(ContractError::JobDataNotIds.into()),
                 true,
+                None,
                 "job data with text",
             ),
             (
                 RunFailure::Module(ContractError::PersonErased.into()),
                 true,
+                None,
                 "enqueue naming an erased person",
             ),
             (
                 RunFailure::Module(ContractError::ManagerGone.into()),
                 true,
+                None,
                 "enqueue for an erased manager",
             ),
             (
                 RunFailure::Module(ContractError::PeopleWritesBusy.into()),
                 false,
+                None,
                 "people lock busy",
             ),
             (
                 RunFailure::Module(ContractError::MailFailed.into()),
                 false,
+                None,
                 "mail failed",
             ),
-            (RunFailure::TimedOut, false, "timed out"),
+            (RunFailure::TimedOut, false, None, "timed out"),
         ] {
-            assert_eq!(failure.is_final(), expected, "{case}");
+            assert_eq!(failure.is_final(), final_, "{case}: final");
+            assert_eq!(failure.mail_cap_wait(), waits, "{case}: wait");
         }
     }
 
