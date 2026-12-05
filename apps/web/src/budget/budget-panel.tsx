@@ -55,13 +55,19 @@ export default function BudgetPanel({ careerEnabled }: { careerEnabled: boolean 
     };
   }, [reload]);
 
+  // A write that lands after the picker moved reloads the selection on screen, not its own.
+  const reloadShown = useRef(reload);
+  useEffect(() => {
+    reloadShown.current = reload;
+  }, [reload]);
+
   const value = overview?.kind === 'loaded' ? overview.value : null;
   const rowProps = (loaded: Overview) => ({
     teamId: loaded.teamId,
     year: loaded.year,
     currency: loaded.currency,
     suggestions: loaded.expenseCategories,
-    onChange: () => void reload(),
+    onChange: () => void reloadShown.current(),
   });
 
   return (
@@ -111,7 +117,7 @@ export default function BudgetPanel({ careerEnabled }: { careerEnabled: boolean 
             careerEnabled={careerEnabled}
             shown={shown}
             onShow={setShown}
-            onSaved={() => void reload()}
+            onSaved={() => void reloadShown.current()}
           />
           {shown === 'headcount' && <RowSection kind={positionsKind} {...rowProps(value)} />}
           {shown === 'licences' && <RowSection kind={licencesKind} {...rowProps(value)} />}

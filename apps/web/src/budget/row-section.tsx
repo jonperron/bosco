@@ -51,6 +51,8 @@ export default function RowSection<Row extends { id: string }, Fields>({
     if (current === latestLoad.current) setRows(loaded);
   }, [kind, teamId, year]);
 
+  // Bumped when the team or year changes: a write started before then drops its result.
+  const selection = useRef(0);
   useEffect(() => {
     setRows(null);
     setEditing(null);
@@ -58,6 +60,7 @@ export default function RowSection<Row extends { id: string }, Fields>({
     void reload();
     return () => {
       latestLoad.current += 1;
+      selection.current += 1;
     };
   }, [reload]);
 
@@ -66,8 +69,10 @@ export default function RowSection<Row extends { id: string }, Fields>({
     if (writing.current) return;
     writing.current = true;
     setSending(true);
+    const started = selection.current;
     try {
       const failed = await change();
+      if (started !== selection.current) return;
       setProblem(failed);
       if (failed === null) {
         if (closeForm) setEditing(null);
@@ -215,13 +220,17 @@ function RowForm<Row extends { id: string }, Fields>({
   const [values, setValues] = useState<Values>(() => kind.values(row, year, localDay(new Date())));
   const value = (name: string) => values[name] ?? '';
   const cents = (name: string) => parseCents(value(name), MAX_CENTS);
-  const badAmount = kind.fields.some(
-    (field) => field.type === 'money' && Number.isNaN(cents(field.name) ?? 0),
-  );
+  const money = kind.fields.filter((field) => field.type === 'money');
+  // Typed but unreadable: said as soon as typed. Blank (spaces pass `required`): said on submit.
+  const unreadable = money.some((field) => Number.isNaN(cents(field.name)));
+  const [blank, setBlank] = useState(false);
+  const badAmount = unreadable || blank;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (badAmount) return;
+    const missing = money.some((field) => cents(field.name) === null);
+    setBlank(missing);
+    if (unreadable || missing) return;
     onSave(
       row,
       kind.body(value, (name) => cents(name) ?? 0, year),
@@ -232,8 +241,10 @@ function RowForm<Row extends { id: string }, Fields>({
     const common = {
       value: value(field.name),
       required: field.optional !== true,
-      onChange: (event: { target: { value: string } }) =>
-        setValues({ ...values, [field.name]: event.target.value }),
+      onChange: (event: { target: { value: string } }) => {
+        setBlank(false);
+        setValues({ ...values, [field.name]: event.target.value });
+      },
     };
     switch (field.type) {
       case 'choice':
@@ -248,18 +259,14 @@ function RowForm<Row extends { id: string }, Fields>({
         );
       case 'money':
         return (
-          <input
-            {...common}
-            inputMode="decimal"
-            aria-invalid={Number.isNaN(cents(field.name) ?? 0)}
-          />
+          <input {...common} inputMode="decimal" aria-invalid={Number.isNaN(cents(field.name))} />
         );
       case 'seats':
         return <input {...common} type="number" min={1} max={100000} step={1} />;
       case 'date':
-        // A renewal may fall in a later year; a required day (an expense's) is in the year.
+        // A renewal may fall in another year, within the API's; an expense's day is in the year.
         return field.optional === true ? (
-          <input {...common} type="date" />
+          <input {...common} type="date" min="2000-01-01" max="2100-12-31" />
         ) : (
           <input {...common} type="date" min={`${year}-01-01`} max={`${year}-12-31`} />
         );
