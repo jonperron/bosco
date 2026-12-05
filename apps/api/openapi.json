@@ -1551,6 +1551,110 @@
         ],
         "type": "object"
       },
+      "TaskBody": {
+        "description": "A create or change body (a change may give any subset). Null clears a field.",
+        "properties": {
+          "done": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "maximum": 1440,
+            "minimum": 15,
+            "multipleOf": 15,
+            "nullable": true,
+            "type": "integer"
+          },
+          "notes": {
+            "maxLength": 4000,
+            "nullable": true,
+            "type": "string"
+          },
+          "personId": {
+            "description": "A person you manage now.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "startTime": {
+            "nullable": true,
+            "pattern": "^([01][0-9]|2[0-3]):(00|15|30|45)$",
+            "type": "string"
+          },
+          "title": {
+            "description": "Required on create.",
+            "maxLength": 200,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TaskResponse": {
+        "description": "A task as its author sees it.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "doneAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueDate": {
+            "description": "`YYYY-MM-DD`, as entered.",
+            "nullable": true,
+            "type": "string"
+          },
+          "durationMinutes": {
+            "description": "Minutes, a multiple of 15; needs a start time.",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "personId": {
+            "description": "The linked person, if any.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "personName": {
+            "description": "The linked person's name while you manage them; null once they are a former report.",
+            "nullable": true,
+            "type": "string"
+          },
+          "startTime": {
+            "description": "`HH:MM`, as entered; needs a due date.",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "notes",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "TeamBudgetBody": {
         "properties": {
           "allocatedCents": {
@@ -5555,6 +5659,265 @@
         ],
         "tags": [
           "module: example-notes"
+        ]
+      }
+    },
+    "/api/modules/tasks/tasks": {
+      "get": {
+        "operationId": "TasksController_list",
+        "parameters": [
+          {
+            "description": "First day, `YYYY-MM-DD` (with `to`).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, included, `YYYY-MM-DD` (with `from`).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`true` lists the undated tasks instead of a range.",
+            "in": "query",
+            "name": "undated",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaskResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Your tasks due in the range, or your undated tasks."
+          },
+          "400": {
+            "description": "Give from and to (dates), or undated=true."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: tasks"
+        ]
+      },
+      "post": {
+        "operationId": "TasksController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            },
+            "description": "The new task."
+          },
+          "400": {
+            "description": "A field breaks its rule."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "personId is not a person you manage."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: tasks"
+        ]
+      }
+    },
+    "/api/modules/tasks/tasks/{id}": {
+      "delete": {
+        "operationId": "TasksController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such task of yours."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: tasks"
+        ]
+      },
+      "patch": {
+        "operationId": "TasksController_change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            },
+            "description": "The changed task."
+          },
+          "400": {
+            "description": "A field breaks its rule."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such task of yours, or personId is not a person you manage."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: tasks"
         ]
       }
     },

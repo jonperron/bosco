@@ -1,0 +1,103 @@
+/* Tasks module: the week calendar needs the whole row. */
+.app-main #tasks {
+  grid-column: 1 / -1;
+}
+
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.task-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.task-row label {
+  flex: 1;
+}
+
+.task-meta {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin-right: 4px;
+}
+
+.task-done label,
+.task-chip.task-done {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}
+
+.task-quick-add,
+.task-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.task-quick-add label,
+.task-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-form h3,
+.task-form-actions {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+}
+
+.task-week-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.tasks-week {
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+.tasks-week table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.tasks-week th,
+.tasks-week td {
+  border: 1px solid var(--line);
+  padding: 4px;
+  vertical-align: top;
+  font-size: 13px;
+}
+
+.tasks-week tbody th {
+  width: 64px;
+  color: var(--ink-muted);
+  font-weight: normal;
+}
+
+.tasks-week td {
+  height: 32px;
+}
+
+.task-chip {
+  display: block;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 2px 4px;
+  text-align: left;
+  font-size: 12px;
+  cursor: grab;
+}

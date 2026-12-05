@@ -13,6 +13,8 @@ import LanguageSwitch from './language-switch';
 import PeoplePanel from './people/people-panel';
 import Sidebar from './sidebar';
 import { restoreReturnHash } from './silent-sign-in';
+import TasksPanel from './tasks/tasks-panel';
+import TodayTasksCard from './tasks/today-tasks-card';
 import TeamsPanel from './teams/teams-panel';
 import TodayCards from './career/today-cards';
 
@@ -50,6 +52,7 @@ export function partOfDay(now: Date): 'morning' | 'afternoon' | 'evening' {
 const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
   people: 'people.title',
   teams: 'teams.title',
+  tasks: 'tasks.title',
   'plan-builder': 'career.plan.title',
   settings: 'nav.settings',
 };
@@ -110,11 +113,14 @@ export default function HomePage() {
   const greeting = t(`today.greeting.${partOfDay(now)}`);
 
   const careerEnabled = signedIn && modules !== null && modules.includes('career');
+  const tasksEnabled = signedIn && modules !== null && modules.includes('tasks');
   // Signed out, every hash shows the home page with the sign-in card; the hash stays, so
   // signing in lands there. The plan builder page only exists while the career module runs:
   // it falls back to home once the module list says so, not while it is still loading.
   const shown: Page =
-    !signedIn || (currentPage === 'plan-builder' && modules !== null && !careerEnabled)
+    !signedIn ||
+    (currentPage === 'plan-builder' && modules !== null && !careerEnabled) ||
+    (currentPage === 'tasks' && modules !== null && !tasksEnabled)
       ? 'home'
       : currentPage;
 
@@ -133,7 +139,12 @@ export default function HomePage() {
 
   return (
     <div className="app-shell">
-      <Sidebar account={account} careerEnabled={careerEnabled} currentPage={shown} />
+      <Sidebar
+        account={account}
+        careerEnabled={careerEnabled}
+        tasksEnabled={tasksEnabled}
+        currentPage={shown}
+      />
       <main id="home" className="app-main">
         <header>
           {greets && <p className="today-date">{dateLine}</p>}
@@ -155,6 +166,11 @@ export default function HomePage() {
         </header>
 
         {shown === 'home' && careerEnabled && <TodayCards />}
+        {shown === 'home' && tasksEnabled && (
+          <div className="app-cards">
+            <TodayTasksCard />
+          </div>
+        )}
 
         {/* One page at a time. AuthPanel keeps its slot on every page, only hidden: moving or
             unmounting it would lose the session state it owns. */}
@@ -165,8 +181,9 @@ export default function HomePage() {
               careerEnabled={careerEnabled}
             />
           )}
-          {shown === 'plan-builder' && modules === null && (
-            <p role="status">{t('career.plan.loading')}</p>
+          {shown === 'tasks' && tasksEnabled && <TasksPanel />}
+          {(shown === 'plan-builder' || shown === 'tasks') && modules === null && (
+            <p role="status">{t(shown === 'tasks' ? 'tasks.loading' : 'career.plan.loading')}</p>
           )}
           {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
           {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}

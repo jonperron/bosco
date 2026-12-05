@@ -80,6 +80,10 @@ pub fn document() -> Result<Value, serde_json::Error> {
             "/api/modules/example-notes",
             bosco_module_example_notes::NotesApi::openapi(),
         ),
+        (
+            "/api/modules/tasks",
+            bosco_module_tasks::TasksApi::openapi(),
+        ),
     ])
 }
 

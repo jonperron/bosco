@@ -259,8 +259,12 @@ async fn list(
         (status = 403, description = "Not sent by the app itself, or the account is linked \
             to no person."),
         (status = 404, description = "personId is not a person you manage."),
-        (status = 429, description = "Too many writes from your account."),
-        (status = 503, description = "Another people write is in progress; retry."),
+        (status = 429, description = "Too many writes from your account.",
+            headers(("Retry-After" = inline(RetryAfter),
+            description = "Seconds to wait before retrying."))),
+        (status = 503, description = "Another people write is in progress; retry.",
+            headers(("Retry-After" = inline(RetryAfter),
+            description = "Seconds to wait before retrying."))),
     ),
 )]
 async fn create(
@@ -298,8 +302,12 @@ async fn create(
             to no person."),
         (status = 404, description = "No such task of yours, or personId is not a person \
             you manage."),
-        (status = 429, description = "Too many writes from your account."),
-        (status = 503, description = "Another people write is in progress; retry."),
+        (status = 429, description = "Too many writes from your account.",
+            headers(("Retry-After" = inline(RetryAfter),
+            description = "Seconds to wait before retrying."))),
+        (status = 503, description = "Another people write is in progress; retry.",
+            headers(("Retry-After" = inline(RetryAfter),
+            description = "Seconds to wait before retrying."))),
     ),
 )]
 async fn change(
@@ -339,7 +347,9 @@ async fn change(
         (status = 403, description = "Not sent by the app itself, or the account is linked \
             to no person."),
         (status = 404, description = "No such task of yours."),
-        (status = 429, description = "Too many writes from your account."),
+        (status = 429, description = "Too many writes from your account.",
+            headers(("Retry-After" = inline(RetryAfter),
+            description = "Seconds to wait before retrying."))),
     ),
 )]
 async fn remove(
@@ -354,3 +364,16 @@ async fn remove(
         Err(error) => Err(database(error)),
     }
 }
+
+/// The `Retry-After` header: whole seconds, a plain `integer`, as the other modules declare it.
+pub struct RetryAfter;
+
+impl utoipa::PartialSchema for RetryAfter {
+    fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::Schema> {
+        utoipa::openapi::ObjectBuilder::new()
+            .schema_type(utoipa::openapi::Type::Integer)
+            .into()
+    }
+}
+
+impl ToSchema for RetryAfter {}

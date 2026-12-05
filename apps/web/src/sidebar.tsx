@@ -31,6 +31,8 @@ interface SidebarProps {
   careerEnabled?: boolean;
   /** The page on screen: its link is marked current. */
   currentPage?: Page;
+  /** The tasks module runs: its Tasks screen is listed. */
+  tasksEnabled?: boolean;
 }
 
 /** Marks the link to the page on screen for assistive technology and the highlight. */
@@ -43,6 +45,7 @@ export default function Sidebar({
   account,
   careerEnabled = false,
   currentPage = 'home',
+  tasksEnabled = false,
 }: SidebarProps) {
   const { t } = useTranslation();
 
@@ -85,6 +88,16 @@ export default function Sidebar({
                 {t('teams.title')}
               </a>
             </li>
+            {tasksEnabled && (
+              <li>
+                <a href="#tasks" {...current('tasks', currentPage)}>
+                  <Icon size={18}>
+                    <path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
+                  </Icon>
+                  {t('tasks.title')}
+                </a>
+              </li>
+            )}
             {careerEnabled && (
               <li>
                 <a href="#plan-builder" {...current('plan-builder', currentPage)}>
