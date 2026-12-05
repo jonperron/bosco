@@ -8,7 +8,7 @@ verified:
     at: 2026-12-04T20:09:48.950Z
 sources:
   - id: openwiki-source-ec46bf0d04d6926ce46b7842
-    resource: repo://apps/api/scripts/generate-openapi.mjs
+    resource: repo://apps/api/src/openapi.ts
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
   - id: openwiki-source-1ac92a537541dc012895d5ce
@@ -57,20 +57,19 @@ modules enabled by `BOSCO_MODULES` under `/api/modules/<name>` (see
 [Module framework](modules.md)), the OpenAPI contract, and the serving of the
 built frontend. See
 [OpenAPI contract flow](openapi-contract.md) for how the routes become the
-committed contract, and [Web application](web.md) for the client side.
+committed contract (Rust is its source), and [Web application](web.md) for the client side.
 
 ## Entry points
 
 | File | Role |
 | --- | --- |
 | `src/main.ts` | Composition root: loads `.env`, reads the package version, resolves the OIDC issuer (Google; the test-only `BOSCO_TEST_OIDC_ISSUER` of `src/auth/test-issuer.ts`, see [black-box tests](../workflows/black-box-api-tests.md)), calls `createApp`, applies the core migrations, checks the master key, starts the enabled modules (their migrations and job workers), listens on `PORT`. |
-| `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts`, the tests and the OpenAPI generator. |
+| `src/app.factory.ts` | `createApp(options)`: builds the fully wired app without listening. Shared by `main.ts` and the tests. |
 | `src/app.module.ts` | `registerAppModule(version, oidcIssuer, enabledModules, registeredModules)`: root dynamic module (global `ConfigModule`, `DatabaseModule`, `HealthModule`, global `AuthModule`, `RightsModule`, `CryptoModule`, `PeopleModule`, `TeamsModule`, `GdprModule`, `ModulesModule.register(enabledModules, registeredModules)`). |
 | `src/rotate-master-key.ts` | Entry of the master key rotation command (no HTTP route). |
-| `scripts/generate-openapi.mjs` | Regenerates `openapi.json` from a `createApp` instance. |
 
 Scripts (`apps/api/package.json`): `dev` (tsc watch plus `node --watch dist`), `build` (tsc),
-`start` (`node dist/main.js`), `generate:openapi`, `test` (Vitest).
+`start` (`node dist/main.js`), `test` (Vitest). The committed `openapi.json` is generated from Rust, not from Nest.
 
 ## Boot sequence
 

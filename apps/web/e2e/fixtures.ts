@@ -1,6 +1,8 @@
 import { expect, test as base } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { RUST_ONLY_MODULES, rustBackend } from './backends';
+
 /**
  * Fails any test whose page logs a console error or throws: CSP violations
  * surface as console errors, so a policy that blocks the app is caught here.
@@ -37,6 +39,17 @@ export async function ensureManagerKey(page: Page, baseURL: string | undefined):
     headers: { Origin: baseURL ?? '' },
   });
   expect([204, 409]).toContain(created.status());
+}
+
+/**
+ * Call at the top of a spec file for a module only the Rust API serves (RUST_ONLY_MODULES in
+ * backends.ts): the plain Nest run skips the file, with the reason in the report.
+ */
+export function skipUnlessRustBackend(module: string): void {
+  if (!RUST_ONLY_MODULES.includes(module)) {
+    throw new Error(`Add ${module} to RUST_ONLY_MODULES (e2e/backends.ts) first`);
+  }
+  base.skip(!rustBackend, `${module} is served by the Rust API only: run with E2E_BACKEND=rust`);
 }
 
 export { expect };
