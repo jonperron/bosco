@@ -269,11 +269,12 @@ without the right gets nothing mounted there. The core adds:
 - the app's own origin check: in Google mode a write needs `Origin` equal to
   `PUBLIC_URL`; in local mode the loopback rule applies;
 - a limit of 60 POSTs per minute per client IP (IPv6 by /64). The key is the
-  TCP peer or, when the peer is loopback, the right-most `X-Forwarded-For`
-  hop (a malformed hop falls back to the peer; from any other peer the
-  header is ignored). A proxy reaching the API over a Docker network, the
-  compose `bosco` service included, is not covered: the container sees
-  Docker's bridge gateway, so all public clients share one window there;
+  TCP peer or, when the peer is inside `TRUSTED_PROXIES` (comma-separated
+  IPs or CIDRs, see [Install](install.en.md#google-sign-in-google-mode)), the
+  right-most `X-Forwarded-For` hop (a malformed hop falls back to the peer;
+  from any other peer the header is ignored). Unset trusts no peer, loopback
+  included, so all clients behind a proxy share one window; an invalid value
+  stops startup;
 - a 100 KiB body cap and `Cache-Control: no-store`;
 - `Cookie` and `Authorization` stripped from requests, `Set-Cookie` from
   responses;
