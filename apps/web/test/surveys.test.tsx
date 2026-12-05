@@ -275,7 +275,7 @@ describe('SurveysPanel', () => {
     expect(await screen.findByText('2 recipients.')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Open and send the links' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'A survey opens only with 3 recipients or more: add people to the draft first.',
+      'A survey opens only with 3 to 100 recipients: change the draft’s recipients first.',
     );
   });
 

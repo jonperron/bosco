@@ -742,7 +742,7 @@
       "busy": "Bosco is busy. Please try again in a moment.",
       "failed": "Something went wrong. Please try again.",
       "open": {
-        "notEligible": "A survey opens only with 3 recipients or more: add people to the draft first.",
+        "notEligible": "A survey opens only with 3 to 100 recipients: change the draft’s recipients first.",
         "invalid": "This survey cannot open: it has no recipient, or its closing day has passed."
       },
       "remind": {
