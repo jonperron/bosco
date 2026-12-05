@@ -361,8 +361,8 @@ async fn a_job_whose_manager_is_no_longer_a_manager_fails() {
         let message = "ManagerGone: The manager the job was queued for is no longer a manager.";
         assert_eq!(
             job_state(&install.pool, "job").await,
-            ("pending".to_owned(), 1, Some(message.to_owned())),
-            "failed, retried later"
+            ("failed".to_owned(), 1, Some(message.to_owned())),
+            "failed on the first attempt, never retried"
         );
         assert!(
             runs_naming(&install.target).is_empty(),
@@ -371,8 +371,52 @@ async fn a_job_whose_manager_is_no_longer_a_manager_fails() {
         assert!(
             logs.lines()
                 .iter()
-                .any(|line| line.contains("WARN") && line.contains(message)),
+                .any(|line| line.contains("ERROR") && line.contains(message)),
             "the reason is logged"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_handover_event_naming_another_previous_manager_than_the_stored_one_fails() {
+    let _serial = SERIAL.lock().await;
+    with_install(|install| async move {
+        drop_events(&install.pool).await;
+        let person = Uuid::new_v4();
+        let mut tx = install.pool.begin().await.unwrap();
+        let event = PersonHandedOver {
+            person_id: person,
+            previous_manager_id: Uuid::parse_str(&install.previous_id).unwrap(),
+            new_manager_id: Uuid::parse_str(&install.current_id).unwrap(),
+        };
+        publish_person_handed_over(&mut tx, &[QUEUE.to_owned()], &event)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        // The stored manager is no longer the one the data names.
+        sqlx::query("update bosco_jobs.job set manager_id = $1::uuid where kind = 'event'")
+            .bind(&install.current_id)
+            .execute(&install.pool)
+            .await
+            .unwrap();
+        let logs = Logs::default();
+        let runner = start(&install, &install.pool, true, &logs);
+        let started = Instant::now();
+        while job_state(&install.pool, "event").await.1 == 0 {
+            assert!(started.elapsed() < Duration::from_secs(30), "ran");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        runner.stop().await;
+
+        let message = "MalformedJob: Malformed job data.";
+        assert_eq!(
+            job_state(&install.pool, "event").await,
+            ("pending".to_owned(), 1, Some(message.to_owned())),
+        );
+        assert!(
+            runs_naming(&person.to_string()).is_empty(),
+            "the handler never ran"
         );
     })
     .await;
@@ -553,6 +597,65 @@ async fn a_handler_past_its_lease_fails_its_job() {
             logs.iter()
                 .any(|line| line.contains("WARN") && line.contains(message)),
             "logged: {logs:#?}"
+        );
+    })
+    .await;
+}
+
+/// A module whose `record` takes 400 ms and counts its runs.
+struct Slow;
+
+static SLOW_RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+impl Module for Slow {
+    fn manifest(&self) -> &'static ModuleManifest {
+        &MISBEHAVING
+    }
+
+    fn run_job<'a>(
+        &'a self,
+        _name: &'a str,
+        _data: &'a Map<String, Value>,
+        _core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move {
+            SLOW_RUNS.fetch_add(1, Ordering::SeqCst);
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            Ok(())
+        })
+    }
+}
+
+static SLOW: Slow = Slow;
+
+#[tokio::test]
+async fn a_dropped_runner_finishes_the_running_job_and_leaves_the_rest_pending() {
+    let _serial = SERIAL.lock().await;
+    with_install(|install| async move {
+        drop_events(&install.pool).await;
+        for n in 0..4 {
+            queue_record(&install, &install.current, &n.to_string()).await;
+        }
+        SLOW_RUNS.store(0, Ordering::SeqCst);
+        let db = install.enabled().hosted[0].1.clone();
+        let runner = start_with(&install.pool, &[(&SLOW, db)], config(), &Logs::default());
+        while SLOW_RUNS.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        drop(runner);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let states: Vec<(String, i64)> = sqlx::query_as(
+            "select state, count(*) from bosco_jobs.job where kind = 'job' \
+             group by state order by state",
+        )
+        .fetch_all(&install.pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            states,
+            [("done".to_owned(), 1), ("pending".to_owned(), 3)],
+            "the running job finished, the rest wait for another runner"
         );
     })
     .await;
