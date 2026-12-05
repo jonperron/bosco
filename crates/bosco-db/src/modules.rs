@@ -1,5 +1,5 @@
 //! Module roles and schemas (port of `packages/db/src/modules.ts`, lot 7): each module gets its
-//! own Postgres role and schema, derived the same way as in Nest, so both share one install.
+//! own Postgres role and schema, derived the same way as the removed Nest API did.
 
 use std::fmt;
 use std::time::Duration;

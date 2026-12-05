@@ -1,4 +1,4 @@
-//! The people-writes lock, shared with the Nest API while both run side by side.
+//! The people-writes lock: one advisory lock every people writer takes.
 
 use sqlx::{PgConnection, Postgres, Transaction};
 
@@ -23,7 +23,7 @@ impl From<sqlx::Error> for PeopleLockError {
 
 /// Every writer of people and manager attachments (CSV import, manual entry, handover, first
 /// sign-in) queues here until commit, so none reads a state another is about to change. The
-/// wait is bounded (5 s, as in Nest); the key is the one Nest takes.
+/// wait is bounded (5 s); the key is the one the removed Nest API took.
 pub(crate) async fn lock_people_writes(
     tx: &mut Transaction<'_, Postgres>,
 ) -> Result<(), PeopleLockError> {

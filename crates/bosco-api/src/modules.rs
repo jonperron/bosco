@@ -1,4 +1,4 @@
-//! The modules compiled into this image (port of `apps/api/src/modules/registry.ts`,
+//! The modules compiled into this image (ported from the removed Nest API's `registry.ts`,
 //! `modules.module.ts` and `modules.controller.ts`): the fixed registry, `BOSCO_MODULES`
 //! resolution, the startup checks, `GET /api/modules`, and the enabled modules' routes mounted
 //! under `/api/modules/<name>` behind the manager check, each request handed its
@@ -21,9 +21,8 @@ use crate::session::{AuthState, Manager};
 use crate::trusted_proxies::TrustedProxies;
 
 /// Every module compiled into this image; `BOSCO_MODULES` picks among them. Static on purpose:
-/// no module code is ever loaded from outside the build. This is the source registry: a module
-/// may exist in Rust only (Nest's `registry.ts` must be a subset, see the test below); a new one
-/// also mounts its document in `openapi::document`.
+/// no module code is ever loaded from outside the build. A new module is added here and also
+/// mounts its document in `openapi::document`.
 pub static REGISTERED_MODULES: &[&dyn Module] = &[
     &bosco_module_career::CAREER,
     &bosco_module_example_notes::EXAMPLE_NOTES,

@@ -18,7 +18,7 @@
 //!
 //! The whole step is bounded by [`MODULE_ERASE_TIMEOUT`], since the people lock is held meanwhile
 //! (each module statement is bounded too: [`MODULE_STATEMENT_TIMEOUT`]). What the erase step must
-//! keep (Nest does): every module erase idempotent, since the modules run on their own
+//! keep (as Nest's did): every module erase idempotent, since the modules run on their own
 //! connections: a core failure (or the timeout) after them leaves them erased, and the retry runs
 //! them again. Erasing a manager also drops their key: [`ErasureModules`] hands their 1:1
 //! notes over first.

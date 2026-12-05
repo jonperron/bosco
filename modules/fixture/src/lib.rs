@@ -1,7 +1,7 @@
 //! The test-only fixture module (lot R5 step 5; port of `src/*.ts`): it proves the module
 //! framework. It reads people through its [`CoreContract`] and rows of its own table, keeps notes
 //! encrypted through the contract, exports them through its GDPR hook and erases them. Never
-//! registered in the app: only `bosco-api`'s tests mount it, as Nest's tests pass
+//! registered in the app: only `bosco-api`'s tests mount it, as Nest's tests passed
 //! `fixtureModule` to `createApp`.
 
 mod routes;

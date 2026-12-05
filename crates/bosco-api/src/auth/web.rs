@@ -27,7 +27,7 @@ const LENIENT_URL_SAFE: GeneralPurpose = GeneralPurpose::new(
 );
 
 /// One-time secrets of a login in progress, kept in a short-lived cookie until the callback.
-/// Field names and order are Nest's, so a login started on one server ends on the other.
+/// Field names and order are those the removed Nest API used.
 // No Debug outside tests: it holds the state, the nonce and the PKCE verifier.
 #[derive(Serialize)]
 #[cfg_attr(test, derive(Debug, PartialEq, Eq))]
