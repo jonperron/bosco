@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c2d9f2fd816682b7b85f63814a746a75755dfdd854a0a1b9e9df0c68d84d0150",
+  "pageVersion": "sha256:f3bc640922f76e92dd64cb87f151709caf82da45bd515c556cc8240770633534",
   "claims": [
     {
       "id": "claim_a9375446082e48b6b8843d4c622451d3",
-      "statement": "deny.toml lets only bosco-contract and bosco-core depend on bosco-db, only bosco-api depend on bosco-core, only bosco-contract, bosco-core and the fuzz harness depend on bosco-crypto, and only bosco-api depend on the career and example-notes module crates.",
+      "statement": "deny.toml lets only bosco-contract and bosco-core depend on bosco-db, only bosco-api depend on bosco-core, only bosco-contract, bosco-core and the fuzz harness depend on bosco-crypto, and only bosco-api depend on the career, example-notes, fixture and tasks module crates.",
       "evidence": [
         {
-          "resource": "repo://deny.toml#L46-L62",
-          "version": "repo-lines-v1:sha256:13a706e326e39cd473a94ab0033cf0412f225c58a1689cecdde987fad85f0cb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NDQ3ZGIzMmQwNjkyNGM3ZmY1MjA4ODhkY2IyNjVjZWMzZTY3ODkyNjIwM2U2YjE5NjQwYmM5MDdmMGIxYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTliOTBiZjg5MmQ3YmI5ODQ1ZmFhY2IxYTNlNDk0OGM5YTBlZGZlOTBjZDFiYzU5NDgyMWNiZWEwNTUxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllOTM1OGVmMWQ1NDNiNDE3YTAzMWYyMWIwMTE1Njc0MzE3OGU5NjYwYjY4MjQ3OTJhNjYyOGM5ZGQ3OTUyMWEifQ"
+          "resource": "repo://deny.toml#L51-L69",
+          "version": "repo-lines-v1:sha256:b8184c628df45eb4e67408ab48dc57c5a2ef9eae2cc60bc54f6ae8beb50bfebc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NDQ3ZGIzMmQwNjkyNGM3ZmY1MjA4ODhkY2IyNjVjZWMzZTY3ODkyNjIwM2U2YjE5NjQwYmM5MDdmMGIxYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTliOTBiZjg5MmQ3YmI5ODQ1ZmFhY2IxYTNlNDk0OGM5YTBlZGZlOTBjZDFiYzU5NDgyMWNiZWEwNTUxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllOTM1OGVmMWQ1NDNiNDE3YTAzMWYyMWIwMTE1Njc0MzE3OGU5NjYwYjY4MjQ3OTJhNjYyOGM5ZGQ3OTUyMWEifQ"
         }
       ]
     },
@@ -45,10 +45,20 @@
           "version": "repo-lines-v1:sha256:3b4a4ee5516a32b42c1f92d40786fc79abbb836836e9e326a495d43dea8208c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0YzQxOTJjZTc3YzUyNTAxZTcyYWQ5ZGIwNTUwNmRiZTQ2OTA4MWU5N2I2ZGMzY2M0YzI1YTI4ZmQ1NTI3OWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0OWZjYjQ2NzU3YjBjYzU0NjZmNWE3MDM2MTQwYjBkNTUyNTYyNTY1ZTM0NjAzOWEwMjJkMDBlN2QzOGRiNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZDdkYzQyZjEwMzA0YjcxOTE2MzY5MWNmYjMwOWExNTg5M2QxNmE2OWQ4OWUwMjNkZjI0NWJkOTM3NzgwMDMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_87aa3e165b944df5ab660c7e56cae27a",
+      "statement": "The tasks module crate depends on bosco-contract only among the bosco crates.",
+      "evidence": [
+        {
+          "resource": "repo://modules/tasks/Cargo.toml#L9-L12",
+          "version": "repo-lines-v1:sha256:54518e4f5570f6ba5a42b86be2da841d326ba39f9ef7d218b8a33f2d706627e8:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY4YWRlNjdjNDI1MjRhOTJkOGJmMGI3MWQwZmIxN2JiMDc5ZGU3YTg5YWI0ZmYzMTM2ODY2YjlhYTQ2OGVlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ4MTYxMjlhZDkxNmQzMDdlODUwYWJmNDg5YWE2ODFhMWUyYzkxZjc1YjRhYjUyYzUxOTAzOWQxNzUwY2I1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzgyZDA5ZGM2NGIzYTAxNTE4NDFlZjQ1NWQ2ZDdkN2QwZmQwYTZkYjRjOWEyNWRlYTY1OGQ3NTU0MWQ5N2E3NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzcxN2NmOGZkMjk2YTg5ZWYxZGU1NWUxMjY5NWI4NDA2ZjI3YzIzODYwNzg0Yjc3N2JmYzk4YWRhYzRlNjI1MiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T12:51:12.137Z"
+    "at": "2026-12-05T21:04:20.557Z"
   }
 }

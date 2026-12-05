@@ -28,10 +28,10 @@ sources:
     resource: repo://apps/web/vite.config.ts
   - id: openwiki-source-6fe10cfb5ec054ca681eb262
     resource: repo://apps/web/vitest.config.ts
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T14:41:10.814Z
+    at: 2026-12-05T21:04:20.557Z
 ---
 
 # Web application (React + Vite) and i18n
@@ -76,7 +76,8 @@ so an unsaved form is dropped. In production it is built to `apps/web/dist` and 
   44px tall, Space Grotesk headings over Inter body text. `src/rows.css`
   holds the list rows the people and teams cards share (`row-avatar`,
   `row-name`, `row-sub`, `row-actions`, `row-more`, `row-danger`) and
-  `src/teams/teams.css` the teams card layout; `main.tsx` imports both.
+  `src/teams/teams.css` the teams card layout; `main.tsx` imports both, and
+  `src/tasks/tasks.css`.
 - Inter and Space Grotesk are self-hosted (bundled): no CDN or third-party
   font request.
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6898cfdf4bc09d909e60dff433704dc842dd6a62bc3e4db463876eaac3c1c1d2",
+  "pageVersion": "sha256:5025930f20eff4472b6e9a1f701564cfda8f3a20ce571d427cb8314a3500cb45",
   "claims": [
     {
       "id": "claim_b71b4b3639bb40e0b7fd890b2da9e940",
@@ -54,11 +54,11 @@
     },
     {
       "id": "claim_669aebafdbcb48e5a4ec081b08251b82",
-      "statement": "The demo seed uses fixed ids with primary-key conflict targets and refuses when non-demo organisation, people or teams exist.",
+      "statement": "The demo seed uses fixed ids with primary-key conflict targets and refuses when a non-demo organisation, person other than the local account's own, or team exists, when any account other than the local one exists, or when the local account is linked to no person.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/seed.ts#L116-L165",
-          "version": "repo-lines-v1:sha256:f2a81aa1c481576d3c62761358fcad4980caeefd8b7548a132f20858be7b7748:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNGY0ODhhY2MyYTM3NDNhZDViZTNmZjg0OThjMzllODU3NTg2Yjc5NTdmZjdlODgwZWE1ZjRhZDc3MDU1MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4YTQyYWQxMTUxMTg2NjFiNjIyMTRhNGI3Y2U5ZGQ5YjUzNzQ1YmMxNGUwMzljNTIxOGZhZWEwZGEzM2QxMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2ODI5YjU4ZTRkNjYwZGM3MmM1NzI2YWYxMzRkMGU3ODlhOGMwNmQwNTQ5YmY3OTIyYWZkZWNhZTRhN2RjOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiOGI2MDBhNWI0NDhiMWU0ZDAyZGYwOTc0NmVkM2NhMzE3MmY3NWM0YWFiYjAxZGRlMDgwZTM2Y2FiMDc0YjQifQ"
+          "resource": "repo://packages/db/src/seed.ts#L132-L193",
+          "version": "repo-lines-v1:sha256:1ec0624b63c082bd06a9ff2ce2f6fa45932c7bb8613e1de58056608a6fce22a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MjMyNDI1NWQ1MmQ1NDAzNWUzZTAwZGZlMjVjODgzODBmOWRkM2IzNmQzNjA3MWNhMzY4MDRhODYxNGQyMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5NjAzY2VlNzI2ODNlOTFjMmNjZjgyNmQxMGVlODM0N2NhOWIyNjcyMzg4ZGU3MTc4N2ViZjllODllMDY0MTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiZmZiNWU2MGJlYTQ2MzAyYjZmNDg3MGI3YjFiNThiZjAxMTcxZmE4YzU3NGVhOWNjZDk1NDY1NmIxMTM4YTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwZDYxODg2YzI4NWFiYjU4ZTFiMDJjYWU0ODQwNWFjMzEzMzM1NzcyMjFlZjBhNWY1ZDQwMWM2MDEzYTM4ZjgifQ"
         }
       ]
     },
@@ -151,8 +151,8 @@
       "statement": "set_up_modules creates or refreshes each enabled module's role and schema under the bosco.modules advisory lock, applies the module's migrations as that role, and never drops anything.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-db/src/modules.rs#L221-L250",
-          "version": "repo-lines-v1:sha256:2b15e64a44c5400735950800227fc3c0bfd7c3c58ffeada19ba27ee51b493454:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNDM3M2I5NmIwNTY3OWU4YjFmYzk2YmI2NzEwYTliYTQ3MWQ5MzgxNjhlMDc4NzA4YThjNmE2MjA2MGU5YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1ZmRiM2RjNzgxMjk1NmQyNmViOGNhODc0YWRjNmRiN2U4NjkxNTMzNjlkZjBkZjIxZmI3M2RmMDRlYmI1YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzMjFhZDU3YWIyY2Q0YTU1ZjMxMDgwN2FkYjkyMGVlYWE3MjhiNTIyNzQxZWNmYjUxNmUyOGQzNGQ3YzY3ZmMifQ"
+          "resource": "repo://crates/bosco-db/src/modules.rs#L222-L262",
+          "version": "repo-lines-v1:sha256:902f61165eb9dc0f825e543ee23235bb9ef96edbf09ee0bfc53629a839cc82db:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OTc3MWZlMWI2NjI4ODc1YWEyM2U3ZGJlNGFhNzE0NjFkMDBjZGZiNjZkZGYxMWI5ZDgyMGFjNTg5N2ZkZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2MTVjZmIzZTA4ZWZmZmY3ZjhkMDZiZWYxZjE0OTZiZDRkY2E0ZjQ3NDgwMWMzNzBiZDE2NTc3NWE2NWU3ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MWIwN2I3M2U2MzYzNTY1NzA1MTk2ZmIxYWI0ZDY5MjZiNmQ0OWI0OTI3ZmYxMDJiZjRmMWZmYTllZDlhZWEifQ"
         }
       ]
     },
@@ -175,10 +175,38 @@
           "version": "repo-lines-v1:sha256:e6966c05b86d9df9c9fca7f4d7f38283ebba8151467accf01a02e0c2814b8bdf:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA4Y2QyYjcyNDhkYjFjMzhhZjIzNzUzODI4OGM4NmZhNDBkNjMyODE3M2M0NjZlNzZjNGY4MGMxZGNiODViMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0OTlmMGRjNjdkYzQ2ZTc2YzdhNGUyNjQyNjIwYWVlMGIyYTRiNWM2ZDNkZjg4MWIyNGFmOTg5YzY3MWM5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_906925e554a54379b20481298b8765b4",
+      "statement": "After a local-mode start the demo seed reads the person linked to the local account and makes it the demo manager: it owns both demo teams and manages the 12 demo people, and the Local manager demo person is not inserted.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/tests/demo_seed.rs#L27-L52",
+          "version": "repo-lines-v1:sha256:206516a664834631dba2fc9ea79d4f33629bfc08d74f6eac8a6030fee912390d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ZjcyOGUwZGYxOGJkYzUyYThhNWZmNTk3YzM2NDgxOTE3OGMwYjllMWJhMzY0OTBkYjg1ODA2NWRkNWEwODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMjU5MTBiODgxMThkYjRlYTlkN2NiYzA2YTA3YzY0YmNhMTVlODZkNWZkMmFiMmZjOTI2Y2E3OWNlNGViMzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3NzJlOTI3NWNiNmEyNGZmYTg5NTJjY2E3N2U2YTRhNWEyYWRlNjNjZWQ0MzUxYzZiYzU4NjBhYWZlNTIyZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3NzJlOTI3NWNiNmEyNGZmYTg5NTJjY2E3N2U2YTRhNWEyYWRlNjNjZWQ0MzUxYzZiYzU4NjBhYWZlNTIyZDEifQ"
+        },
+        {
+          "resource": "repo://packages/db/src/seed.ts#L136-L193",
+          "version": "repo-lines-v1:sha256:8c1e583f25458786c56b4c8d7e442e393157c59ba24d2c617674ac0d8badf5fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5ODEwNzU2YmIxZjNiNTY5N2ViNDkwOTY3YmM3NGVmMjViNzEwNzA5YWQ4ZTc5ZjQzOTg1YWViYzU4ZGI0YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5NjAzY2VlNzI2ODNlOTFjMmNjZjgyNmQxMGVlODM0N2NhOWIyNjcyMzg4ZGU3MTc4N2ViZjllODllMDY0MTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5YWQzMzFiYjI1MTY0MmY2MTc4OWY2OGM2N2YxZTEzZjZiYjMyMzAxNjA1YzMyNGIyNzgyYWU2OGI1MGI2NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwZDYxODg2YzI4NWFiYjU4ZTFiMDJjYWU0ODQwNWFjMzEzMzM1NzcyMjFlZjBhNWY1ZDQwMWM2MDEzYTM4ZjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1acdaa7bb17c45c483da1fb184f3d5b6",
+      "statement": "Before any check the demo seed locks core.organisation, core.person, core.team, core.team_membership, core.manager_attachment and core.account in SHARE ROW EXCLUSIVE mode with a 5 s lock_timeout, inside a serializable transaction.",
+      "evidence": [
+        {
+          "resource": "repo://packages/db/src/seed.ts#L123-L131",
+          "version": "repo-lines-v1:sha256:c3034890fa6028d801aee38cd4d994df516ab6eb8219c712c279fa20f79317d2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjE5NzJhMGUyYWMwZTM1ZWM2MTk3NmViOTUzM2JiY2Q2ZmU1Y2E5Y2JhNjA0YThjZTFhMTY5OWQzZWU5M2MyYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmVmNjkwMDdhN2U3NWNjZGIyYzE5ZWZhOWQ5NWM0M2JmNzg3ZjMzYTJiOWM4MjY1YzRhNWNlNjQyZmU2ZGJlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTM1ZDI3N2ViNjAzMTZlNmJlYjIxMTQ0MTE2OGY4NDIwMDJhODU4NThhMGQwYjI4YzllM2VhY2FlZDkzZTE2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmNjNThjMjM1MGFkNGE1MGU5ZmJjYzc2ZTY2MTdmMzIzMTM4OTIxYzAyMzQxYjA5YzBjMzkzYmYyZGY2MjQwZCJ9"
+        },
+        {
+          "resource": "repo://packages/db/src/seed.ts#L195-L195",
+          "version": "repo-lines-v1:sha256:f8a42ad115118661b62214a4b7ce9dd9b53745bc14e039c5218faea0da33d107:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhhNDJhZDExNTExODY2MWI2MjIxNGE0YjdjZTlkZDliNTM3NDViYzE0ZTAzOWM1MjE4ZmFlYTBkYTMzZDEwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhhNDJhZDExNTExODY2MWI2MjIxNGE0YjdjZTlkZDliNTM3NDViYzE0ZTAzOWM1MjE4ZmFlYTBkYTMzZDEwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODc3NDViMzdhNDU2MDY2OTMwODQ1YzJkNDQ2ZWZkZGY0ZTdmMTU5ZDhmMjIwZDBmOWY3NmJmYzk0OTUyMWRmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2I4YjYwMGE1YjQ0OGIxZTRkMDJkZjA5NzQ2ZWQzY2EzMTcyZjc1YzRhYWJiMDFkZGUwODBlMzZjYWIwNzRiNCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T17:14:03.461Z"
+    "at": "2026-12-05T21:04:20.557Z"
   }
 }

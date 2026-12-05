@@ -14,14 +14,18 @@ sources:
     resource: repo://crates/bosco-api/src/main.rs
   - id: openwiki-source-5cae2828e1450cea4316aeb1
     resource: repo://crates/bosco-api/src/modules.rs
+  - id: openwiki-source-733b601dbaeaa0b853fa677d
+    resource: repo://crates/bosco-db/tests/demo_seed.rs
   - id: openwiki-source-bb1ebe868e35e9e500714501
     resource: repo://Dockerfile
   - id: openwiki-source-0b2fbb001bfce963be344f52
     resource: repo://docs/install.en.md
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+  - id: openwiki-source-851a24a3325287ce3fe44e86
+    resource: repo://packages/db/src/seed.ts
+generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T17:14:03.461Z
+    at: 2026-12-05T21:04:20.557Z
 ---
 
 # Quickstart
@@ -33,9 +37,9 @@ server with sign-in (local mode by default, Google Workspace opt-in), rights
 derived from manager attachments, people and team routes, per-manager
 encryption keys under an installation master key, and the module framework;
 a CI-checked OpenAPI contract and the typed client generated from it; and a
-bilingual (French / English) React + Vite interface served by the API. Two
-modules are compiled in, the `career` product module and the `example-notes`
-example, and `BOSCO_MODULES` enables them.
+bilingual (French / English) React + Vite interface served by the API. Three
+modules are compiled in, the `career` and `tasks` product modules and the
+`example-notes` example, and `BOSCO_MODULES` enables them.
 
 The server is the axum binary `bosco-api` under `crates/`; the Docker image
 (`docker compose up -d --build --wait`, see `docs/install.en.md`) runs it
@@ -68,8 +72,13 @@ pnpm --filter @bosco/web dev     # Vite dev server, proxies /api
 
 For demo data, run `pnpm db:seed` once the server has migrated the database
 (the seed does not migrate). In local mode, start the server first: the
-local manager then owns the demo. In Google mode, seed before anyone signs in. `pnpm test:integration` runs the black-box suite and `cargo
-test --workspace` the Rust tests (both need the compose Postgres).
+person the start linked to the `local` account becomes the demo manager
+(it owns both demo teams and manages the 12 demo people). In Google mode,
+seed before anyone signs in. The seed refuses a database holding other
+people, teams or an organisation, any account but `local`, or a `local`
+account linked to no person; it locks the core tables while it checks, so
+a running server waits for it. `pnpm test:integration` runs the black-box
+suite and `cargo test --workspace` the Rust tests (both need the compose Postgres).
 
 See [Core data model](architecture/data-model.md).
 
