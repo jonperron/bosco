@@ -44,6 +44,8 @@ test-issuer = []
 [dev-dependencies]
 # Test-only module (Nest's modules/fixture): the tests mount it; never registered.
 bosco-module-fixture = { version = "0.0.1", path = "../../modules/fixture" }
+# Mounted by its tests only until it joins REGISTERED_MODULES (needs the OpenAPI source decided).
+bosco-module-tasks = { version = "0.0.1", path = "../../modules/tasks" }
 # The integration tests create and drop their throwaway database themselves.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
