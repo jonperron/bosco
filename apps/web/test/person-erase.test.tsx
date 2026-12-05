@@ -56,6 +56,12 @@ async function openConfirm() {
   return user;
 }
 
+const lee: Person = {
+  id: '00000000-0000-4000-8000-000000000012',
+  displayName: 'Lee Roy',
+  email: 'lee.roy@example.com',
+};
+
 describe('PersonPage erase', () => {
   beforeEach(async () => {
     mocks.people.mockReset();
@@ -99,6 +105,24 @@ describe('PersonPage erase', () => {
       screen.getByRole('button', { name: 'Erase all the data of Sam Doé' }),
     );
     expect(mocks.erase).not.toHaveBeenCalled();
+  });
+
+  it('does not hide another person when an older erase ends after the page changed', async () => {
+    const user = userEvent.setup();
+    mocks.people.mockResolvedValue(ok([sam, lee]));
+    const { rerender } = render(<PersonPage personId={sam.id} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Sam Doé' }));
+    await user.click(screen.getByRole('button', { name: 'Erase all the data of Sam Doé' }));
+    let finish: (result: Result) => void = () => undefined;
+    mocks.erase.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
+    await user.click(screen.getByRole('button', { name: 'Erase permanently' }));
+
+    rerender(<PersonPage personId={lee.id} />);
+    await screen.findByText('Lee Roy');
+    finish(ERASED);
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''));
+    expect(screen.getByText('Lee Roy')).toBeTruthy();
   });
 
   it('erases on confirm, leaves only the notice and the way back to the list', async () => {
