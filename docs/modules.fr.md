@@ -23,8 +23,8 @@ rôles extérieurs à bosco ne puissent pas se connecter à sa base.
 
 Renseignez `BOSCO_MODULES` avec une liste de noms séparés par des virgules
 (par exemple `BOSCO_MODULES=career`). Vide ou absent : aucun module.
-Un nom inconnu arrête l'API au démarrage. L'image embarque trois modules :
-`example-notes` (l'exemple détaillé plus bas), `tasks` (`docs/tasks.fr.md`) et `career`, dont les
+Un nom inconnu arrête l'API au démarrage. L'image embarque quatre modules :
+`example-notes` (l'exemple détaillé plus bas), `tasks` (`docs/tasks.fr.md`), `surveys` (`docs/surveys.fr.md`) et `career`, dont les
 fonctions arrivent tranche par tranche (spécification :
 `openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md` ; plan de formation : `docs/training-plan.fr.md` ; constructeur de plan : `docs/plan-builder.fr.md`). Activer `career` lui donne le
 schéma `module_career`

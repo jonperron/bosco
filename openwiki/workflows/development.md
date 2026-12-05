@@ -106,6 +106,9 @@ security headers. Every spec runs against the local-mode server except
 - in local mode the manager adds a task, ticks it, drags it to a time and
   undates it (`e2e/tasks.spec.ts`).
 
+The local server also enables `surveys`, with `SMTP_URL` pointing at a loopback
+SMTP sink the spec runs (`E2E_SMTP_PORT`, default 2525).
+
 An auto fixture fails any test whose page logs a console error or throws,
 which catches a CSP that blocks the app. Install Chromium once per machine
 with `pnpm --filter @bosco/web exec playwright install chromium`.
