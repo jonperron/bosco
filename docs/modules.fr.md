@@ -211,6 +211,25 @@ Date, db: ModuleDatabase) => Promise<number>` : supprimer les lignes du
 
 ## Notes de 1:1 : `oneOnOne`
 
+Mail (contrat Rust). Droit `people:email` : `find_person_email(person)`
+renvoie l'e-mail d'une personne que le manager gère actuellement, `None`
+sinon. Droit `mail` : `send_mail(person, subject, text_body)` renvoie
+`Ok(true)` si envoyé, `Ok(false)` si la personne n'est pas managée
+actuellement (rien n'est envoyé). Texte brut ; l'adresse vient du socle,
+jamais du module ; l'objet tient sur une ligne non vide de 200 caractères
+au plus, le corps de 64 Kio au plus. Chaque tentative écrit une entrée
+d'audit `mail` (manager, personne, module ; sans le corps) avant l'envoi,
+et rien n'est envoyé si cette écriture échoue. Un manager est limité à 100
+tentatives par heure (fenêtre glissante, tous modules confondus, y compris
+les tentatives refusées par le serveur SMTP ; non configurable) : au-delà,
+l'appel renvoie `MailRateLimited` (HTTP 429, code `mail_rate_limited`,
+`Retry-After` en secondes), sans entrée d'audit ni envoi. Un job dont le
+gestionnaire le renvoie échoue définitivement et l'e-mail est abandonné :
+remettez-le en file plus tard si besoin. Appelez-le depuis un job du
+module et marquez l'e-mail envoyé dans la transaction du job, car les jobs
+sont rejoués. Il exige `SMTP_URL` et `SMTP_FROM` (voir [le guide
+d'installation](install.fr.md)).
+
 Pour une note sur une personne, utilisez `core.oneOnOne` plutôt que
 `encrypt` et `decrypt` simples ; ceux-ci refusent une finalité qui commence
 par `one-on-one:`.

@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::LazyLock;
 
+use bosco_contract::Mailer;
 use bosco_core::is_module_name;
 use regex::Regex;
 use url::Url;
@@ -12,7 +13,7 @@ use url::Url;
 use crate::auth::issuer::resolve_oidc_issuer;
 
 /// Every variable the socle declares in the environment.
-pub const ENV_KEYS: [&str; 18] = [
+pub const ENV_KEYS: [&str; 20] = [
     "PORT",
     "HOST",
     "WEB_DIST",
@@ -31,6 +32,8 @@ pub const ENV_KEYS: [&str; 18] = [
     "DEPARTED_PEOPLE_RETENTION_DAYS",
     "MODULE_RETENTION_DAYS",
     "JOB_RETENTION_DAYS",
+    "SMTP_URL",
+    "SMTP_FROM",
 ];
 
 /// The variables only Google sign-in uses: required when it is on, refused when it is off.
@@ -72,6 +75,8 @@ pub struct Env {
     pub departed_people_retention_days: Option<u32>,
     pub module_retention_days: BTreeMap<String, u32>,
     pub job_retention_days: u32,
+    /// Outbound mail (`SMTP_URL`, `SMTP_FROM`), checked but not connected; `None` when unset.
+    pub mailer: Option<Mailer>,
 }
 
 /// Every problem found in the environment, in the order the Nest API reports them.
@@ -270,6 +275,24 @@ fn parse_modules(raw: &str, issues: &mut Vec<String>) -> Vec<String> {
     modules
 }
 
+/// `SMTP_URL` and `SMTP_FROM` go together; neither set: no mail.
+fn parse_smtp(url: &str, from: &str, issues: &mut Vec<String>) -> Option<Mailer> {
+    match (url.is_empty(), from.is_empty()) {
+        (true, true) => None,
+        (false, true) => {
+            issues.push("SMTP_FROM is required when SMTP_URL is set".to_owned());
+            None
+        }
+        (true, false) => {
+            issues.push("SMTP_URL is required when SMTP_FROM is set".to_owned());
+            None
+        }
+        (false, false) => Mailer::new(url, from)
+            .map_err(|error| issues.push(error.to_string()))
+            .ok(),
+    }
+}
+
 /// Validates and normalises the environment: every variable the socle declares is checked,
 /// malformed values stop the application. Unknown variables are ignored on purpose.
 pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidationError> {
@@ -321,6 +344,7 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
         &mut issues,
     )
     .unwrap_or(7);
+    let mailer = parse_smtp(read("SMTP_URL"), read("SMTP_FROM"), &mut issues);
     let database_url = read("DATABASE_URL");
     if database_url.is_empty() {
         issues.push("DATABASE_URL is required".to_owned());
@@ -376,6 +400,7 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
                 departed_people_retention_days: departed_days,
                 module_retention_days: module_days,
                 job_retention_days: job_days,
+                mailer,
             })
         }
         _ => Err(EnvValidationError { issues }),

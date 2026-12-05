@@ -88,6 +88,13 @@ Puis éditez `.env` :
   - `JOB_RETENTION_DAYS` : jours de conservation des jobs terminés dans la
     file, 7 par défaut, ne peut pas être `off` (les données des jobs
     désignent des personnes par identifiant).
+  - `SMTP_URL` et `SMTP_FROM` : facultatives, à définir ensemble ou pas du
+    tout. Le relais par lequel les modules envoient des e-mails (droit
+    `mail`). TLS uniquement : `smtps://` ou `smtp://...?tls=required` ;
+    `smtp://` en clair seulement vers un relais en boucle locale.
+    Encodez en pourcentage l'utilisateur et le mot de passe de l'URL. L'API
+    refuse de démarrer si un module activé déclare `mail` et qu'elles sont
+    absentes.
 
 Mise à jour : une installation existante commence à supprimer les entrées
 d'audit de plus de 365 jours à la prochaine purge. Définissez
