@@ -281,6 +281,41 @@ Comportement :
   (français et anglais) sur chaque personne gérée que si `example-notes`
   tourne.
 
+## Routes publiques (modules Rust)
+
+Les personnes n'ont pas de compte, mais un module peut leur servir un
+formulaire public à jeton (un lien de sondage, par exemple). Le manifeste
+déclare le droit `public` (`ModuleRight::Public`) ; `Module::public_routes(db)`
+renvoie alors un routeur monté sous `/api/public/modules/<nom>/`, sans
+session. Un module sans ce droit n'y monte rien. Le cœur ajoute :
+
+- le contrôle d'origine de l'application : en mode Google, une écriture exige
+  `Origin` égal à `PUBLIC_URL` ; en mode local, la règle de la boucle locale
+  s'applique ;
+- une limite de 60 écritures par minute et par IP cliente (IPv6 par /64). La
+  clé est le pair TCP : derrière le reverse proxy documenté, tous les clients
+  partagent une seule fenêtre ;
+- un plafond de corps de 100 Kio et `Cache-Control: no-store` ;
+- `Cookie` et `Authorization` retirés des requêtes, `Set-Cookie` des
+  réponses ;
+- pas de `CoreContract` : un handler public n'atteint que les tables de son
+  module ;
+- les chemins sous `/api/public/` gardent leur casse (les jetons la
+  respectent).
+
+Aide aux jetons dans `bosco-contract` : `PublicToken::generate()` (32 octets
+du générateur du système, base64url, 43 caractères) et
+`PublicTokenHash::of_link` (SHA-256). Stockez l'empreinte et cherchez le jeton
+par empreinte. Un jeton inconnu, mal formé, expiré ou utilisé reçoit le même
+404 (`HttpError::NotFound`). Consommez un jeton à usage unique par un seul
+`UPDATE` conditionnel, dans la transaction de la réponse ; un formulaire
+anonyme ne garde aucun lien entre la réponse et la ligne du jeton.
+
+Côté web, `/s/<jeton>` affiche une page publique hors de la coque de
+l'application (aucun appel de session, français et anglais). Le formulaire
+d'un module se branche sur `PublicShell` et lit son jeton avec
+`publicTokenFromPath`.
+
 ## Reprises et arrêt
 
 Un gestionnaire en échec est relancé 3 fois (4 tentatives en tout), avec un

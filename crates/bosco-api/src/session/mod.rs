@@ -10,15 +10,17 @@ use std::time::Instant;
 
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
+use axum::http::{HeaderMap, Method};
 use bosco_contract::{ManagerContext, PgPool, RightsService, SESSION_LIFETIME_SECONDS};
 use bosco_core::accounts::Account;
 use bosco_core::sessions;
 
 use crate::error::ApiError;
 
+pub(crate) use guard::is_safe;
 pub use guard::{SESSION_COOKIE, read_cookie};
 pub use routes::{MeResponse, router};
-pub use write_limit::{WRITE_LIMIT, WRITE_WINDOW, WriteLimiter};
+pub use write_limit::{LimitKey, WRITE_LIMIT, WRITE_WINDOW, WriteLimiter};
 
 /// How managers sign in, with what each mode needs.
 #[derive(Clone)]
@@ -39,6 +41,24 @@ pub struct AuthState {
     pub write_limiter: Arc<WriteLimiter>,
 }
 
+/// The request comes from the app itself: in Google mode a write carries `PUBLIC_URL` as its
+/// Origin (CSRF); in local mode every request passes the own-loopback-origin rule. 403 otherwise.
+pub(crate) fn assert_from_the_app(
+    mode: &AuthMode,
+    method: &Method,
+    headers: &HeaderMap,
+) -> Result<(), ApiError> {
+    match mode {
+        AuthMode::Local { .. } if !guard::is_own_loopback_request(headers) => {
+            Err(ApiError::Forbidden)
+        }
+        AuthMode::Local { .. } => Ok(()),
+        AuthMode::Google { public_url } => {
+            guard::assert_own_origin_on_write(method, headers, public_url)
+        }
+    }
+}
+
 /// The signed-in account (Nest's `SessionGuard`): 401 without a valid session, 403 for a write
 /// from another origin, 429 past the write limit. In local mode every request from the app's own
 /// loopback origin is the local manager's (403 otherwise), and no cookie is read.
@@ -52,18 +72,13 @@ impl FromRequestParts<AuthState> for SignedIn {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, state: &AuthState) -> Result<Self, ApiError> {
+        assert_from_the_app(&state.mode, &parts.method, &parts.headers)?;
         let signed_in = match &state.mode {
-            AuthMode::Local { account } => {
-                if !guard::is_own_loopback_request(&parts.headers) {
-                    return Err(ApiError::Forbidden);
-                }
-                Self {
-                    account: account.clone(),
-                    token: None,
-                }
-            }
-            AuthMode::Google { public_url } => {
-                guard::assert_own_origin_on_write(&parts.method, &parts.headers, public_url)?;
+            AuthMode::Local { account } => Self {
+                account: account.clone(),
+                token: None,
+            },
+            AuthMode::Google { .. } => {
                 let token =
                     read_cookie(&parts.headers, SESSION_COOKIE).ok_or(ApiError::Unauthorized)?;
                 let lifetime = Some(SESSION_LIFETIME_SECONDS);

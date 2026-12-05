@@ -11,7 +11,10 @@ engineering manager's daily work: people, tasks, projects, team metrics.
 It makes managers' lives simpler; it is not an HR system. Only managers
 use it, each on their own, for their own work: the people they manage are
 records the manager keeps, and never log in. Do not design accounts, roles,
-screens or routes for them.
+sessions or app screens for them. One exception, not an account: a module
+whose manifest has the `public` right may serve them a token-scoped public
+form (a link by mail, `/s/<token>`, routes under `/api/public/modules/<name>/`;
+for example a survey answer), with no session and no access to core data.
 v0 has no administrator: one shared install per company, and any Google
 account in the company domain (set in `.env` by whoever deploys) signs
 itself in as a manager on first login. No admin role, no invitations; an

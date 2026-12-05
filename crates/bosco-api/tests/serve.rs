@@ -1,8 +1,10 @@
 #![allow(clippy::unwrap_used)]
 
+use std::net::SocketAddr;
 use std::time::Duration;
 
 use axum::Router;
+use axum::extract::ConnectInfo;
 use axum::routing::get;
 use bosco_api::serve::serve;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -16,7 +18,12 @@ async fn start(
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let (stop, stopped) = oneshot::channel::<()>();
-    let app = Router::new().route("/ping", get(|| async { "pong" }));
+    let app = Router::new()
+        .route("/ping", get(|| async { "pong" }))
+        .route(
+            "/peer",
+            get(|ConnectInfo(peer): ConnectInfo<SocketAddr>| async move { peer.ip().to_string() }),
+        );
     let task = tokio::spawn(async move {
         serve(
             listener,
@@ -43,6 +50,23 @@ async fn a_complete_request_is_answered() {
     let mut answer = String::new();
     stream.read_to_string(&mut answer).await.unwrap();
     assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    stop.send(()).unwrap();
+    task.await.unwrap();
+}
+
+/// The public routes' write limit counts by client IP: every request carries its peer address.
+#[tokio::test]
+async fn a_request_carries_its_peer_address() {
+    let (port, stop, task) = start(Duration::from_secs(5), Duration::from_secs(1)).await;
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    stream
+        .write_all(b"GET /peer HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+        .await
+        .unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).await.unwrap();
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    assert!(answer.ends_with("127.0.0.1"), "{answer}");
     stop.send(()).unwrap();
     task.await.unwrap();
 }
