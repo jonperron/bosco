@@ -1,4 +1,4 @@
-import { eq, ne, notInArray } from 'drizzle-orm';
+import { eq, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import {
   account,
@@ -110,8 +110,7 @@ export function demoData() {
 
 /**
  * Inserts the demo data; rows that already exist are left untouched, so reruns are no-ops.
- * Does not take the people-write lock: it runs only on an install with no account but the
- * local one, whose server may be running; the serializable transaction below is the guard.
+ * Locks the core tables it checks, so a running server's writes cannot slip past the guard.
  * In local mode the server, which migrates the database, has already linked the local account
  * to a `manager@localhost` person of its own: that person becomes the demo manager, so the local
  * manager sees the demo. Refuses to run when the database already holds a real organisation,
@@ -121,10 +120,15 @@ export async function seedDemoData(db: Database): Promise<void> {
   const data = demoData();
   const demoPersonIds = [data.manager, ...data.people].map((member) => member.id);
   const demoTeamIds = data.teams.map((demoTeam) => demoTeam.id);
-  // Serializable: a concurrent serializable writer racing the checks below aborts the seed.
-  // shortcut: read-committed writers are not caught; take a table lock if seeding ever races them.
   await db.transaction(
     async (tx) => {
+      // A local-mode server may be running. The lock comes before any read, so the serializable
+      // snapshot is taken once concurrent writers are done; they wait for the seed in turn.
+      await tx.execute(sql`set local lock_timeout = '5s'`);
+      await tx.execute(
+        sql`lock table core.organisation, core.person, core.team, core.team_membership,
+          core.manager_attachment, core.account in share row exclusive mode`,
+      );
       const otherOrganisations = await tx.$count(
         organisation,
         ne(organisation.name, DEMO_ORGANISATION_NAME),
@@ -143,8 +147,12 @@ export async function seedDemoData(db: Database): Promise<void> {
         notInArray(person.id, [...demoPersonIds, managerId]),
       );
       const otherTeams = await tx.$count(team, notInArray(team.id, demoTeamIds));
-      // Any account but the local one is a real manager who signed in.
-      const accounts = await tx.$count(account, ne(account.oidcSubject, LOCAL_SUBJECT));
+      // Any account but the local one is a real manager who signed in; an unlinked local account
+      // means its person is managed by someone, so real people exist.
+      const accounts = await tx.$count(
+        account,
+        or(ne(account.oidcSubject, LOCAL_SUBJECT), isNull(account.personId)),
+      );
       if (otherOrganisations + otherPeople + otherTeams + accounts > 0) {
         throw new Error(
           'Refusing to seed: the database holds a non-demo organisation, people, teams or ' +
