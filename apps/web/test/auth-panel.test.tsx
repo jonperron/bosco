@@ -104,6 +104,26 @@ describe('AuthPanel', () => {
       }
     });
 
+    it('drops the older page when storage refuses to replace it', async () => {
+      const user = userEvent.setup();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      sessionStorage.setItem('bosco.returnHash', '#people');
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('quota');
+      });
+      window.history.replaceState(null, '', '/#teams');
+      render(<AuthPanel />);
+
+      try {
+        await user.click(await screen.findByRole('link', { name: 'Sign in with Google' }));
+      } finally {
+        setItem.mockRestore();
+        warn.mockRestore();
+      }
+
+      expect(sessionStorage.getItem('bosco.returnHash')).toBeNull();
+    });
+
     it.each(['#//evil.example', '#people?x=1', ''])(
       'remembers nothing for %j, not a plain page of this app, and drops a stale one',
       async (hash) => {
