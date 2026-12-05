@@ -30,8 +30,8 @@ paths: "**/*.ts, **/*.tsx, **/*.rs"
   a released client can still be closing too, so drop without
   `WITH (FORCE)`: Postgres waits for the closing backends, and a leaked
   connection then fails the drop loudly. Both helpers do this
-  (`packages/db/test/throwaway-database.ts`,
-  `apps/api/test/auth/throwaway-database.ts`). A forced drop racing a
+  (`apps/api/test/auth/throwaway-database.ts`,
+  `crates/bosco-db/tests/common/mod.rs`). A forced drop racing a
   closing connection raises an unhandled Postgres 57P01.
 - Close clients on the failure path too (`try`/`finally`).
 

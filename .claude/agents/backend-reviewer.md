@@ -1,10 +1,10 @@
 ---
 name: backend-reviewer
-description: "Use when reviewing NestJS/HTTP/API/DB changes (apps/api, packages, migrations) for correctness, safety, rights handling and conventions. Invoke after writing or modifying backend TypeScript code."
+description: "Use when reviewing Rust/HTTP/API/DB changes (crates, modules, migrations, the apps/api black-box suite) for correctness, safety, rights handling and conventions. Invoke after writing or modifying backend code."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
-# Backend reviewer (NestJS)
+# Backend reviewer (Rust, axum, sqlx)
 
 ## Scope
 
@@ -37,14 +37,14 @@ only.
   finds its objects without an ownership/team check first (lot 5).
 - No mass assignment: request DTOs validated, no direct body-to-entity
   mapping.
-- No raw SQL string interpolation; Drizzle queries only, parameters bound.
+- No raw SQL string interpolation; sqlx queries only, parameters bound.
 - No secrets, tokens or encryption keys in code, logs or error messages.
 - No plaintext private note data in logs, exports or error paths (lot 6).
 - Migration scripts cannot destroy data on rollback (replayable, forward-only).
 
 ### HIGH — Correctness
 - No swallowed errors; errors propagate with meaningful messages and
-  statuses. Never `catch {}` in a NestJS provider.
+  statuses. Never drop a `Result` (`let _ =`, an empty match arm).
 - No blocking calls in request handlers that should be async; never
   `await` in a loop where a batch call exists.
 - Transactions around multi-write flows (person deletion, GDPR export,
@@ -71,8 +71,7 @@ only.
   contract API (lot 7).
 
 ### HIGH — Misuse of the platform
-- No DI bypass (no `new Service()`); use the Nest container.
-- No business logic in decorators/interceptors that belongs in services.
+- Handlers only translate HTTP; business logic belongs in services, not in extractors or middleware.
 - No crypto hand-rolled — only the profile's encrypt/decrypt API (libsodium
   envelope, one key per manager) from lot 6.
 

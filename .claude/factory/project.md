@@ -29,16 +29,18 @@ inventing a replacement.
 
 - **Runtime: Node.js ≥24** (current LTS; also covers vitest 5.x, which needs ≥22.12).
 - Monorepo: pnpm + Turborepo; npm scripts only through pnpm
-- Backend: NestJS (`apps/api`), OpenAPI generated from routes, typed client
+- Backend: Rust (`crates/bosco-api`, axum + sqlx), OpenAPI generated from the routes into
+  `apps/api/openapi.json` (a test-only workspace), typed client
 - Frontend: React + Vite (`apps/web`), i18n fr/en
-- Data: PostgreSQL only, Drizzle ORM, migrations replayable
+- Data: PostgreSQL only, sqlx, SQL migrations in `crates/bosco-db/migrations` (replayable, run by
+  the server at start)
 - Modules: manifest + one Postgres schema per module, contract API to the core
 - Users: managers only. The people they manage have no account and never
   sign in; the one exception is a module with the `public` right serving
   them a token-scoped public form (`/s#<token>` in the web app,
   `/api/public/modules/<name>/` in the API: no session, a write limit per
   client IP, no `CoreContract`). That is a form, never an account.
-- Tests: Vitest at every level
+- Tests: Vitest for the frontend and the black-box API suite, `cargo test` for the crates
 - Release: release-please, driven by Conventional Commits; deploy: one Docker image, docker compose
 - CI: GitHub Actions — tests, OpenAPI contract check, i18n fr/en
 
@@ -89,10 +91,10 @@ Run first in every fresh worktree, before you build or test:
 pnpm install
 cp .env.example .env            # then fill the values the task needs
 docker compose up -d postgres
-pnpm db:migrate
 ```
 
-Several worktrees share one machine. If another worktree's compose
+The Rust server migrates the database when it starts; there is no separate
+migration command. Several worktrees share one machine. If another worktree's compose
 Postgres already holds the port, reuse it (point `DATABASE_URL` and
 `POSTGRES_PORT` at it) instead of starting a second one, and leave it
 running when you finish: it is not yours.
@@ -126,7 +128,7 @@ pnpm install --frozen-lockfile  # pnpm-lock.yaml parses and is current
 pnpm lint
 pnpm format:check
 pnpm typecheck
-pnpm test                       # vitest, all workspaces, via turbo
+pnpm test                       # unit tests, all workspaces, via turbo (vitest, cargo)
 pnpm openapi:check              # contract: generated OpenAPI matches committed
 pnpm i18n:check                 # fr and en keys in sync
 pnpm test:e2e                   # Playwright smoke: builds, API serves the app, Chromium
@@ -144,17 +146,17 @@ cargo deny check                # licences, RustSec, bans; CI always runs it
 
 The toolchain is pinned by `rust-toolchain.toml` (rustup installs it).
 `cargo test --workspace` runs `bosco-db`'s integration tests: they need
-`DATABASE_URL` (compose Postgres), `pnpm install` (the Nest migrator they
-compare with) and docker (`pg_dump` in the `postgres:19` image); turbo's
+`DATABASE_URL` (compose Postgres) and docker (`pg_dump` in the `postgres:19`
+image); turbo's
 `pnpm test` runs only its unit tests. `sqlx::query!` is checked against
 the committed `.sqlx/` cache (`SQLX_OFFLINE=true` in CI). After a query
 change, regenerate it against a database migrated from
-`packages/db/migrations`, with the sqlx-cli version of `Cargo.lock`
+`crates/bosco-db/migrations`, with the sqlx-cli version of `Cargo.lock`
 (`cargo install sqlx-cli --version <v> --locked --no-default-features
 --features postgres`):
 
 ```bash
-sqlx migrate run --source packages/db/migrations
+sqlx migrate run --source crates/bosco-db/migrations
 cargo sqlx prepare --workspace -- --all-targets   # CI: --check fails on drift
 ```
 
@@ -177,9 +179,9 @@ coverage discipline as the source project: minimum 80 % per workspace.
 
 | Changed files | Reviewer subagent |
 | --- | --- |
-| `apps/api/**`, `packages/**` (server side), `crates/**`, `Cargo.*` | `backend-reviewer` |
+| `crates/**`, `modules/**`, `Cargo.*`, `apps/api/**` (the API contract and black-box suite), `packages/**` (server side) | `backend-reviewer` |
 | `apps/web/**`, i18n, UI components | `frontend-reviewer` |
-| `db/`, migrations, `*.sql`, Drizzle schema | `backend-reviewer` + `security` |
+| migrations, `*.sql`, `crates/bosco-db/**` | `backend-reviewer` + `security` |
 | crypto (lot 6), OIDC (lot 4), rights (lot 5), module contract API | `security` |
 | authentication: sign-in routes, sessions, the session guard, auth modes, rights checks | `security` plus an independent checklist security review (see below) |
 | unauthenticated surface: public module routes (`/api/public/**`, `Module::public_routes`), public tokens, `/s` pages | `security` plus an independent checklist security review (see below) |
@@ -351,7 +353,7 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   upstream and the "Depends on #N" line, and goes through the gate again.
 - What counts as an `.env` variable for the merge exceptions: one listed
   in `.env.example` or read through the API's env schema
-  (`apps/api/src/config`). An optional build-time setting with a safe
+  (`crates/bosco-api/src/config.rs`). An optional build-time setting with a safe
   default, documented nowhere for installers, is not one; say in the PR
   body that you removed it.
 
@@ -367,10 +369,11 @@ the data shape:
     database built from empty (core migrations, demo seed, every registered
     module set up), and (3) `baseline/gdpr-export-demo.json`, the GDPR
     export of seed person 4; both checked by
-    `apps/api/test/baseline/baseline.integration.test.ts` in
-    `pnpm test:integration`. See `openwiki/workflows/behaviour-baseline.md`.
-- Regenerate on a ref: `pnpm baseline:update` (needs Docker and the
-  root `.env`), then `git diff -- apps/api/openapi.json baseline/`. To
+    `apps/api/test/baseline/baseline.integration.test.ts`, which the
+    black-box suite runs against the Rust binary in `pnpm test:integration`. See `openwiki/workflows/behaviour-baseline.md`.
+- Regenerate on a ref: `pnpm baseline:update` (it builds the openapi binary
+  and runs the baseline test through the black-box runner,
+  `apps/api/scripts/blackbox.mjs`; needs Docker and the root `.env`), then `git diff -- apps/api/openapi.json baseline/`. To
   compare two refs, run it in a worktree of each and diff the three files;
   a diff not explained by the change is a regression.
 - Output to compare: one line per element, in definition order, with a set key
