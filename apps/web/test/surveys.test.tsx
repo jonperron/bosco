@@ -163,6 +163,7 @@ describe('SurveysPanel', () => {
     await user.click(save);
     expect(mocks.post).toHaveBeenCalledTimes(1);
     saved(ok(survey({ id: 's-new' }), 201));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'New survey' })).toBeNull());
   });
 
   it('shows the 422 of a survey opened with fewer than 3 recipients', async () => {
