@@ -285,10 +285,13 @@ Comportement :
 
 Un gestionnaire en échec est relancé 3 fois (4 tentatives en tout), avec un
 délai exponentiel (5 s de base, doublé à chaque fois, plafonné à 300 s).
-Chaque échec est journalisé avec le nom et le message de l'erreur : gardez
-donc les données personnelles hors des messages d'erreur ; l'échec final est
-journalisé comme erreur. Une tâche dont le manager n'est plus manager
-(effacé) échoue aussitôt, sans nouvelle tentative.
+Chaque échec est enregistré et journalisé sous la forme d'un nom et d'un
+message d'erreur : le texte de l'erreur de votre gestionnaire n'est pas
+conservé, seul le message générique « The module's handler failed. » l'est
+(une erreur de base de données ne garde que son code SQLSTATE) ;
+diagnostiquez donc par les journaux propres à votre module, s'il en a ;
+l'échec final est journalisé comme erreur. Une tâche dont le manager n'est
+plus manager (effacé) échoue aussitôt, sans nouvelle tentative.
 
 Un exécuteur par instance interroge la file toutes les 2 s et lance une
 tâche à la fois ; plusieurs instances partagent la file sans exécuter une
