@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:086f9af5983b26c117ed6c7c25da93b8dbda2acd3c0452a977c4bb113a4086e3",
+  "pageVersion": "sha256:1849aeac513fd3a2b2a922741bf4ab17968b3a9c61d91c14454860dae5a5c8e6",
   "claims": [
     {
       "id": "claim_b8911dc86f0f4ee493382de6654bbae6",
@@ -79,10 +79,64 @@
           "version": "repo-lines-v1:sha256:3be45ba2261e38d547551797c9193f4b65633c2b50c560134310de0dc7ff4d83:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhZGM5OTA2NmU1OTFlZThhYTAzZmI1YzE3MjJjZmM0ZTcwZDdlZTIyY2U5NmFkYzBmZTM3ZDY4MWVmOGU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWViN2UwZDQ1YzM4ZDU5Yjc3ZmM2ODNjMDU3NTdkMTYwNzI4ZmUyNmNhYjU5NDhmZmMxNmY1ZWYxNDEwMDM4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_38853cca25774822a835775c640c4d4b",
+      "statement": "Module events and jobs run on the core's bosco_jobs queue: one runner per instance polls every 2 s, holds a job under a 15 minute lease with FOR UPDATE SKIP LOCKED (at-least-once delivery), retries a failed handler 3 times with exponential backoff, and waits up to 10 s for the running job on shutdown.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/jobs.rs#L1-L40",
+          "version": "repo-lines-v1:sha256:5f37dfc11c95f0b2961f40378d50596e636bf41ec00faefe9d7845729415e7ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjFmZjEyNzZiNGIyZGY3Yzg5YzIyNTEzYTZhMmU4OGRlNTg0Yjc0ODY3YWEyNTI3OGNjNzQ0YjNmZjIwYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MDIzYmE1ZGRkZTQzNDBmMjAwOTBmYjI5ZjhkNzcxM2YyYzVjMWRmYzRjOTk4NjcwY2QyMTEzM2U4MGM4NDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllNjgzMjQ1NWY0MTc5OTgwYTM4ZTM2NWY4YjIyOThiYWMyMTdjOTMxNjFjYzg0NjBiZGUwNzAyZmQ2ZTdmMzgifQ"
+        },
+        {
+          "resource": "repo://docs/modules.en.md#L261-L280",
+          "version": "repo-lines-v1:sha256:d88c864b0bbd32a5f3803d75ce668bf9feb4c0b23605da2dac704dd22dd80bfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZmYwOTZlMjJlZGE0NTZmMTEzOTlhZmNlYmIzZjA4MWQyYjkwMmExOGY5NmVkOGFlZjg0YTVkYzZiYTYzYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMzZiZGFiODdjMGJiNTkzMGVkYTA3ZDk5YWM1MDAyM2E0ZGUzZGY5Nzc0NTQ0MDU2ZWEwYmY0ZjY3ZDBmYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxZTg1NWJkNmJjNDczMWZmMDg2ZDJmZjlkZDZmOWU4ZmZhNWRjODlkZTE1OTg4Y2E1MWY4YjQ0OGY0OWRlNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1NTM4N2YzNGVkZWFhZmYxODQ1MTg5NjQ5ZDVjODU1YmUyNzA1NzNmZjI0NzBhNjU4ZDQ5NjMzOGM2YTIwNTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b71c0d129338425890843a4f81093310",
+      "statement": "enqueue checks the jobs right and that the job name is declared in the module's manifest before queuing it.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/module/contract.rs#L502-L506",
+          "version": "repo-lines-v1:sha256:0e38d48a7b14e091fdde205c601bde612f409be58d1dc36d1dd8d826eb78f61d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkwNDQ0NTUxNGY5NTFkNmU0ZjliZGRjOGJkNGFjNGIwMTI2ZWYyMDRmOWMyNTkxZTdhMzZmY2FlNGUwMDZjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIyYmQ1MGRmMjNlNzkzMjA3YTdlZmJmOGM3YzdhYmIzOWFjNGUwMWYxZmUzZjlmMjQzZDk0NGE4YWIyZjA1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM3NDBlZDA3MDdjYmZlYzcwYWY3NDQ5MWJjM2NiNjJmNmYwMjlkYzNlNjZkMTQxZjUzMTk1YWZiMmYyNmE5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIzZmE2Y2Y2ZTVkNWJjMTk4MjNkNDNlMWEwNjFjZTE4NTE4ZGRjMGZlNjYxYWEwNGQ4NzFkOTljOWUxNzQ4OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_93762c7340994dde930bb6c523f17578",
+      "statement": "Event and job handlers are Module trait methods (handle_event, run_job) called with the contract of the manager the core stored with the job; a failure is retried, so handlers must be idempotent.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/module/mod.rs#L278-L299",
+          "version": "repo-lines-v1:sha256:a1393085736862eb2dd30bf3cb1a29b33471b54b0789b2512b9d313262ffce95:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNTU4OGIzODY5ZjAxYTM1MDEzNDJhMWNjOGQxNmNiNDY0ZTUxY2YwZjYzZmZmZmMwN2Y1NDNiYjk4NzBjMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1ZmZhMDYzNmE3ZjY4MWQxNDdmMzk5OTRiOWU4YjI4MjQyZjYwZTgyYThlZGEyODQyYmZmZDhkMWI4MjY2MTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzNWM2OTg1ODk2MzY4M2Y0MDFiMzM0ZDFmMDcyZjEyM2U4NDM1ZjI3OWUwYTQ2YzYwMjRhM2Q0ZTJiYTZmNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OWI0ZWY2ODA3NTUyZWQwOTNlOGY0ZTNmMDU0Y2I2MTlhNDY0Zjk5Y2YzYjQxYjZkMzk0ZGEyNTk4ODY5NDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc5a673defa44fe4b331dc12f8f26b68",
+      "statement": "An install upgraded to the Rust image keeps the old pgboss schema unused, and pg-boss jobs still pending at the switch are not copied to bosco_jobs.",
+      "evidence": [
+        {
+          "resource": "repo://docs/install.en.md#L204-L211",
+          "version": "repo-lines-v1:sha256:c2ecbadcebf16877202d1c7df6dfe2f9ddd7d6713cd66c00c386ef8211dedb16:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZhZDkxZmI2NjdjOWIzMWFjMzBiYmRlMTQ1NzA5NDcxOTBlMTllYjFiMDUyNmJkZmQ3MWU5NTk1N2I4MGIzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTBiMjBhZTYzZGI2NzJhZmUwOGM0MWIyNWNjNTY2MDlkYWViNGE2MmFlYmE0ZDhkMDhlNTVjYmNhNjdkZDZhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI4YzM4YTMyYjY4OWQwY2Q3ZDA3NjkxMzY0MmZiMjViMTYwZWUzZjgxMDJhZTJiN2E4NGM4OTEyYWE2MjJjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDI3NGVmYmU2YzBjYjE4NDk3ZjgwOTE4N2FjMTQyY2E5MTUzNjI3NmU2Mzk4ZDE0ZGU1NTA4Mjg5MTg2MDRmMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8accfc6447594ac8bdd6d4f778dd2008",
+      "statement": "The GDPR erasure deletes bosco_jobs rows queued for the erased person or whose data names their id; the export does not include job rows.",
+      "evidence": [
+        {
+          "resource": "repo://docs/modules.en.md#L292-L295",
+          "version": "repo-lines-v1:sha256:dbe92ea13bb68ec6d422e31687555f8c6179a4a94a724c4e7ac9084e671386e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZmY2Q0OWE3NzQ5YTBlOTNiNWI4MTRkZjRiYWQ2ZjFmOWU3MGJkOWVhZGQzNjRiNThmZGUwM2JmZTQxYTg0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU0NzVkYjQ1ZjQxZWJkNzAyNjFiNmFiODEzNTFhOTYzYjk1NTJhODE1ZjUyMTBmZTVkOTkzZWViNjVlYjQzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmMzMjk2ZWVhOWEwOGVjZjEwNTNjNTVmZWUyOWFjY2QyNTY1ZGQxN2Q1OWY4NTI5MDBiNjhkNjBiYTlmN2ZiNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjVkZjgwODkzMTMzNGY4ZmI4ZTlkNDZhNzk1M2IxNGNlMWQ4MmM3NWEyZDc1NTZjYjllZTBlMGNkY2FlOWE2NiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T12:51:12.137Z"
   }
 }

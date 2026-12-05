@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6a96a988129f0158bbc9e90f62ac39a5fc2817d0b34e07b805ed4b5d9c7bda08",
+  "pageVersion": "sha256:351736dd08075c6c408f6746d89d56c7d55d06b2692e53de291d2e2b3706b850",
   "claims": [
     {
       "id": "claim_822bd906bd8a4f91a1502ea8c2cbf90c",
@@ -21,8 +21,8 @@
       "statement": "There is no per-manager recovery key: migration 0007 deletes v2 wrapped keys and drops the recovery_key column.",
       "evidence": [
         {
-          "resource": "repo://docs/crypto-envelope.en.md",
-          "version": "repo-file-v1:sha256:7e090e9bcabcd62bd00038e39dc58ef79b53fb56cd28621d359413862fd8f8a5"
+          "resource": "repo://docs/crypto-envelope.en.md#L60-L67",
+          "version": "repo-lines-v1:sha256:3521187f25f276eb2dcab49aed8b8a65f585f340a2be2a6bfd70483519faeb4e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzYyMGYwZWIzZTNiNzIyNTAzNWQ2Y2JkZDA5NWUwNWIwMjdlN2ZkMDY1OWJiZTA3NmM5YjUwMmM5ZDQ5NGMzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRiOGFjMTVkNTViY2VjOTg5MjRlZTQ4YjlmNjI3M2YwMDk5YWNjZTNlYTkwM2NhNjFkMGIyY2E5MjdlODUwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc4YzIwOWMwNzA1Y2Q2ZDdhZDQ4MzU1MTkwMDU5ZDlhZmVhZWRhMjQzYTg2MTAzMjkxNzFmY2MxYTQ2ZjcxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTIxNjBkOWVkZmMyNDI4NzQ2ODNiZjYzMDIxZDAwOTFiNmNjZDU1NzBmZjM1MDBlNDEwMmMwNzNkYTYwOTZlZiJ9"
         },
         {
           "resource": "repo://packages/db/migrations/0007_drop_recovery_key.sql#L1-L4",
@@ -115,6 +115,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T12:51:12.137Z"
   }
 }

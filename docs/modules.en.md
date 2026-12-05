@@ -42,11 +42,10 @@ schema `module_<name>`. So:
   the module roles' passwords are derived from it, and the API refuses to
   start without one.
 
-The core also runs pg-boss, its job queue, in the schema `pgboss`. The same
-database user creates and migrates it at startup (it already needs `CREATE`
-on the database), after the core and module migrations and the master key
-check. Modules get no pg-boss handle, and module roles cannot read the schema
-`pgboss`.
+The core also runs its own job queue, in the schema `bosco_jobs` (tables
+`job` and `schedule`). It is a core migration, applied with the others at
+startup. Modules get no queue handle, and module roles cannot read the schema
+`bosco_jobs`.
 
 ## Writing a module
 
@@ -86,7 +85,7 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
 6. Jobs. The manifest `jobs` maps a job name (lowercase words joined by
    hyphens) to a handler class, and needs the right `jobs`. A module queues
    one with `core.jobs.enqueue(name, data?)`: `data` is a JSON object of at
-   most 64 KiB. It is stored in plain text in pg-boss, so put ids or
+   most 64 KiB. It is stored in plain text in `bosco_jobs.job`, so put ids or
    ciphertext in it, never private plaintext. The handler runs with the
    contract of the manager who queued the job; data the module writes never
    chooses the manager.
@@ -279,23 +278,39 @@ Behaviour:
 
 ## Retries and shutdown
 
-A failed handler is retried 3 times, with exponential backoff (5 s base,
-300 s cap). Each failure is logged with the error name and message, so keep
-personal data out of error messages; the final failure is logged as an error.
-pg-boss starts within 60 s, and stops gracefully (10 s) before the core
-database pool closes.
+A failed handler is retried 3 times (4 attempts in all), with exponential
+backoff (5 s base, doubling, 300 s cap). Each failure is stored and logged
+as an error name and message: your handler's own error text is not kept,
+only the generic "The module's handler failed." (a database error keeps its
+SQLSTATE code only), so diagnose through your module's own logs, if any; the
+final failure is logged as an error. A job whose manager is no longer a
+manager (erased) fails at once, with no retry.
+
+One runner per instance polls the queue every 2 s and runs one job at a
+time; several instances share the queue without running a job twice at the
+same moment (`FOR UPDATE SKIP LOCKED`). A job is held under a 15 minute
+lease: if the instance crashes or the handler overruns, the lease expires and
+the job goes back to the queue. Delivery is therefore at least once, so a
+handler must tolerate a second run. An event is queued in the transaction
+that caused it, so it exists only if that transaction commits.
+
+On shutdown the runner claims nothing more and waits up to 10 s for the
+running job, before the core database pool closes.
+
+The core's own daily task, the retention purge, runs at 03:00 UTC. One
+schedule row drives it, whatever the number of instances; a run missed while
+every instance was down runs at the next start. Finished and failed jobs are
+pruned after `JOB_RETENTION_DAYS`.
 
 A disabled module has no worker and gets no new event. Its queued jobs stay
-(retention 10 years) and run when the module is enabled again.
+(pending jobs are never pruned) and run when the module is enabled again.
 
 ## Known limits
 
-- pg-boss sends a Postgres `NOTIFY` carrying the queue name
-  (`bosco-module.<name>`, no payload). Any role that can `LISTEN` in the
-  database sees it.
-- Rows of `pgboss.job` carry the manager id and module data. The GDPR export
-  and erasure do not cover them yet (lot 8). The export covers only what
-  `gdpr.export` returns.
+- Rows of `bosco_jobs.job` carry the manager id and module data. The GDPR
+  erasure of a person or a manager deletes the job rows queued for them or
+  whose data names their id. The export does not include job rows: it covers
+  only what `gdpr.export` returns.
 - A `gdpr.export` hook has no timeout yet.
 - A note write that races an erasure can leave an orphan note: module writes
   do not take the people lock. More generally, a write by the erasing manager

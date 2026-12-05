@@ -13,6 +13,16 @@ sources:
   - resource: repo://apps/api/src/modules/core-contract.ts
   - resource: repo://packages/db/test/audit-log.integration.test.ts
   - resource: repo://apps/api/test/modules/core-contract-audit.integration.test.ts
+  - id: openwiki-source-d29350fed702c7e19fe63010
+    resource: repo://crates/bosco-contract/src/jobs.rs
+  - id: openwiki-source-aa2c10f7d5bd32049a60822f
+    resource: repo://crates/bosco-core/src/retention_job.rs
+  - id: openwiki-source-0b2fbb001bfce963be344f52
+    resource: repo://docs/install.en.md
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-05T12:51:12.137Z
+generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
 ---
 
 # GDPR and audit (lot 8)
@@ -176,11 +186,13 @@ note, because module writes do not take the people lock.
 
 ## Retention (daily purge)
 
-`apps/api/src/gdpr/retention.service.ts` runs once a day at 03:00 UTC, a
-pg-boss schedule shared by the install (one run, not one per API process).
-The Rust server runs the same purge at the same hour from a `bosco_jobs`
-schedule row (one run whatever the instance count; see [Rust API
-crate](rust-api.md)).
+The shipped Rust server runs the purge once a day at 03:00 UTC from a
+`bosco_jobs` schedule row (one run whatever the instance count; a run missed
+while every instance was down runs at the next start; see [Rust API
+crate](rust-api.md)). An install upgraded from the Node image gets its first
+purge at the next 03:00 UTC, not at once. The legacy Nest stack
+(`apps/api/src/gdpr/retention.service.ts`) ran the same purge from a pg-boss
+schedule.
 Settings in `.env`, days from 1 to 9999:
 
 - `AUDIT_LOG_RETENTION_DAYS` (365, or `off`): deletes older audit entries.
@@ -192,9 +204,9 @@ Settings in `.env`, days from 1 to 9999:
 - `MODULE_RETENTION_DAYS=<module>:<days>,...` (none): runs the module's
   optional `purge` hook as the module's role (see [Module
   framework](modules.md)); startup refuses a module without a hook.
-- `JOB_RETENTION_DAYS` (7, never off): pg-boss `deleteAfterSeconds` for
-  finished jobs, whose payloads name person ids. In Rust the daily job
-  deletes finished `bosco_jobs` rows older than it; pending rows are kept.
+- `JOB_RETENTION_DAYS` (7, never off): the daily job deletes finished
+  `bosco_jobs` rows older than it, whatever their payload (payloads name
+  person ids); pending rows are kept (Nest mapped it to pg-boss `deleteAfterSeconds`).
 
 Each enabled category appends one audit row `purge` (actor null, subject
 null, `module` set for a module), with purpose `audit-log deleted=N`,

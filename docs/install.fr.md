@@ -2,8 +2,8 @@
 
 [English](install.en.md) · Français
 
-bosco est une image Docker (l'API, qui sert aussi l'application web et
-migre la base au démarrage) plus PostgreSQL, démarrés tous deux par docker
+bosco est une image Docker (l'API, un binaire Rust, qui sert aussi
+l'application web et migre la base au démarrage) plus PostgreSQL, démarrés tous deux par docker
 compose. Il y a deux façons de le faire tourner :
 
 - Mode Google : une installation partagée par une entreprise. Service
@@ -106,6 +106,12 @@ Autres remarques :
   conteneur, par exemple `ONE_ON_ONE_SHARING`.
 - `DATABASE_URL` dans `.env` ne sert qu'au développement : les conteneurs
   construisent la leur à partir des valeurs `POSTGRES_*`.
+- `API_DOCS_ENABLED=true` sert le JSON OpenAPI à `/api/docs-json` ; l'image
+  n'a pas de page Swagger UI à `/api/docs`.
+- Le point d'entrée de l'image est le binaire `bosco-api` : un `command:`
+  compose ou `docker run bosco <args>` lui passe donc ses arguments (par
+  exemple `rotate-master-key`, voir le [guide crypto](crypto-envelope.fr.md)).
+  L'image n'a pas de shell.
 - Facultatif : `COMPOSE_PROJECT_NAME` nomme le projet compose, utile pour
   lancer une installation de test à côté d'une autre.
 
@@ -206,6 +212,40 @@ menace du [guide des modules](modules.fr.md), y compris le conseil
    `bosco-local` en mode local).
 
 Les migrations s'exécutent au démarrage, avant que l'application n'écoute.
+
+### Passer de l'image Node à l'image Rust
+
+Aucun changement du `.env` n'est nécessaire : l'API Rust lit les mêmes
+variables, avec les mêmes valeurs par défaut.
+
+1. Arrêtez l'ancien conteneur et laissez d'abord finir ses tâches en cours :
+   les tâches encore en attente dans pg-boss ne sont pas copiées dans la
+   nouvelle file.
+2. Démarrez la nouvelle image comme ci-dessus. Sur une base migrée par Nest,
+   le premier démarrage note comme appliquées les migrations du journal de
+   Drizzle (`drizzle.__drizzle_migrations`), sans les exécuter, puis
+   applique les plus récentes. La table de Drizzle n'est pas touchée.
+3. L'ancien schéma `pgboss` reste en place, inutilisé. La nouvelle file est
+   dans `bosco_jobs`.
+4. La purge de rétention quotidienne est planifiée au premier démarrage pour
+   le prochain 03:00 UTC : une purge que Nest n'avait pas encore faite
+   s'exécute alors, pas tout de suite.
+
+### Revenir en arrière
+
+Redéployez l'image Nest que vous utilisiez avant (checkout précédent, puis
+`docker compose up -d --build --wait`). Le schéma est inchangé, le journal de
+Drizzle intact, et les sessions et notes chiffrées sont lisibles par les
+deux. Limites :
+
+- Les tâches mises en file dans `bosco_jobs` sous Rust ne sont pas vues par
+  Nest, qui ne lit que `pgboss`.
+- Une base créée à partir de zéro par l'image Rust n'a pas de journal
+  Drizzle : Nest ne peut pas y tourner, donc cette installation ne peut pas
+  revenir en arrière.
+- Revenez au build Nest qui a migré la base en dernier, pas à un plus
+  récent : Rust note les migrations plus récentes que le journal de Drizzle
+  de son seul côté, et un Nest plus récent les rejouerait.
 
 ## Sauvegarde et restauration
 

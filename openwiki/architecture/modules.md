@@ -20,12 +20,20 @@ sources:
     resource: repo://apps/api/test/modules/modules.integration.test.ts
   - id: openwiki-source-5cae2828e1450cea4316aeb1
     resource: repo://crates/bosco-api/src/modules.rs
+  - id: openwiki-source-d29350fed702c7e19fe63010
+    resource: repo://crates/bosco-contract/src/jobs.rs
+  - id: openwiki-source-fc25ff3832f916fdb1fd8e6e
+    resource: repo://crates/bosco-contract/src/module/contract.rs
+  - id: openwiki-source-397d02c4d5d9766626c0898a
+    resource: repo://crates/bosco-contract/src/module/mod.rs
+  - id: openwiki-source-0b2fbb001bfce963be344f52
+    resource: repo://docs/install.en.md
   - id: openwiki-source-14582e74b0accd3b7ff1070c
     resource: repo://packages/db/test/modules.integration.test.ts
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T12:51:12.137Z
 ---
 
 # Module framework
@@ -64,43 +72,47 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   200-character purpose cap counts the `one-on-one:<personId>:` prefix, so
   a 1:1 purpose is at most 152 characters.
 
-## Events and jobs (pg-boss)
+## Events and jobs (`bosco_jobs`)
 
-- `events` maps a core event name to a handler class (right
-  `events:subscribe`); `jobs` maps a job name (lowercase words joined by
-  hyphens) to a handler class (right `jobs`). Both are checked at startup.
-  Handler classes become module providers: they inject `MODULE_DATABASE`,
-  never `CORE_CONTRACT`, and are called with `(input, core)`, `core` being a
-  `CoreContract` bound to one manager.
+- `events` maps a core event name to a handler (right `events:subscribe`);
+  `jobs` maps a job name (lowercase words joined by hyphens) to a handler
+  (right `jobs`). Both are checked at startup. Handlers get the module's
+  database and a `CoreContract` bound to one manager, never a queue handle.
 - Core event v0: `person.handed-over` `{personId, previousManagerId,
-  newManagerId}`, ids only. `handOverPerson` (`@bosco/db`) takes a caller
-  hook that runs inside the handover transaction, and `people.service.ts`
-  queues the event there, so a rolled back handover queues nothing. Handlers
-  get the previous manager's contract, which no longer finds the person.
-- `core.jobs.enqueue(name, data?)`: JSON object up to 64 KiB, stored in
-  plain text in pg-boss (ids or ciphertext only). The handler gets the
-  contract of the manager who queued it; module-written data never chooses
-  the manager.
-- Retries: 3, exponential backoff (5 s base, 300 s cap). Each failure is
-  logged with error name and message (modules keep personal data out of
-  messages); the final failure is logged as an error.
-- pg-boss runs in the core, schema `pgboss`, created and migrated at startup
-  by the app DB user (it already needs `CREATE` on the database), after core
-  and module migrations and the master key check. Start bounded to 60 s;
-  graceful stop (10 s) before the core pool closes. Modules get no pg-boss
-  handle (the boundary test forbids importing it) and module roles cannot
-  read `pgboss`.
-- Rust migration (lot R6 step 2): the Rust handover route writes the
-  `person.handed-over` rows into `bosco_jobs` in the handover's transaction
-  (`bosco-contract` `module_jobs`, see
-  [people in Rust](rust-contract-people.md)); the Rust `JobRunner` runs them
-  once `serve` starts it (step 3). The pg-boss shortcut is gone.
+  newManagerId}`, ids only, queued inside the handover transaction, so a
+  rolled back handover queues nothing (`bosco-contract` `module_jobs`, see
+  [people in Rust](rust-contract-people.md)). Handlers get the previous
+  manager's contract, which no longer finds the person.
+- `enqueue(name, data?)`: JSON object up to 64 KiB (`data` is optional in the
+  Nest API; the Rust `CoreContract::enqueue` requires it, a `Map<String,
+  Value>`), stored unchanged in plain text in `bosco_jobs.job`. Modules must
+  pass ids or ciphertext only: the core does not check it. The handler gets the contract
+  of the manager who queued it; module-written data never chooses the
+  manager. A job whose manager is no longer a manager fails at once.
+- The queue is a core migration (schema `bosco_jobs`, tables `job` and
+  `schedule`); module roles cannot read it. One runner per instance
+  (`bosco_contract::jobs`, started by `serve`) polls every 2 s, runs one job
+  at a time, takes it with `FOR UPDATE SKIP LOCKED` under a 15 minute lease
+  (delivery at least once), and on shutdown waits up to 10 s for the running
+  job before the core pool closes.
+- Retries: 3 (4 attempts), exponential backoff (5 s base, 300 s cap). A
+  handler's own error text is not stored or logged, only a generic message
+  (a database error keeps its SQLSTATE); the final failure is logged as an
+  error.
+- Legacy Nest stack (kept for rollback, not the runtime since R7): it ran
+  the same contract on pg-boss (schema `pgboss`, created at startup; Nest's
+  `NOTIFY` carried the queue name). An install upgraded to the Rust image
+  keeps that schema, unused, and pg-boss jobs still pending at the switch
+  are not copied to `bosco_jobs` (`docs/install.en.md`).
 - A disabled module has no worker and no new events; its queued jobs stay
-  (retention 10 years) and run when it is enabled again.
-- Threat model: pg-boss sends `NOTIFY` with the queue name
-  (`bosco-module.<name>`), visible to any role that can `LISTEN`; no payload.
-- GDPR (lot 8, not done): `pgboss.job` rows carry the manager id and module
-  data; neither the export nor the erasure covers them yet.
+  (pending jobs are never pruned) and run when it is enabled again.
+- GDPR: `bosco_jobs.job` rows carry the manager id and module data; the
+  erasure of a person or a manager deletes the rows queued for them or whose
+  data holds their id as a string value (or whose `last_error` names it), so
+  personal fields a module wrongly put in plain text are not erased; the
+  export does not include job rows. `enqueue` takes no erasure lock: a job
+  enqueued concurrently and committed after the erasure's delete can survive
+  it.
 - A module note write racing an erasure can leave an orphan note: module
   writes do not take the people lock. A write by the erasing manager during
   an erasure can survive it, and free text naming a person is not erased
@@ -233,7 +245,7 @@ serves the erase-probe module of `crates/bosco-api/tests/person_erase/`. The tes
 `module-jobs`, `person-export` and `retention` integration tests: the contract rights matrix
 (actor x route, rows named), 401 without a session, a non-uuid id as no one, its own table kept
 across a disable, an unknown `BOSCO_MODULES` name refused, the OpenAPI nesting, a job queued for
-the queuing manager whatever its data claims, pg-boss tables out of the module role's reach, the
+the queuing manager whatever its data claims, `bosco_jobs` tables out of the module role's reach, the
 export omitting what the manager cannot open and failing on an unknown format, and the retention
 purge running a module's purge hook (see [GDPR core in Rust](rust-contract-gdpr.md)).
 
@@ -262,8 +274,8 @@ current manager of whoever they are about, still archived).
 
 The Rust side of this framework lives in `bosco-contract` (`crates/bosco-contract/src/module/`) and replaces `@bosco/module-sdk` as modules are ported. `example-notes` is ported (step 2), and so is career (step 4, flipped in step 4c).
 
-- `Module` trait: `manifest()` (`ModuleManifest`: name, version, rights, migrations (`ModuleMigrations`: the Drizzle journal and SQL files embedded at build time with `include_str!`), declared events and jobs, `purge` flag; `schema()` gives `module_<name>`, `check()` runs Nest's manifest checks), `routes(db)` (an axum `Router` mounted under `/api/modules/<name>`), `export`, `erase` (on a transaction as the module role, which the core opens), `note_handover_subjects` and `note_handover_reencrypt` (Nest's `gdprNoteHandover`: the module lists and stores, the core's `ResealOneOnOne` opens and seals, see [GDPR core in Rust](rust-contract-gdpr.md)) and `purge` hooks. Every hook defaults to "none declared". Event and job handlers stay on Nest's pg-boss workers until R6: only their names are declared.
-- `CoreContract`: what a module handler gets, as an axum extractor the core inserts after its session and manager checks. Mirrors Nest's `CoreContract`: people and teams (`people:read`), `encrypt`/`decrypt` bound to `module:<name>:<purpose>`, the 1:1 calls under `one_on_one_purpose` (built from the stored row through `OneOnOneNote`, which is also how `ArchivedOneOnOne` is now built), audit entries before any plaintext, and `enqueue` of a declared job (pg-boss row, on the core pool as in Nest). The raw `ManagerKeys::encrypt_for`/`decrypt_for` now take a `CoreGrant`, so a module crate cannot call them. `crates/bosco-core/tests/module_contract_keys.rs` opens ciphertexts made by Nest's `buildCoreContract` and the other way round.
+- `Module` trait: `manifest()` (`ModuleManifest`: name, version, rights, migrations (`ModuleMigrations`: the Drizzle journal and SQL files embedded at build time with `include_str!`), declared events and jobs, `purge` flag; `schema()` gives `module_<name>`, `check()` runs Nest's manifest checks), `routes(db)` (an axum `Router` mounted under `/api/modules/<name>`), `export`, `erase` (on a transaction as the module role, which the core opens), `note_handover_subjects` and `note_handover_reencrypt` (Nest's `gdprNoteHandover`: the module lists and stores, the core's `ResealOneOnOne` opens and seals, see [GDPR core in Rust](rust-contract-gdpr.md)) and `purge` hooks. Every hook defaults to "none declared". Event and job handlers (`handle_event`, `run_job`) run on the core's `bosco_jobs` runner since R6.
+- `CoreContract`: what a module handler gets, as an axum extractor the core inserts after its session and manager checks. Mirrors Nest's `CoreContract`: people and teams (`people:read`), `encrypt`/`decrypt` bound to `module:<name>:<purpose>`, the 1:1 calls under `one_on_one_purpose` (built from the stored row through `OneOnOneNote`, which is also how `ArchivedOneOnOne` is now built), audit entries before any plaintext, and `enqueue` of a declared job (a `bosco_jobs.job` row, on the core pool). The raw `ManagerKeys::encrypt_for`/`decrypt_for` now take a `CoreGrant`, so a module crate cannot call them. `crates/bosco-core/tests/module_contract_keys.rs` opens ciphertexts made by Nest's `buildCoreContract` and the other way round.
 - Person email and outbound mail (Rust only, spec C1/C2): the right `people:email` gives `CoreContract::find_person_email(person)`, the email of a person the manager manages now (`None` otherwise; `people:read` alone never shows an email). The right `mail` gives `CoreContract::send_mail(person, subject, text_body)`: plain text, only to a person the manager manages now, at the address core holds (a module never passes one); `Ok(false)` sends nothing for anyone else. Each attempt appends one `mail` audit entry (manager, person, module; no body) before the send. A manager may make 100 attempts per hour (`MAIL_LIMIT_PER_HOUR` in `crates/bosco-db/src/audit_log.rs`, sliding window over the `mail` audit entries, all modules and API instances together, not configurable): beyond it `ContractError::MailRateLimited { retry_after_seconds }`, with no audit entry and no send (HTTP 429, code `mail_rate_limited`, `Retry-After`); a job whose handler returns it fails for good, the mail is dropped. The count and the audit insert run under a per-manager lock. The subject is one non-blank line of at most 200 characters, the body at most 64 KiB (`ContractError::MailInvalid`); a permanent server refusal (5xx) is `MailRejected` (do not retry), any other failure `MailFailed`, both logged with the SMTP code only. The transport is `bosco_contract::Mailer` (lettre, rustls) built from `SMTP_URL` and `SMTP_FROM` (`smtps://`, or `smtp://...?tls=required`; plain `smtp://` only to a loopback host) and handed over with `ModuleServices::with_mailer`; `bosco-api` refuses to start when an enabled module declares `mail` without them (`assert_module_mail`). Call it from a module job and mark the mail sent in the job's transaction. Proved by `crates/bosco-core/tests/module_contract_mail.rs` (rights rows right present/absent x current/previous/other manager, an in-process SMTP sink).
 - `ModuleDatabase`: a lazy pool connected as the module's own role (`bosco_core::module_database`); `crates/bosco-api/tests/module_contract/contract.rs` proves that role gets 42501 on reading or writing a core table, also after `reset role`. `connect_lazy_bounded` (core-only) adds a per-statement `statement_timeout` on every connection, for the retention purge.
 - `bosco-api` (`src/modules.rs`): `REGISTERED_MODULES`, `resolve_enabled_modules` and `assert_module_retention` with Nest's semantics and messages, `bosco_core::set_up_modules` at startup, `GET /api/modules`. A unit test, `the_registered_modules_match_the_nest_registry`, checks `REGISTERED_MODULES` equals `apps/api/src/modules/registry.ts`.
@@ -313,4 +325,4 @@ Every career route is now in the crate (32 career paths in the OpenAPI contract 
 
 ## Career flip (lot R5 step 4c)
 
-Career is in `REGISTERED_MODULES` and `bosco-module-career` is a normal dependency of `bosco-api`. `NEST_MODULES` and the erase route's 503 `erasure_incomplete` refusal for Nest-served modules are gone, and `ErasureModules::new` no longer takes `nest_served`. The Rust GDPR export carries career's section (proof: `apps/api/test/gdpr/career-export.integration.test.ts`, against a snapshot the Nest run wrote). The ported setup tests are in `crates/bosco-api/tests/career/module_setup.rs`. pg-boss workers stay on Nest until R6, so a Rust deployment needs Nest's worker alongside until then.
+Career is in `REGISTERED_MODULES` and `bosco-module-career` is a normal dependency of `bosco-api`. `NEST_MODULES` and the erase route's 503 `erasure_incomplete` refusal for Nest-served modules are gone, and `ErasureModules::new` no longer takes `nest_served`. The Rust GDPR export carries career's section (proof: `apps/api/test/gdpr/career-export.integration.test.ts`, against a snapshot the Nest run wrote). The ported setup tests are in `crates/bosco-api/tests/career/module_setup.rs`. Since R6 the Rust job runner serves career's events and jobs, so no Nest worker is needed.

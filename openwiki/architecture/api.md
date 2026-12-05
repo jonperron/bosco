@@ -1,11 +1,11 @@
 ---
 type: application
-title: API application (NestJS)
+title: API application (NestJS, legacy)
 description: How apps/api boots, validates its environment, migrates the core and module schemas, signs managers in, enforces rights on the people, team and manager-key routes, hosts enabled modules, and serves the built web app on the same port.
 tags: [api, nestjs, configuration, security, health, modules, encryption]
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T12:51:12.137Z
 sources:
   - id: openwiki-source-ec46bf0d04d6926ce46b7842
     resource: repo://apps/api/scripts/generate-openapi.mjs
@@ -39,12 +39,23 @@ sources:
     resource: repo://apps/api/vitest.config.ts
   - id: openwiki-source-1ff8d6f905ce8f5f1277f4d6
     resource: repo://apps/api/vitest.integration.config.ts
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+  - id: openwiki-source-bb1ebe868e35e9e500714501
+    resource: repo://Dockerfile
+  - id: openwiki-source-0b2fbb001bfce963be344f52
+    resource: repo://docs/install.en.md
+generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
 ---
 
-# API application (NestJS)
+# API application (NestJS, legacy)
 
-`apps/api` (`@bosco/api`) is the NestJS backend of the socle v0. It
+`apps/api` (`@bosco/api`) is the NestJS backend the socle v0 was first built on.
+Since lot R7 it is no longer the runtime: the Docker image ships the Rust binary
+`bosco-api` (see [Rust API crate](rust-api.md)), and the Nest code stays in the
+repository as the legacy stack an install can roll back to (`docs/install.en.md`,
+"Rolling back": redeploy the previous Nest image; jobs queued in `bosco_jobs` are
+not seen by Nest, and a database the Rust image created from empty has no Drizzle
+journal, so it cannot roll back). Its suites and its OpenAPI document remain the
+reference the Rust port is checked against. It
 carries no management feature of its own: one typed health route, sign-in (`src/auth`,
 see `docs/authentication.en.md`: local mode by default, Google Workspace
 opt-in; in Google mode `POST /api/auth/logout` ends the current session and
@@ -86,7 +97,8 @@ Scripts (`apps/api/package.json`): `dev` (tsc watch plus `node --watch dist`), `
    `runMigrations` (advisory-locked) applies the core migrations, the
    master key (if configured) must match `core.master_key_state`, then
    `startEnabledModules` creates each enabled module's role and schema,
-   applies its migrations and starts the pg-boss job workers (after the key
+   applies its migrations and starts its pg-boss job workers (the Nest
+   queue; the Rust image uses `bosco_jobs` instead) (after the key
    check, since a worker may encrypt as soon as it starts), and in local
    mode the implicit local account is ensured. Then `app.listen(env.PORT[, env.HOST])`.
 5. Any startup failure logs each `EnvValidationError` issue (or the stack)

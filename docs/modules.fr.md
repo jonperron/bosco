@@ -44,11 +44,10 @@ schéma `module_<nom>`. Donc :
   modules sont activés : les mots de passe des rôles de module en dérivent,
   et l'API refuse de démarrer sans lui.
 
-Le socle fait aussi tourner pg-boss, sa file de tâches, dans le schéma
-`pgboss`. Le même utilisateur de base le crée et le migre au démarrage (il a
-déjà besoin de `CREATE` sur la base), après les migrations du socle et des
-modules et la vérification de la clé maîtresse. Les modules n'ont aucun accès
-à pg-boss, et les rôles de module ne peuvent pas lire le schéma `pgboss`.
+Le socle fait aussi tourner sa propre file de tâches, dans le schéma
+`bosco_jobs` (tables `job` et `schedule`). C'est une migration du socle,
+appliquée avec les autres au démarrage. Les modules n'ont aucun accès à la
+file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
 
 ## Écrire un module
 
@@ -91,7 +90,7 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
    minuscules reliés par des tirets) à une classe de gestionnaire, et exige
    le droit `jobs`. Un module en met une en file avec
    `core.jobs.enqueue(name, data?)` : `data` est un objet JSON de 64 Kio au
-   plus. Il est stocké en clair dans pg-boss : n'y mettez que des
+   plus. Il est stocké en clair dans `bosco_jobs.job` : n'y mettez que des
    identifiants ou du chiffré, jamais de clair privé. Le gestionnaire
    s'exécute avec le contrat du manager qui a mis la tâche en file ; les
    données écrites par le module ne choisissent jamais le manager.
@@ -303,25 +302,45 @@ Comportement :
 
 ## Reprises et arrêt
 
-Un gestionnaire en échec est relancé 3 fois, avec un délai exponentiel (5 s
-de base, plafonné à 300 s). Chaque échec est journalisé avec le nom et le
-message de l'erreur : gardez donc les données personnelles hors des messages
-d'erreur ; l'échec final est journalisé comme erreur. pg-boss démarre en 60 s
-au plus, et s'arrête proprement (10 s) avant la fermeture du pool de base du
-socle.
+Un gestionnaire en échec est relancé 3 fois (4 tentatives en tout), avec un
+délai exponentiel (5 s de base, doublé à chaque fois, plafonné à 300 s).
+Chaque échec est enregistré et journalisé sous la forme d'un nom et d'un
+message d'erreur : le texte de l'erreur de votre gestionnaire n'est pas
+conservé, seul le message générique « The module's handler failed. » l'est
+(une erreur de base de données ne garde que son code SQLSTATE) ;
+diagnostiquez donc par les journaux propres à votre module, s'il en a ;
+l'échec final est journalisé comme erreur. Une tâche dont le manager n'est
+plus manager (effacé) échoue aussitôt, sans nouvelle tentative.
+
+Un exécuteur par instance interroge la file toutes les 2 s et lance une
+tâche à la fois ; plusieurs instances partagent la file sans exécuter une
+tâche deux fois au même moment (`FOR UPDATE SKIP LOCKED`). Une tâche est
+tenue sous un bail de 15 minutes : si l'instance plante ou que le
+gestionnaire dépasse, le bail expire et la tâche retourne dans la file. La
+livraison est donc au moins une fois : un gestionnaire doit tolérer une
+seconde exécution. Un événement est mis en file dans la transaction qui le
+provoque : il n'existe que si elle est validée.
+
+À l'arrêt, l'exécuteur ne prend plus rien et attend jusqu'à 10 s la tâche en
+cours, avant la fermeture du pool de base du socle.
+
+La tâche quotidienne du socle, la purge de rétention, s'exécute à 03:00 UTC.
+Une seule ligne de planification la pilote, quel que soit le nombre
+d'instances ; une exécution manquée pendant que toutes les instances étaient
+arrêtées a lieu au démarrage suivant. Les tâches terminées ou en échec sont
+purgées après `JOB_RETENTION_DAYS`.
 
 Un module désactivé n'a aucun worker et ne reçoit aucun nouvel événement. Ses
-tâches en file restent (rétention de 10 ans) et s'exécutent quand le module
-est réactivé.
+tâches en file restent (les tâches en attente ne sont jamais purgées) et
+s'exécutent quand le module est réactivé.
 
 ## Limites connues
 
-- pg-boss envoie un `NOTIFY` Postgres portant le nom de la file
-  (`bosco-module.<nom>`, sans données). Tout rôle qui peut faire `LISTEN`
-  dans la base le voit.
-- Les lignes de `pgboss.job` portent l'identifiant du manager et les données
-  du module. L'export et l'effacement RGPD ne les couvrent pas encore
-  (lot 8). L'export ne couvre que ce que rend `gdpr.export`.
+- Les lignes de `bosco_jobs.job` portent l'identifiant du manager et les
+  données du module. L'effacement RGPD d'une personne ou d'un manager
+  supprime les tâches mises en file pour lui ou dont les données citent son
+  identifiant. L'export n'inclut pas ces lignes : il ne couvre que ce que
+  rend `gdpr.export`.
 - Un hook `gdpr.export` n'a pas encore de délai maximal.
 - Une écriture de note concurrente d'un effacement peut laisser une note
   orpheline : les écritures des modules ne prennent pas le verrou des
