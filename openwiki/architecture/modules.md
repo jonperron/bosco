@@ -157,7 +157,7 @@ module's rows older than `olderThan` and answers the count. Like `gdprErase`
 it is a plain function run as the module's own role. The daily purge runs it
 only for a module named in `MODULE_RETENTION_DAYS`; the API refuses to start
 if a named module has no hook. `example-notes` and `career` declare none (1:1
-notes and career paths are not time-bounded). See
+notes and career paths are not time-bounded); `tasks` purges done tasks. See
 [GDPR](gdpr.md#retention-daily-purge).
 
 ## Isolation in Postgres (`@bosco/db`, `setUpModules`)
@@ -194,8 +194,7 @@ superuser.
 resolves it against `REGISTERED_MODULES` (`src/modules/registry.ts`, static
 so no module code is loaded from outside the build; holds `career` and
 `example-notes`). The source registry is the Rust one
-(`crates/bosco-api/src/modules.rs`); Nest's must be a subset of it
-(Rust-only modules allowed), and a new Rust module also mounts its document
+(`crates/bosco-api/src/modules.rs`); a new module also mounts its document
 in `openapi::document`. It refuses
 to start on an unknown name. Each enabled module
 becomes its own Nest module, mounted by `RouterModule` under
@@ -332,3 +331,7 @@ Career is in `REGISTERED_MODULES` and `bosco-module-career` is a normal dependen
 ## Public module routes (C3)
 
 A Rust module whose manifest has `ModuleRight::Public` (`public`) serves `Module::public_routes(db)` under `/api/public/modules/<name>/` with no session (`crates/bosco-api/src/public_modules.rs`); modules without the right get nothing mounted. The core adds the app's own origin check (Google mode: writes need `Origin` equal to `PUBLIC_URL`; local mode: loopback rule), a limit of 60 POSTs per minute per client IP (IPv6 by /64): the TCP peer, or the right-most `X-Forwarded-For` hop when the peer is inside the `TRUSTED_PROXIES` ranges (IPs/CIDRs, IPv4 and IPv6; unset trusts no peer, loopback included; an invalid entry stops startup; a malformed hop falls back to the peer; one proxy layer only), a 100 KiB body cap, `Cache-Control: no-store`, `Cookie`/`Authorization` stripped from requests and `Set-Cookie` from responses, and no `CoreContract` (own module tables only). `bosco_contract` has `PublicToken::generate()` (32 bytes of OS randomness, base64url, 43 chars) and `PublicTokenHash::of_link` (SHA-256, store and look up by hash); the token never appears in a URL the server or a proxy sees: the link is `PUBLIC_URL/s#<token>` (fragment) and the page posts the token in the request body, to read the form and to answer it; unknown, malformed, expired and used tokens answer the same 404, a single-use token is spent in one conditional `UPDATE` in the answer's transaction, and an anonymous form keeps no link from answer to token row. The web serves `/s` outside the app shell (`PublicShell`, `publicTokenFromHash` reads `location.hash`). Tests: `crates/bosco-api/tests/public_routes/`.
+
+## Tasks
+
+`modules/tasks` (`bosco-module-tasks`) is in the Rust `REGISTERED_MODULES` and its document is mounted in `openapi::document`. The `deny.toml` bans guard its dependencies. Spec: [Tasks](../modules/tasks.md).
