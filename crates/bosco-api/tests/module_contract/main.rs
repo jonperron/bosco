@@ -20,6 +20,7 @@
 mod common;
 mod contract;
 mod daily;
+mod enqueue_race;
 mod framework;
 mod gdpr;
 mod jobs;

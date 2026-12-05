@@ -124,7 +124,10 @@ impl RunFailure {
             self,
             Self::ManagerGone
                 | Self::Module(ModuleError::Contract(
-                    ContractError::MailRateLimited { .. } | ContractError::JobDataNotIds
+                    ContractError::MailRateLimited { .. }
+                        | ContractError::JobDataNotIds
+                        | ContractError::ManagerGone
+                        | ContractError::PersonErased
                 ))
         )
     }
@@ -440,6 +443,21 @@ mod tests {
                 RunFailure::Module(ContractError::JobDataNotIds.into()),
                 true,
                 "job data with text",
+            ),
+            (
+                RunFailure::Module(ContractError::PersonErased.into()),
+                true,
+                "enqueue naming an erased person",
+            ),
+            (
+                RunFailure::Module(ContractError::ManagerGone.into()),
+                true,
+                "enqueue for an erased manager",
+            ),
+            (
+                RunFailure::Module(ContractError::PeopleWritesBusy.into()),
+                false,
+                "people lock busy",
             ),
             (
                 RunFailure::Module(ContractError::MailFailed.into()),

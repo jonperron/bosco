@@ -114,6 +114,9 @@ fn kind(error: &ContractError) -> &'static str {
         ContractError::UnknownJob { .. } => "unknown_job",
         ContractError::JobDataTooLarge => "job_data_too_large",
         ContractError::JobDataNotIds => "job_data_not_ids",
+        ContractError::ManagerGone => "manager_gone",
+        ContractError::PersonErased => "person_erased",
+        ContractError::PeopleWritesBusy => "people_writes_busy",
         ContractError::Job(_) => "job",
         ContractError::Key(_) => "key",
         ContractError::Rights(_) => "rights",
@@ -170,9 +173,29 @@ impl IntoResponse for ContractError {
                     .insert(RETRY_AFTER, retry_after_seconds.into());
                 response
             }
+            // As the core's own routes answer a vanished manager, an erased person, a busy lock.
+            Self::ManagerGone => coded(StatusCode::UNAUTHORIZED, "manager_gone", &self),
+            Self::PersonErased => nest_body(StatusCode::NOT_FOUND, "Not Found", None),
+            Self::PeopleWritesBusy => {
+                let mut response =
+                    coded(StatusCode::SERVICE_UNAVAILABLE, "people_writes_busy", &self);
+                response
+                    .headers_mut()
+                    .insert(RETRY_AFTER, PEOPLE_LOCK_RETRY_AFTER_SECONDS.into());
+                response
+            }
             other => contract_failure(&other),
         }
     }
+}
+
+/// The people-writes lock's wait bound, as the `Retry-After` of a busy answer.
+const PEOPLE_LOCK_RETRY_AFTER_SECONDS: u64 = 5;
+
+/// `{ code, message, statusCode }` with the error's fixed text (no driver message in these).
+fn coded(status: StatusCode, code: &str, error: &ContractError) -> Response {
+    let body = json!({ "code": code, "message": error.to_string(), "statusCode": status.as_u16() });
+    (status, Json(body)).into_response()
 }
 
 fn contract_failure(error: &ContractError) -> Response {
@@ -458,5 +481,19 @@ mod tests {
         let (status, body) = answer(response).await;
         assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "status");
         assert_eq!(body["code"], "mail_rate_limited", "code");
+    }
+
+    #[tokio::test]
+    async fn an_enqueue_refused_by_an_erasure_answers_as_the_core_does() {
+        let (status, body) = answer(ContractError::ManagerGone.into_response()).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "manager gone");
+        assert_eq!(body["code"], "manager_gone", "manager gone");
+        let (status, _) = answer(ContractError::PersonErased.into_response()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "person erased");
+        let response = ContractError::PeopleWritesBusy.into_response();
+        assert_eq!(response.headers()[RETRY_AFTER], "5", "busy retry");
+        let (status, body) = answer(response).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "busy");
+        assert_eq!(body["code"], "people_writes_busy", "busy");
     }
 }
