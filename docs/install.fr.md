@@ -57,6 +57,12 @@ Puis éditez `.env` :
 - `BOSCO_PUBLISH` (mode Google) : adresse et port sur lesquels
   l'application est publiée, `127.0.0.1:3000` par défaut, pour un reverse
   proxy sur la même machine.
+- `TRUSTED_PROXIES` (facultatif) : IP ou plages CIDR séparées par des
+  virgules (IPv4 et IPv6 ; une entrée IPv4-mappée se lit comme IPv4) des
+  reverse proxies dont le `X-Forwarded-For` est cru, voir
+  [Connexion Google](#connexion-google-mode-google). Non défini : aucun pair
+  n'est cru. Une entrée invalide arrête le démarrage avec un message qui la
+  nomme.
 - `PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` et
   `GOOGLE_WORKSPACE_DOMAIN` (mode Google) : les quatre sont obligatoires.
   `PUBLIC_URL` est l'origine https publique, sans chemin (http simple
@@ -135,11 +141,26 @@ avec l'URI de redirection `<PUBLIC_URL>/api/auth/callback`. Placez devant
 `BOSCO_PUBLISH` un reverse proxy TLS qui sert `PUBLIC_URL`. Le proxy doit
 ajouter à `X-Forwarded-For` ou l'écraser (nginx :
 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, Caddy le fait
-par défaut) : la limite par IP des routes publiques de module lit son dernier
-saut quand le pair est la boucle locale. Limite connue : un proxy qui atteint
-l'API par un réseau Docker, y compris le service compose `bosco` avec son port
-publié, apparaît avec la passerelle du pont Docker comme pair, donc tous les
-clients publics y partagent une seule fenêtre.
+par défaut). Une seule couche de proxy est prise en charge : la limite par IP
+des routes publiques de module lit le dernier saut, et seulement si le pair
+TCP est dans `TRUSTED_PROXIES`. Sans ce réglage, aucun pair n'est cru (boucle
+locale comprise) et tous les clients publics partagent une seule fenêtre.
+
+Avec le service compose `bosco`, un proxy sur l'hôte atteint le conteneur
+depuis la passerelle du réseau compose. Cherchez-la, et faites-lui confiance :
+
+```bash
+docker network inspect bosco_default --format '{{(index .IPAM.Config 0).Gateway}}'
+# .env
+TRUSTED_PROXIES=172.19.0.1/32
+```
+
+La passerelle change si le réseau est recréé : revérifiez après
+`docker compose down`. Tout processus de la machine qui se connecte au port
+publié arrive aussi depuis cette passerelle et pourrait choisir son adresse :
+gardez `BOSCO_PUBLISH` sur `127.0.0.1`. Pour un conteneur proxy sur le réseau
+compose, faites confiance à sa propre adresse, fixe seulement si vous la
+posez avec `ipv4_address`.
 
 ## Démarrer
 

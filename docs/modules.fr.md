@@ -293,12 +293,12 @@ session. Un module sans ce droit n'y monte rien. Le cœur ajoute :
   `Origin` égal à `PUBLIC_URL` ; en mode local, la règle de la boucle locale
   s'applique ;
 - une limite de 60 POST par minute et par IP cliente (IPv6 par /64). La clé
-  est le pair TCP ou, quand le pair est la boucle locale, le dernier saut de
-  `X-Forwarded-For` (un saut mal formé retombe sur le pair ; d'un autre pair,
-  l'en-tête est ignoré). Un proxy qui atteint l'API par un réseau Docker, dont
-  le service compose `bosco`, n'est pas couvert : le conteneur voit la
-  passerelle du pont Docker, donc tous les clients publics y partagent une
-  seule fenêtre ;
+  est le pair TCP ou, quand le pair est dans `TRUSTED_PROXIES` (IP ou CIDR
+  séparés par des virgules, voir [Installation](install.fr.md#connexion-google-mode-google)),
+  le dernier saut de `X-Forwarded-For` (un saut mal formé retombe sur le
+  pair ; d'un autre pair, l'en-tête est ignoré). Non défini : aucun pair
+  n'est cru, boucle locale comprise, donc tous les clients derrière un proxy
+  partagent une fenêtre ; une valeur invalide arrête le démarrage ;
 - un plafond de corps de 100 Kio et `Cache-Control: no-store` ;
 - `Cookie` et `Authorization` retirés des requêtes, `Set-Cookie` des
   réponses ;
