@@ -575,5 +575,10 @@
       "act": "Voir {{name}} dans Mes personnes",
       "none": "Rien à traiter."
     }
+  },
+  "public": {
+    "language": "Langue",
+    "invalidTitle": "Ce lien ne fonctionne pas",
+    "invalidLink": "Il n'est pas valide, a déjà servi ou a expiré. Demandez-en un nouveau à la personne qui vous l'a envoyé."
   }
 }

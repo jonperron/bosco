@@ -104,7 +104,8 @@ limite d'attente.
 
 bosco s'adresse aux seuls managers, pour leur propre usage : un manager crée
 des fiches pour des personnes qui ne se connectent jamais, et aucun compte
-collaborateur n'est prévu. Les personnes sont saisies à la main ou importées
+collaborateur n'est prévu (un module peut leur servir un formulaire
+public à jeton, ce qui n'est pas un compte). Les personnes sont saisies à la main ou importées
 en CSV ; les écrans et les routes de l'une et l'autre arrivent dans des lots
 ultérieurs, avec l'authentification.
 

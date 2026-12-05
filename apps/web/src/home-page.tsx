@@ -6,9 +6,8 @@ import AuthPanel from './auth-panel';
 import type { Account } from './auth-panel';
 import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
-import { changeLanguage } from './i18n';
 import { loadEnabledModules } from './modules-api';
-import type { SupportedLanguage } from './i18n';
+import LanguageSwitch from './language-switch';
 import PeoplePanel from './people/people-panel';
 import Sidebar from './sidebar';
 import { restoreReturnHash } from './silent-sign-in';
@@ -96,12 +95,6 @@ export default function HomePage() {
   }).format(now);
   const greeting = t(`today.greeting.${partOfDay(now)}`);
 
-  const switchLanguage = (language: SupportedLanguage) => {
-    void changeLanguage(language);
-  };
-
-  // "Bosco" is the brand; Français/English are language autonyms — both
-  // stay invariant across locales by convention, not by omission.
   return (
     <div className="app-shell">
       <Sidebar account={account} careerEnabled={signedIn && modules.includes('career')} />
@@ -137,20 +130,7 @@ export default function HomePage() {
           <section>
             <h2>{t('home.language')}</h2>
             <div>
-              <button
-                type="button"
-                aria-pressed={i18n.language === 'fr'}
-                onClick={() => switchLanguage('fr')}
-              >
-                Français
-              </button>
-              <button
-                type="button"
-                aria-pressed={i18n.language === 'en'}
-                onClick={() => switchLanguage('en')}
-              >
-                English
-              </button>
+              <LanguageSwitch />
             </div>
           </section>
 

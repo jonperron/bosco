@@ -6,7 +6,8 @@
 > aux modules arrive au lot 7.
 
 bosco s'adresse aux seuls managers : les collaborateurs ne se connectent
-jamais. Les données privées d'un manager (d'abord les notes d'entretien
+jamais et n'ont pas de compte (un module peut leur servir un formulaire
+public à jeton, voir `modules.fr.md`). Les données privées d'un manager (d'abord les notes d'entretien
 individuel) sont chiffrées avec une clé qui lui est propre. Ce guide décrit
 le schéma et l'API qu'un module utilise.
 

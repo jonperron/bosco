@@ -105,7 +105,8 @@ pub use module::{
     ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAX_JOB_DATA_BYTES,
     MAX_PURPOSE_LENGTH, ManagedContractPerson, ManagerHold, Module, ModuleDatabase, ModuleError,
     ModuleEvent, ModuleFuture, ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote,
-    ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne, one_on_one_purpose,
+    PublicToken, PublicTokenError, PublicTokenHash, ResealError, ResealOneOnOne, Resealed,
+    SealedField, SealedOneOnOne, one_on_one_purpose,
 };
 
 pub use bosco_crypto::{CryptoError, Plaintext};
