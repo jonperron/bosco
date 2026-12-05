@@ -18,3 +18,4 @@ pub mod public_modules;
 pub mod serve;
 pub mod session;
 pub mod teams;
+pub mod trusted_proxies;
