@@ -325,6 +325,22 @@ which is never sent to a server. On the web, `/s` renders a public page outside 
 session call, French and English). A module's form plugs into `PublicShell`,
 reading its token with `publicTokenFromHash(location.hash)`.
 
+## Surveys
+
+The `surveys` module mails each recipient a private link to answer a survey
+anonymously.
+
+- A survey has at most 100 recipients (422 `too_many_recipients`) and needs
+  at least 3 to open. The cap keeps one survey within the core's 100 mails
+  per manager per hour.
+- Results (distribution, means, free texts) show only from 5 answers, per
+  survey and per question.
+- "Send a reminder" mails every recipient, answered or not, so the mail log
+  never reveals who answered. The mail says to ignore it if you already
+  answered; an answered recipient's link no longer works. One reminder per
+  survey every 24 hours. A reminder to 100 people uses the whole hour's
+  mail budget.
+
 ## Retries and shutdown
 
 A failed handler is retried 3 times (4 attempts in all), with exponential

@@ -352,6 +352,23 @@ l'application (aucun appel de session, français et anglais). Le formulaire
 d'un module se branche sur `PublicShell` et lit son jeton avec
 `publicTokenFromHash(location.hash)`.
 
+## Sondages
+
+Le module `surveys` envoie à chaque destinataire un lien privé pour répondre
+anonymement à un sondage.
+
+- Un sondage compte au plus 100 destinataires (422 `too_many_recipients`) et
+  en exige au moins 3 pour s'ouvrir. Ce plafond garde un sondage dans la
+  limite du noyau : 100 e-mails par manager et par heure.
+- Les résultats (répartition, moyennes, textes libres) ne s'affichent qu'à
+  partir de 5 réponses, par sondage et par question.
+- « Envoyer une relance » écrit à tous les destinataires, qu'ils aient
+  répondu ou non, pour que le journal des e-mails ne révèle pas qui a
+  répondu. Le message dit de l'ignorer si l'on a déjà répondu ; le lien d'un
+  destinataire ayant répondu ne fonctionne plus. Une relance par sondage
+  toutes les 24 heures. La relance d'un sondage de 100 personnes consomme
+  tout le budget d'e-mails de l'heure.
+
 ## Reprises et arrêt
 
 Un gestionnaire en échec est relancé 3 fois (4 tentatives en tout), avec un
