@@ -1,6 +1,6 @@
 //! The OpenAPI document of the Rust API (utoipa, OpenAPI 3.1), with the same `info` and
-//! security scheme as `apps/api/src/openapi.ts`. It grows as routes are ported;
-//! `tests/openapi_contract.rs` compares it with the committed `apps/api/openapi.json`.
+//! security scheme as `apps/api/src/openapi.ts`. It is the source of the committed
+//! `apps/api/openapi.json` (`src/bin/openapi.rs`), which `tests/openapi_contract.rs` checks.
 
 use serde_json::{Value, json};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};

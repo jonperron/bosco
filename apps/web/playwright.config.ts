@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig, devices } from '@playwright/test';
 
+import { RUST_ONLY_MODULES, rustBackend } from './e2e/backends';
+
 // The repository root .env (DATABASE_URL) is read when present; the environment wins.
 const rootEnv = fileURLToPath(new URL('../../.env', import.meta.url));
 if (existsSync(rootEnv)) {
@@ -24,7 +26,6 @@ const googleUrl = `http://localhost:${googlePort}`;
 const masterKeyFile = path.join(mkdtempSync(path.join(tmpdir(), 'bosco-e2e-')), 'master-key');
 writeFileSync(masterKeyFile, Buffer.alloc(32, 7).toString('base64'), { mode: 0o600 });
 
-const rustBackend = process.env['E2E_BACKEND'] === 'rust';
 const databaseUrl = process.env['DATABASE_URL'] ?? '';
 const local = {
   PORT: String(port),
@@ -59,15 +60,21 @@ const nestOnly = [
 function mixed(env: typeof local | typeof google, nestPort: number) {
   const publicPort = env.PORT;
   const rustPort = nestPort + 1;
-  const internal = (command: string, internalPort: number) => ({
+  const internal = (command: string, internalPort: number, extra = {}) => ({
     command,
     url: `http://127.0.0.1:${internalPort}/api/health`,
-    env: { ...env, PORT: String(internalPort), HOST: '127.0.0.1' },
+    env: { ...env, PORT: String(internalPort), HOST: '127.0.0.1', ...extra },
     reuseExistingServer: false,
   });
+  // The proxy sends every module route to Rust, which also enables the Rust-only modules. The
+  // Google servers enable no module (no BOSCO_MODULES).
+  const rustModules =
+    'BOSCO_MODULES' in env
+      ? { BOSCO_MODULES: [env.BOSCO_MODULES, ...RUST_ONLY_MODULES].join(',') }
+      : {};
   return [
     internal(nestCommand, nestPort),
-    internal(rustCommand, rustPort),
+    internal(rustCommand, rustPort, rustModules),
     {
       command: `node e2e/mixed-proxy.ts ${publicPort} ${nestPort} ${rustPort}`,
       url: `${env === local ? localUrl : googleUrl}/api/health`,
