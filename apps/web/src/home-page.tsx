@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { apiClient } from './api';
 import AuthPanel from './auth-panel';
+import BudgetPanel from './budget/budget-panel';
+import RenewalsCard from './budget/renewals-card';
 import type { Account } from './auth-panel';
 import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
@@ -58,6 +60,7 @@ const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
   teams: 'teams.title',
   tasks: 'tasks.title',
   surveys: 'surveys.title',
+  budget: 'budget.title',
   'plan-builder': 'career.plan.title',
   settings: 'nav.settings',
 };
@@ -67,6 +70,7 @@ const MODULE_LOADING = {
   'plan-builder': 'career.plan.loading',
   tasks: 'tasks.loading',
   surveys: 'surveys.loading',
+  budget: 'budget.loading',
 } as const;
 
 function firstNameOf(displayName: string): string {
@@ -129,6 +133,7 @@ export default function HomePage() {
   const careerEnabled = signedIn && modules !== null && modules.includes('career');
   const tasksEnabled = signedIn && modules !== null && modules.includes('tasks');
   const surveysEnabled = signedIn && modules !== null && modules.includes('surveys');
+  const budgetEnabled = signedIn && modules !== null && modules.includes('budget');
   // Signed out, every hash shows the home page with the sign-in card; the hash stays, so
   // signing in lands there. The plan builder page only exists while the career module runs:
   // it falls back to home once the module list says so, not while it is still loading.
@@ -136,7 +141,8 @@ export default function HomePage() {
     !signedIn ||
     (currentPage === 'plan-builder' && modules !== null && !careerEnabled) ||
     (currentPage === 'tasks' && modules !== null && !tasksEnabled) ||
-    (currentPage === 'surveys' && modules !== null && !surveysEnabled)
+    (currentPage === 'surveys' && modules !== null && !surveysEnabled) ||
+    (currentPage === 'budget' && modules !== null && !budgetEnabled)
       ? 'home'
       : currentPage;
 
@@ -159,6 +165,7 @@ export default function HomePage() {
     <div className="app-shell">
       <Sidebar
         account={account}
+        budgetEnabled={budgetEnabled}
         careerEnabled={careerEnabled}
         tasksEnabled={tasksEnabled}
         surveysEnabled={surveysEnabled}
@@ -187,14 +194,16 @@ export default function HomePage() {
         {shown === 'home' && careerEnabled && (
           <TodayCards surveys={surveysEnabled ? surveyAttention : []} />
         )}
-        {shown === 'home' && (tasksEnabled || (surveysEnabled && !careerEnabled)) && (
-          <div className="app-cards">
-            {tasksEnabled && <TodayTasksCard />}
-            {surveysEnabled && !careerEnabled && (
-              <SurveyAttentionCard attention={surveyAttention} />
-            )}
-          </div>
-        )}
+        {shown === 'home' &&
+          (tasksEnabled || (surveysEnabled && !careerEnabled) || budgetEnabled) && (
+            <div className="app-cards">
+              {tasksEnabled && <TodayTasksCard />}
+              {surveysEnabled && !careerEnabled && (
+                <SurveyAttentionCard attention={surveyAttention} />
+              )}
+              {budgetEnabled && <RenewalsCard />}
+            </div>
+          )}
 
         {/* One page at a time. AuthPanel keeps its slot on every page, only hidden: moving or
             unmounting it would lose the session state it owns. */}
@@ -209,7 +218,11 @@ export default function HomePage() {
           )}
           {shown === 'tasks' && tasksEnabled && <TasksPanel />}
           {shown === 'surveys' && surveysEnabled && <SurveysPanel />}
-          {(shown === 'plan-builder' || shown === 'tasks' || shown === 'surveys') &&
+          {shown === 'budget' && budgetEnabled && <BudgetPanel careerEnabled={careerEnabled} />}
+          {(shown === 'plan-builder' ||
+            shown === 'tasks' ||
+            shown === 'surveys' ||
+            shown === 'budget') &&
             modules === null && <p role="status">{t(MODULE_LOADING[shown])}</p>}
           {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
           {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}

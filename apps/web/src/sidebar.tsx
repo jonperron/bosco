@@ -27,6 +27,8 @@ function Icon({ size, children }: { size: number; children: ReactNode }) {
 
 interface SidebarProps {
   account: Account | null;
+  /** The budget module runs: its Budget screen is listed. */
+  budgetEnabled?: boolean;
   /** The career module runs: its Career & training screens are listed. */
   careerEnabled?: boolean;
   /** The page on screen: its link is marked current. */
@@ -45,6 +47,7 @@ function current(page: Page, currentPage: Page): { 'aria-current'?: 'page' } {
 /** The navy sidebar: brand, the screens that exist, and the signed-in manager at the bottom. */
 export default function Sidebar({
   account,
+  budgetEnabled = false,
   careerEnabled = false,
   currentPage = 'home',
   tasksEnabled = false,
@@ -108,6 +111,17 @@ export default function Sidebar({
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                   </Icon>
                   {t('surveys.title')}
+                </a>
+              </li>
+            )}
+            {budgetEnabled && (
+              <li>
+                <a href="#budget" {...current('budget', currentPage)}>
+                  <Icon size={18}>
+                    <rect x="2" y="6" width="20" height="13" rx="2" />
+                    <path d="M2 10h20M6 15h4" />
+                  </Icon>
+                  {t('budget.title')}
                 </a>
               </li>
             )}

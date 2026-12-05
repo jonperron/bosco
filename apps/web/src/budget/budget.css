@@ -1,0 +1,49 @@
+.budget-pickers,
+.budget-form,
+.budget-allocation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+}
+
+.budget-pickers label,
+.budget-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.budget-form h4,
+.budget-form-actions {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.budget-overview,
+.budget-rows {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.budget-overview th,
+.budget-overview td,
+.budget-rows th,
+.budget-rows td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.budget-allocation input {
+  width: 9em;
+}
+
+.budget-detail {
+  display: block;
+  font-weight: normal;
+  font-size: 0.875em;
+}
