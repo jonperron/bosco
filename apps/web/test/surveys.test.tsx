@@ -78,6 +78,12 @@ function answer(list: Survey[], one: Survey = list[0] ?? survey({})) {
 const bodyOf = (mock: typeof mocks.post, path: string) =>
   (mock.mock.calls.find(([called]) => called === path)?.[1] as { body: unknown } | undefined)?.body;
 
+/** Pastes a value in one go: typing it key by key re-renders the whole form per key. */
+async function fill(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, value: string) {
+  await user.click(field);
+  await user.paste(value);
+}
+
 beforeEach(async () => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   await i18n.changeLanguage('en');
@@ -103,20 +109,20 @@ describe('SurveysPanel', () => {
   it('creates a draft with questions and a team picked as recipients', async () => {
     answer([]);
     mocks.post.mockResolvedValue(ok(survey({ id: 's-new' }), 201));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<SurveysPanel />);
     await screen.findByText(/No survey yet/);
 
     await user.click(screen.getByRole('button', { name: 'New survey' }));
     const form = screen.getByRole('form', { name: 'New survey' });
-    await user.type(within(form).getByLabelText('Title'), 'Team climate');
+    await fill(user, within(form).getByLabelText('Title'), 'Team climate');
     await user.selectOptions(within(form).getByLabelText(/Language/), 'en');
-    await user.type(within(form).getByLabelText('Question'), 'How do you feel?');
+    await fill(user, within(form).getByLabelText('Question'), 'How do you feel?');
     await user.click(within(form).getByRole('button', { name: 'Add a question' }));
     const second = within(form).getByRole('group', { name: 'Question 2' });
-    await user.type(within(second).getByLabelText('Question'), 'Which day?');
+    await fill(user, within(second).getByLabelText('Question'), 'Which day?');
     await user.selectOptions(within(second).getByLabelText('Kind of answer'), 'choice');
-    await user.type(within(second).getByLabelText(/Options/), 'Monday{enter}Friday');
+    await fill(user, within(second).getByLabelText(/Options/), 'Monday\nFriday');
     // The team adds its members; one more picked by hand; one unticked again.
     await user.selectOptions(await within(form).findByLabelText('Team'), 't-1');
     await user.click(within(form).getByRole('button', { name: "Add the team's members" }));
@@ -151,13 +157,13 @@ describe('SurveysPanel', () => {
           saved = resolve;
         }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<SurveysPanel />);
     await screen.findByText(/No survey yet/);
     await user.click(screen.getByRole('button', { name: 'New survey' }));
     const form = screen.getByRole('form', { name: 'New survey' });
-    await user.type(within(form).getByLabelText('Title'), 'Team climate');
-    await user.type(within(form).getByLabelText('Question'), 'How do you feel?');
+    await fill(user, within(form).getByLabelText('Title'), 'Team climate');
+    await fill(user, within(form).getByLabelText('Question'), 'How do you feel?');
     const save = within(form).getByRole('button', { name: 'Save the draft' });
     await user.click(save);
     await user.click(save);
@@ -170,7 +176,7 @@ describe('SurveysPanel', () => {
     const draft = survey({ counts: { recipients: 2, sent: 0, answered: 0, missing: 0 } });
     answer([draft]);
     mocks.post.mockResolvedValue(refused(422));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<SurveysPanel />);
 
     await user.click(await screen.findByRole('button', { name: 'Team climate' }));
@@ -189,7 +195,7 @@ describe('SurveysPanel', () => {
       counts: { recipients: 4, sent: 4, answered: 2, missing: 2 },
     });
     answer([open]);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<SurveysPanel />);
 
     await user.click(await screen.findByRole('button', { name: 'Team climate' }));
@@ -211,7 +217,7 @@ describe('SurveysPanel', () => {
     });
     answer([open]);
     mocks.post.mockResolvedValue(refused(429));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<SurveysPanel />);
 
     await user.click(await screen.findByRole('button', { name: 'Team climate' }));
@@ -242,7 +248,7 @@ describe('SurveysPanel', () => {
       ],
     });
     answer([closed]);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<SurveysPanel />);
 
     await user.click(await screen.findByRole('button', { name: 'Team climate' }));
@@ -274,7 +280,7 @@ describe('the answer page', () => {
     mocks.post.mockImplementation((path) =>
       Promise.resolve(path.endsWith('/form') ? ok(form) : ok(undefined, 204)),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<Root pathname="/s" />);
 
     expect(window.location.hash).toBe('');
@@ -315,7 +321,7 @@ describe('the answer page', () => {
     mocks.post.mockImplementation((path) =>
       Promise.resolve(path.endsWith('/form') ? ok(form) : refused(404)),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<Root pathname="/s" />);
     await user.click(await screen.findByRole('button', { name: 'Envoyer mes réponses' }));
     await screen.findByRole('heading', { level: 1, name: 'This link does not work' });
@@ -336,7 +342,7 @@ describe('the answer page', () => {
     mocks.post.mockImplementation((path) =>
       Promise.resolve(path.endsWith('/form') ? ok({ ...form, language: 'en' }) : refused(429)),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<Root pathname="/s" />);
     await user.type(await screen.findByLabelText('Autre chose ?'), 'Merci');
     await user.click(screen.getByRole('button', { name: 'Send my answers' }));

@@ -180,8 +180,7 @@ export default function SurveysPanel() {
                 </button>
                 <span>
                   {t(`surveys.state.${each.state}`)}
-                  {each.state !== 'draft' &&
-                    ` · ${t('surveys.listCounts', { answered: each.counts.answered, sent: each.counts.sent })}`}
+                  {each.state !== 'draft' && ` · ${t('surveys.listCounts', each.counts)}`}
                 </span>
               </li>
             ))}
