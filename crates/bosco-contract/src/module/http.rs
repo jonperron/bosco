@@ -113,6 +113,7 @@ fn kind(error: &ContractError) -> &'static str {
         ContractError::AuditUnavailable => "audit_unavailable",
         ContractError::UnknownJob { .. } => "unknown_job",
         ContractError::JobDataTooLarge => "job_data_too_large",
+        ContractError::JobDataNotIds => "job_data_not_ids",
         ContractError::Job(_) => "job",
         ContractError::Key(_) => "key",
         ContractError::Rights(_) => "rights",

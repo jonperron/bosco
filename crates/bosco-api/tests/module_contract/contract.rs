@@ -110,6 +110,15 @@ async fn a_module_plugs_in_through_the_contract_only() {
             matches!(too_large, Err(ContractError::JobDataTooLarge)),
             "64 KiB bound"
         );
+        let mut text = Map::new();
+        text.insert("outer".into(), json!({ "people": [person.0, "Target"] }));
+        assert!(
+            matches!(
+                core.enqueue("record", text).await,
+                Err(ContractError::JobDataNotIds)
+            ),
+            "no text in job data"
+        );
         static NO_RIGHTS: ModuleManifest = ModuleManifest {
             rights: &[],
             ..MANIFEST

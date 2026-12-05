@@ -28,6 +28,7 @@ use crate::module_jobs::{MODULE_MAX_ATTEMPTS, module_queue};
 use crate::rights::ArchivedOneOnOne;
 use crate::{KeyError, ManagerContext, ManagerKeys, PersonId, RightsError, RightsService, TeamId};
 
+mod job_data;
 mod mail;
 pub use mail::{MAIL_LIMIT_PER_HOUR, MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH};
 
@@ -81,6 +82,10 @@ pub enum ContractError {
     UnknownJob { module: &'static str, name: String },
     #[error("Job data is larger than {MAX_JOB_DATA_BYTES} bytes.")]
     JobDataTooLarge,
+    /// Job data holds something other than ids: only numbers, booleans, null and person ids (hyphenated UUID
+    /// strings), under short ASCII identifier keys, so a person's erasure finds every trace.
+    #[error("Job data may hold only numbers, booleans, null and UUIDs, under identifier keys.")]
+    JobDataNotIds,
     /// The job could not be queued (the database).
     #[error(transparent)]
     Job(#[from] JobError),
@@ -528,7 +533,10 @@ impl CoreContract {
     /// transactional, as in Nest): its handler gets this manager's contract, whatever `data`
     /// says. Store a person's id as a bare, lowercase string value (`"personId": "<uuid>"`):
     /// that is how their erasure finds and deletes the job. `data` is at most
-    /// [`MAX_JOB_DATA_BYTES`] of JSON. Needs `jobs`.
+    /// [`MAX_JOB_DATA_BYTES`] of JSON and holds no text: numbers, booleans, null and hyphenated
+    /// UUID strings only, under short ASCII identifier keys (no personal text can outlive an
+    /// erasure there; keep text in the module's tables). Numbers are not checked: never store
+    /// personal values (a phone number, a birth date) as numbers either. Needs `jobs`.
     pub async fn enqueue(&self, name: &str, data: Map<String, Value>) -> Result<(), ContractError> {
         self.needs(ModuleRight::Jobs)?;
         if !self.module.jobs.contains(&name) {
@@ -540,6 +548,9 @@ impl CoreContract {
         let data = Value::Object(data);
         if data.to_string().len() > MAX_JOB_DATA_BYTES {
             return Err(ContractError::JobDataTooLarge);
+        }
+        if !job_data::holds_ids_only(&data) {
+            return Err(ContractError::JobDataNotIds);
         }
         let mut connection = self
             .services
