@@ -130,7 +130,16 @@ export default function TodayCards({ surveys = [] }: { surveys?: SurveyAttention
           )}
         </header>
         {overview === null ? (
-          <Pending load={load} onRetry={() => void reload()} />
+          <>
+            <Pending load={load} onRetry={() => void reload()} />
+            {/* The surveys do not wait for (or fail with) the 1:1s. */}
+            {attentionCount(surveys) > 0 && (
+              <ul className="today-attention">
+                <SurveyAttentionItems attention={surveys} />
+              </ul>
+            )}
+            <SurveyAttentionProblem attention={surveys} />
+          </>
         ) : (
           <>
             {attentionTotal > 0 ? (

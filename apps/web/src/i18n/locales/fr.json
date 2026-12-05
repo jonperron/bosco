@@ -762,7 +762,8 @@
         "invalid": "Vérifiez vos réponses : un texte fait au plus 2000 caractères.",
         "tooMany": "Trop de tentatives depuis ce réseau. Patientez un instant puis réessayez.",
         "failed": "Impossible d’envoyer vos réponses. Réessayez."
-      }
+      },
+      "loadFailed": "Impossible de charger le questionnaire. Réessayez."
     }
   }
 }

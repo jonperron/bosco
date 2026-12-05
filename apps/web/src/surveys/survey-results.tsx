@@ -11,7 +11,8 @@ function Distribution({ labels, counts }: { labels: string[]; counts: number[] }
   return (
     <ul className="survey-distribution">
       {labels.map((label, index) => (
-        <li key={label}>
+        // Two options may read the same: the position is the key.
+        <li key={index}>
           <span>{label}</span> <strong>{counts[index] ?? 0}</strong>
         </li>
       ))}

@@ -207,6 +207,7 @@ export default function SurveysPanel() {
           loadTeamMembers={loadTeamMembers}
           onSave={(fields) => void save(fields)}
           onCancel={() => setEditing(null)}
+          busy={busy}
         />
       )}
 

@@ -45,6 +45,8 @@ interface SurveyFormProps {
   loadTeamMembers: (teamId: string) => Promise<string[] | null>;
   onSave: (fields: SurveyFields) => void;
   onCancel: () => void;
+  /** A save is on its way: the button waits, so a double click makes one draft. */
+  busy: boolean;
 }
 
 /** Creates or edits a draft: title, language, closing day, questions and recipients. */
@@ -55,6 +57,7 @@ export default function SurveyForm({
   loadTeamMembers,
   onSave,
   onCancel,
+  busy,
 }: SurveyFormProps) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -228,7 +231,9 @@ export default function SurveyForm({
       </fieldset>
 
       <div className="survey-actions">
-        <button type="submit">{t('surveys.form.save')}</button>
+        <button type="submit" disabled={busy}>
+          {t('surveys.form.save')}
+        </button>
         <button type="button" onClick={onCancel}>
           {t('surveys.form.cancel')}
         </button>

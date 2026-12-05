@@ -13,6 +13,7 @@ export function useSurveyAttention(enabled: boolean): SurveyAttention {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
+    setAttention(null);
     void loadSurveys().then((loaded) => {
       if (!active) return;
       setAttention(
