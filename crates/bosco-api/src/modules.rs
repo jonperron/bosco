@@ -28,6 +28,7 @@ pub static REGISTERED_MODULES: &[&dyn Module] = &[
     &bosco_module_example_notes::EXAMPLE_NOTES,
     &bosco_module_surveys::SURVEYS,
     &bosco_module_tasks::TASKS,
+    &bosco_module_budget::BUDGET,
 ];
 
 /// The modules `BOSCO_MODULES` enables, in its order.
