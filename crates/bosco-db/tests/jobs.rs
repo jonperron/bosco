@@ -70,6 +70,16 @@ async fn db_now(pool: &PgPool) -> OffsetDateTime {
         .unwrap()
 }
 
+/// The delay is the documented one, never shorter (`before` was read first), and at most a few
+/// seconds longer for the time the call took.
+fn assert_backoff(delay: time::Duration, seconds: i64, case: &str) {
+    let expected = time::Duration::seconds(seconds);
+    assert!(
+        delay >= expected && delay < expected + time::Duration::seconds(5),
+        "{case}: {delay}"
+    );
+}
+
 async fn job_count(pool: &PgPool) -> i64 {
     sqlx::query_scalar("select count(*) from bosco_jobs.job")
         .fetch_one(pool)
@@ -184,11 +194,7 @@ async fn a_failure_backs_off_then_fails_once_every_attempt_is_spent() {
             else {
                 panic!("attempt {attempt} of 3 should be retried");
             };
-            let waited = (run_after - before).whole_seconds();
-            assert!(
-                (wait - 1..=wait).contains(&waited),
-                "attempt {attempt}: {waited} s"
-            );
+            assert_backoff(run_after - before, wait, &format!("attempt {attempt}"));
             assert_eq!(state_of(&pool, id).await.0, "pending");
             // Not claimable before its backoff ends.
             assert!(claim(&pool, &queues(), LEASE).await.unwrap().is_none());
@@ -223,7 +229,7 @@ async fn the_backoff_stops_at_five_minutes() {
         else {
             panic!("attempt 61 of 100 should be retried");
         };
-        assert!((299..=300).contains(&(run_after - before).whole_seconds()));
+        assert_backoff(run_after - before, 300, "attempt 61");
     })
     .await;
 }
@@ -494,6 +500,56 @@ async fn refuses_a_job_with_no_attempt_allowed() {
             panic!("max_attempts 0 should be refused");
         };
         assert_eq!(error.constraint(), Some("job_attempts_in_range"));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_kind_this_build_does_not_know_is_left_unclaimed_with_its_attempts() {
+    with_migrated_pool(|pool, _| async move {
+        // A newer schema: the kind check is widened and a newer instance queues a new kind.
+        sqlx::query("alter table bosco_jobs.job drop constraint job_kind_known")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let id: Uuid = sqlx::query_scalar(
+            "insert into bosco_jobs.job (queue, kind, name, max_attempts)
+             values ($1, 'future', 'later', 4) returning id",
+        )
+        .bind(QUEUE)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        for _ in 0..5 {
+            assert!(claim(&pool, &queues(), LEASE).await.unwrap().is_none());
+        }
+        let (state, attempts): (String, i32) =
+            sqlx::query_as("select state, attempts from bosco_jobs.job where id = $1")
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!((state.as_str(), attempts), ("pending", 0));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_tick_waiting_on_a_stalled_schedule_row_fails_instead_of_waiting_forever() {
+    with_migrated_pool(|pool, _| async move {
+        let now = db_now(&pool).await;
+        seed_schedule(&pool, SCHEDULE, now).await.unwrap();
+        let mut holder = pool.begin().await.unwrap();
+        sqlx::query("select 1 from bosco_jobs.schedule for update")
+            .execute(&mut *holder)
+            .await
+            .unwrap();
+        let started = std::time::Instant::now();
+        let stalled =
+            tick_schedule(&pool, SCHEDULE, DAILY_QUEUE, now + time::Duration::days(1)).await;
+        assert!(matches!(stalled, Err(JobError::Query(_))), "{stalled:?}");
+        assert!(started.elapsed() < Duration::from_secs(30));
+        holder.rollback().await.unwrap();
     })
     .await;
 }

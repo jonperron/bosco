@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update bosco_jobs.job\n         set state = case when attempts < max_attempts then 'pending' else 'failed' end,\n             finished_at = case when attempts < max_attempts then null else clock_timestamp() end,\n             locked_until = null,\n             last_error = 'lease expired'\n         where state = 'active' and locked_until < clock_timestamp()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "657fba638a9777c724fa7535cabbbc1d92ca0af2b118b3e76e8586a1c9dcad06"
+}

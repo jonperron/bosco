@@ -10,6 +10,7 @@ use std::future::Future;
 use bosco_db::access::{Handover, create_managed_person, hand_over_person};
 use bosco_db::accounts::{OidcIdentity, upsert_account_from_oidc};
 use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
+use bosco_db::jobs::{JobKind, NewJob, enqueue};
 use bosco_db::people_lock::PeopleLockError;
 use bosco_db::person_erase::{
     Eraser, ErasureError, ErasureRefusal, begin_person_erasure, find_departed_people,
@@ -18,6 +19,7 @@ use bosco_db::person_export::read_person_core_export;
 use bosco_db::sessions::create_session;
 use bosco_db::teams::{Membership, add_team_member, create_owned_team};
 use common::with_migrated_pool;
+use serde_json::json;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
@@ -633,6 +635,106 @@ async fn erasure_gives_up_within_the_bound_while_another_people_write_holds_the_
         );
         assert!(started.elapsed() < std::time::Duration::from_secs(10));
         drop(holder);
+    })
+    .await;
+}
+
+// --- job queue ---
+
+async fn queue_job(pool: &PgPool, manager: Option<Uuid>, data: serde_json::Value) -> Uuid {
+    let job = NewJob {
+        queue: "bosco-module.fixture",
+        kind: JobKind::Event,
+        name: "person.handed-over",
+        manager_id: manager,
+        data: &data,
+        max_attempts: 4,
+    };
+    let mut conn = pool.acquire().await.unwrap();
+    enqueue(&mut conn, &job).await.unwrap()
+}
+
+async fn finish_job(pool: &PgPool, id: Uuid, state: &'static str) {
+    sqlx::query("update bosco_jobs.job set state = $2, finished_at = now() where id = $1")
+        .bind(id)
+        .bind(state)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+async fn job_exists(pool: &PgPool, id: Uuid) -> bool {
+    let sql = "select count(*) from bosco_jobs.job where id = $1";
+    count(pool, sql, id).await == 1
+}
+
+#[tokio::test]
+async fn erasing_a_person_deletes_the_jobs_naming_them_and_only_those() {
+    with_fixture(|f| async move {
+        let target = f.target.to_string();
+        let pending = queue_job(&f.pool, Some(f.current), json!({ "personId": target })).await;
+        let nested = queue_job(
+            &f.pool,
+            None,
+            json!({ "payload": { "people": [{ "ref": target }] } }),
+        )
+        .await;
+        let finished = queue_job(&f.pool, Some(f.current), json!({ "subject": target })).await;
+        finish_job(&f.pool, finished, "done").await;
+        let other_person = queue_job(
+            &f.pool,
+            Some(f.current),
+            json!({ "personId": f.other.to_string() }),
+        )
+        .await;
+        let failed = queue_job(&f.pool, Some(f.current), json!({ "n": 1 })).await;
+        sqlx::query("update bosco_jobs.job set last_error = $2 where id = $1")
+            .bind(failed)
+            .bind(format!("Error: person {target} not found"))
+            .execute(&f.pool)
+            .await
+            .unwrap();
+        let no_person = queue_job(&f.pool, Some(f.current), json!({ "n": 1 })).await;
+        // The id as a key or inside a longer string is not the person.
+        let lookalike = queue_job(
+            &f.pool,
+            Some(f.current),
+            json!({ target.clone(): 1, "note": format!("{target}-x") }),
+        )
+        .await;
+
+        let checked = begin_person_erasure(&f.pool, f.target, Eraser::Manager(f.current))
+            .await
+            .unwrap();
+        checked.erase_core().await.unwrap().commit().await.unwrap();
+
+        for id in [pending, nested, finished, failed] {
+            assert!(!job_exists(&f.pool, id).await, "{id}");
+        }
+        for id in [other_person, no_person, lookalike] {
+            assert!(job_exists(&f.pool, id).await, "{id}");
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn erasing_a_manager_deletes_the_jobs_queued_for_them() {
+    with_fixture(|f| async move {
+        let queued = queue_job(&f.pool, Some(f.other), json!({})).await;
+        let finished = queue_job(&f.pool, Some(f.other), json!({})).await;
+        finish_job(&f.pool, finished, "failed").await;
+        let someone_elses = queue_job(&f.pool, Some(f.current), json!({})).await;
+
+        let checked = begin_person_erasure(&f.pool, f.other, Eraser::Manager(f.other))
+            .await
+            .unwrap();
+        checked.erase_core().await.unwrap().commit().await.unwrap();
+
+        for id in [queued, finished] {
+            assert!(!job_exists(&f.pool, id).await, "{id}");
+        }
+        assert!(job_exists(&f.pool, someone_elses).await);
     })
     .await;
 }
