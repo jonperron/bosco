@@ -1,38 +1,34 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:104a60f2718116b847cbc00f36ac15ccc5869290e27ebe3660b8fed6cf15f95c",
+  "pageVersion": "sha256:69aad5fb5b67d984600c7474cdd98db53277cad75ba57e301cd880864a615443",
   "claims": [
     {
       "id": "claim_7bc7ef94c3ab4bc1ab16086649d9bb98",
-      "statement": "The API on main registers sign-in, rights, people, teams, encryption keys, GDPR and the module framework, and compiles in the career and example-notes modules, which BOSCO_MODULES enables.",
+      "statement": "The server compiles in the career and example-notes modules, which BOSCO_MODULES enables.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/app.module.ts#L18-L44",
-          "version": "repo-lines-v1:sha256:9229f128c82fe73b8dcd83dfe431a9aa8f4a0a797471540360525f8f0640707b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1NTUzYTkzYThiMTkzNjQ1OTY5NWNiNDliODk1MTYwYzUzYmVjZjMwZjE5MWMxYmVjZGU3N2VlYzYwZmViNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5NmFmMTQ0YmQzNDg4MDYzYTJmZjhhMzBhNzAzM2FiNzU3OWIyZTJkMDQyMTZkZjhiN2M1MjY3M2ZkNGYxNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNWRhNjczYThhMGQxNDdhY2IwMmI2ZTE3MzIyNDRjOTA0ZTVlZTU2NzVjODdlZTI1YWMwZDdlMWRkYWQ3NWQifQ"
-        },
-        {
-          "resource": "repo://apps/api/src/modules/registry.ts#L1-L11",
-          "version": "repo-lines-v1:sha256:09f86dc2050d106fc9e893103302cabd9c36774592441e3971be823385dc48c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZjZiNTUzOGI3OGM1ODMzNTdjNmE3MGRlYjIwNmFhMDAxYmE4YjQ5YzUzZjFlOTJlNDRjNDI3YTNjMjgyZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkYjAwMjhkMjRlNzg4OTI1ZDEzMTAzZTMyYTYyNTY3YzVkZDQzZGVlMWIzMTJhZGYyNTg3YjlmNzE3YWZkNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyZTBiODI2MjkzYjdhZDQzNDY4YTNkMzZiMmE3Mjc5ODRmZjkzMGVmYjk2MzI5MTUwZDkyN2UyNzUwMTI0ZjcifQ"
+          "resource": "repo://crates/bosco-api/src/modules.rs#L23-L30",
+          "version": "repo-lines-v1:sha256:b3e423c64195ef9a2c180c2031a650b74c84a7a4878b36e540f512304c16577e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQxZjM0ZTFkMzJhYzkyZTc4MTg2NDlkYTExZTExMThhMGQ5M2ZkOWFlZDRkMmM4ODJmZWQ4MDZmNjgzMTI1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2RmNjc5MDE4ZDhmOWVlMWRhOGMzYzI1YjRhZjEyZTA2OWNhODE1MWM0Y2YzZmU5MWEwOTgwYjllM2RjOWFhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
         }
       ]
     },
     {
       "id": "claim_e4be57de37944de89a570653dfefd9bd",
-      "statement": "Contributors need Node.js 24 or newer with pnpm through corepack, and the full local check is lint, format:check, typecheck and test.",
+      "statement": "Contributors need Node.js 24 or newer with pnpm through corepack and the Rust toolchain, and the full local check is lint, format:check, typecheck and test.",
       "evidence": [
         {
-          "resource": "repo://CONTRIBUTING.md#L1-L20",
-          "version": "repo-lines-v1:sha256:fcb068a4a20afd4308715296bbcad1b3b756476c5e7dfed7a181f44c8ceb7dab:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNGM2ZmVhNWJiYzM5NGVmYjYyNGFmY2Q3NTg4YmI0MDYzNDVlNDY4ZjI4OTQ1NzQzOGRiMGU4YzBjMjI5MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiMWE4MmM5MjVlOTkyNDk5MzU5OTJhNGM0YWM3Y2QxOTU4ZjY4N2NiODhlN2U5ZGJjYjEzMjlmZjIwMzVhOWEifQ"
+          "resource": "repo://CONTRIBUTING.md#L8-L20",
+          "version": "repo-lines-v1:sha256:47eed4fae45006624a4c0b3b0d4bb8577747a282e952b0be734a9d16c2bd4202:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxMjBiMDcxOGVkMDQwNmVmMzc2OWViMzRjN2E4NjNkNzNmMzlmOWE5N2JmYWRhZTE4NjRhMzdjY2RmMDgxZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MWE0ZjlmYTQ5ZjY4ODBiMWQyMTU0OTVlNTg1NzE1ODRlNjFkNjdmMTcxMjkyZDM2Y2Q1MzY2MjlmZDMwMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4MjA5ZDM2NWZhYmNiNDBkNjYyYWE1MDllNTAzMTY4ZWUxMTljZDk4ZGEyODlhYWRmMmExZDVlYjBhNTk2NjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhNWM5N2IyOTRhMTkwNGQzNzJjZmJiZjljMWNhMTQxZTg4OTk0OTRiYWE2MDU2NDI2ZTRjMTc0NDRiZTQzMjEifQ"
         }
       ]
     },
     {
       "id": "claim_207c1041687f43478d422c0233f680d9",
-      "statement": "The API dev script builds with tsc and runs dist/main.js under node --watch and the web dev script runs Vite.",
+      "statement": "The server runs locally with cargo run -p bosco-api and the web dev script runs Vite.",
       "evidence": [
         {
-          "resource": "repo://apps/api/package.json#L7-L18",
-          "version": "repo-lines-v1:sha256:8d8d3cfb4d3b5d658320c4aad9d5c3ab5b39865036e806611dd02b2dc7300587:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODMzZDU5NDljMDNhNDBjYTk1MjQ5MTYxMGE2NjU5NjQ0YjNhYTQ2NjM2MmY3OTkwMjBkYmYxOTgxNTQ3ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZDU5ZmQzNTk5YzNhNWQzYWQ4OWM5ODY1MGYxZGE0OWRjMDk5MmM0NzVkMzNhMDg0MmEzYjUxZTJhYTgxMDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMGNhNWIwNWU0NDcxYTc3MDFhMmVkZDUyMjA1MTZkN2YyOWExN2RmNGE3NmJiMmVkYWNkZTVkZjkwY2U4MTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0MDVmODkyNmQxYTdlYWIxZDEzZDFmMDdkYjZiOWU5ZjM4MGYwOGEwODcyNDUzMGRkYTVhMmUwNmEyODdjNDgifQ"
+          "resource": "repo://CONTRIBUTING.md#L26-L34",
+          "version": "repo-lines-v1:sha256:1d430a31e7ee6ba3d1e4a2d5c54b596bfd93e7981cbed6653cb36e087230915d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0OTkxZDA1Yzc1NzMxM2JkOTU0NGQ3YWVjOTg2ZjA2NjMwYTE1MDU3MWRmYTE3NTI1YzVhNGU2ZWQ3ZDAzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjYyNDkxYjY1ZjMzOTZiZWQwMjhlNmZiZGZkN2IwYWQzZDQ3ZTkxMzhmODk1YmY5M2VlZDIwYmI1OGY5NmY1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjk0ODFkMWNiOGFhNjRmNGFkZDU3YTllYTc2ZjEzMWExNzBhNzc0OTVlMDQyOTU1ZWE0YTA5Y2Q1ZmIwMGRkZiJ9"
         },
         {
           "resource": "repo://apps/web/package.json#L8-L17",
@@ -42,49 +38,49 @@
     },
     {
       "id": "claim_3f07dbd3148545adb7451d3aa7478417",
-      "statement": "The local database starts with docker compose up -d postgres and a copied .env, then pnpm db:migrate and pnpm db:seed.",
+      "statement": "The local database starts with docker compose up -d postgres and a copied .env; the server migrates it at startup and pnpm db:seed adds demo data.",
       "evidence": [
         {
-          "resource": "repo://CONTRIBUTING.md#L26-L28",
-          "version": "repo-lines-v1:sha256:5093b19d49a8bfe2800667e075c88fc2f3fb6d7e9e9e39e9f50035d7d38a7f8b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM2Y2Y3ZGJjMTQ3ZDQ0ZTA1ODY3ODg3NzJjM2JkZjFlZTkyN2IxY2RkNjljN2VlMDMyMzdkMzIxMzI1MDFmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQ2OWRlOGU2OTZkYTIzZmRlZjJkYjc0MjQzNTViNDNmYTVkYjRmMjhjZTkwNDY1NmNlOGVjODI5MmRkYWFjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQxYjI0ODJhNTc2N2YwM2ZhZjM0YWZjYjlhNGJiMGFhODE4YWIwNGU4NTgxYTRjYTY1ZTcyMGRkMmRjYzRlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmNlYzM3ZDU0ZjE4YTk2NzBiYzE5YWU3ZTg5OGE3ZTlkZGVhNGNkMDY2ODRiYjkwMWNlZWZkYTRiMjkzZWJhNyJ9"
+          "resource": "repo://CONTRIBUTING.md#L26-L34",
+          "version": "repo-lines-v1:sha256:1d430a31e7ee6ba3d1e4a2d5c54b596bfd93e7981cbed6653cb36e087230915d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0OTkxZDA1Yzc1NzMxM2JkOTU0NGQ3YWVjOTg2ZjA2NjMwYTE1MDU3MWRmYTE3NTI1YzVhNGU2ZWQ3ZDAzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjYyNDkxYjY1ZjMzOTZiZWQwMjhlNmZiZGZkN2IwYWQzZDQ3ZTkxMzhmODk1YmY5M2VlZDIwYmI1OGY5NmY1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjk0ODFkMWNiOGFhNjRmNGFkZDU3YTllYTc2ZjEzMWExNzBhNzc0OTVlMDQyOTU1ZWE0YTA5Y2Q1ZmIwMGRkZiJ9"
         }
       ]
     },
     {
       "id": "claim_52c6393cebad401c930e7f5952185f61",
-      "statement": "The API refuses to start without DATABASE_URL and applies the migrations at startup.",
+      "statement": "The server refuses to start without DATABASE_URL and applies the migrations at startup.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/config/env.ts#L185-L186",
-          "version": "repo-lines-v1:sha256:fa968d1f0473fc230db84da2d70868c3ac0eb96cd61d5b37de5d075fff830a6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgyOTE2ZWRhM2FlMjY4ZGZmOWU1MjgwNzY0YmFjMGIwYzMwZTZlZWZjNGY0ZmEyY2RhYWY4OWVhOTg5YjlkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWE0Yjk3Y2MxMDgxMDQzODg5NGYxZWZlZWNiOGFkYmFlYzQ0YTNjYWQxZjkxYmJlNjlmYWZiZmZiNDVkYjY5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UzMmZiOGM4MjhjMzc2ODAzYThjNGYwZTc3YmQzNWExZjEyOTdjZGNmMzM4ZGNkZjQ5YjcyNDMxNDFmOGUyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWMzOTM4YmIxYTMxMjUyYTIxNjgwMmI5YTY0ZWYwYTdkZWE3NzBjODBlYzdlZTk0MzdlYzVlYmFhMmY5MmYzMSJ9"
+          "resource": "repo://crates/bosco-api/src/config.rs#L330-L335",
+          "version": "repo-lines-v1:sha256:059b3e482ba3876c995ea2a7200d9a60c486766692be67ca9f4228b78987f63a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFmM2MzZGJkYmMzYmE0Njg2YzU0NDMwNGM0ZWZkM2FmNTA5YmM4YzhlN2I4MDVmNjk1Yzg5ZTZkZjkxZGRhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdiNzM5OTM5ZGU1NTg1OWI0NTg4MDQxYzAyNmU1OGQ3MmYzNTgxYzBkOTJmZDAxNjczYmY5NzQ1NjM2YzhmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY3NzlkMjY4YzljY2YyOThmODczYWNmZWY4ZWFlYmQ3NDY1MDIxY2U4NWFkMmZkYzdkNjhkMDY2YjViMDcxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWExMzk4NTkwYmMxMmJhZDQ1ZDYwYTNhZDFkZTJmMTgyZTE3OWQyM2RkNGNiMWU5NjIwNDZlNjg3ODU3NjY2ZCJ9"
         },
         {
-          "resource": "repo://apps/api/src/main.ts#L32-L34",
-          "version": "repo-lines-v1:sha256:b4baf38d434c9f0dd207e3528bfcaa4637042e28b2ee02e049205c2301c75349:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmViMWIxNTI0MTllMTU4NTBiZjM4MWM5MjBjZjQ0YmM2Y2Q3Mjg5MDQzODQ5MDNhOTI2ZDBlOTA3MDAyYzk1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGViN2IzOTZkNTZhYzBiMmQ5YjM2NGE2MGI3N2U5YjViZjFjZmVhMzI1MjMyZTM4OTZhOTIyNzZiNGEzMTM1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2IzNzdlZDAzMDVjY2QxMzJlZTQ3MGFkZTYzZWU0MjI1NTkzZmM3MWZkYjlhZmFhYmEwZDNmNjA3NzYyNzE3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTkyYzdjODk1NzQzN2ZjYzNmOTdiMTgxYTIzY2U4OWIwZGU0NWY1NWE5NTJjMDg1NzkzN2E3NTViZDA4OWIwMSJ9"
+          "resource": "repo://crates/bosco-api/src/main.rs#L170-L176",
+          "version": "repo-lines-v1:sha256:71e0273b2bc84f68392e96c9d0328e8d4c9672db2cabf6629a8c1aaeb5db06a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY2MjJmNWEzM2M1MGZmZTczY2I0ZWMzYmM2ODA0ZTU2YTQzYmViOWZhODgyMzk3MTE4NGU3NDIxZTNiNzI3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdhY2M1MjQwZDE2YTRlODY2YWFhZmVmZjQxM2JhOGMxYzY0ZDY1NDlkMTExMzQ5ZGI4ZWZkZThmNjM2MzA3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzVmNmY0NjZlNTljZmMzMDcwM2M0NWY3MmFmNjVkZTU0YWMzNjNkMzU0Y2MxYTMzMzAzNTBhY2Q0NTI0MzRjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzE0ZWE5NjNmMmE0NTQ2MTc4NmRjYTk3NWExNDgzZGQxZWJiYjg5NmU5ZjM1ZjE1MWUzOGYyYmM1M2FlZTk2OCJ9"
         }
       ]
     },
     {
       "id": "claim_a1e6751bf6334266a17e339b2debfe9f",
-      "statement": "Since lot R7 the Docker image runs the Rust axum server bosco-api from crates/, and the NestJS API stays in the repository as the legacy stack an install can roll back to.",
+      "statement": "The Docker image runs the Rust axum server bosco-api from crates/; the Node image is gone and rolling back to it is no longer possible.",
       "evidence": [
         {
           "resource": "repo://Dockerfile#L1-L4",
           "version": "repo-lines-v1:sha256:d34a6b18ee229413d2a6da7360b1919602628cbcb0316d113152f97aa64bbe4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNDhiZDc1OGEwNGIyNTgwYzYwMjFhODZkZmJjZTIxMWYwMTVhMWRkNWNjNGYzOWMxM2I2ZWNmZTE1NzI5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzlhYzE5YTk4NjNkODMzYTBlOGVmNTgxZWQ3ZjE1OTcwN2JiY2UwYTg5NTc0NGE2ZjNjNzBkZTkxYmVlZjgwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ0Y2I2NzZiNTYwY2IwY2E2NjMwMDMwNDFkNjczNTRhNzY1MGJjYTQ0Y2FmNDNkMjk3YTQ1MmNjNTY4NTQ0MiJ9"
         },
         {
-          "resource": "repo://Dockerfile#L44-L57",
+          "resource": "repo://Dockerfile#L43-L56",
           "version": "repo-lines-v1:sha256:506d476a5b3bd9fac5fdc0e50d02f02eef40ef8f15be9599125a2cbedc3654b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDQ1MjQ3ZTUyNzgyMTE3N2E4ZmQ3YjA4ODRlMDJjNmQ5NTIyZWY3MDAzMmE2MWExM2IzZmY3YWEyYzg2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODVkODIwOWZmMmJmYzExYTM3ZTRlODFkNTU2MTQ2ZTNkZTYyNzI4ZjkzZGQ4MWE5NGQ2NjkyYTEwOWMwYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyY2M1MDk4ZDUyNzZhNGYzYWMzMzk3NjA5MTRlZTFhZmU3OWJmZjM2MzZmOWRiMGRiNTU2ZGY5MGY4ODA2MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://docs/install.en.md#L215-L227",
-          "version": "repo-lines-v1:sha256:17bf34734061bbd53df27265aa4958a7e48364128fef08d8ed3b45b3e3cf9a61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNjkyMWQzNWI5NTYyZGI2OGI4NDY5ZDE4OTg3MWM0M2Q4YjJiMjRiNzRkYWUzZGE2N2FkMmY3ZTMyYzJlM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNDM3NjI4NzY3YWY2ODZhM2EyNGVjNGRmZWM1OGE2MmUwYTQwNGIzZTRiNDZkYTE1ODEwMDkyOGE3ZTczMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyNzRlZmJlNmMwY2IxODQ5N2Y4MDkxODdhYzE0MmNhOTE1MzYyNzZlNjM5OGQxNGRlNTUwODI4OTE4NjA0ZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYzgxYWRmOTdkNzJhNTgyYTM2N2E0NWNiZjJmNWVjZmEwZTJjNTQ4ZDdhY2JlYjVhZjNjNTUwZjRkODdhMzQifQ"
+          "resource": "repo://docs/install.en.md#L226-L242",
+          "version": "repo-lines-v1:sha256:a1dadbf0984f03da6546576b0c7c68650d3667b3d65aaf1cdf21ea2aafaca79e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNDA4MmQ0NzlhNzgwNGFkN2NlZGE5ZTRhNTI3Nzg2MGEyMTYyNTZhYjEwMjg3NTcyOGZkZWJjYmI5ZDk3MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZGRmYTk5OGIwYjcwNWM1YTgzOWIxYTgzMTk1NmJmNmQ5ZDI1YmZlNGJjYTBiODFiZTU4MDkzNzUyZGUxOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhOTMzMTczYmFhNDc3NmFkMGRjMjQzZTQ0YmFkNjc0NjY5NWVlNGFkMTMzOWYyNTZlYmJlZTRhYjFlYWIzMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYzgxYWRmOTdkNzJhNTgyYTM2N2E0NWNiZjJmNWVjZmEwZTJjNTQ4ZDdhY2JlYjVhZjNjNTUwZjRkODdhMzQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T12:51:12.137Z"
+    "at": "2026-12-05T14:41:10.814Z"
   }
 }

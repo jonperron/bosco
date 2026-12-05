@@ -8,12 +8,12 @@ sources:
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
-  - id: openwiki-source-ec46bf0d04d6926ce46b7842
+  - id: openwiki-source-7b95f3542ec0498e55dac15e
+    resource: repo://apps/api/test/openapi-retry-after.test.ts
+  - id: openwiki-source-d7d1514c78aaf154343756c2
     resource: repo://crates/bosco-api/src/bin/openapi.rs
-  - id: openwiki-source-5f5698afcf9a6a239ca065c8
-    resource: repo://apps/api/src/app.factory.ts
-  - id: openwiki-source-038c41565c7f62c38c95c82e
-    resource: repo://apps/api/src/openapi.ts
+  - id: openwiki-source-f3e1fd25fbfd3f3497fb45a3
+    resource: repo://crates/bosco-api/src/openapi.rs
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-a01dbff3e81be145d175fe58
@@ -22,18 +22,18 @@ sources:
     resource: repo://packages/api-client/src/client.ts
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
+generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T14:41:10.814Z
 ---
 
 # OpenAPI contract flow
 
 The API's HTTP contract is generated from code, committed, checked in CI,
 and consumed by a generated typed client. No hand-written `fetch` crosses
-the boundary. Since the 2026-12-05 decision, Rust is the source of the
-contract; Nest stays until R7 but only has to be a subset of it.
+the boundary. The Rust server (`crates/bosco-api`) is the only source of the
+contract.
 
 ```text
 utoipa document, OpenAPI 3.1.0      (crates/bosco-api/src/openapi.rs)
@@ -53,9 +53,7 @@ createApiClient(baseUrl)            (used by apps/web)
 `openapi::document` in `crates/bosco-api/src/openapi.rs` is the single place
 the document is built; a Rust module also mounts its own document there.
 The live `/api/docs-json` (when `API_DOCS_ENABLED=true`) and the committed
-file both come from it, so they cannot drift apart. Nest's
-`buildOpenapiDocument` (`apps/api/src/openapi.ts`) still serves Nest's
-Swagger UI until R7 (see [API application](api.md)).
+file both come from it, so they cannot drift apart.
 
 ## Generating the committed contract
 
@@ -63,8 +61,9 @@ Swagger UI until R7 (see [API application](api.md)).
 (`crates/bosco-api/src/bin/openapi.rs`) writes `apps/api/openapi.json` with
 object keys sorted recursively (array order preserved), every registered
 module enabled, so a diff only shows real contract changes. The file is
-listed in `.prettierignore` because the generator owns its formatting. The
-Nest script `generate-openapi.mjs` and `generate:openapi` are gone.
+listed in `.prettierignore` because the generator owns its formatting. It
+writes to `openapi.json.partial` and renames, so an interrupted run never
+leaves a truncated contract.
 
 ## Guards
 
@@ -74,10 +73,9 @@ Nest script `generate-openapi.mjs` and `generate:openapi` are gone.
   the CI `quality` job (see [Development workflow](../workflows/development.md)).
 - `crates/bosco-api/tests/openapi_contract.rs`: the committed file equals the
   Rust document.
-- `apps/api/test/openapi-nest-subset.test.ts` (Vitest unit, part of
-  `pnpm test`): every path, schema and other component or top-level field
-  of Nest's document is identical in the committed file, except the
-  `openapi` version. Paths only Rust serves are allowed.
+- `apps/api/test/openapi-retry-after.test.ts` (Vitest unit, part of
+  `pnpm test`) reads the committed file and checks that every 429
+  and 503 answer declares a `Retry-After` header.
 
 ## The typed client: `@bosco/api-client`
 
@@ -98,8 +96,7 @@ typecheck. Outside turbo, run `generate` before `typecheck`
 
 ## Changing an endpoint
 
-1. Change the handler or schema in `crates/bosco-api` (and, until R7, the
-   Nest controller or DTO so Nest stays a subset).
+1. Change the handler or schema in `crates/bosco-api` (or the module crate).
 2. `cargo run -p bosco-api --bin openapi` and commit
    `apps/api/openapi.json`.
 3. Let turbo regenerate the client (or run

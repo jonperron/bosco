@@ -7,22 +7,20 @@ sources:
   - resource: repo://packages/db/src/schema.ts
   - resource: repo://packages/db/src/audit-log.ts
   - resource: repo://packages/db/src/person-erase.ts
-  - resource: repo://apps/api/src/gdpr/person-erase.service.ts
-  - resource: repo://apps/api/src/gdpr/retention.service.ts
-  - resource: repo://packages/db/migrations/0008_audit_log.sql
-  - resource: repo://apps/api/src/modules/core-contract.ts
-  - resource: repo://packages/db/test/audit-log.integration.test.ts
-  - resource: repo://apps/api/test/modules/core-contract-audit.integration.test.ts
+  - resource: repo://crates/bosco-db/migrations/0008_audit_log.sql
+  - resource: repo://crates/bosco-contract/src/module/contract.rs
+  - resource: repo://crates/bosco-db/src/jobs.rs
+  - resource: repo://crates/bosco-db/src/person_erase.rs
+  - id: openwiki-source-35d4c06c630a7fdf3ca5b190
+    resource: repo://crates/bosco-api/src/config.rs
   - id: openwiki-source-d29350fed702c7e19fe63010
     resource: repo://crates/bosco-contract/src/jobs.rs
   - id: openwiki-source-aa2c10f7d5bd32049a60822f
     resource: repo://crates/bosco-core/src/retention_job.rs
-  - id: openwiki-source-0b2fbb001bfce963be344f52
-    resource: repo://docs/install.en.md
+generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T12:51:12.137Z
-generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
+    at: 2026-12-05T14:41:10.814Z
 ---
 
 # GDPR and audit (lot 8)
@@ -63,8 +61,8 @@ One row per access to private data. Columns:
 
 ## Decrypt audit in the core contract
 
-`buildCoreContract` (`apps/api/src/modules/core-contract.ts`) is the only way
-a module decrypts. Its `decrypt`:
+`CoreContract` (`crates/bosco-contract/src/module/contract.rs`) is the only
+way a module decrypts. Its `decrypt`:
 
 1. decrypts for the session manager under the module-bound purpose;
 2. appends `{ actor: session manager, action: 'decrypt', module: <name>,
@@ -76,14 +74,14 @@ recorded when it queued the work, so that manager is the actor.
 
 The core writes the row, so a module cannot skip it. If the write fails, the
 plaintext is zeroed, only the driver error code is logged, and the module gets
-a `ServiceUnavailableException` (503) with a fixed message: no access without
+a 503 with a fixed message: no access without
 a trace. A decryption that fails writes nothing. `subject_person_id` stays
 null for decrypt rows: the contract does not know whom a ciphertext is about.
 
-Tests: `packages/db/test/audit-log.integration.test.ts` (append, closed set,
-rows kept after the person is deleted) and
-`apps/api/test/modules/core-contract-audit.integration.test.ts` (row on
-decrypt, none on a failed decrypt, decrypt refused when the insert fails).
+Tests: `crates/bosco-db/tests/audit_log.rs` (append, closed set, rows kept
+after the person is deleted) and `crates/bosco-api/tests/module_contract/`
+(row on decrypt, none on a failed decrypt, decrypt refused when the insert
+fails).
 
 ## Export of one person
 
@@ -188,10 +186,7 @@ note, because module writes do not take the people lock.
 The shipped Rust server runs the purge once a day at 03:00 UTC from a
 `bosco_jobs` schedule row (one run whatever the instance count; a run missed
 while every instance was down runs at the next start; see [Rust API
-crate](rust-api.md)). An install upgraded from the Node image gets its first
-purge at the next 03:00 UTC, not at once. The legacy Nest stack
-(`apps/api/src/gdpr/retention.service.ts`) ran the same purge from a pg-boss
-schedule.
+crate](rust-api.md)). The same daily task then prunes finished job rows.
 Settings in `.env`, days from 1 to 9999:
 
 - `AUDIT_LOG_RETENTION_DAYS` (365, or `off`): deletes older audit entries.
@@ -204,8 +199,9 @@ Settings in `.env`, days from 1 to 9999:
   optional `purge` hook as the module's role (see [Module
   framework](modules.md)); startup refuses a module without a hook.
 - `JOB_RETENTION_DAYS` (7, never off): the daily job deletes finished
-  `bosco_jobs` rows older than it, whatever their payload (payloads name
-  person ids); pending rows are kept (Nest mapped it to pg-boss `deleteAfterSeconds`).
+  `bosco_jobs` rows (state `done` or `failed`, by `finished_at`) older than
+  it, whatever their payload (payloads name person ids); pending and active
+  rows are kept, so a disabled module's work waits for it.
 
 Each enabled category appends one audit row `purge` (actor null, subject
 null, `module` set for a module), with purpose `audit-log deleted=N`,

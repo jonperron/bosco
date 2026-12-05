@@ -17,7 +17,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T14:41:10.814Z
 ---
 
 # Conventions: factory loop, worktrees and merging
