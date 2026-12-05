@@ -262,20 +262,26 @@ pub async fn prune(executor: impl PgExecutor<'_>, before: OffsetDateTime) -> Res
 }
 
 /// Creates the schedule `name`, first due at `next_run`, unless it exists: every instance seeds
-/// at startup and there is still one schedule.
+/// at startup and there is still one schedule. A writer stalled on the row fails it after 5 s,
+/// as [`tick_schedule`], rather than holding up the runner.
 pub async fn seed_schedule(
-    executor: impl PgExecutor<'_>,
+    pool: &PgPool,
     name: &str,
     next_run: OffsetDateTime,
 ) -> Result<(), JobError> {
+    let mut tx = pool.begin().await?;
+    sqlx::query!("set local lock_timeout = '5s'")
+        .execute(&mut *tx)
+        .await?;
     sqlx::query!(
         "insert into bosco_jobs.schedule (name, next_run) values ($1, $2)
          on conflict (name) do nothing",
         name,
         next_run,
     )
-    .execute(executor)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(())
 }
 

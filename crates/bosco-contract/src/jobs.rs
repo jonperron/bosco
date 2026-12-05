@@ -231,10 +231,6 @@ impl Runner {
             |stopped: &watch::Receiver<bool>| *stopped.borrow() || stopped.has_changed().is_err();
         let mut next_tick = tokio::time::Instant::now();
         while !halted(&stopped) {
-            if !self.daily.is_empty() && tokio::time::Instant::now() >= next_tick {
-                self.tick().await;
-                next_tick = tokio::time::Instant::now() + self.config.tick_interval;
-            }
             match jobs::expire_leases(self.services.pool()).await {
                 Ok(0) => {}
                 Ok(taken_back) => tracing::warn!(
@@ -244,6 +240,12 @@ impl Runner {
                 Err(error) => tracing::error!("Job lease expiry failed: {error}"),
             }
             while !halted(&stopped) && !queues.is_empty() {
+                // Here, not before the drain: a backlog of module work must not hold up a
+                // daily schedule.
+                if !self.daily.is_empty() && tokio::time::Instant::now() >= next_tick {
+                    self.tick().await;
+                    next_tick = tokio::time::Instant::now() + self.config.tick_interval;
+                }
                 match jobs::claim(self.services.pool(), &queues, self.config.lease).await {
                     Ok(Some(job)) => self.run_one(job).await,
                     Ok(None) => break,
