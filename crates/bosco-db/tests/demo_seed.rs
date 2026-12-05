@@ -75,17 +75,38 @@ async fn the_seed_refuses_a_local_install_that_holds_real_people() {
     .await;
 }
 
+/// An account with no person, so only the account guard can refuse the seed.
+async fn insert_unlinked_account(pool: &PgPool, subject: &str, email: &str) {
+    sqlx::query(
+        "insert into core.account (oidc_subject, email, display_name) values ($1, $2, 'A')",
+    )
+    .bind(subject)
+    .bind(email)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
 #[tokio::test]
 async fn the_seed_refuses_an_install_where_a_google_manager_signed_in() {
     with_migrated_pool(|pool, url| async move {
-        let identity = OidcIdentity {
-            subject: "1234567890".to_owned(),
-            email: "manager@corp.test".to_owned(),
-            display_name: "Signed-in manager".to_owned(),
-        };
-        upsert_account_from_oidc(&pool, &identity).await.unwrap();
+        insert_unlinked_account(&pool, "1234567890", "manager@corp.test").await;
 
         let refused = try_seed_demo_data(&url).expect_err("a real account blocks the seed");
+        assert!(
+            refused.contains("Refusing to seed"),
+            "refusal message: {refused}"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn the_seed_refuses_an_unlinked_local_account() {
+    with_migrated_pool(|pool, url| async move {
+        insert_unlinked_account(&pool, "local", "manager@localhost").await;
+
+        let refused = try_seed_demo_data(&url).expect_err("an unlinked local account blocks it");
         assert!(
             refused.contains("Refusing to seed"),
             "refusal message: {refused}"
