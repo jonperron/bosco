@@ -172,6 +172,61 @@ describe('SurveysPanel', () => {
     await waitFor(() => expect(screen.queryByRole('form', { name: 'New survey' })).toBeNull());
   });
 
+  it('keeps a draft’s recipients and waits to save while the people cannot be read', async () => {
+    const draft = survey({ personIds: ['p-0', 'p-1', 'p-2'] });
+    answer([draft]);
+    const reads = mocks.get.getMockImplementation();
+    mocks.get.mockImplementation((path, options) =>
+      path === '/api/people'
+        ? Promise.resolve(refused(500))
+        : (reads?.(path, options) ?? Promise.resolve(refused(404))),
+    );
+    const user = userEvent.setup({ delay: null });
+    render(<SurveysPanel />);
+    await user.click(await screen.findByRole('button', { name: 'Team climate' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const form = screen.getByRole('form', { name: 'Edit the draft' });
+    await screen.findByText(/The people to ask could not be loaded/);
+    expect(within(form).getByRole('button', { name: 'Save the draft' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
+  it('keeps a new selection when an earlier action lands', async () => {
+    const other = survey({ id: 's-2', title: 'Other survey', state: 'closed' });
+    const draft = survey({ counts: { recipients: 3, sent: 0, answered: 0, missing: 0 } });
+    answer([draft, other]);
+    mocks.get.mockImplementation((path, options) => {
+      if (path === '/api/modules/surveys/surveys') return Promise.resolve(ok([draft, other]));
+      const id = (options as { params: { path: { id: string } } }).params.path.id;
+      return Promise.resolve(ok(id === 's-2' ? other : draft));
+    });
+    let opened: (value: Answer) => void = () => undefined;
+    mocks.post.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          opened = resolve;
+        }),
+    );
+    const user = userEvent.setup({ delay: null });
+    render(<SurveysPanel />);
+    await user.click(await screen.findByRole('button', { name: 'Team climate' }));
+    await user.click(await screen.findByRole('button', { name: 'Open and send the links' }));
+    await user.click(screen.getByRole('button', { name: 'Other survey' }));
+    await screen.findByRole('article', { name: 'Other survey' });
+    opened(ok(survey({ state: 'open' })));
+    // The open landed: the list reloads once more.
+    await waitFor(() =>
+      expect(
+        mocks.get.mock.calls.filter(([path]) => path === '/api/modules/surveys/surveys'),
+      ).toHaveLength(2),
+    );
+    expect(await screen.findByRole('article', { name: 'Other survey' })).toBeDefined();
+    expect(screen.queryByRole('article', { name: 'Team climate' })).toBeNull();
+  });
+
   it('shows the 422 of a survey opened with fewer than 3 recipients', async () => {
     const draft = survey({ counts: { recipients: 2, sent: 0, answered: 0, missing: 0 } });
     answer([draft]);
