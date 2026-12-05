@@ -23,9 +23,13 @@ use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 
 use super::{ModuleManifest, ModuleRight};
+use crate::Mailer;
 use crate::module_jobs::{MODULE_MAX_ATTEMPTS, module_queue};
 use crate::rights::ArchivedOneOnOne;
 use crate::{KeyError, ManagerContext, ManagerKeys, PersonId, RightsError, RightsService, TeamId};
+
+mod mail;
+pub use mail::{MAIL_LIMIT_PER_HOUR, MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH};
 
 /// Longest purpose `encrypt` and `decrypt` accept, in UTF-16 code units as in Nest (the audit
 /// log keeps it past a person's erasure, so it stays short; `note:<uuid>` fits).
@@ -89,6 +93,25 @@ pub enum ContractError {
     Access(#[from] AccessError),
     #[error(transparent)]
     Team(#[from] TeamError),
+    /// The module declares `mail` but the install has no `SMTP_URL` (startup refuses such a
+    /// module; a contract built without a mailer still fails loudly).
+    #[error("Mail is not configured on this install.")]
+    MailNotConfigured,
+    /// Nothing sent: the subject must be one non-blank line of at most
+    /// [`MAX_MAIL_SUBJECT_LENGTH`] characters, the body at most [`MAX_MAIL_BODY_BYTES`].
+    #[error("The mail's subject or body is invalid.")]
+    MailInvalid,
+    /// The mail server refused the mail for good (SMTP 5xx, also a bad login or a refused
+    /// greeting, which are install faults): do not retry.
+    #[error("The mail server refused the mail.")]
+    MailRejected,
+    /// The mail server could not be reached or deferred the mail; a job retry may succeed.
+    #[error("The mail could not be sent.")]
+    MailFailed,
+    /// Nothing sent or audited: the manager made [`MAIL_LIMIT_PER_HOUR`] mail attempts in the
+    /// last hour. HTTP 429 with `Retry-After`; a job fails without retrying.
+    #[error("Too many mails were sent in the last hour; try again later.")]
+    MailRateLimited { retry_after_seconds: u64 },
 }
 
 impl From<KeyError> for ContractError {
@@ -154,6 +177,7 @@ pub struct ModuleServices {
     keys: Arc<ManagerKeys>,
     rights: RightsService,
     currency: String,
+    mailer: Option<Mailer>,
 }
 
 impl ModuleServices {
@@ -169,7 +193,13 @@ impl ModuleServices {
             keys,
             rights,
             currency,
+            mailer: None,
         }
+    }
+
+    /// The install's outbound mail (`SMTP_URL`, `SMTP_FROM`); `None` leaves `mail` failing.
+    pub fn with_mailer(self, mailer: Option<Mailer>) -> Self {
+        Self { mailer, ..self }
     }
 
     /// The contract of `module` for `manager`.

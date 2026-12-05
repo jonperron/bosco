@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::LazyLock;
 
+use bosco_contract::Mailer;
 use bosco_core::is_module_name;
 use regex::Regex;
 use url::Url;
@@ -13,7 +14,7 @@ use crate::auth::issuer::resolve_oidc_issuer;
 use crate::trusted_proxies::TrustedProxies;
 
 /// Every variable the socle declares in the environment.
-pub const ENV_KEYS: [&str; 19] = [
+pub const ENV_KEYS: [&str; 21] = [
     "PORT",
     "HOST",
     "WEB_DIST",
@@ -32,6 +33,8 @@ pub const ENV_KEYS: [&str; 19] = [
     "DEPARTED_PEOPLE_RETENTION_DAYS",
     "MODULE_RETENTION_DAYS",
     "JOB_RETENTION_DAYS",
+    "SMTP_URL",
+    "SMTP_FROM",
     "TRUSTED_PROXIES",
 ];
 
@@ -74,6 +77,8 @@ pub struct Env {
     pub departed_people_retention_days: Option<u32>,
     pub module_retention_days: BTreeMap<String, u32>,
     pub job_retention_days: u32,
+    /// Outbound mail (`SMTP_URL`, `SMTP_FROM`), checked but not connected; `None` when unset.
+    pub mailer: Option<Mailer>,
     /// Reverse proxies whose `X-Forwarded-For` the public routes believe; empty by default.
     pub trusted_proxies: TrustedProxies,
 }
@@ -274,6 +279,24 @@ fn parse_modules(raw: &str, issues: &mut Vec<String>) -> Vec<String> {
     modules
 }
 
+/// `SMTP_URL` and `SMTP_FROM` go together; neither set: no mail.
+fn parse_smtp(url: &str, from: &str, issues: &mut Vec<String>) -> Option<Mailer> {
+    match (url.is_empty(), from.is_empty()) {
+        (true, true) => None,
+        (false, true) => {
+            issues.push("SMTP_FROM is required when SMTP_URL is set".to_owned());
+            None
+        }
+        (true, false) => {
+            issues.push("SMTP_URL is required when SMTP_FROM is set".to_owned());
+            None
+        }
+        (false, false) => Mailer::new(url, from)
+            .map_err(|error| issues.push(error.to_string()))
+            .ok(),
+    }
+}
+
 /// Validates and normalises the environment: every variable the socle declares is checked,
 /// malformed values stop the application. Unknown variables are ignored on purpose.
 pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidationError> {
@@ -325,6 +348,7 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
         &mut issues,
     )
     .unwrap_or(7);
+    let mailer = parse_smtp(read("SMTP_URL"), read("SMTP_FROM"), &mut issues);
     let trusted_proxies = TrustedProxies::parse(read("TRUSTED_PROXIES"))
         .map_err(|issue| issues.push(issue))
         .unwrap_or_default();
@@ -383,6 +407,7 @@ pub fn validate_env(vars: &HashMap<String, String>) -> Result<Env, EnvValidation
                 departed_people_retention_days: departed_days,
                 module_retention_days: module_days,
                 job_retention_days: job_days,
+                mailer,
                 trusted_proxies,
             })
         }

@@ -113,6 +113,7 @@ impl Install {
             modules: self.enabled.clone(),
             currency: "EUR".to_owned(),
             master_key: master_key.then(|| MasterKey::from_bytes(&MASTER_KEY).unwrap()),
+            mailer: None,
             trusted_proxies: Default::default(),
         })
     }

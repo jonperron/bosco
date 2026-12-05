@@ -11,7 +11,7 @@ use axum::extract::{Extension, Request};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::routing::get;
 use axum::{Json, Router};
-use bosco_contract::{ErasureModules, Module, ModuleDatabase, ModuleServices};
+use bosco_contract::{ErasureModules, Module, ModuleDatabase, ModuleRight, ModuleServices};
 use bosco_core::ModuleSetupError;
 use serde::Serialize;
 use utoipa::ToSchema;
@@ -102,6 +102,33 @@ pub fn assert_module_retention(
             unusable.join(", ")
         )],
     })
+}
+
+/// An enabled module that declares `mail` needs `SMTP_URL` and `SMTP_FROM`: refused at startup
+/// rather than dropping its mails.
+pub fn assert_module_mail(
+    enabled: &[&'static dyn Module],
+    mail_configured: bool,
+) -> Result<(), EnvValidationError> {
+    if mail_configured {
+        return Ok(());
+    }
+    let issues: Vec<String> = enabled
+        .iter()
+        .map(|m| m.manifest())
+        .filter(|manifest| manifest.rights.contains(&ModuleRight::Mail))
+        .map(|manifest| {
+            format!(
+                "Module \"{}\" declares the \"mail\" right: set SMTP_URL and SMTP_FROM",
+                manifest.name
+            )
+        })
+        .collect();
+    if issues.is_empty() {
+        Ok(())
+    } else {
+        Err(EnvValidationError { issues })
+    }
 }
 
 impl EnabledModules {
@@ -270,6 +297,27 @@ mod tests {
         assert_eq!(
             refused.err().unwrap().issues,
             ["MODULE_RETENTION_DAYS names modules that have no purge hook: career, plain"]
+        );
+    }
+
+    #[test]
+    fn a_module_with_the_mail_right_needs_smtp() {
+        static MAILS: Declared = Declared(&ModuleManifest {
+            rights: &[ModuleRight::Mail],
+            ..manifest("mails", false)
+        });
+        let enabled: [&dyn Module; 2] = [&MAILS, &PLAIN];
+        assert!(
+            assert_module_mail(&enabled, true).is_ok(),
+            "SMTP configured"
+        );
+        assert!(
+            assert_module_mail(&[&PLAIN], false).is_ok(),
+            "no module mails"
+        );
+        assert_eq!(
+            assert_module_mail(&enabled, false).err().unwrap().issues,
+            ["Module \"mails\" declares the \"mail\" right: set SMTP_URL and SMTP_FROM"]
         );
     }
 }

@@ -200,6 +200,7 @@ impl Install {
             modules,
             currency: "EUR".to_owned(),
             master_key: Some(MasterKey::from_bytes(&MASTER_KEY).unwrap()),
+            mailer: None,
             trusted_proxies: Default::default(),
         })
     }

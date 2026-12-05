@@ -26,7 +26,7 @@ use crate::openapi;
 use crate::session::{self, AuthState};
 use crate::trusted_proxies::TrustedProxies;
 use crate::{manager_keys, people, people_import, teams};
-use bosco_contract::{ManagerKeys, ModuleServices, PgPool};
+use bosco_contract::{Mailer, ManagerKeys, ModuleServices, PgPool};
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -73,6 +73,8 @@ pub struct AppOptions {
     /// The master key `bosco_core::load_master_key` returned at startup; `None` without a key
     /// file (key creation answers 501).
     pub master_key: Option<MasterKey>,
+    /// Outbound mail for modules with the `mail` right (`SMTP_URL`); `None` when unset.
+    pub mailer: Option<Mailer>,
     /// `TRUSTED_PROXIES`: whose `X-Forwarded-For` the public routes' write limit believes.
     pub trusted_proxies: TrustedProxies,
 }
@@ -122,12 +124,15 @@ pub fn build_app_with_services(options: AppOptions) -> (Router, Option<CoreServi
             auth.pool.clone(),
             options.master_key,
         ));
-        let module_services = Arc::new(ModuleServices::new(
-            auth.pool.clone(),
-            Arc::clone(&keys),
-            auth.rights.clone(),
-            options.currency,
-        ));
+        let module_services = Arc::new(
+            ModuleServices::new(
+                auth.pool.clone(),
+                Arc::clone(&keys),
+                auth.rights.clone(),
+                options.currency,
+            )
+            .with_mailer(options.mailer),
+        );
         router = router
             .merge(gdpr::router(
                 auth.clone(),

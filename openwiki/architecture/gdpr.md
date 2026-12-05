@@ -49,8 +49,9 @@ One row per access to private data. Columns:
 
 - Closed set of actions: `AUDIT_ACTIONS` in `packages/db/src/schema.ts`
   builds the CHECK. Today it holds `decrypt` (0008), `export` (0009: a person's export is returned), `erase` (0010: a person is erased), `reencrypt` and `discard` (0011: a handed-over note field is re-sealed, or dropped)
-  and `purge` (0012: the retention purge). A new action is a value added to the
-  array plus `pnpm db:generate`, which writes a plain migration redefining the CHECK.
+  and `purge` (0012: the retention purge), and `mail` (0015: a module mailed a managed
+  person through the Rust contract; manager, person and module, no body, no address). A new action is a value added to the
+  array plus a hand-written migration in `crates/bosco-db/migrations` redefining the CHECK.
 - No foreign key on either person id, on purpose: an audit row outlives the
   erasure of the person it names. Only the retention purge removes rows.
 - Index `audit_log_occurred_at_index` on `occurred_at` serves that purge.

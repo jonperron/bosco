@@ -537,6 +537,36 @@ fn the_oidc_issuer_is_google_unless_the_test_override_passes_its_guard() {
 }
 
 #[test]
+fn smtp_url_and_from_go_together_and_need_tls() {
+    assert!(valid(&vars(&[])).mailer.is_none(), "no SMTP: no mailer");
+    let both = vars(&[
+        ("SMTP_URL", "smtps://user:pass@mail.example.test:465"),
+        ("SMTP_FROM", "Bosco <bosco@example.test>"),
+    ]);
+    assert!(valid(&both).mailer.is_some(), "both set");
+    assert_eq!(
+        single_issue(&vars(&[("SMTP_URL", "smtps://mail.example.test")])),
+        "SMTP_FROM is required when SMTP_URL is set"
+    );
+    assert_eq!(
+        single_issue(&vars(&[("SMTP_FROM", "bosco@example.test")])),
+        "SMTP_URL is required when SMTP_FROM is set"
+    );
+    let plaintext = single_issue(&vars(&[
+        ("SMTP_URL", "smtp://user:s3cret@mail.example.test:25"),
+        ("SMTP_FROM", "bosco@example.test"),
+    ]));
+    assert!(
+        plaintext.starts_with("SMTP_URL must use TLS"),
+        "{plaintext}"
+    );
+    assert!(
+        !plaintext.contains("s3cret"),
+        "the password is never echoed"
+    );
+}
+
+#[test]
 fn trusted_proxies_default_to_none_and_an_invalid_one_stops_startup() {
     use crate::trusted_proxies::TrustedProxies;
     assert_eq!(valid(&vars(&[])).trusted_proxies, TrustedProxies::default());

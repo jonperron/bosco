@@ -93,6 +93,7 @@
 
 mod gdpr;
 mod keys;
+mod mail;
 mod module;
 mod proofs;
 mod rights;
@@ -102,11 +103,12 @@ pub use axum;
 // The HTTP edge module routes share with the core (bodies, path ids, Nest's error bodies).
 pub use module::http;
 pub use module::{
-    ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAX_JOB_DATA_BYTES,
-    MAX_PURPOSE_LENGTH, ManagedContractPerson, ManagerHold, Module, ModuleDatabase, ModuleError,
-    ModuleEvent, ModuleFuture, ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote,
-    PublicToken, PublicTokenError, PublicTokenHash, ResealError, ResealOneOnOne, Resealed,
-    SealedField, SealedOneOnOne, one_on_one_purpose,
+    ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAIL_LIMIT_PER_HOUR,
+    MAX_JOB_DATA_BYTES, MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH, MAX_PURPOSE_LENGTH,
+    ManagedContractPerson, ManagerHold, Module, ModuleDatabase, ModuleError, ModuleEvent,
+    ModuleFuture, ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote, PublicToken,
+    PublicTokenError, PublicTokenHash, ResealError, ResealOneOnOne, Resealed, SealedField,
+    SealedOneOnOne, one_on_one_purpose,
 };
 
 pub use bosco_crypto::{CryptoError, Plaintext};
@@ -121,6 +123,7 @@ pub use keys::{
     KEY_EXISTS, KeyError, MASTER_KEY_RETRY_AFTER_SECONDS, ManagerKeyStatus, ManagerKeys,
     NO_MANAGER_KEY, NO_MASTER_KEY,
 };
+pub use mail::{MailConfigError, Mailer};
 pub use proofs::{ArchivedOneOnOneRead, Managed, ManagerContext, ManagerOf, PersonId, TeamId};
 pub use rights::{
     ArchivedOneOnOne, RightsError, RightsService, SESSION_LIFETIME_SECONDS, local_manager_identity,

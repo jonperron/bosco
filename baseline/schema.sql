@@ -177,7 +177,7 @@ CREATE TABLE core.audit_log (
     subject_person_id uuid,
     module text,
     purpose text,
-    CONSTRAINT audit_log_action_known CHECK ((action = ANY (ARRAY['decrypt'::text, 'export'::text, 'erase'::text, 'reencrypt'::text, 'discard'::text, 'purge'::text])))
+    CONSTRAINT audit_log_action_known CHECK ((action = ANY (ARRAY['decrypt'::text, 'export'::text, 'erase'::text, 'reencrypt'::text, 'discard'::text, 'purge'::text, 'mail'::text])))
 );
 
 

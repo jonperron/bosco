@@ -31,9 +31,9 @@ use crate::PersonId;
 use crate::people::PersonHandedOver;
 
 pub use contract::{
-    ContractError, ContractPerson, ContractTeam, CoreContract, MAX_JOB_DATA_BYTES,
-    MAX_PURPOSE_LENGTH, ManagedContractPerson, ManagerHold, ModuleServices, OneOnOneNote,
-    one_on_one_purpose,
+    ContractError, ContractPerson, ContractTeam, CoreContract, MAIL_LIMIT_PER_HOUR,
+    MAX_JOB_DATA_BYTES, MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH, MAX_PURPOSE_LENGTH,
+    ManagedContractPerson, ManagerHold, ModuleServices, OneOnOneNote, one_on_one_purpose,
 };
 pub(crate) use handover::ResealFailure;
 pub use handover::{ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne};
@@ -50,6 +50,11 @@ pub enum ModuleRight {
     EventsSubscribe,
     /// `jobs`: queue and run the module's own jobs.
     Jobs,
+    /// `people:email`: the email of a person the manager manages now.
+    PeopleEmail,
+    /// `mail`: mail a person the manager manages now, at the address core holds. Startup
+    /// refuses an enabled module with this right when SMTP is not configured.
+    Mail,
     /// `public`: serve [`Module::public_routes`] without a session (token-scoped forms).
     Public,
 }
@@ -62,6 +67,8 @@ impl ModuleRight {
             Self::Crypto => "crypto",
             Self::EventsSubscribe => "events:subscribe",
             Self::Jobs => "jobs",
+            Self::PeopleEmail => "people:email",
+            Self::Mail => "mail",
             Self::Public => "public",
         }
     }
