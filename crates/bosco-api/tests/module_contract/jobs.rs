@@ -41,7 +41,7 @@ fn config() -> RunnerConfig {
     }
 }
 
-fn services(pool: &PgPool) -> Arc<ModuleServices> {
+pub fn services(pool: &PgPool) -> Arc<ModuleServices> {
     let keys = bosco_core::manager_keys(
         pool.clone(),
         Some(MasterKey::from_bytes(&MASTER_KEY).unwrap()),

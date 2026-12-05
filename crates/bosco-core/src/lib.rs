@@ -117,6 +117,7 @@
 mod key_rotation;
 mod master_key;
 mod retention;
+mod retention_job;
 mod sign_in;
 
 use std::future::Future;
@@ -135,6 +136,7 @@ pub use key_rotation::{
 };
 pub use master_key::{MasterKeyStartupError, load_master_key};
 pub use retention::{ModuleRetention, RetentionFailed, RetentionService, RetentionSettings};
+pub use retention_job::{RETENTION_PURGE, RetentionPurgeError, RetentionPurgeTask};
 pub use sign_in::{SignInError, sign_in};
 
 // What `bosco-api` needs of the core database. It reaches the database only through this crate:

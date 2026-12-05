@@ -66,7 +66,7 @@ routes. Step 2b adds Google sign-in (`GET /api/auth/login`, `GET /api/auth/callb
 the same pool. Later steps add the people and team routes, the people import and handover,
 the GDPR export (R4 step 6), the manager key routes, the module routes and the ported
 modules (R5 steps 1, 2 and 4) and the GDPR erasure (R5 step 3); the sections below cover
-each. The pg-boss job workers stay on Nest until R6.
+each. `serve` also runs the job runner and the daily retention purge (R6 step 3, below).
 
 ## Layout
 
@@ -351,10 +351,10 @@ and runs in URL mode (`BOSCO_API_URL`, `BOSCO_BLACKBOX_WEB_DIST`, see
 [black-box API tests](../workflows/black-box-api-tests.md)):
 `test/health.e2e.test.ts`, `test/security-headers.e2e.test.ts` and
 `test/web-serving.e2e.test.ts`. It sets `BOSCO_MODULES=career,example-notes` and `BOSCO_CURRENCY=CHF`,
-creates the modules' pg-boss queues, and runs the six career files plus
-`test/gdpr/career-export.integration.test.ts`. It sets `BOSCO_TEST_NO_JOB_WORKER=1`: pg-boss workers
-stay on Nest until R6, so the three scenarios that wait for `person.handed-over` to be handled
-(career-one-on-ones, two blocks; career-objectives, one) stay skipped. It builds the binary with `--features test-issuer`; with
+and runs the six career files plus
+`test/gdpr/career-export.integration.test.ts` and `test/jobs/job-schedule.integration.test.ts`. The
+three `person.handed-over` scenarios run too, since the server runs the job runner; the runner
+creates no pg-boss queues. It builds the binary with `--features test-issuer`; with
 `--google`, it also starts the standalone stub issuer
 on a free loopback port, starts the server with `NODE_ENV=test` and `BOSCO_TEST_OIDC_ISSUER`,
 and runs the whole `test/auth/auth.integration.test.ts`, then
@@ -370,6 +370,15 @@ needs the in-process app; `tests/session.rs` holds its Rust counterpart. URL mod
 (closing the app, `API_DOCS_ENABLED`, the Swagger UI). `logger-levels` and `validation`
 read Nest internals or mount a test-only controller: their Rust counterparts are the unit
 tests of `src/logging.rs` and, for request bodies, the steps that add body routes.
+
+## Job runner and daily purge (R6 step 3)
+
+`bosco-api serve` runs the job runner over `bosco_jobs`: the enabled modules' events and jobs,
+and the core's daily `retention-purge` at 03:00 UTC (one schedule row whatever the instance
+count, ticked about once a minute). Unlike pg-boss, a daily run missed while every instance was
+down runs once at the next start, then at the next 03:00 UTC. Graceful shutdown stops claiming
+and waits up to 10 s for the running job. The daily job runs the retention purge, then deletes
+finished job rows older than `JOB_RETENTION_DAYS`; pending jobs are kept.
 
 ## Playwright e2e in mixed-running mode
 

@@ -7,6 +7,7 @@ pub mod config;
 pub mod error;
 pub mod gdpr;
 pub mod health;
+pub mod jobs;
 pub mod logging;
 pub mod manager_keys;
 pub mod modules;

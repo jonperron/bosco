@@ -19,6 +19,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 mod contract;
+mod daily;
 mod framework;
 mod gdpr;
 mod jobs;

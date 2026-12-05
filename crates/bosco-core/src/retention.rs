@@ -15,12 +15,14 @@ use bosco_contract::{
 };
 use bosco_db::accounts::CoreGrant;
 use bosco_db::audit_log::{
-    AuditAction, AuditEntry, append_audit_entry, delete_audit_entries_before,
+    AuditAction, AuditEntry, append_audit_entry, append_pending_purge, complete_pending_purge,
+    delete_audit_entries_before,
 };
 use bosco_db::modules::{is_module_set_up, module_role};
 use bosco_db::person_erase::find_departed_people;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
+use uuid::Uuid;
 
 /// The install's retention settings (`.env`); `None` turns a category off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -49,7 +51,9 @@ pub struct RetentionFailed;
 
 /// The retention purge: audit entries past their days, people departed for theirs (erased whole
 /// through the GDPR erasure). Each category that is on appends one `purge` audit entry with no
-/// actor and counts only, even when it deleted nothing: the trace that the run happened.
+/// actor and counts only, even when it deleted nothing: the trace that the run happened. A module
+/// category writes its entry as `module pending` before its hook deletes, then completes it, so
+/// a run that dies midway is still traced (Nest writes it after).
 #[derive(Clone)]
 pub struct RetentionService {
     pool: PgPool,
@@ -65,6 +69,11 @@ struct Outcome {
 }
 
 impl RetentionService {
+    /// The core pool the purge runs on.
+    pub(crate) fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
     pub fn new(pool: PgPool) -> Self {
         let gdpr = GdprService::new(pool.clone());
         Self {
@@ -133,10 +142,22 @@ impl RetentionService {
             });
         for retention in modules.iter().filter(|r| r.module.manifest().purge) {
             let name = retention.module.manifest().name;
+            // The trace first: a purge that dies midway still shows it ran. No trace, no delete.
+            let pending = match append_pending_purge(&self.pool, name, "module").await {
+                Ok(id) => id,
+                Err(error) => {
+                    let code = GdprError::from(error).code();
+                    tracing::error!(code, "could not record the retention purge of {name}");
+                    failed = true;
+                    continue;
+                }
+            };
             let outcome = self
                 .purge_module(url, retention.module, days_before(now, retention.days))
                 .await;
-            failed |= self.record_category(Some(name), "module", outcome).await;
+            failed |= self
+                .complete_category(pending, name, "module", outcome)
+                .await;
         }
         if failed { Err(RetentionFailed) } else { Ok(()) }
     }
@@ -230,15 +251,7 @@ impl RetentionService {
         label: &str,
         outcome: Result<Outcome, String>,
     ) -> bool {
-        let (purpose, failed) = match outcome {
-            Ok(Outcome { summary, failed }) => (format!("{label} {summary}"), failed),
-            Err(code) => {
-                // A message may carry personal data: the category and the code only.
-                let category = module.unwrap_or(label);
-                tracing::error!(code, "retention purge of {category} failed");
-                (format!("{label} failed={code}"), true)
-            }
-        };
+        let (purpose, failed) = summarise(module.unwrap_or(label), label, outcome);
         let entry = AuditEntry {
             actor_person_id: None,
             action: AuditAction::Purge,
@@ -253,6 +266,45 @@ impl RetentionService {
             return true;
         }
         failed
+    }
+
+    /// Completes a module category's pending entry with its counts or code, and answers whether
+    /// it failed.
+    async fn complete_category(
+        &self,
+        pending: Uuid,
+        module: &str,
+        label: &str,
+        outcome: Result<Outcome, String>,
+    ) -> bool {
+        let (purpose, failed) = summarise(module, label, outcome);
+        // The pending entry stays: the trace that the run happened, without its counts.
+        match complete_pending_purge(&self.pool, pending, &purpose).await {
+            Ok(true) => failed,
+            Ok(false) => {
+                tracing::error!(
+                    "the pending purge entry of {module} was gone: counts not recorded"
+                );
+                true
+            }
+            Err(error) => {
+                let code = GdprError::from(error).code();
+                tracing::error!(code, "could not record the retention purge of {module}");
+                true
+            }
+        }
+    }
+}
+
+/// A category's purpose (`<label> <counts>` or `<label> failed=<code>`) and whether it failed.
+fn summarise(category: &str, label: &str, outcome: Result<Outcome, String>) -> (String, bool) {
+    match outcome {
+        Ok(Outcome { summary, failed }) => (format!("{label} {summary}"), failed),
+        Err(code) => {
+            // A message may carry personal data: the category and the code only.
+            tracing::error!(code, "retention purge of {category} failed");
+            (format!("{label} failed={code}"), true)
+        }
     }
 }
 
@@ -281,7 +333,7 @@ fn setup_code(error: &bosco_db::modules::ModuleError) -> String {
 /// `days` before `now`. A count past the calendar's range means "nothing is that old": the
 /// epoch, which Postgres stores (`time`'s minimum year, -9999, it does not) and no row predates.
 /// The `.env` caps a count at 9999 days, so the fallback only guards a caller past that cap.
-fn days_before(now: OffsetDateTime, days: u32) -> OffsetDateTime {
+pub(crate) fn days_before(now: OffsetDateTime, days: u32) -> OffsetDateTime {
     now.checked_sub(Duration::days(i64::from(days)))
         .unwrap_or(OffsetDateTime::UNIX_EPOCH)
 }

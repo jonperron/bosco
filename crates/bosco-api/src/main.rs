@@ -7,10 +7,11 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use bosco_api::app::{AppOptions, build_app, resolve_web_dist};
+use bosco_api::app::{AppOptions, build_app_with_services, resolve_web_dist};
 use bosco_api::auth::GoogleSignIn;
 use bosco_api::auth::issuer::GOOGLE_ISSUER;
 use bosco_api::config::{Env, EnvValidationError, load_env_from};
+use bosco_api::jobs::{start_job_runner, stop_on};
 use bosco_api::logging::init_logging;
 use bosco_api::modules::{
     EnabledModules, REGISTERED_MODULES, assert_module_retention, resolve_enabled_modules,
@@ -112,7 +113,8 @@ async fn run() -> Result<(), StartupError> {
         env.master_key_file.as_deref().map(std::ffi::OsStr::new),
     )
     .await?;
-    let app = build_app(AppOptions {
+    let jobs_modules = modules.clone();
+    let (app, core) = build_app_with_services(AppOptions {
         version: env!("CARGO_PKG_VERSION"),
         web_dist,
         api_docs: env.api_docs_enabled,
@@ -142,14 +144,21 @@ async fn run() -> Result<(), StartupError> {
         "Bosco API listening on http://{shown}:{}/api ({mode})",
         env.port
     );
-    serve(
-        listener,
-        app,
-        shutdown_signal(),
-        HEADER_READ_TIMEOUT,
-        SHUTDOWN_GRACE,
-    )
-    .await;
+    let runner = core.map(|core| start_job_runner(&env, core, &jobs_modules, REGISTERED_MODULES));
+    // One signal for both: the HTTP drain and the runner's stop run side by side, within
+    // Docker's 10 s stop grace, and both end before the pools close (dropped on return).
+    let (stopping, stopped) = tokio::sync::watch::channel(false);
+    let signal = async move {
+        shutdown_signal().await;
+        stopping.send_replace(true);
+    };
+    let http = serve(listener, app, signal, HEADER_READ_TIMEOUT, SHUTDOWN_GRACE);
+    match runner {
+        Some(runner) => {
+            tokio::join!(http, stop_on(stopped, runner));
+        }
+        None => http.await,
+    }
     Ok(())
 }
 

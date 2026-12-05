@@ -17,12 +17,6 @@ const DISPOSABLE_MARKER = '.bosco-blackbox-disposable';
 export const blackBox = API_URL !== undefined;
 
 /**
- * False when no pg-boss worker runs module jobs (the Rust black-box run: Nest's workers run them
- * until lot R6), so the scenarios that wait for `person.handed-over` to be handled are skipped.
- */
-export const jobWorker = process.env['BOSCO_TEST_NO_JOB_WORKER'] !== '1';
-
-/**
  * URL mode: the standalone stub issuer the server signs in through (`pnpm stub-issuer`, same
  * BOSCO_TEST_OIDC_ISSUER as the server). Unset, the sign-in tests are skipped in URL mode.
  */

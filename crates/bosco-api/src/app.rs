@@ -25,7 +25,7 @@ use crate::modules::{self, EnabledModules};
 use crate::openapi;
 use crate::session::{self, AuthState};
 use crate::{manager_keys, people, people_import, teams};
-use bosco_contract::ModuleServices;
+use bosco_contract::{ManagerKeys, ModuleServices, PgPool};
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -86,8 +86,23 @@ pub fn resolve_web_dist(web_dist: Option<&str>) -> std::io::Result<Option<PathBu
     }
 }
 
+/// What the core lends its background work (the job runner): built with the app, shared with
+/// its routes.
+pub struct CoreServices {
+    pub modules: Arc<ModuleServices>,
+    pub keys: Arc<ManagerKeys>,
+    /// The core pool.
+    pub pool: PgPool,
+}
+
 /// Builds the application, without listening.
 pub fn build_app(options: AppOptions) -> Router {
+    build_app_with_services(options).0
+}
+
+/// [`build_app`], also answering the services the job runner needs; `None` without a database.
+pub fn build_app_with_services(options: AppOptions) -> (Router, Option<CoreServices>) {
+    let mut core = None;
     let health = HealthState {
         version: options.version,
         started: Instant::now(),
@@ -99,6 +114,7 @@ pub fn build_app(options: AppOptions) -> Router {
         router = router.route("/api/docs-json", get(docs_json));
     }
     if let Some(auth) = options.auth {
+        let pool = auth.pool.clone();
         let keys = Arc::new(bosco_core::manager_keys(
             auth.pool.clone(),
             options.master_key,
@@ -133,13 +149,18 @@ pub fn build_app(options: AppOptions) -> Router {
                     .iter()
                     .map(|(module, _)| module.manifest()),
             ))
-            .merge(manager_keys::router(auth.clone(), keys))
+            .merge(manager_keys::router(auth.clone(), Arc::clone(&keys)))
             .merge(modules::router(
                 auth.clone(),
-                module_services,
+                Arc::clone(&module_services),
                 options.modules,
             ))
             .merge(teams::router(auth));
+        core = Some(CoreServices {
+            modules: module_services,
+            keys,
+            pool,
+        });
     }
     let web_dist = options.web_dist;
     // Routes alone: their misses (no path, or another method) are answered by `fallback`, with
@@ -147,9 +168,10 @@ pub fn build_app(options: AppOptions) -> Router {
     let routes = router
         .fallback(route_miss)
         .method_not_allowed_fallback(route_miss);
-    Router::new()
+    let app = Router::new()
         .fallback(move |request: Request| fallback(routes.clone(), web_dist.clone(), request))
-        .layer(map_response(security_headers))
+        .layer(map_response(security_headers));
+    (app, core)
 }
 
 /// Marks a response as "no route here", for `fallback` to answer Nest's 404.
