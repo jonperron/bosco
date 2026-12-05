@@ -25,7 +25,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T21:04:20.557Z
+    at: 2026-12-05T21:19:11.784Z
 ---
 
 # Quickstart
@@ -75,9 +75,10 @@ For demo data, run `pnpm db:seed` once the server has migrated the database
 person the start linked to the `local` account becomes the demo manager
 (it owns both demo teams and manages the 12 demo people). In Google mode,
 seed before anyone signs in. The seed refuses a database holding other
-people, teams or an organisation, any account but `local`, or a `local`
-account linked to no person; it locks the core tables while it checks, so
-a running server waits for it. `pnpm test:integration` runs the black-box
+people or teams, an organisation not named `Demo organisation`, any account
+but `local`, or a `local` account linked to no person; it locks the core
+tables while it checks, so a running server's writes to them wait for it
+(reads go on; a rare lock-order deadlock fails one side, retry it). `pnpm test:integration` runs the black-box
 suite and `cargo test --workspace` the Rust tests (both need the compose Postgres).
 
 See [Core data model](architecture/data-model.md).

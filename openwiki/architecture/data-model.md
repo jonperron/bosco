@@ -28,7 +28,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T21:04:20.557Z
+    at: 2026-12-05T21:19:11.784Z
 ---
 
 # Core data model (@bosco/db)
@@ -173,15 +173,20 @@ behind: the `pgboss` schema of its job queue and Drizzle's migration journal
   inserted. Otherwise a `Local manager` person (`manager@localhost`,
   reporting to no one) plays that role. The seed does not migrate: in local
   mode start the server first (it creates the local account and its person),
-  then seed; in Google mode seed before any sign-in. It refuses a non-demo
-  organisation, person (other than the local account's own) or team, any
-  account other than `local`, and a `local` account linked to no person (its
-  person is then managed by someone, so real people exist). Before any check
-  it locks the core tables (`organisation`, `person`, `team`,
-  `team_membership`, `manager_attachment`, `account`) in `SHARE ROW
-  EXCLUSIVE` mode with a 5 s `lock_timeout`, inside a serializable
-  transaction, so a running local-mode server's writes cannot slip past the
-  guard; they wait for the seed instead. Known limit: module rows (tasks, career paths)
+  then seed; in Google mode seed before any sign-in. It refuses an
+  organisation not named `Demo organisation` (it checks the name only, so a
+  real organisation with that exact name passes), a person (other than the
+  local account's own) or team outside the demo ids, any account other than
+  `local`, and, conservatively, a `local` account linked to no person.
+  Before any check it locks the core tables (`organisation`, `person`,
+  `team`, `team_membership`, `manager_attachment`, `account`, in that order)
+  in `SHARE ROW EXCLUSIVE` mode with a 5 s `lock_timeout`, inside a
+  serializable transaction, so a running local-mode server's writes cannot
+  slip past the guard: writes to those tables wait for the seed, reads go
+  on. A server transaction that already holds a write lock on one of them
+  and then needs another the seed holds can deadlock with it; Postgres then
+  aborts one side, so the seed or that request fails and can be retried.
+  Known limit: module rows (tasks, career paths)
   of a local manager who used the app without people are not checked.
   Rerunning it after use puts back demo rows deleted since; seed once,
   before use.
