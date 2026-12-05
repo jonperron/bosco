@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:74fd500981049957287da0520c6479dcef3897ba371d5e77bc7505e89eb9a23a",
+  "claims": [
+    {
+      "id": "claim_562011bdbc94408698d5e8eb586cbccd",
+      "statement": "The Rust daily retention-purge task runs at 03:00 UTC: the retention purge, then the pruning of finished job rows older than JOB_RETENTION_DAYS.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-core/src/retention_job.rs#L1-L17",
+          "version": "repo-lines-v1:sha256:6dfaaee128c505b7188aee282886ba8d75dd2df7c94a341bdd45a02511eb7176:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyOTA4M2NhOTFlMWY3YTllOTBjYWYyZjcxZWUwZDM0YTNmM2ZhNGEyYzgzNDA2MTdiODljYWRiZWJmNmM1ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3NDU4Zjg2MGQwNThlYTBkMWQ3OTRjODJmNmIyMjYzNTZhOTgzMmZlYzFjYjEzYzIyYjE2N2Y4YTE0OTk3YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzZjRhNzJjMmU1ZTQyZjdmOTlhY2E0NmE1Njg3YzkyYjhjM2I0M2MzZmMxYjM2ZmZjMGJkOGEwODdiOWQ0YzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5f42d06f439e46429cb226905482b5c7",
+      "statement": "A run missed while every instance was down is queued at the next start, and an install upgraded from the Node image gets its first purge at the next 03:00 UTC.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/jobs.rs#L9-L11",
+          "version": "repo-lines-v1:sha256:f90b182e68bc79c3bfe9dd6ec070f7ff2dbb61c8b8c4700b48780e5785bf37a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODJhZmU5N2ZiMmY3MzNhZGYwZjYwY2U1YTM1NmNiM2I0NzVjOGRiOTE0NzA0NmMyYjVjYThhNTU5Mjc0YmQ2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjFmZDkyNDEzOTBhNDQyM2QxZDRjNDQ0Y2Y1ZGVhZGJjOTU2NzUyZjM0YjcxY2E1YWYxZThhYmRlMTA0NzY4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWIzMzk4ZDBmOTZiYjI2OGUzNjNlMjJhZjMyM2EwMDVhZDA1ODhmMDU1MzJkOGJjMWQzNGExNzI1NDIzOGI4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE5ZTIyMWY1MGQwMjJiZmUxOGIyZDdhOTY5ZjZmZWM5NTJjMWZkMGUxN2FhYTU2NDIwOTMwNDU5ZjgzNDI4MiJ9"
+        },
+        {
+          "resource": "repo://docs/install.en.md#L212-L213",
+          "version": "repo-lines-v1:sha256:80583da847fb2d6c73b1979b748cbd4cffcb56fc3101618902698a29ad9b644e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY4NjUyYWUzZDJiZThjYWFjNDVmOTFiNzUxNzdkNTI5ZTEzYTQ3M2I0ODZmN2Q0MTk4ZTc3NjFiYWY0YmUzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk2Nzk4ZjQwNzgzMTI5NGRhZDljN2Y2OTJjN2YzOTZjZjlkZjEzZjhiYzA0NDYyNWJmYzc5MWE4NjM5MDM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDg4Y2Y4NTdlNDMzMjI4M2MxZWZiY2MzYjMwOTJmYTE5ZDdhODA2NmU2MTM1NzgwOTAwNGViMjY1N2JlMTEzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTJhMjU1ZGMzNmE0NTBjOGQ5MjFiYmIwYzY5ZDRhN2JiOTgxMWM0YmRiYTQwYjA0MmRmNDhhMTM3MWY2YjE5YiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-05T12:51:12.137Z"
+  }
+}

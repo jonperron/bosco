@@ -31,7 +31,7 @@ sources:
 generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T12:51:12.137Z
 ---
 
 # Encryption: manager keys and the master key

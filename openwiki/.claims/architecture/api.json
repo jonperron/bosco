@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:42b72cd59fad6bbfe8044457edeaa3bce8da9a013f972347c2399883e29a0768",
+  "pageVersion": "sha256:945c4d6c0ae10faef3a05ece9193dfe11b32134a76f28e1a951a52a641507e3c",
   "claims": [
     {
       "id": "claim_722e54231e9447698d5e98aed1888206",
@@ -183,10 +183,34 @@
           "version": "repo-lines-v1:sha256:279126e399dfe2b8db3271829f65fbf65b9d7f971de89655513436e570d390fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMmU3NGY5YWJiOGU5ZWEyNjE5ZDk5MmI3NzlmMDk3NTkwODFiMGJhNmUyM2MwN2U5MGY0Y2Y1ZmUxYzlmYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5NzU2ZGZhOGQ0ZWU3OGE0ZmJhMDUyNWY4ZGY3YzhmNzQ4M2ZjMGIxMzE2Y2JlMjBiYTVmZGU5YTkyM2U2YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMDk5ZDIyODY0M2JiZDNhMGQ2Yjk1MzAwMDk4Nzk0NjE2OWJhZTY3MjllNzkyNmY5YWE1YzVmNmYyN2U4ZmQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_071ac432ce1049a49ee9ec9b008ab9bb",
+      "statement": "Since lot R7 the Docker image ships the Rust binary bosco-api as its entrypoint, not the NestJS apps/api; the Nest code is the legacy stack kept for rollback.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L1-L4",
+          "version": "repo-lines-v1:sha256:d34a6b18ee229413d2a6da7360b1919602628cbcb0316d113152f97aa64bbe4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNDhiZDc1OGEwNGIyNTgwYzYwMjFhODZkZmJjZTIxMWYwMTVhMWRkNWNjNGYzOWMxM2I2ZWNmZTE1NzI5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzlhYzE5YTk4NjNkODMzYTBlOGVmNTgxZWQ3ZjE1OTcwN2JiY2UwYTg5NTc0NGE2ZjNjNzBkZTkxYmVlZjgwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ0Y2I2NzZiNTYwY2IwY2E2NjMwMDMwNDFkNjczNTRhNzY1MGJjYTQ0Y2FmNDNkMjk3YTQ1MmNjNTY4NTQ0MiJ9"
+        },
+        {
+          "resource": "repo://Dockerfile#L44-L57",
+          "version": "repo-lines-v1:sha256:506d476a5b3bd9fac5fdc0e50d02f02eef40ef8f15be9599125a2cbedc3654b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDQ1MjQ3ZTUyNzgyMTE3N2E4ZmQ3YjA4ODRlMDJjNmQ5NTIyZWY3MDAzMmE2MWExM2IzZmY3YWEyYzg2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODVkODIwOWZmMmJmYzExYTM3ZTRlODFkNTU2MTQ2ZTNkZTYyNzI4ZjkzZGQ4MWE5NGQ2NjkyYTEwOWMwYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyY2M1MDk4ZDUyNzZhNGYzYWMzMzk3NjA5MTRlZTFhZmU3OWJmZjM2MzZmOWRiMGRiNTU2ZGY5MGY4ODA2MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7950a605a2240218e5045c9e6411d44",
+      "statement": "Rolling back means redeploying the previous Nest image; jobs queued in bosco_jobs are not seen by Nest, a database created from empty by the Rust image cannot roll back, and the rollback must target the Nest build that last migrated the database.",
+      "evidence": [
+        {
+          "resource": "repo://docs/install.en.md#L215-L227",
+          "version": "repo-lines-v1:sha256:17bf34734061bbd53df27265aa4958a7e48364128fef08d8ed3b45b3e3cf9a61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNjkyMWQzNWI5NTYyZGI2OGI4NDY5ZDE4OTg3MWM0M2Q4YjJiMjRiNzRkYWUzZGE2N2FkMmY3ZTMyYzJlM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNDM3NjI4NzY3YWY2ODZhM2EyNGVjNGRmZWM1OGE2MmUwYTQwNGIzZTRiNDZkYTE1ODEwMDkyOGE3ZTczMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyNzRlZmJlNmMwY2IxODQ5N2Y4MDkxODdhYzE0MmNhOTE1MzYyNzZlNjM5OGQxNGRlNTUwODI4OTE4NjA0ZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYzgxYWRmOTdkNzJhNTgyYTM2N2E0NWNiZjJmNWVjZmEwZTJjNTQ4ZDdhY2JlYjVhZjNjNTUwZjRkODdhMzQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T12:51:12.137Z"
   }
 }

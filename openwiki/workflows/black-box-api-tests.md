@@ -13,9 +13,11 @@ sources:
   - resource: repo://apps/api/vitest.integration.config.ts
   - resource: repo://apps/api/package.json
   - resource: repo://crates/bosco-api/scripts/blackbox.mjs
+  - id: openwiki-source-43f2e0b90cdd9724fa96017b
+    resource: repo://apps/api/test/modules/career-one-on-ones.integration.test.ts
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T12:51:12.137Z
 ---
 
 # Black-box API tests (URL mode)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9807bfed05c9c8f242d1480e91f85971b628706623bcccaacd074d49ee97e4c5",
+  "pageVersion": "sha256:3043ca42918dc36ac4da61fbdb617ea2d8145188dea4ce85f7ec47c4cf01ea93",
   "claims": [
     {
       "id": "claim_d47692389a9f4cfea80f26092daf7938",
@@ -41,8 +41,8 @@
       "statement": "The router merges the health, auth, docs-json, GDPR, session, people, people import, manager key, modules and teams routes.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/app.rs#L94-L136",
-          "version": "repo-lines-v1:sha256:221ce59ac29d21729f9423650769961ed15880a70922550c5245b349368c7237:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NWNhMTQ4M2M0MTE1MTU0MTk3NzUwNzE0Yjk0ODc3MGI0YjMyMDY3Nzg1MmZlNWNlOTViOTRiNzI4ZTFlYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MGE3NmYyNmYyNDU1ZGZjMTI4YTdlZWM5MjAxMjZlODYxMWQzYzkyMjlmZTU5NDZiNWQzZDQyOWNjNDYxMDkifQ"
+          "resource": "repo://crates/bosco-api/src/app.rs#L108-L158",
+          "version": "repo-lines-v1:sha256:e5c8921ffccbac5e2b6152d8dc31229cbc301ba793aa10d17ba2e919d3d179a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNjNjMDMyYjhlZThmZjI1ZDAwMTVkMjhiOWQwNjY5YmEzMjhmYjQyM2IyOWZkMWNiYWJmM2U3ODZiM2ZlYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3YjA4YTg3NjMzYWRjZDI2Nzc0MWI2YTg2MzUxODRlOGRmNjBmMDg4YjA4YTA3NTNjM2NhNzkxZmIzYTY5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNjNhMjZmNDM0OWE5NWU3ZTc3Y2M3YTI5Y2JiZjUzODdlNThjZmIxZDc3NTRkY2RlNzVmNjc2ZDY0NDk0MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjMDczN2Q1YWIwNGU1YThhMDRmMzBlYTVlMjQ5NjI0Y2JkZTkyZjU1ZGFiYmUzZWU3MTBiMTg3NDU5YTRhYzcifQ"
         }
       ]
     },
@@ -69,10 +69,68 @@
           "version": "repo-lines-v1:sha256:ff5ff60390c57531f81392edc27dbbac1c08ea6ba4761edcde461bafcaa525ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NWZhNTUyYzU0MmQ1NTFhMzBhN2I5Njc3ZWY2NzU2OGEzYjgwODI2N2NjYjZkMDMzZjA1Zjc0YmUzMmJhOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxZjFhZDdlOGJiZGU5ZjhjYjNlNjE3YTkzM2MxOWY1ZmExZjZhNDQ3ZDAzYmMwMjUzMDcxMWE2ZGJjMWU5MDEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_7e1f59dcb5984f40ae75073caef8852e",
+      "statement": "The Docker image builds the web app in a Node stage and bosco-api in a Rust release stage with SQLX_OFFLINE against the committed .sqlx cache, then runs on gcr.io/distroless/cc-debian12:nonroot as uid 1000 with WEB_DIST=/app/web, exposing 3000, with base images pinned by digest.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L6-L57",
+          "version": "repo-lines-v1:sha256:79500bd80a0e1a35529f9611b3b14b4a1a371ecaf65e87c6166ba80ebf6603a3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5M2JjYTQ2YjA1YWMzNjE5OWMxZDNiNmRlZTUwNTIyYmI1MGZjNGNkZTcyZjc2MTkzNWQ1OTY4NzkzYTI1OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODVkODIwOWZmMmJmYzExYTM3ZTRlODFkNTU2MTQ2ZTNkZTYyNzI4ZjkzZGQ4MWE5NGQ2NjkyYTEwOWMwYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNzg0Y2I4ZTk3MWQ0MmM5Mzg5ZmExNzc2MDU5M2EwZjQ0OTljMjRhOTU1NTI5NDFlZDIyNjg3NWQ1NzZmYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_30fbd936731545d29e6c80fdc937a025",
+      "statement": "The binary's entrypoint serves with no arguments and dispatches the rotate-master-key and healthcheck subcommands before logging starts.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L56-L57",
+          "version": "repo-lines-v1:sha256:61a041491778781c4c7373ae60d843c7b6549d133d39c03a305222f9e039a8de:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMzN2FlNTZmYTU4MTkyOTc2NGQwMjUzOGQ3NTI1MDM0NDY2ZGIyNjVmZTA0ZjZiNzE4Y2U0NDc2ZmM5ZmM4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI4NWQ4MjA5ZmYyYmZjMTFhMzdlNGU4MWQ1NTYxNDZlM2RlNjI3MjhmOTNkZDgxYTk0ZDY2OTJhMTA5YzBiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWMyMTljNjBiNDg5MDRmODc2ODY5Mzk3YjNjYTRmY2Y2ODA3ZjllMDhiNWEyYTA2NzFkZDViNjMzNmJhYzFhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-api/src/main.rs#L56-L67",
+          "version": "repo-lines-v1:sha256:0c082c17b52ae4f194a5504f226317950a3be8b7511d96c9c51797a65695d893:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYzkzNmQ2OGQ0YTNlMzIyMzBkNGZiYWI1ODVmZTI0MTA5ODAwNzQzM2Y0YTI5NjliNmEyNWE0YTlhMjdkMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwOTMxZTdhZTY3OTVkNTM3YmFjOTY1YzA5NjE4YmM4ZDExY2FlYzEyNDYzZGE2ZDc5NzYwNDdkMjAyN2RjYjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2NzE1YjYzMGNiYWZjZDUyMWQ2Zjk3Y2U2M2UyYWE4OGE2Yjg4N2UxMzhmOTZlYTBkYjVjNThmMGVkZDg2NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyY2VkOTFmOTViZmU5MTgzMzYyNjMxZmFhYmU3ZWExY2MzNTI2NzAxMjY4MTUwYzhkZDFlOTc3ZjJhZTAyNmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fb9c32dabb64e6db803277a78f87af0",
+      "statement": "bosco-api healthcheck GETs /api/health on HOST and PORT (trimmed, 127.0.0.1 and 3000 when blank, IPv6 literals bracketed) with a 4 s timeout, no proxy and no redirects, exiting 0 on a 2xx answer and 1 otherwise; the image's HEALTHCHECK runs it every 10 s after a 60 s start period.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L53-L55",
+          "version": "repo-lines-v1:sha256:1c219c60b48904f876869397b3ca4fcf6807f9e08b5a2a0671dd5b6336bac1a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQxNDg4MDJiNTE4M2E4ZTA2MDEwMGRkOGFiMGY0YTU2ZjRhYTQ3MWY5MzI4ODAxZDU3NGRjYmVkODg1Mjc0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhY2RlZWI5Njc4MTAzZTgxNDUzM2I0MDJmYmY2OGI4NjEyNDA2YTQxMzhjNDU4OTA2YjY5ZTAyNTI3ZjEwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGZkNDg3ZWZjYmYzMWM2NDAwYmU1NWQzMGRhY2U3OGU3MDM5MjY3MWE1N2VjOTIxNWE2ZGRjYjAyNzMzYTM0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjFhMDQxNDkxNzc4NzgxYzRjNzM3M2FlNjBkODQzYzdiNjU0OWQxMzNkMzljMDNhMzA1MjIyZjllMDM5YThkZSJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-api/src/healthcheck.rs#L1-L60",
+          "version": "repo-lines-v1:sha256:f987844917c4c36e3fbfe36f11c3595f75b86ec13245d910af1c70eb1c19632e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZDk3MGJhNDRiYzkwMjRlMzhiMDc3YzVmZTg4NTRjNDM3NGRhNmI3Mzg4OGM0OTUzOTUyYzU1NGE0YjYyYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMWNiYjQ5MDA2ODA3NTIyNWQ3MjdiYjU4MGE3OGJlN2VlMWJhZDNhZTc1MTU1YmZhMWE5NTBhNmE4OTU1N2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNmUxZDRhMjIzMmViNzk4OWU3MTcxMjkwNjllY2JlOGMxNjBmYmY2ZmU5MTIxNGE5MjliYTVlYzQ2NTk3MzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd236e97d68f40d5b8bc94b176d6c58e",
+      "statement": "serve starts the job runner after the listener and stops it alongside the HTTP drain on one shutdown signal, both before the pools close.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/main.rs#L150-L166",
+          "version": "repo-lines-v1:sha256:fcb2dfb8e7cef2a42a5442b17769cb6199249eeb7289f57f9af1d454fbb1a1d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OTc3MWZlMWI2NjI4ODc1YWEyM2U3ZGJlNGFhNzE0NjFkMDBjZGZiNjZkZGYxMWI5ZDgyMGFjNTg5N2ZkZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3ZjFjNjJmZDk2OWE1Zjk2NjI2MDU1ZDRjNjMzNzFlOWY2MGYyY2NkMjY5MjgwMGJjMmFhNzk2NDI5ZTlkNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyZTYyNjJkY2NiMzUzODc0ODc2ZTcxMzY5MDc2M2JjNzQ5NjNhMmY3MGI3NjA2Nzc2YmEzZTJiMmRhOGNiYTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d246c2a476b44cda221981c5acdbf49",
+      "statement": "Upgrading from the Node image needs no .env change and records Drizzle's journal as applied on first start; rolling back to the Nest image loses visibility of bosco_jobs jobs and is impossible for a database the Rust image created from empty.",
+      "evidence": [
+        {
+          "resource": "repo://docs/install.en.md#L199-L227",
+          "version": "repo-lines-v1:sha256:f409799a57438afcb022a785f5d577b047925fb07b190b714032a5735386da81:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3OWUzNzQ2NWVkYzNjZWUxMGFlNzYxN2Q0NGVhYzViYTU1NDlmOTBlMDk5YTY1ZDMzYmY0NDQyNTlmODBlODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNDM3NjI4NzY3YWY2ODZhM2EyNGVjNGRmZWM1OGE2MmUwYTQwNGIzZTRiNDZkYTE1ODEwMDkyOGE3ZTczMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhOTMzMTczYmFhNDc3NmFkMGRjMjQzZTQ0YmFkNjc0NjY5NWVlNGFkMTMzOWYyNTZlYmJlZTRhYjFlYWIzMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYzgxYWRmOTdkNzJhNTgyYTM2N2E0NWNiZjJmNWVjZmEwZTJjNTQ4ZDdhY2JlYjVhZjNjNTUwZjRkODdhMzQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T12:51:12.137Z"
   }
 }
