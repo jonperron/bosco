@@ -1,0 +1,267 @@
+// Runs the API integration suite against the bosco-api binary: builds it, starts it in Google
+// mode on a throwaway database with the standalone stub issuer, runs vitest, tears down.
+// Usage: pnpm --filter @bosco/api test:integration [-- <vitest args, e.g. files or --update>]
+// See openwiki/workflows/black-box-api-tests.md.
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath, URL } from 'node:url';
+
+/* global fetch */
+
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+
+// The server migrates and reads a throwaway database on the compose Postgres (DATABASE_URL,
+// else the root .env), named for tests: the auth file empties it between files.
+const rootEnv = path.join(root, '.env');
+if (process.env.DATABASE_URL === undefined && existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is required: the compose Postgres (see .env.example).');
+  process.exit(1);
+}
+const pg = createRequire(path.join(root, 'apps', 'api', 'package.json'))('pg');
+const databaseName = `bosco_blackbox_${randomBytes(8).toString('hex')}`;
+const databaseUrl = new URL(process.env.DATABASE_URL);
+databaseUrl.pathname = `/${databaseName}`;
+
+/** Runs one statement on the base database (create or drop the throwaway one). */
+async function admin(statement) {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query(statement);
+  } finally {
+    await client.end();
+  }
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+// The stub issuer override (BOSCO_TEST_OIDC_ISSUER) is compiled only with this feature.
+const cargoBuild = ['build', '--locked', '-p', 'bosco-api', '--features', 'test-issuer'];
+const build = spawnSync('cargo', cargoBuild, {
+  cwd: root,
+  stdio: 'inherit',
+  // sqlx checks its queries against the committed .sqlx/ cache, not whatever DATABASE_URL holds.
+  env: { ...process.env, SQLX_OFFLINE: process.env.SQLX_OFFLINE ?? 'true' },
+});
+if (build.status !== 0) process.exit(build.status ?? 1);
+
+await admin(`CREATE DATABASE "${databaseName}"`);
+// No FORCE (testing.md): the server and the test pools are closed by then.
+const dropDatabase = () => admin(`DROP DATABASE IF EXISTS "${databaseName}"`);
+
+/** Polls `url` until it answers 2xx, for at most 10 s. */
+async function waitFor(url, isAlive) {
+  for (let attempt = 0; attempt < 100 && isAlive(); attempt += 1) {
+    try {
+      if ((await fetch(url)).ok) return true;
+    } catch {
+      // Not listening yet: try again.
+    }
+    await sleep(100);
+  }
+  return false;
+}
+
+/** The standalone stub issuer on a free loopback port; resolves once discovery answers. */
+async function startStubIssuer() {
+  const issuer = `http://127.0.0.1:${await freePort()}`;
+  const stub = spawn(
+    process.execPath,
+    ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'test/auth/stub-issuer.ts'],
+    {
+      cwd: path.join(root, 'apps', 'api'),
+      env: { ...ambient, BOSCO_TEST_OIDC_ISSUER: issuer },
+      stdio: 'inherit',
+    },
+  );
+  let alive = true;
+  const exited = new Promise((resolve) => {
+    stub.once('exit', () => {
+      alive = false;
+      resolve();
+    });
+  });
+  if (!(await waitFor(`${issuer}/.well-known/openid-configuration`, () => alive))) {
+    stub.kill('SIGKILL');
+    await exited;
+    throw new Error('the stub issuer did not answer within 10 s');
+  }
+  const stop = async () => {
+    stub.kill('SIGTERM');
+    if ((await Promise.race([exited, sleep(5000, 'timeout')])) === 'timeout') {
+      stub.kill('SIGKILL');
+      await exited;
+    }
+  };
+  return { issuer, stop };
+}
+
+// The dot segment checks that deep links still work under one (~/.local, .claude/worktrees).
+const scratch = mkdtempSync(path.join(tmpdir(), 'bosco-api-blackbox-'));
+const webDist = path.join(scratch, '.web', 'dist');
+mkdirSync(webDist, { recursive: true });
+// Marks the directory as the runner's own: the tests overwrite files in it and refuse any other.
+writeFileSync(path.join(webDist, '.bosco-blackbox-disposable'), '');
+
+// A throwaway master key, as an install mounts one: the server encrypts under it and the
+// manager-key file reads it (same BOSCO_MASTER_KEY_FILE) to check what the server stored.
+const masterKeyFile = path.join(scratch, 'master-key');
+writeFileSync(masterKeyFile, randomBytes(32).toString('base64'), { mode: 0o600 });
+
+// Only these ambient variables reach the server: a stray validated setting cannot break the run.
+const ALLOWED_AMBIENT = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TZ'];
+const ambient = Object.fromEntries(
+  ALLOWED_AMBIENT.filter((key) => process.env[key] !== undefined).map((key) => [
+    key,
+    process.env[key],
+  ]),
+);
+
+/** Starts the server on `port`; resolves `{ server, exited, url }` once it answers health. */
+async function startServer(port) {
+  const serverEnv = {
+    ...ambient,
+    PORT: String(port),
+    WEB_DIST: webDist,
+    DATABASE_URL: databaseUrl.href,
+    HOST: '127.0.0.1',
+    BOSCO_MASTER_KEY_FILE: masterKeyFile,
+    // As the URL-mode suite requires (openwiki/workflows/black-box-api-tests.md).
+    BOSCO_MODULES: 'career,example-notes',
+    BOSCO_CURRENCY: 'CHF',
+    NODE_ENV: 'test',
+    BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
+    GOOGLE_AUTH_ENABLED: 'true',
+    GOOGLE_CLIENT_ID: 'test-client-id',
+    GOOGLE_CLIENT_SECRET: 'test-client-secret',
+    GOOGLE_WORKSPACE_DOMAIN: 'example.test',
+    PUBLIC_URL: 'http://localhost:3000',
+  };
+  // The scratch directory as working directory: no stray .env is read.
+  const server = spawn(path.join(root, 'target', 'debug', 'bosco-api'), {
+    cwd: scratch,
+    env: serverEnv,
+    stdio: 'inherit',
+  });
+  // `exit` fires once, with a code or a signal: keep the promise, never re-listen to the event.
+  const exited = new Promise((resolve) => {
+    server.once('exit', (code, signal) => resolve({ code, signal }));
+  });
+  let early;
+  void exited.then((result) => {
+    early = result;
+  });
+  const url = `http://127.0.0.1:${port}`;
+  for (let attempt = 0; attempt < 100 && !early; attempt += 1) {
+    try {
+      // An answer after our own child died came from someone else on that port.
+      if ((await fetch(`${url}/api/health`)).ok && !early) return { server, exited, url };
+    } catch {
+      // Not listening yet: try again.
+    }
+    await sleep(100);
+  }
+  if (!early) {
+    server.kill('SIGKILL');
+    await exited;
+    await teardown();
+    rmSync(scratch, { recursive: true, force: true });
+    await dropDatabase();
+    throw new Error('bosco-api did not answer /api/health within 10 s');
+  }
+  return { failed: early };
+}
+
+let stubIssuer;
+/** The stub issuer, torn down after the server stopped. */
+async function teardown() {
+  await stubIssuer?.stop();
+}
+try {
+  stubIssuer = await startStubIssuer();
+} catch (error) {
+  rmSync(scratch, { recursive: true, force: true });
+  await dropDatabase();
+  throw error;
+}
+
+// Another process can take the port between the probe and the bind: retry once on a new port.
+let started = await startServer(await freePort());
+if (started.failed) {
+  console.error(`bosco-api exited early (${JSON.stringify(started.failed)}): retrying once`);
+  started = await startServer(await freePort());
+}
+if (started.failed) {
+  await teardown();
+  rmSync(scratch, { recursive: true, force: true });
+  await dropDatabase();
+  console.error(`bosco-api exited early (${JSON.stringify(started.failed)})`);
+  process.exit(1);
+}
+const { server, exited, url } = started;
+
+/** One vitest run against the server; its exit status. */
+function vitest(args) {
+  const run = spawnSync(
+    'pnpm',
+    [
+      '--filter',
+      '@bosco/api',
+      'exec',
+      'vitest',
+      'run',
+      // DATABASE_URL from the environment: the Google files seed the server's database.
+      '--config',
+      'vitest.integration.config.ts',
+      '--coverage.enabled=false',
+      // The files share one server, one database and one WEB_DIST: no concurrent fixture writes.
+      '--no-file-parallelism',
+      ...args,
+    ],
+    {
+      cwd: root,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        BOSCO_API_URL: url,
+        BOSCO_BLACKBOX_WEB_DIST: webDist,
+        DATABASE_URL: databaseUrl.href,
+        BOSCO_MASTER_KEY_FILE: masterKeyFile,
+        BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
+      },
+    },
+  );
+  return run.status ?? 1;
+}
+
+let status = 1;
+try {
+  status = vitest(process.argv.slice(2).filter((arg) => arg !== '--'));
+} finally {
+  server.kill('SIGTERM');
+  // A server that ignores SIGTERM for 5 s is killed.
+  if ((await Promise.race([exited, sleep(5000, 'timeout')])) === 'timeout') {
+    server.kill('SIGKILL');
+    await exited;
+  }
+  await teardown();
+  rmSync(scratch, { recursive: true, force: true });
+  await dropDatabase();
+}
+process.exit(status);

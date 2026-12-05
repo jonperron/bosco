@@ -3,11 +3,11 @@ import { createDatabase, createSession, upsertAccountFromOidc } from '@bosco/db'
 import { api, assertDisposableDatabase, STUB_ISSUER_URL } from './api-target.js';
 import { STUB_CLIENT_ID } from './auth/stub-issuer.js';
 
-/** The modules the URL-mode server must enable (BOSCO_MODULES), sorted. */
+/** The modules the server under test must enable (BOSCO_MODULES), sorted. */
 const EXPECTED_MODULES = ['career', 'example-notes'];
 
 /**
- * URL mode, before any file: the server must read the suite's DATABASE_URL and enable the
+ * Before any file: the server must read the suite's DATABASE_URL and enable the
  * expected modules, or its 404s and empty lists would pass the negative rows for the wrong reason.
  */
 export default async function preflight(): Promise<void> {
@@ -19,7 +19,7 @@ export default async function preflight(): Promise<void> {
       displayName: 'Preflight',
     });
     const { token } = await createSession(db, account.id, 60);
-    const response = await api(undefined)
+    const response = await api()
       .get('/api/modules')
       .set('Cookie', `__Host-bosco_session=${token}`)
       .timeout(10_000);
@@ -43,7 +43,7 @@ export default async function preflight(): Promise<void> {
 /** The sign-in tests need the server to send logins to the standalone stub, as its client. */
 async function assertServerUsesStubIssuer(stubUrl: string): Promise<void> {
   const issuer = new URL(stubUrl).origin;
-  const login = await api(undefined).get('/api/auth/login').timeout(10_000);
+  const login = await api().get('/api/auth/login').timeout(10_000);
   const location = URL.parse(String(login.headers['location']));
   if (
     login.status !== 302 ||

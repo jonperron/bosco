@@ -9,7 +9,7 @@ test('local mode: the manager creates a team, adds a person, then removes them',
   const run = randomUUID().slice(0, 8);
   const person = `Membre ${run}`;
   const team = `Équipe ${run}`;
-  await page.goto('/');
+  await page.goto('/#people');
 
   const addPerson = page.getByRole('form', { name: 'Ajouter une personne' });
   await addPerson.getByLabel('Nom').fill(person);
@@ -17,6 +17,10 @@ test('local mode: the manager creates a team, adds a person, then removes them',
   await addPerson.getByRole('button', { name: 'Ajouter' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: person })).toBeVisible();
 
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: 'Équipes' })
+    .click();
   const teams = page.locator('#teams');
   const newTeam = teams.getByRole('form', { name: 'Nouvelle équipe' });
   await newTeam.getByLabel('Nom de l’équipe').fill(team);

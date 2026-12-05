@@ -30,7 +30,6 @@ RUN grep -qx "channel = \"$(rustc --version | cut -d' ' -f2)\"" rust-toolchain.t
 COPY .sqlx .sqlx
 COPY crates crates
 COPY modules modules
-COPY packages/db/migrations packages/db/migrations
 # sqlx::query! checks against the committed .sqlx/ cache; no database at build time.
 # The release binary has no dev-dependencies (the test-only fixture module) and no
 # test-issuer feature.

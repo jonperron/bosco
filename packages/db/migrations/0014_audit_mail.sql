@@ -1,2 +1,0 @@
-ALTER TABLE "core"."audit_log" DROP CONSTRAINT "audit_log_action_known";--> statement-breakpoint
-ALTER TABLE "core"."audit_log" ADD CONSTRAINT "audit_log_action_known" CHECK ("core"."audit_log"."action" in ('decrypt', 'export', 'erase', 'reencrypt', 'discard', 'purge', 'mail'));

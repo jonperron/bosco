@@ -10,8 +10,7 @@ make and replay it for the `postgres` service of the docker compose file.
 
 The whole database of the compose `postgres` service: the `core` schema,
 the migrations journal, the job queue (`bosco_jobs`) and every module
-schema (`module_*`) with its data. An install that Nest ran before also
-keeps its old `pgboss` schema, left in place and unused. The script runs `pg_dump --format=custom`
+schema (`module_*`) with its data. The script runs `pg_dump --format=custom`
 inside the container, with the container's own `POSTGRES_*` values: no
 password appears on a command line.
 

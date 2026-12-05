@@ -5,13 +5,14 @@ first-party code, reviewed, and compiled into the Docker image.
 
 ## Threat model (decided 2026-11-30)
 
-Modules are trusted. A module runs in the same Node process as the API, so it
+Modules are trusted. A module runs in the same process as the API, so it
 can do anything the API can. The per-module Postgres role (own schema, no
 grant on `core`) guards against a module's mistakes, such as a query on the
 wrong table. It does not guard against a hostile module. Only enable modules
-you have reviewed. Inside the API process a module can still reach the core
-database, `ModuleJobs` and any provider through `ModuleRef`: only the static
-import test stops it, and this is accepted.
+you have reviewed. Inside the API process a module could still reach core
+code: at build time `cargo-deny` only stops a module crate from depending
+on a bosco crate other than `bosco-contract`, or on another module, and the
+rest is accepted.
 
 On a Postgres cluster shared with other applications, also run
 `REVOKE CONNECT ON DATABASE <bosco database> FROM PUBLIC;`, so that roles
@@ -49,152 +50,155 @@ startup. Modules get no queue handle, and module roles cannot read the schema
 
 ## Writing a module
 
-1. Manifest. Export a `ModuleManifest` from `@bosco/module-sdk`: `name`
-   (lowercase words joined by hyphens, 40 characters at most), `version`,
-   `rights` (`people:read`, `crypto`), `controllers`, optional `providers`,
-   and the absolute path of the Drizzle `migrationsFolder`. Routes are
-   mounted under `/api/modules/<name>/`, for signed-in managers only. A
-   module depends on no `@bosco/*` package other than `@bosco/module-sdk`;
-   a test enforces it.
-2. Contract. Services inject `CORE_CONTRACT` (people of the current manager,
-   id and display name only, plus, from `people.find`, `managedSince`, the
-   start of the manager's current attachment; `managerId()`; `encrypt` and `decrypt` with the
-   manager's key; `teams.list()`, the manager's own teams, id and name, right `people:read`; `teams.ofPerson(personId)`, the manager's teams the person is an open member of, empty when the person is not managed now, `people:read`; `currency()`, the install's `BOSCO_CURRENCY`, no right; `oneOnOne`, below) and `MODULE_DATABASE` (a Drizzle client as the module's own role). A call
-   whose right the manifest omits throws. A module never reads core tables.
-3. Tables. Declare them with a plain `pgTable('item', ...)`, and never with
-   `pgSchema`: the framework creates the schema `module_<name>` and sets the
-   role's `search_path` to it, so the same table and migration land in the
-   right schema.
-4. Encryption errors. `encrypt` and `decrypt` can reject with
-   `EncryptionNotConfiguredError` (the install has no master key) or
-   `NoManagerKeyError` (the manager has not created their key yet), `decrypt`
-   also with `NotDecryptableError` (the ciphertext does not open with this
-   manager's key, for example a note written by a previous manager), or with
-   `PurposeTooLongError` when your `purpose` is longer than
-   `MAX_PURPOSE_LENGTH` (200 characters, both exported by
-   `@bosco/module-sdk`). The purpose names a record and is meant to be kept
-   in the audit log, so it stays short: `note:<uuid>` is fine. Catch the
-   first three and answer the manager with a clear message; the last is a
-   bug in the module.
-5. Events. The manifest `events` maps a core event name to a handler class,
-   and needs the right `events:subscribe`. v0 has one event,
-   `person.handed-over` (`personId`, `previousManagerId`, `newManagerId`, ids
-   only). It is queued inside the handover transaction, so a handover that
-   rolls back queues nothing. The handler gets the previous manager's
-   contract, which no longer finds the person.
-6. Jobs. The manifest `jobs` maps a job name (lowercase words joined by
-   hyphens) to a handler class, and needs the right `jobs`. A module queues
-   one with `core.jobs.enqueue(name, data?)`: `data` is a JSON object of at
-   most 64 KiB. It is stored in plain text in `bosco_jobs.job`, so put ids or
-   ciphertext in it, never private plaintext. The handler runs with the
-   contract of the manager who queued the job; data the module writes never
-   chooses the manager.
-7. Handlers. Event and job handler classes become providers of the module:
-   they inject `MODULE_DATABASE`, never `CORE_CONTRACT`. They are called with
-   `(input, core)`, where `core` is a `CoreContract` bound to one manager.
-   The manifest is checked at startup: an unknown event, a bad job name or a
+1. Manifest. A module is a Rust crate, `bosco-module-<name>`, that exports a
+   `static ModuleManifest` and a type implementing the `Module` trait, both
+   from `bosco-contract`: `name` (lowercase words joined by hyphens, 40
+   characters at most), `version`, `rights` (`ModuleRight`: `people:read`,
+   `crypto`, `events:subscribe`, `jobs`), `events`, `jobs`, `purge`, and
+   its embedded `migrations`. Routes (`Module::routes`, an axum `Router`)
+   are mounted under `/api/modules/<name>/`, for signed-in managers only. A
+   module crate depends on no bosco crate other than `bosco-contract`;
+   `deny.toml` enforces it.
+2. Contract. Hooks and route handlers get a `CoreContract` bound to one
+   manager (people of the current manager, id and display name only, plus,
+   from `find_person`, `managed_since`, the start of the manager's current
+   attachment; `manager_id()`; `encrypt` and `decrypt` with the manager's
+   key; `teams()`, the manager's own teams, id and name, right
+   `people:read`; `teams_of(person)`, the manager's teams the person is an
+   open member of, empty when the person is not managed now, `people:read`;
+   `currency()`, the install's `BOSCO_CURRENCY`, no right; the one-on-one
+   calls, below) and a `ModuleDatabase` (an sqlx pool as the module's own
+   role). A call whose right the manifest omits returns
+   `ContractError::MissingRight`. A module never reads core tables.
+3. Tables. Write them in the module's SQL migrations without a schema
+   prefix: the framework creates the schema `module_<name>` and sets the
+   role's `search_path` to it, so the same migration lands in the right
+   schema. Query them with bound sqlx parameters.
+4. Encryption errors. `encrypt` and `decrypt` can return
+   `ContractError::EncryptionNotConfigured` (the install has no master key)
+   or `NoManagerKey` (the manager has not created their key yet), `decrypt`
+   also `NotDecryptable` (the ciphertext does not open with this manager's
+   key, for example a note written by a previous manager), or
+   `PurposeTooLong` when your `purpose` is longer than `MAX_PURPOSE_LENGTH`
+   (200 characters, both exported by `bosco-contract`). The purpose names a
+   record and is meant to be kept in the audit log, so it stays short:
+   `note:<uuid>` is fine. Handle the first three and answer the manager with
+   a clear message; the last is a bug in the module.
+5. Events. The manifest `events` lists the core events the module handles,
+   and needs the right `events:subscribe`. The module implements
+   `Module::handle_event`. v0 has one event, `person.handed-over`
+   (`personId`, `previousManagerId`, `newManagerId`, ids only). It is queued
+   inside the handover transaction, so a handover that rolls back queues
+   nothing. The handler gets the previous manager's contract, which no
+   longer finds the person.
+6. Jobs. The manifest `jobs` lists the module's job names (lowercase words
+   joined by hyphens), and needs the right `jobs`. A module queues one with
+   `core.enqueue(name, data)`: `data` is a JSON object of at most 64 KiB.
+   It is stored in plain text in `bosco_jobs.job`, so put ids or ciphertext
+   in it, never private plaintext. The module implements `Module::run_job`,
+   which runs with the contract of the manager who queued the job; data the
+   module writes never chooses the manager.
+7. Handlers. `handle_event` and `run_job` get `(input, core, db)`, where
+   `core` is a `CoreContract` bound to one manager and `db` the module's
+   `ModuleDatabase`. The manifest is checked at startup
+   (`ModuleManifest::check`): a bad module name, a bad job name or a
    missing right stops the API.
 8. Audit. Every `decrypt` writes one row to the core audit log (manager,
    module name, purpose) before it returns the plaintext. The purpose is
    stored as given and kept after the person is erased, so it must never
    carry personal data: name the record by its id, such as `note:<id>`,
-   never by a name or content. If the write fails, `decrypt` throws a
-   503 `ServiceUnavailableException` and returns nothing; let it
-   propagate or tell the manager to retry. No route reads the log yet.
-9. GDPR export. The optional manifest field `gdpr` names a class
-   implementing `GdprHooks`, with `export(personId, core)`. It is a provider
-   of the module (inject `MODULE_DATABASE`, never `CORE_CONTRACT`) and runs
-   outside a request, when the person's manager exports them
+   never by a name or content. If the write fails, `decrypt` returns
+   `ContractError::AuditUnavailable` and no plaintext; answer 503 or tell
+   the manager to retry. No route reads the log yet.
+9. GDPR export. A module overrides `Module::export(person, core, db)`. It
+   runs outside a request, when the person's manager exports them
    (`GET /api/people/:id/export`); `core` is a `CoreContract` bound to that
-   manager. What it returns goes under `modules.<name>` in the file; only
-   enabled modules are asked. Decrypt through `core.decrypt`, and leave out
-   entirely, with no ciphertext, count or metadata, what it refuses with
-   `NotDecryptableError` (the ciphertext does not open with this manager's
-   key), `NoManagerKeyError` or `EncryptionNotConfiguredError`. Other
-   errors, key failures included, propagate and fail the export.
-10. GDPR erase. A module that holds data about people must declare the
-    optional manifest field `gdprErase`, of type `GdprErase = (personId:
-   string, db: ModuleDatabase) => Promise<void>`. It is a plain function,
-    not a provider, because a disabled module has no Nest container. It runs
-    when `DELETE /api/people/:id` erases a person, for every module compiled
-    into the image, enabled or not (skipped if the module's role or schema
-    was never set up). It gets a client connected as the module's own role,
-    no contract, and decrypts nothing. Delete what concerns the person and
-    what they wrote as a manager. It must be idempotent: a retry runs it
-    again. It runs before the core deletes anything, with statements and lock
-    waits bounded at 5 s; a thrown error or a timeout stops the erasure (503
-    `erasure_incomplete`), the core stays untouched and modules that already
-    ran stay erased. Keep personal data out of the error message. Anyone who
-    still manages someone cannot be erased (409 `still_manages`). Do not
-    delete the 1:1 notes an erased manager wrote about other people: see the
-    next point.
-11. GDPR note handover. A module that stores 1:1 notes must declare the
-    optional manifest field `gdprNoteHandover: GdprNoteHandover`, with
-    `subjects(authorManagerId, db)` (the distinct people the manager's notes
-    are about) and `reencrypt(authorManagerId, db, reseal)` (re-seal every
-    field of every such note through `reseal`, and store each note at once:
-    new ciphertexts, the new owner as author, still archived; idempotent).
-    `reseal` returns null for a field that no longer opens (tampered, or
-    sealed under another purpose): the core has dropped it, so the module
-    must clear that field, or delete the record that holds it.
-    Both are plain functions run as the module's own role, for enabled and
-    disabled modules, before any erase hook. When a manager is erased, the
-    core re-encrypts their notes for the current manager of each person
-    they are about, under the same module-bound purpose, and writes a
-    `reencrypt` audit row per field, or a content-free `discard` row for a
-    dropped one. Any other crypto failure (a broken master or manager key, or a field in a format version this
-    release does not read) fails the erasure with 503 and drops nothing. The new owner becomes the
-    author and reads the notes whatever `ONE_ON_ONE_SHARING` says. It refuses with 409
-    `notes_subject_unmanaged` (a person has no current manager), 409
-    `notes_owner_no_key` (that manager has no key yet: they create it, then the erasure is
-    retried) or 501 (encryption
-    not configured), before anything is deleted. A failure after some notes
-    moved leaves them moved; a retry completes. See `GdprNoteHandover` in
-    `packages/module-sdk/src/index.ts`.
-12. Retention (optional). A module with time-bounded data can declare the
-    manifest field `purge`, of type `ModulePurge = (olderThan: Date, db:
-ModuleDatabase) => Promise<number>`: delete the module's rows older than
-    `olderThan` and answer how many went. The daily purge runs it as the
-    module's own role, only for a module the install names in
-    `MODULE_RETENTION_DAYS=<module>:<days>`; naming a module without a hook
-    stops the API at startup. It must be idempotent, and keep personal data
-    out of the error message (a failure is recorded as `failed=<code>` in the
-    audit log). `example-notes` and `career` declare none.
+   manager. What it returns goes under `modules.<name>` in the file (`None`
+   adds no section); only enabled modules are asked. Decrypt through
+   `core.decrypt`, and leave out entirely, with no ciphertext, count or
+   metadata, what it refuses with `NotDecryptable`, `NoManagerKey` or
+   `EncryptionNotConfigured`. Other errors, key failures included,
+   propagate and fail the export.
+10. GDPR erase. A module that holds data about people must override
+    `Module::erase(person, connection)`. It gets a transaction as the
+    module's own role that the core opens and bounds, no contract, and
+    decrypts nothing. It runs when `DELETE /api/people/:id` erases a
+    person, for every module compiled into the image, enabled or not
+    (skipped if the module's role or schema was never set up). Delete what
+    concerns the person and what they wrote as a manager. It must be
+    idempotent: a retry runs it again. It runs before the core deletes
+    anything, with statements and lock waits bounded at 5 s; a returned
+    error or a timeout stops the erasure (503 `erasure_incomplete`), the
+    core stays untouched and modules that already ran stay erased. Keep
+    personal data out of the error message. Anyone who still manages
+    someone cannot be erased (409 `still_manages`). Do not delete the 1:1
+    notes an erased manager wrote about other people: see the next point.
+11. GDPR note handover. A module that stores 1:1 notes must override
+    `Module::note_handover_subjects(author, connection)` (the distinct
+    people the manager's notes are about) and
+    `Module::note_handover_reencrypt(author, connection, reseal)` (re-seal
+    every field of every such note through `reseal`, and store each note at
+    once: new ciphertexts, the new owner as author, still archived;
+    idempotent). `reseal` returns `None` for a field that no longer opens
+    (tampered, or sealed under another purpose): the core has dropped it, so
+    the module must clear that field, or delete the record that holds it.
+    Both run as the module's own role, for enabled and disabled modules,
+    before any erase hook. When a manager is erased, the core re-encrypts
+    their notes for the current manager of each person they are about, under
+    the same module-bound purpose, and writes a `reencrypt` audit row per
+    field, or a content-free `discard` row for a dropped one. Any other
+    crypto failure (a broken master or manager key, or a field in a format
+    version this release does not read) fails the erasure with 503 and drops
+    nothing. The new owner becomes the author and reads the notes whatever
+    `ONE_ON_ONE_SHARING` says. It refuses with 409 `notes_subject_unmanaged`
+    (a person has no current manager), 409 `notes_owner_no_key` (that
+    manager has no key yet: they create it, then the erasure is retried) or
+    501 (encryption not configured), before anything is deleted. A failure
+    after some notes moved leaves them moved; a retry completes. See the
+    `Module` trait in `crates/bosco-contract/src/module/mod.rs`.
+12. Retention (optional). A module with time-bounded data sets the manifest
+    field `purge` to true and overrides `Module::purge(older_than, db)`:
+    delete the module's rows older than `older_than` and answer how many
+    went. The daily purge runs it as the module's own role, only for a
+    module the install names in `MODULE_RETENTION_DAYS=<module>:<days>`;
+    naming a module without a hook stops the API at startup. It must be
+    idempotent, and keep personal data out of the error message (a failure
+    is recorded as `failed=<code>` in the audit log). `example-notes` and
+    `career` declare none.
 
-## Package, registration and tests
+## Crate, registration and tests
 
-- Package: a workspace package under `modules/<name>`, named
-  `@bosco/module-<name>` (copy `modules/example-notes/package.json`: ESM,
-  `exports` pointing to `dist`, `files: ["dist/", "migrations/"]`, built
-  with `tsc`). It depends on `@bosco/module-sdk` and the libraries it uses
-  (`@nestjs/common`, `drizzle-orm`, ...), no other `@bosco/*`
-  (`apps/api/test/modules/module-boundary.test.ts` checks it).
-- Registration: add the package to the dependencies of
-  `apps/api/package.json` and its manifest to `REGISTERED_MODULES` in
-  `apps/api/src/modules/registry.ts`. The registry is static: no module
+- Crate: a workspace member under `modules/<name>`, named
+  `bosco-module-<name>` (copy `modules/example-notes/Cargo.toml`). It
+  depends on `bosco-contract` and the libraries it uses (`sqlx`, `serde`,
+  ...), no other bosco crate (`deny.toml` bans them).
+- Registration: add the crate to the dependencies of
+  `crates/bosco-api/Cargo.toml`, its static module to `REGISTERED_MODULES`
+  in `crates/bosco-api/src/modules.rs`, and its OpenAPI document in
+  `crates/bosco-api/src/openapi.rs`. The registry is static: no module
   code is loaded from outside the build, so a new module ships in a new
   image, and `BOSCO_MODULES` then enables it.
-- Migrations: SQL files in `migrations/` with a Drizzle journal
+- Migrations: SQL files in `migrations/` with a journal
   `migrations/meta/_journal.json`, one entry per file (`idx`, `version`
   `"7"`, `when`, `tag` = the file name without `.sql`, `breakpoints`
-  `true`); see `modules/career/migrations`. Write plain SQL without a schema
-  prefix: the `search_path` is the module schema. They run at startup as the
-  module role.
+  `true`); see `modules/career/migrations`. The manifest embeds them at
+  build time (`include_str!`, `ModuleMigrations`), and a unit test checks
+  that every journal entry is embedded. Write plain SQL without a schema
+  prefix: the `search_path` is the module schema. They run at startup as
+  the module role.
 - Web screens and i18n: screens live in the web app (example:
   `apps/web/src/notes/`). They call the module routes through the generated
   typed client (the routes are in the OpenAPI contract, so
   `pnpm openapi:check` covers them), show the screen only when
   `GET /api/modules` lists the module, and take every string from
   `apps/web/src/i18n/locales/fr.json` and `en.json` (`pnpm i18n:check`).
-- Tests: integration tests in `apps/api/test/modules/` against the compose
-  Postgres (examples: `example-notes.integration.test.ts`,
-  `career-module.integration.test.ts`), run with `pnpm test:integration`. A
+- Tests: integration tests in `crates/bosco-api/tests/` against the compose
+  Postgres (examples: `example_notes/`, `career/`), run by `cargo test`. A
   mocked database does not count.
-- GDPR hooks: `modules/example-notes/src/notes.gdpr.ts` implements both
-  `gdpr` (export) and `gdprErase` (erasure), wired in
-  `modules/example-notes/src/index.ts`.
+- GDPR hooks: `modules/example-notes/src/gdpr.rs` implements export, erase
+  and the note handover, wired in `modules/example-notes/src/lib.rs`.
 
-## 1:1 notes: `oneOnOne`
+## 1:1 notes
 
 Mail (Rust contract). Right `people:email`: `find_person_email(person)`
 returns the email of a person the manager manages now, `None` otherwise.
@@ -214,20 +218,20 @@ Call it from a module job and mark the mail sent in the job's transaction,
 since jobs retry. It needs `SMTP_URL` and `SMTP_FROM`
 (see [the install guide](install.en.md)).
 
-For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
+For a note about a person, use the one-on-one calls instead of plain `encrypt` and
 `decrypt`; plain calls refuse a purpose starting with `one-on-one:`.
 
-- `oneOnOne.encrypt({personId, plaintext, purpose})` returns `null` unless
+- `one_on_one_encrypt(person, plaintext, purpose)` returns `None` unless
   the manager manages the person. The core binds the person id into the
   ciphertext.
-- `oneOnOne.decrypt({personId, authorManagerId, ciphertext, purpose})`
-  returns `null` unless the core allows the read: the author always; with
+- `one_on_one_decrypt(person, author, ciphertext, purpose)`
+  returns `None` unless the core allows the read: the author always; with
   `ONE_ON_ONE_SHARING` on, also the person's current manager, for previous
   managers' notes. The core picks the author's key. It is audited like
   `decrypt`: actor, person, and purpose `one-on-one:author:<authorId>:<purpose>`.
-  It rejects with `NotDecryptableError` when the note does not open (moved
+  It returns `NotDecryptable` when the note does not open (moved
   to another record, field or person, or tampered).
-- `oneOnOne.canRead({personId, authorManagerId})` returns whether `decrypt`
+- `one_on_one_can_read(person, author)` returns whether `decrypt`
   would be allowed, the same rule, without reading or auditing anything.
   Use it to filter a list before decrypting.
 - The 200-character purpose cap counts the `one-on-one:<personId>:` prefix,
@@ -238,21 +242,21 @@ For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
 `modules/example-notes` is a small module to copy. Enable it with
 `BOSCO_MODULES=example-notes`.
 
-- Manifest (`src/index.ts`): rights `people:read`, `crypto`,
-  `events:subscribe`; one controller, one service, one event handler.
-- GDPR hooks: `gdpr.export` returns the notes about the person that the
-  exporting manager can open through `core.oneOnOne.decrypt` (their own and,
-  with `ONE_ON_ONE_SHARING` on, previous managers' archived notes;
-  undecryptable ones are omitted). `gdprErase` deletes the notes about the
-  person. `gdprNoteHandover` moves the notes the person wrote as a manager
+- Manifest (`src/lib.rs`): rights `people:read`, `crypto`,
+  `events:subscribe`; one route module, one event handler.
+- GDPR hooks (`src/gdpr.rs`): `export` returns the notes about the person
+  that the exporting manager can open through the one-on-one decrypt (their
+  own and, with `ONE_ON_ONE_SHARING` on, previous managers' archived notes;
+  undecryptable ones are omitted). `erase` deletes the notes about the
+  person. The note handover moves the notes the person wrote as a manager
   to the current manager of whoever they are about, re-encrypted and still
   archived, instead of deleting them.
-- Table (`src/note.table.ts`): a plain `pgTable` holding the person id, the
-  author manager id, the ciphertext and an `archivedAt`.
-- Service (`src/notes.service.ts`): encrypts and decrypts through
-  `core.oneOnOne`, and maps `NoManagerKeyError` to 409 and
-  `EncryptionNotConfiguredError` to 501.
-- Event handler (`src/handed-over.handler.ts`): on `person.handed-over`, it
+- Table (`migrations/0000_notes.sql`): the person id, the author manager id,
+  the ciphertext and an `archived_at`.
+- Notes (`src/notes.rs`, `src/routes.rs`): encrypt and decrypt through the
+  one-on-one calls, and map `NoManagerKey` to 409 and
+  `EncryptionNotConfigured` to 501.
+- Event handler (`handle_event` in `src/lib.rs`): on `person.handed-over`, it
   archives the previous manager's notes on that person. It is a
   convenience: the archived state does not depend on it (see below).
 - Routes: `GET` and `POST /api/modules/example-notes/people/{personId}/notes`.

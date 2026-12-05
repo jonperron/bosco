@@ -95,7 +95,7 @@ key). Key writes check it too: `insertManagerKey` answers
   purpose)` look up the wrapped key and call `@bosco/crypto`; a manager with
   no key gets 409 "no encryption key yet". No HTTP route encrypts or
   decrypts.
-- The web home page shows an "Encryption key" panel (status and create).
+- The web Settings page (`#settings`) shows an "Encryption key" panel (status and create).
 
 ## Modules encrypt through the core contract
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { apiClient } from './api';
@@ -6,6 +6,8 @@ import AuthPanel from './auth-panel';
 import type { Account } from './auth-panel';
 import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
+import { useCurrentPage } from './current-page';
+import type { Page } from './current-page';
 import { loadEnabledModules } from './modules-api';
 import LanguageSwitch from './language-switch';
 import PeoplePanel from './people/people-panel';
@@ -44,6 +46,14 @@ export function partOfDay(now: Date): 'morning' | 'afternoon' | 'evening' {
   return hour < 18 ? 'afternoon' : 'evening';
 }
 
+/** The heading of every page but the today view, which greets the manager instead. */
+const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
+  people: 'people.title',
+  teams: 'teams.title',
+  'plan-builder': 'career.plan.title',
+  settings: 'nav.settings',
+};
+
 function firstNameOf(displayName: string): string {
   return displayName.trim().split(/\s+/)[0] ?? displayName;
 }
@@ -53,7 +63,11 @@ export default function HomePage() {
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' });
   const [account, setAccount] = useState<Account | null>(null);
   const signedIn = account !== null;
-  const [modules, setModules] = useState<string[]>([]);
+  // null until the enabled modules are known.
+  const [modules, setModules] = useState<string[] | null>(null);
+  const currentPage = useCurrentPage();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousPage = useRef<Page | null>(null);
 
   // Loads once per mount; a superseded answer (React StrictMode fires the
   // effect twice in dev) never wins the race.
@@ -82,7 +96,7 @@ export default function HomePage() {
     };
   }, [signedIn]);
 
-  // After a silent re-sign-in, back to the section the manager was on, once its panel is shown.
+  // After a silent re-sign-in, back to the page the manager was on.
   useEffect(() => {
     if (signedIn) restoreReturnHash();
   }, [signedIn]);
@@ -95,59 +109,103 @@ export default function HomePage() {
   }).format(now);
   const greeting = t(`today.greeting.${partOfDay(now)}`);
 
+  const careerEnabled = signedIn && modules !== null && modules.includes('career');
+  // Signed out, every hash shows the home page with the sign-in card; the hash stays, so
+  // signing in lands there. The plan builder page only exists while the career module runs:
+  // it falls back to home once the module list says so, not while it is still loading.
+  const shown: Page =
+    !signedIn || (currentPage === 'plan-builder' && modules !== null && !careerEnabled)
+      ? 'home'
+      : currentPage;
+
+  // A new page is a new screen for assistive technology: focus moves to its heading. Not on
+  // the first render, where focus belongs to the browser (StrictMode's second run included).
+  useEffect(() => {
+    const first = previousPage.current === null;
+    if (previousPage.current === shown) return;
+    previousPage.current = shown;
+    if (!first) headingRef.current?.focus();
+  }, [shown]);
+  // The account card, language and health: the settings page, or all a signed-out visitor sees.
+  const settingsShown = !signedIn || shown === 'settings';
+  const pageTitle = shown === 'home' ? null : t(PAGE_TITLE[shown]);
+  const greets = pageTitle === null;
+
   return (
     <div className="app-shell">
-      <Sidebar account={account} careerEnabled={signedIn && modules.includes('career')} />
+      <Sidebar account={account} careerEnabled={careerEnabled} currentPage={shown} />
       <main id="home" className="app-main">
         <header>
-          <p className="today-date">{dateLine}</p>
-          <h1>
+          {greets && <p className="today-date">{dateLine}</p>}
+          {/* A panel page's card already shows its title: its h1 is for assistive technology. */}
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className={greets || shown === 'settings' ? undefined : 'visually-hidden'}
+          >
             {/* Local mode's account is a placeholder ("Local manager"), not a person to greet. */}
-            {account === null || account.mode === 'local'
-              ? greeting
-              : t('today.greetingWithName', { greeting, name: firstNameOf(account.displayName) })}
+            {pageTitle ??
+              (account === null || account.mode === 'local'
+                ? greeting
+                : t('today.greetingWithName', {
+                    greeting,
+                    name: firstNameOf(account.displayName),
+                  }))}
           </h1>
         </header>
 
-        {signedIn && modules.includes('career') && <TodayCards />}
+        {shown === 'home' && careerEnabled && <TodayCards />}
 
-        {/* The core screens and settings, under the today cards. AuthPanel keeps its slot
-            whatever the session: moving it would remount it and lose its state. */}
+        {/* One page at a time. AuthPanel keeps its slot on every page, only hidden: moving or
+            unmounting it would lose the session state it owns. */}
         <div className="app-cards">
-          {signedIn && (
-            <>
-              <PeoplePanel
-                notesEnabled={modules.includes('example-notes')}
-                careerEnabled={modules.includes('career')}
-              />
-              {modules.includes('career') && <PlanBuilderPanel />}
-              <TeamsPanel careerEnabled={modules.includes('career')} />
-            </>
+          {shown === 'people' && (
+            <PeoplePanel
+              notesEnabled={modules?.includes('example-notes') ?? false}
+              careerEnabled={careerEnabled}
+            />
           )}
-          <AuthPanel onAccountChange={setAccount} />
-          {signedIn && <ManagerKeyPanel />}
-
-          <section>
-            <h2>{t('home.language')}</h2>
-            <div>
-              <LanguageSwitch />
-            </div>
-          </section>
-
-          <section>
-            <h2>{t('home.health.title')}</h2>
-            <p>
-              {health.kind === 'loading' && t('home.health.loading')}
-              {health.kind === 'ok' &&
-                t('home.health.ok', {
-                  version: health.version,
-                  uptime: health.uptimeSeconds,
-                })}
-              {health.kind === 'error' && t('home.health.error')}
-            </p>
-          </section>
+          {shown === 'plan-builder' && modules === null && (
+            <p role="status">{t('career.plan.loading')}</p>
+          )}
+          {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
+          {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}
+          <div className="app-slot" hidden={!settingsShown}>
+            <AuthPanel onAccountChange={setAccount} />
+          </div>
+          {shown === 'settings' && <ManagerKeyPanel />}
+          {settingsShown && <SettingsCards health={health} />}
         </div>
       </main>
     </div>
+  );
+}
+
+/** Language and service health, at the end of the settings page. */
+function SettingsCards({ health }: { health: HealthState }) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <section>
+        <h2>{t('home.language')}</h2>
+        <div>
+          <LanguageSwitch />
+        </div>
+      </section>
+
+      <section>
+        <h2>{t('home.health.title')}</h2>
+        <p>
+          {health.kind === 'loading' && t('home.health.loading')}
+          {health.kind === 'ok' &&
+            t('home.health.ok', {
+              version: health.version,
+              uptime: health.uptimeSeconds,
+            })}
+          {health.kind === 'error' && t('home.health.error')}
+        </p>
+      </section>
+    </>
   );
 }

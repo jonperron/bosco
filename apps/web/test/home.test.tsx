@@ -1,6 +1,6 @@
 import HomePage from '../src/home-page';
 import { i18n } from '../src/i18n';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,6 +69,29 @@ vi.mock('../src/teams/teams-panel', () => ({
   default: () => <section aria-label="teams-panel" />,
 }));
 
+/** Follows a link to another page: sets the hash and waits for the browser's hashchange. */
+async function goTo(hash: string): Promise<void> {
+  // The same hash fires no hashchange: waiting for one would hang.
+  if (window.location.hash === hash) throw new Error(`already on ${hash}`);
+  await act(async () => {
+    const changed = new Promise((resolve) =>
+      window.addEventListener('hashchange', resolve, { once: true }),
+    );
+    window.location.hash = hash;
+    await changed;
+  });
+}
+
+/** Every render starts on the home page, with no hash. */
+beforeEach(() => {
+  window.history.replaceState(null, '', '/');
+});
+
+/** The health line is async: waiting on its call keeps its update inside the test. */
+async function healthLoaded(): Promise<void> {
+  await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/health'));
+}
+
 describe('HomePage', () => {
   beforeEach(async () => {
     mocks.get.mockClear();
@@ -99,21 +122,69 @@ describe('HomePage', () => {
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
   });
 
-  it.each(['people-panel', 'teams-panel'])(
-    'shows %s only while a manager is signed in',
-    async (panel) => {
-      const user = userEvent.setup();
-      render(<HomePage />);
+  it.each([
+    ['#people', 'people-panel'],
+    ['#teams', 'teams-panel'],
+  ])('%s shows %s alone, and only to a signed-in manager', async (hash, panel) => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', `/${hash}`);
+    render(<HomePage />);
 
-      expect(screen.queryByRole('region', { name: panel })).toBeNull();
-      await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
-      expect(screen.getByRole('region', { name: panel })).toBeDefined();
-      await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
-      expect(screen.queryByRole('region', { name: panel })).toBeNull();
-    },
-  );
+    expect(screen.queryByRole('region', { name: panel })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    expect(screen.getByRole('region', { name: panel })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 1 }).className).toBe('visually-hidden');
+    for (const other of ['people-panel', 'teams-panel', 'today-cards'].filter((p) => p !== panel)) {
+      expect(screen.queryByRole('region', { name: other })).toBeNull();
+    }
+    // The sign-in card stays mounted, only hidden, and the settings are on their own page.
+    expect(screen.queryByRole('region', { name: 'auth-panel' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Langue' })).toBeNull();
+    await healthLoaded();
+  });
 
-  it('links only to existing screens, people, teams and the key once signed in', async () => {
+  it('puts the account, the key, language and health on the settings page', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    expect(screen.queryByRole('region', { name: 'auth-panel' })).toBeNull();
+
+    await goTo('#settings');
+    expect(screen.getByRole('heading', { level: 1, name: 'Paramètres' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'auth-panel' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Langue' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Clé de chiffrement' })).toBeDefined();
+    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+
+    // Signing out there leaves the people page unreachable.
+    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+    await goTo('#people');
+    expect(screen.queryByRole('region', { name: 'people-panel' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'auth-panel' })).toBeDefined();
+  });
+
+  it('keeps the old #encryption-key link working: it opens the settings page', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/#encryption-key');
+    render(<HomePage />);
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Paramètres' })).toBeDefined();
+    await healthLoaded();
+  });
+
+  it('moves focus to the heading of each new page, not on the first one', async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    expect(document.activeElement).not.toBe(screen.getByRole('heading', { level: 1 }));
+
+    await goTo('#teams');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    await healthLoaded();
+  });
+
+  it('links only to existing screens, marking the one on screen', async () => {
     const user = userEvent.setup();
     render(<HomePage />);
 
@@ -127,10 +198,14 @@ describe('HomePage', () => {
     expect(people.getAttribute('href')).toBe('#people');
     const teams = within(nav).getByRole('link', { name: 'Équipes' });
     expect(teams.getAttribute('href')).toBe('#teams');
-    const key = within(nav).getByRole('link', { name: 'Clé de chiffrement' });
-    expect(key.getAttribute('href')).toBe('#encryption-key');
+    const settings = within(nav).getByRole('link', { name: 'Paramètres' });
+    expect(settings.getAttribute('href')).toBe('#settings');
     expect(within(nav).getAllByRole('link')).toHaveLength(4);
-    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+
+    await goTo('#teams');
+    expect(teams.getAttribute('aria-current')).toBe('page');
+    expect(home.getAttribute('aria-current')).toBeNull();
+    await healthLoaded();
   });
 
   it('shows the bosco brand and hides every nav icon from assistive technology', async () => {
@@ -144,7 +219,7 @@ describe('HomePage', () => {
     // The brand anchor and one icon per link.
     expect(icons).toHaveLength(5);
     icons.forEach((icon) => expect(icon.getAttribute('aria-hidden')).toBe('true'));
-    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+    await healthLoaded();
   });
 
   it('shows the signed-in manager at the bottom of the sidebar', async () => {
@@ -158,6 +233,7 @@ describe('HomePage', () => {
     expect(within(nav).getByText('manager@example.com')).toBeDefined();
     expect(within(nav).getByText('AM').getAttribute('aria-hidden')).toBe('true');
 
+    await goTo('#settings');
     await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
     expect(within(nav).queryByText('Alex Martin')).toBeNull();
     expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
@@ -259,7 +335,7 @@ describe('HomePage today view', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour' })).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour, Alex' })).toBeDefined();
-    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+    await healthLoaded();
   });
 
   it('greets without a name in local mode: its account is a placeholder', async () => {
@@ -268,7 +344,7 @@ describe('HomePage today view', () => {
 
     await user.click(screen.getByRole('button', { name: 'mock local mode' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour' })).toBeDefined();
-    expect(await screen.findByText(/démarré il y a 12 s/)).toBeDefined();
+    await healthLoaded();
   });
 
   it('says good evening in English after six', async () => {
@@ -301,10 +377,47 @@ describe('HomePage today view', () => {
     } else {
       expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
     }
-    expect(screen.queryByRole('region', { name: 'plan-builder' }) !== null).toBe(shown);
     expect(screen.queryByRole('link', { name: 'Construire un plan' }) !== null).toBe(shown);
-    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+    // Without the module, #plan-builder names no page: it falls back to the today view.
+    await goTo('#plan-builder');
+    expect(screen.queryByRole('region', { name: 'plan-builder' }) !== null).toBe(shown);
     expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
+    await goTo('#settings');
+    await user.click(screen.getByRole('button', { name: 'mock sign-out' }));
+    await goTo('#home');
+    expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
+  });
+});
+
+describe('HomePage plan builder page', () => {
+  afterEach(cleanup);
+
+  it('opens on #plan-builder without passing through home while modules load', async () => {
+    let enable: (value: unknown) => void = () => undefined;
+    mocks.get.mockImplementation(((path: string) =>
+      path === '/api/modules'
+        ? new Promise((resolve) => {
+            enable = resolve;
+          })
+        : Promise.resolve({
+            data: { status: 'ok', version: '0.0.1', uptimeSeconds: 12 },
+            error: undefined,
+          })) as never);
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/#plan-builder');
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    const heading = screen.getByRole('heading', { level: 1, name: 'Construire un plan' });
+    expect(screen.queryByRole('region', { name: 'plan-builder' })).toBeNull();
+    // Not a blank page while the module list is on its way.
+    expect(screen.getByRole('status').textContent).toBe('Chargement des parcours de carrière…');
+
+    await act(async () => enable({ data: { enabled: ['career'] }, error: undefined }));
+    expect(await screen.findByRole('region', { name: 'plan-builder' })).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
+    // Signing in swapped the sign-in screen for this page: focus followed.
+    expect(document.activeElement).toBe(heading);
   });
 });
 

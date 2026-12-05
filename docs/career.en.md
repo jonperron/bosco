@@ -23,7 +23,7 @@ toggle when the module is disabled; the screen reads the enabled modules from
   only when the API returns them (1:1 sharing, see Handover).
 
 API error codes are shown as translated messages. Encryption needs the master
-key and your own key (Encryption key section).
+key and your own key (Encryption key panel, Settings page).
 
 ## The Objectives screen
 
@@ -50,7 +50,7 @@ years older than four years back. The errors `objective_not_found` and
 
 ## The Today view
 
-With the module enabled, the home page shows two cards. "Upcoming 1:1s"
+With the module enabled, the Today page (home, no hash) shows two cards. "Upcoming 1:1s"
 lists the 1:1s from today on (when none is in the future, it becomes "Last
 1:1s", oldest first). "Needs your attention" lists the people you have had no
 1:1 with for 4 weeks or more, or never; 1:1s of a previous manager do not
@@ -90,7 +90,7 @@ When a person is handed over, the previous manager's 1:1s are archived and
 become read-only. Their author keeps reading them. The successor reads them
 only if 1:1 sharing is on for that person; the audit log then names the
 successor as the reader. The list shows only the 1:1s the core would let
-you open (`oneOnOne.canRead`).
+you open (`one_on_one_can_read`).
 
 A 1:1 is read-only when its author is not the person's current manager, or
 it predates their current attachment. The module derives this from the core

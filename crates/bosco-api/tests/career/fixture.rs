@@ -1,7 +1,7 @@
 //! Shared setup of the career scenarios: a throwaway compose database with the module set up as
 //! its own role, signed-in managers with keys (keyless has none), the target Pat managed by
 //! current, apps with ONE_ON_ONE_SHARING off and on, and the Node cross-check (`@bosco/crypto`
-//! and Nest's `oneOnOnePurpose`). Fictitious records on example.test.
+//! and the frozen `oneOnOnePurpose` formula). Fictitious records on example.test.
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -127,23 +127,15 @@ pub async fn wrapped_key(pool: &PgPool, manager: &str) -> Vec<u8> {
         .unwrap()
 }
 
-/// Runs `body` in Node with `@bosco/crypto` (as `crypto`) and Nest's `oneOnOnePurpose` in scope;
-/// prints its stdout.
-pub fn run_nest(body: &str, args: &[&str]) -> String {
+/// Runs `body` in Node with `@bosco/crypto` (as `crypto`) and the frozen purpose formulas
+/// the stored ciphertexts use (`oneOnOnePurpose`) in scope; prints its stdout.
+pub fn run_typescript(body: &str, args: &[&str]) -> String {
     let root = repo_root();
     let packages = root.join("packages");
-    let contract = root.join("apps/api/src/modules/core-contract.ts");
     let script = format!(
-        "import {{ registerHooks }} from 'node:module';\n\
-         import {{ pathToFileURL }} from 'node:url';\n\
-         registerHooks({{ resolve(specifier, context, next) {{\n\
-           const name = /^@bosco\\/(crypto|db|module-sdk)$/.exec(specifier)?.[1];\n\
-           if (name === undefined) return next(specifier, context);\n\
-           const url = pathToFileURL({packages:?} + '/' + name + '/src/index.ts');\n\
-           return next(url.href, context);\n\
-         }} }});\n\
-         const crypto = await import({:?});\n\
-         const {{ oneOnOnePurpose }} = await import({contract:?});\n\
+        "const crypto = await import({:?});\n\
+         const oneOnOnePurpose = (module, person, purpose) =>\n\
+           `module:${{module}}:one-on-one:${{person}}:${{purpose}}`;\n\
          const bytes = (s) => Uint8Array.from(Buffer.from(s, 'hex'));\n\
          const hex = (b) => Buffer.from(b).toString('hex');\n\
          {body}\n",

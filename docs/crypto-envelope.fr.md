@@ -102,7 +102,7 @@ données)`, avec l'identifiant du propriétaire et la version comme
   contrat de module exposera aux modules comme chiffrement et déchiffrement
   pour le manager courant. Un manager sans clé reçoit un 409 « no encryption
   key yet ».
-- **Web.** La page d'accueil affiche aux managers connectés un panneau
+- **Web.** La page Paramètres (`#settings`) affiche aux managers connectés un panneau
   « Clé de chiffrement » : créer la clé.
 
 ## Sauvegarder la clé maître

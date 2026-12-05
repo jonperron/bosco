@@ -56,7 +56,7 @@ Limites :
 
 ### Dans l'application web
 
-Le panneau Compte de la page d'accueil affiche « Vous travaillez en tant
+Le panneau Compte de la page Paramètres (`#settings`) affiche « Vous travaillez en tant
 que Local manager (mode local) ». Pas de lien de connexion, ni de bouton de
 déconnexion.
 
@@ -159,7 +159,7 @@ d'une fenêtre journalise un avertissement avec l'identifiant du compte.
 
 ### Dans l'application web
 
-Le panneau Compte de la page d'accueil demande à `GET /api/auth/me` qui est
+Le panneau Compte de la page Paramètres (`#settings`) demande à `GET /api/auth/me` qui est
 connecté :
 
 - déconnecté (401) : un lien « Se connecter avec Google » vers
@@ -207,8 +207,9 @@ Google (marqueur `bosco.googleSignedIn` dans `localStorage`, posé quand
 `/api/auth/me` répond en mode Google, effacé à la déconnexion) passe par
 `/api/auth/login?silent=1`, au plus une fois toutes les 5 minutes pour
 tout le navigateur (`bosco.silentSignInAt`) ; pendant ce délai il reste sur
-le panneau déconnecté. La section (`#people`, `#teams`) est restaurée
-ensuite. Un formulaire à moitié rempli est perdu quand la session expire.
+le panneau déconnecté. La section (tout hash simple `#mot` : `#people`,
+`#teams`, `#plan-builder`, `#settings`) est restaurée ensuite.
+Un formulaire à moitié rempli est perdu quand la session expire.
 
 ## Mise à jour
 

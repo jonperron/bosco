@@ -32,14 +32,14 @@
   "auditEntries": [],
   "modules": {
     "career": {
-      "paths": [],
-      "levels": [],
-      "competencies": [],
-      "cells": [],
-      "oneOnOnes": [],
-      "objectives": [],
-      "placement": null,
       "assessments": [],
+      "cells": [],
+      "competencies": [],
+      "levels": [],
+      "objectives": [],
+      "oneOnOnes": [],
+      "paths": [],
+      "placement": null,
       "skillsToGrow": [],
       "trainingItems": []
     },

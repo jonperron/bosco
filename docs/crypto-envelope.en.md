@@ -90,7 +90,7 @@ RESTRICT`): the `wrappedKey` (format version 3). The
   `encryptFor` and `decryptFor(managerPersonId, data, purpose)`: what the
   module contract will expose to modules as encrypt/decrypt for the current
   manager. A manager with no key yet gets a 409 "no encryption key yet".
-- **Web.** The home page shows an "Encryption key" panel to signed-in
+- **Web.** The Settings page (`#settings`) shows an "Encryption key" panel to signed-in
   managers: create the key.
 
 ## Backing up the master key

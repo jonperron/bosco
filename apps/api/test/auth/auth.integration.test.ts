@@ -1,13 +1,9 @@
 import { account, session, upsertAccountFromOidc, type Database } from '@bosco/db';
-import { Logger, type INestApplication } from '@nestjs/common';
 import type { JWTPayload } from 'jose';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, blackBox, inProcess, STUB_ISSUER_URL } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
-import { AuthService } from '@/auth/auth.service.js';
+import { api, STUB_ISSUER_URL } from '../api-target.js';
 
 import {
   connectStubIssuer,
@@ -18,20 +14,17 @@ import {
 import { holdPeopleLock } from './people-lock-holder.js';
 import { createMigratedDatabase } from './throwaway-database.js';
 
-// PUBLIC_URL and GOOGLE_WORKSPACE_DOMAIN come from TEST_ENV (vitest.config.ts).
+// The server's PUBLIC_URL and GOOGLE_WORKSPACE_DOMAIN, as the runner starts it (scripts/blackbox.mjs).
 const WEB_APP = 'http://localhost:3000/';
 const DENIED = 'http://localhost:3000/?auth_error=denied';
 const FAILED = 'http://localhost:3000/?auth_error=failed';
 const ORIGIN = 'http://localhost:3000';
 
-// URL mode signs in through the standalone stub issuer (BOSCO_TEST_OIDC_ISSUER); without it the
-// separately started server trusts Google, and these tests cannot sign in.
-const viaStubIssuer = it.skipIf(blackBox && STUB_ISSUER_URL === undefined);
-// Spies on the server's own classes: only the in-process app can be observed that way.
-const inProcessOnly = it.skipIf(blackBox);
+// The server signs in through the standalone stub issuer (BOSCO_TEST_OIDC_ISSUER); without it the
+// server trusts Google, and these tests cannot sign in.
+const viaStubIssuer = it.skipIf(STUB_ISSUER_URL === undefined);
 
 let stub: StubIssuer;
-let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let url: string;
@@ -39,19 +32,14 @@ let codes = 0;
 
 beforeAll(async () => {
   stub =
-    blackBox && STUB_ISSUER_URL !== undefined
-      ? connectStubIssuer(STUB_ISSUER_URL)
-      : await startStubIssuer();
+    STUB_ISSUER_URL !== undefined ? connectStubIssuer(STUB_ISSUER_URL) : await startStubIssuer();
   const database = await createMigratedDatabase();
   db = database.db;
   drop = database.drop;
   url = database.url;
-  process.env['DATABASE_URL'] = database.url;
-  app = await inProcess(() => createApp({ oidcIssuer: stub.issuer }));
 });
 
 afterAll(async () => {
-  await app?.close();
   await drop?.();
   await stub?.close();
 });
@@ -92,7 +80,7 @@ async function signIn(
     login?: string;
   } = {},
 ) {
-  const login = await api(app).get(options.login ?? '/api/auth/login');
+  const login = await api().get(options.login ?? '/api/auth/login');
   expect(login.status).toBe(302);
   const location = new URL(login.headers['location'] as string);
   const transaction = cookieNamed(login, '__Host-bosco_oidc=')?.split(';')[0] ?? '';
@@ -102,7 +90,7 @@ async function signIn(
     claims: { nonce: options.nonce ?? location.searchParams.get('nonce'), ...claims },
   });
   const state = options.state ?? location.searchParams.get('state') ?? '';
-  const callback = await api(app)
+  const callback = await api()
     .get(`/api/auth/callback?code=${code}&state=${encodeURIComponent(state)}`)
     .set('Cookie', [transaction, options.cookie ?? ''].filter((pair) => pair !== '').join('; '));
   return { login, location, callback };
@@ -116,7 +104,7 @@ describe('GET /api/auth/login', () => {
   viaStubIssuer(
     'redirects to the issuer with PKCE S256, state, nonce and the domain hint',
     async () => {
-      const login = await api(app).get('/api/auth/login');
+      const login = await api().get('/api/auth/login');
 
       expect(login.status).toBe(302);
       const location = new URL(login.headers['location'] as string);
@@ -145,7 +133,7 @@ describe('GET /api/auth/login', () => {
   viaStubIssuer(
     'silent mode asks for no prompt, with the same PKCE, state, nonce and hint',
     async () => {
-      const login = await api(app).get('/api/auth/login?silent=1');
+      const login = await api().get('/api/auth/login?silent=1');
 
       expect(login.status).toBe(302);
       const params = Object.fromEntries(new URL(login.headers['location'] as string).searchParams);
@@ -163,7 +151,7 @@ describe('GET /api/auth/login', () => {
   );
 
   viaStubIssuer.each(['0', 'true', ''])('ignores silent=%s: a normal sign-in', async (value) => {
-    const login = await api(app).get(`/api/auth/login?silent=${value}`);
+    const login = await api().get(`/api/auth/login?silent=${value}`);
 
     const location = new URL(login.headers['location'] as string);
     expect(location.searchParams.get('prompt')).toBeNull();
@@ -300,31 +288,18 @@ describe('GET /api/auth/callback', () => {
     expect(await db.select().from(account)).toEqual([]);
   });
 
-  inProcessOnly(
-    'fails, logging no driver message, when the database refuses the account',
-    async () => {
-      // A NUL byte is valid JSON but Postgres refuses it in text: a real database error. In the
-      // subject, since a name holding one now falls back to the email.
-      const warn = vi.spyOn(Logger.prototype, 'warn');
-      const error = vi.spyOn(Logger.prototype, 'error');
-      try {
-        const { callback } = await signIn(identity({ sub: 'google-subject\u00001' }));
+  viaStubIssuer('fails when the database refuses the account', async () => {
+    // A NUL byte is valid JSON but Postgres refuses it in text: a real database error. In the
+    // subject, since a name holding one now falls back to the email.
+    const { callback } = await signIn(identity({ sub: 'google-subject\u00001' }));
 
-        expect(callback.headers['location']).toBe(FAILED);
-        expect(sessionCookie(callback)).toBe('');
-        expect(await db.select().from(account)).toEqual([]);
-        const logged = JSON.stringify([...warn.mock.calls, ...error.mock.calls]);
-        expect(logged).toContain('Sign-in failed');
-        expect(logged).not.toContain('manager.one@example.test');
-      } finally {
-        warn.mockRestore();
-        error.mockRestore();
-      }
-    },
-  );
+    expect(callback.headers['location']).toBe(FAILED);
+    expect(sessionCookie(callback)).toBe('');
+    expect(await db.select().from(account)).toEqual([]);
+  });
 
   it('fails without the transaction cookie (callback not started here)', async () => {
-    const callback = await api(app).get('/api/auth/callback?code=whatever&state=whatever');
+    const callback = await api().get('/api/auth/callback?code=whatever&state=whatever');
 
     expect(callback.headers['location']).toBe(FAILED);
   });
@@ -332,7 +307,7 @@ describe('GET /api/auth/callback', () => {
   it.each(['not-base64-json', Buffer.from('{"state":1}').toString('base64url')])(
     'fails on a tampered transaction cookie %s',
     async (value) => {
-      const callback = await api(app)
+      const callback = await api()
         .get('/api/auth/callback?code=whatever&state=whatever')
         .set('Cookie', `__Host-bosco_oidc=${value}`);
 
@@ -340,34 +315,12 @@ describe('GET /api/auth/callback', () => {
     },
   );
 
-  // Builds a second in-process app, with an unreachable issuer.
-  it.skipIf(blackBox)(
-    'sends the browser back with failed when the issuer is unreachable',
-    async () => {
-      // A closed port: discovery fails at login and again at callback (never cached).
-      const unreachable = await createApp({ oidcIssuer: 'http://127.0.0.1:9' });
-      try {
-        const login = await api(unreachable).get('/api/auth/login');
-        expect(login.headers['location']).toBe(FAILED);
-        const transaction = Buffer.from(
-          JSON.stringify({ state: 's', nonce: 'n', codeVerifier: 'v' }),
-        ).toString('base64url');
-        const callback = await api(unreachable)
-          .get('/api/auth/callback?code=c&state=s')
-          .set('Cookie', `__Host-bosco_oidc=${transaction}`);
-        expect(callback.headers['location']).toBe(FAILED);
-      } finally {
-        await unreachable.close();
-      }
-    },
-  );
-
   viaStubIssuer('fails when the issuer reports an error instead of a code', async () => {
-    const login = await api(app).get('/api/auth/login');
+    const login = await api().get('/api/auth/login');
     const state = new URL(login.headers['location'] as string).searchParams.get('state');
     const transaction = cookieNamed(login, '__Host-bosco_oidc=')?.split(';')[0] ?? '';
 
-    const callback = await api(app)
+    const callback = await api()
       .get(`/api/auth/callback?error=access_denied&state=${state}`)
       .set('Cookie', transaction);
 
@@ -376,11 +329,11 @@ describe('GET /api/auth/callback', () => {
 
   /** Starts a login and answers its callback with an issuer error, as Google does. */
   async function callbackWithError(error: string, options: { login?: string; state?: string }) {
-    const login = await api(app).get(options.login ?? '/api/auth/login');
+    const login = await api().get(options.login ?? '/api/auth/login');
     const state =
       options.state ?? new URL(login.headers['location'] as string).searchParams.get('state');
     const transaction = cookieNamed(login, '__Host-bosco_oidc=')?.split(';')[0] ?? '';
-    return api(app)
+    return api()
       .get(`/api/auth/callback?error=${error}&state=${state ?? ''}`)
       .set('Cookie', transaction);
   }
@@ -410,7 +363,7 @@ describe('GET /api/auth/callback', () => {
   });
 
   it('refuses a silent-sign-in error without the transaction cookie', async () => {
-    const callback = await api(app).get('/api/auth/callback?error=login_required&state=whatever');
+    const callback = await api().get('/api/auth/callback?error=login_required&state=whatever');
 
     expect(callback.headers['location']).toBe(FAILED);
   });
@@ -460,28 +413,10 @@ describe('GET /api/auth/callback', () => {
 
       expect(second.callback.headers['location']).toBe(WEB_APP);
       expect(await db.select().from(session)).toHaveLength(1);
-      const me = await api(app).get('/api/auth/me').set('Cookie', sessionCookie(first.callback));
+      const me = await api().get('/api/auth/me').set('Cookie', sessionCookie(first.callback));
       expect(me.status).toBe(401);
     },
   );
-
-  inProcessOnly('fails, opening no session, when ending the previous session fails', async () => {
-    const first = await signIn(identity());
-    const logout = vi
-      .spyOn(AuthService.prototype, 'logout')
-      .mockRejectedValueOnce(new Error('connection lost'));
-    try {
-      const second = await signIn(identity(), { cookie: sessionCookie(first.callback) });
-
-      expect(second.callback.headers['location']).toBe(FAILED);
-      expect(sessionCookie(second.callback)).toBe('');
-      expect(await db.select().from(session)).toHaveLength(1);
-      const me = await api(app).get('/api/auth/me').set('Cookie', sessionCookie(first.callback));
-      expect(me.status).toBe(200);
-    } finally {
-      logout.mockRestore();
-    }
-  });
 
   viaStubIssuer('purges expired sessions at login', async () => {
     const holder = await upsertAccountFromOidc(db, {
@@ -519,7 +454,7 @@ describe('GET /api/auth/me', () => {
     const { callback } = await signIn(identity());
     const [row] = await db.select().from(account);
 
-    const me = await api(app).get('/api/auth/me').set('Cookie', sessionCookie(callback));
+    const me = await api().get('/api/auth/me').set('Cookie', sessionCookie(callback));
 
     expect(me.status).toBe(200);
     expect(me.body).toEqual({
@@ -536,7 +471,7 @@ describe('GET /api/auth/me', () => {
     const { callback } = await signIn(identity());
     await db.update(account).set({ personId: null });
 
-    const me = await api(app).get('/api/auth/me').set('Cookie', sessionCookie(callback));
+    const me = await api().get('/api/auth/me').set('Cookie', sessionCookie(callback));
 
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({ personId: null });
@@ -553,7 +488,7 @@ describe('GET /api/auth/me', () => {
       expiresAt: new Date(Date.now() + 5 * 24 * hour),
     });
 
-    const me = await api(app).get('/api/auth/me').set('Cookie', sessionCookie(callback));
+    const me = await api().get('/api/auth/me').set('Cookie', sessionCookie(callback));
 
     expect(me.status).toBe(status);
   });
@@ -563,7 +498,7 @@ describe('GET /api/auth/me', () => {
     ['an unknown token', '__Host-bosco_session=not-a-session'],
     ['a malformed cookie', '__Host-bosco_session=%E0%A4%A'],
   ])('answers 401 with %s', async (_case, cookie) => {
-    const me = await api(app).get('/api/auth/me').set('Cookie', cookie);
+    const me = await api().get('/api/auth/me').set('Cookie', cookie);
 
     expect(me.status).toBe(401);
   });
@@ -574,15 +509,12 @@ describe('POST /api/auth/logout', () => {
     const { callback } = await signIn(identity());
     const cookie = sessionCookie(callback);
 
-    const logout = await api(app)
-      .post('/api/auth/logout')
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie);
+    const logout = await api().post('/api/auth/logout').set('Origin', ORIGIN).set('Cookie', cookie);
 
     expect(logout.status).toBe(204);
     expect(cookieNamed(logout, '__Host-bosco_session=')).toMatch(/Expires=Thu, 01 Jan 1970/);
     expect(await db.select().from(session)).toEqual([]);
-    const me = await api(app).get('/api/auth/me').set('Cookie', cookie);
+    const me = await api().get('/api/auth/me').set('Cookie', cookie);
     expect(me.status).toBe(401);
   });
 
@@ -592,7 +524,7 @@ describe('POST /api/auth/logout', () => {
     ['an opaque Origin', 'null'],
   ])('refuses %s with 403 and keeps the session (CSRF)', async (_case, origin) => {
     const { callback } = await signIn(identity());
-    const call = api(app).post('/api/auth/logout').set('Cookie', sessionCookie(callback));
+    const call = api().post('/api/auth/logout').set('Cookie', sessionCookie(callback));
 
     const logout = await (origin === undefined ? call : call.set('Origin', origin));
 
@@ -601,7 +533,7 @@ describe('POST /api/auth/logout', () => {
   });
 
   it('answers 204 without a session', async () => {
-    const logout = await api(app).post('/api/auth/logout').set('Origin', ORIGIN);
+    const logout = await api().post('/api/auth/logout').set('Origin', ORIGIN);
 
     expect(logout.status).toBe(204);
   });
@@ -609,7 +541,7 @@ describe('POST /api/auth/logout', () => {
 
 describe('POST /api/auth/logout-everywhere', () => {
   async function logoutEverywhere(cookie: string, origin: string | undefined) {
-    const call = api(app).post('/api/auth/logout-everywhere').set('Cookie', cookie);
+    const call = api().post('/api/auth/logout-everywhere').set('Cookie', cookie);
     return origin === undefined ? call : call.set('Origin', origin);
   }
 
@@ -628,7 +560,7 @@ describe('POST /api/auth/logout-everywhere', () => {
       [phone, 401],
       [other, 200],
     ] as const) {
-      const me = await api(app).get('/api/auth/me').set('Cookie', cookie);
+      const me = await api().get('/api/auth/me').set('Cookie', cookie);
       expect(me.status).toBe(status);
     }
     expect(await db.select().from(session)).toHaveLength(1);

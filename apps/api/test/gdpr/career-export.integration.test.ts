@@ -1,17 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-
-import { generateMasterKey } from '@bosco/crypto';
-import { careerModule } from '@bosco/module-career';
-import { exampleNotesModule } from '@bosco/module-example-notes';
 import type request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { api, inProcess, type AppUnderTest } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
-import { startEnabledModules } from '@/modules/modules.module.js';
+import { api } from '../api-target.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture.js';
@@ -29,12 +19,10 @@ const RUN_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const REQUESTED_TIMES = new Set(['2026-11-30T09:00:00.000Z']);
 
 let drop: () => Promise<void>;
-let keyDir: string;
 let fixture: RightsFixture;
-let app: AppUnderTest;
 
 function as() {
-  const server = api(app);
+  const server = api();
   const cookie = [fixture.cookies.current];
   return {
     post: (route: string, body: object = {}) =>
@@ -107,7 +95,7 @@ function normalise(document: unknown): unknown {
 async function seed(): Promise<void> {
   const client = as();
   const person = `/people/${fixture.targetId}`;
-  const key = await api(app)
+  const key = await api()
     .post('/api/manager-key')
     .set('Cookie', fixture.cookies.current)
     .set('Origin', ORIGIN);
@@ -166,29 +154,12 @@ async function seed(): Promise<void> {
 beforeAll(async () => {
   const database = await createMigratedDatabase();
   drop = database.drop;
-  process.env['DATABASE_URL'] = database.url;
-  keyDir = mkdtempSync(path.join(tmpdir(), 'bosco-career-export-key-'));
-  const keyFile = path.join(keyDir, 'master-key');
-  writeFileSync(keyFile, Buffer.from(await generateMasterKey()).toString('base64'));
-  process.env['BOSCO_MASTER_KEY_FILE'] = keyFile;
-  app = await inProcess(async () => {
-    // The modules a built server enables (BOSCO_MODULES=career,example-notes).
-    const built = await createApp({
-      registeredModules: [careerModule, exampleNotesModule],
-      enabledModules: ['career', 'example-notes'],
-    });
-    await startEnabledModules(built);
-    return built;
-  });
   fixture = await buildRightsFixture(database.db);
   await seed();
 });
 
 afterAll(async () => {
-  await app?.close();
   await drop?.();
-  delete process.env['BOSCO_MASTER_KEY_FILE'];
-  if (keyDir) rmSync(keyDir, { recursive: true, force: true });
 });
 
 describe('GDPR export with a record in every career section', () => {
@@ -200,7 +171,7 @@ describe('GDPR export with a record in every career section', () => {
       ['person', fixture.targetId],
       ['manager', fixture.personIds.current ?? ''],
     ] as const) {
-      const exported = await api(app)
+      const exported = await api()
         .get(`/api/people/${id}/export`)
         .set('Cookie', fixture.cookies.current);
       expect(exported.status, name).toBe(200);

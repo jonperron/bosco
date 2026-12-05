@@ -1,9 +1,16 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { REGISTERED_MODULES } from '@/modules/registry.js';
+/** Every module directory that ships migrations (modules/<name>/migrations). */
+const MODULES_ROOT = path.join(import.meta.dirname, '..', '..', '..', '..', 'modules');
+const MODULES = readdirSync(MODULES_ROOT, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => ({
+    name: entry.name,
+    migrationsFolder: path.join(MODULES_ROOT, entry.name, 'migrations'),
+  }));
 
 // The module migrator applies only migrations whose `when` is later than the last one applied: an
 // entry merged with an earlier `when` than its predecessor would be skipped on every install.
@@ -16,7 +23,7 @@ interface Journal {
   }[];
 }
 
-describe.each(REGISTERED_MODULES.map((module) => ({ module })))(
+describe.each(MODULES.map((module) => ({ module })))(
   '$module.name migration journal',
   ({ module }) => {
     const journal = JSON.parse(

@@ -1,25 +1,26 @@
 import { execFile } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
-import { generateMasterKey } from '@bosco/crypto';
-import { demoData, moduleRole, seedDemoData } from '@bosco/db';
-import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
+import {
+  createSession,
+  demoData,
+  moduleRole,
+  seedDemoData,
+  upsertAccountFromOidc,
+  type Database,
+} from '@bosco/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { createApp } from '@/app.factory.js';
-import { startEnabledModules } from '@/modules/modules.module.js';
-import { REGISTERED_MODULES } from '@/modules/registry.js';
+import { api } from '../api-target.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 
 // Behaviour baseline (Rust migration plan, R0): the schema a fresh install ends with and the
 // GDPR export of a demo person, committed under baseline/. A drift fails here; after an intended
 // change, regenerate with `pnpm baseline:update` and review the diff. The OpenAPI part of the
-// baseline is apps/api/openapi.json, checked by `pnpm openapi:check`.
+// baseline is apps/api/openapi.json, checked by `pnpm openapi:check`. Both read the server under
+// test: the schema its migrations built, the export it serves.
 
 // Same image as docker-compose.yml and CI: a pg_dump of another major prints another dump.
 const POSTGRES_IMAGE = 'postgres:19';
@@ -32,56 +33,21 @@ const EXPORTED_PERSON = demoData().people[3];
 const SEED_CUTOFF = new Date('2026-01-01T00:00:00Z');
 
 let url: string;
+let db: Database;
 let drop: () => Promise<void>;
-let app: INestApplication;
-let keyDir: string;
-// Restored in afterAll: vitest may reuse the worker for another integration file.
-const ENV_KEYS = [
-  'DATABASE_URL',
-  'BOSCO_MASTER_KEY_FILE',
-  'GOOGLE_AUTH_ENABLED',
-  'GOOGLE_CLIENT_ID',
-  'GOOGLE_CLIENT_SECRET',
-  'GOOGLE_WORKSPACE_DOMAIN',
-  'PUBLIC_URL',
-];
-const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 beforeAll(async () => {
-  const database = await createMigratedDatabase();
-  ({ url, drop } = database);
-  await seedDemoData(database.db);
-  process.env['DATABASE_URL'] = url;
-  // Local mode, as a demo install runs: the seeded manager is the local account's person.
-  for (const key of ENV_KEYS.slice(2)) delete process.env[key];
-  keyDir = mkdtempSync(path.join(tmpdir(), 'bosco-baseline-key-'));
-  const keyFile = path.join(keyDir, 'master-key');
-  writeFileSync(keyFile, Buffer.from(await generateMasterKey()).toString('base64'));
-  process.env['BOSCO_MASTER_KEY_FILE'] = keyFile;
-  // Every registered module, as the OpenAPI contract: one baseline for every install.
-  app = await createApp({ enabledModules: REGISTERED_MODULES.map((module) => module.name) });
-  await startEnabledModules(app);
-}, 120_000);
+  ({ url, db, drop } = await createMigratedDatabase());
+  await seedDemoData(db);
+});
 
 afterAll(async () => {
-  try {
-    try {
-      await app?.close();
-    } finally {
-      await drop?.();
-    }
-  } finally {
-    for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-    if (keyDir) rmSync(keyDir, { recursive: true, force: true });
-  }
-}, 30_000);
+  await drop?.();
+});
 
 /** Drops what changes from one run or machine to the next, so only schema changes show. */
 function normaliseSchemaDump(dump: string, databaseUrl: string): string {
-  // Module role names carry a hash of the throwaway database's name.
+  // Module role names carry a hash of the database's name.
   const rolePrefix = moduleRole(databaseUrl, 'x').role.slice(0, -1);
   // The app user is whoever deployed; owners stay in the dump, owned by a module or by the app.
   const appUser = decodeURIComponent(new URL(databaseUrl).username);
@@ -131,8 +97,6 @@ describe('behaviour baseline', () => {
           POSTGRES_IMAGE,
           'pg_dump',
           '--schema-only',
-          // pg-boss's own schema, with tables named after the day: the library's, not the contract.
-          '--exclude-schema=pgboss',
           withoutPassword.toString(),
         ],
         {
@@ -149,9 +113,18 @@ describe('behaviour baseline', () => {
   );
 
   it('exports a demo person as baseline/gdpr-export-demo.json', async () => {
-    const response = await request(app.getHttpServer()).get(
-      `/api/people/${EXPORTED_PERSON?.id}/export`,
-    );
+    // The seeded manager signs in: their account links to their person by email.
+    const { manager } = demoData();
+    const holder = await upsertAccountFromOidc(db, {
+      subject: 'baseline-manager',
+      email: manager.email,
+      displayName: manager.displayName,
+    });
+    const { token } = await createSession(db, holder.id, 3600);
+
+    const response = await api()
+      .get(`/api/people/${EXPORTED_PERSON?.id}/export`)
+      .set('Cookie', `__Host-bosco_session=${token}`);
 
     expect(response.status).toBe(200);
     await expect(

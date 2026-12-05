@@ -3,35 +3,33 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build", "generate"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**"],
+      // bosco-api's sqlx checks: the committed .sqlx/ cache when set (CI).
+      "passThroughEnv": ["SQLX_OFFLINE"]
     },
     "generate": {
       "cache": true,
       "inputs": ["$TURBO_ROOT$/apps/api/openapi.json"],
       "outputs": ["src/gen/**"]
     },
-    "lint": {},
+    // cargo clippy and test check sqlx queries against the committed .sqlx/ cache when set (CI).
+    "lint": { "passThroughEnv": ["SQLX_OFFLINE"] },
     "typecheck": {
       "dependsOn": ["^build", "generate"]
     },
     "test": {
-      "dependsOn": ["^build", "generate"]
+      "dependsOn": ["^build", "generate"],
+      "passThroughEnv": ["SQLX_OFFLINE"]
     },
     "test:e2e": {
-      "dependsOn": ["build", "@bosco/api#build"],
+      "dependsOn": ["build", "@bosco/api-rs#build"],
       "cache": false,
-      "passThroughEnv": ["CI", "E2E_BACKEND", "E2E_PORT", "WEB_DIST", "DATABASE_URL"]
+      "passThroughEnv": ["CI", "E2E_PORT", "WEB_DIST", "DATABASE_URL", "SQLX_OFFLINE"]
     },
     "test:integration": {
       "dependsOn": ["^build"],
       "cache": false,
-      "passThroughEnv": ["DATABASE_URL"]
-    },
-    // After the db suite: both suites share one Postgres and its 100 connections.
-    "@bosco/api#test:integration": {
-      "dependsOn": ["^build", "@bosco/db#test:integration"],
-      "cache": false,
-      "passThroughEnv": ["DATABASE_URL"]
+      "passThroughEnv": ["DATABASE_URL", "SQLX_OFFLINE"]
     }
   }
 }

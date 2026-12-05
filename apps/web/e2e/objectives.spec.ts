@@ -9,7 +9,7 @@ test('local mode: the manager sets an objective, adds a key result and links a 1
   // Unique per run: the e2e database may outlive one run.
   const run = randomUUID().slice(0, 8);
   const person = `Objectif ${run}`;
-  await page.goto('/');
+  await page.goto('/#people');
 
   await ensureManagerKey(page, baseURL);
 

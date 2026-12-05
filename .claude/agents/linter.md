@@ -44,8 +44,8 @@ model: haiku
 - No emojis in code, commit messages, or documentation.
 - No hard-coded user-visible strings: i18n resources only, fr and en keys
   in sync.
-- No direct SQL string building in migrations; use the Drizzle migration
-  format.
+- No direct SQL string building in code; migrations are plain SQL files in
+  `crates/bosco-db/migrations`.
 - Max file size: 300 lines target, 600 max; many small files over few
   large files; no circular imports between workspaces (plain types may
   move to a shared package).

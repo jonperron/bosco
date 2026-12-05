@@ -35,15 +35,6 @@ CREATE SCHEMA core;
 ALTER SCHEMA core OWNER TO <app user>;
 
 --
--- Name: drizzle; Type: SCHEMA; Schema: -; Owner: <app user>
---
-
-CREATE SCHEMA drizzle;
-
-
-ALTER SCHEMA drizzle OWNER TO <app user>;
-
---
 -- Name: module_career; Type: SCHEMA; Schema: -; Owner: <app user>
 --
 
@@ -319,41 +310,6 @@ CREATE TABLE core.team_membership (
 
 
 ALTER TABLE core.team_membership OWNER TO <app user>;
-
---
--- Name: __drizzle_migrations; Type: TABLE; Schema: drizzle; Owner: <app user>
---
-
-CREATE TABLE drizzle.__drizzle_migrations (
-    id integer NOT NULL,
-    hash text NOT NULL,
-    created_at bigint
-);
-
-
-ALTER TABLE drizzle.__drizzle_migrations OWNER TO <app user>;
-
---
--- Name: __drizzle_migrations_id_seq; Type: SEQUENCE; Schema: drizzle; Owner: <app user>
---
-
-CREATE SEQUENCE drizzle.__drizzle_migrations_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE drizzle.__drizzle_migrations_id_seq OWNER TO <app user>;
-
---
--- Name: __drizzle_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: drizzle; Owner: <app user>
---
-
-ALTER SEQUENCE drizzle.__drizzle_migrations_id_seq OWNED BY drizzle.__drizzle_migrations.id;
-
 
 --
 -- Name: __bosco_migrations; Type: TABLE; Schema: module_career; Owner: bosco_m_<database>_career
@@ -725,11 +681,20 @@ CREATE TABLE module_example_notes.note (
 ALTER TABLE module_example_notes.note OWNER TO bosco_m_<database>_example_notes;
 
 --
--- Name: __drizzle_migrations id; Type: DEFAULT; Schema: drizzle; Owner: <app user>
+-- Name: _sqlx_migrations; Type: TABLE; Schema: public; Owner: <app user>
 --
 
-ALTER TABLE ONLY drizzle.__drizzle_migrations ALTER COLUMN id SET DEFAULT nextval('drizzle.__drizzle_migrations_id_seq'::regclass);
+CREATE TABLE public._sqlx_migrations (
+    version bigint NOT NULL,
+    description text NOT NULL,
+    installed_on timestamp with time zone DEFAULT now() NOT NULL,
+    success boolean NOT NULL,
+    checksum bytea NOT NULL,
+    execution_time bigint NOT NULL
+);
 
+
+ALTER TABLE public._sqlx_migrations OWNER TO <app user>;
 
 --
 -- Name: __bosco_migrations id; Type: DEFAULT; Schema: module_career; Owner: bosco_m_<database>_career
@@ -871,14 +836,6 @@ ALTER TABLE ONLY core.team_membership
 
 ALTER TABLE ONLY core.team
     ADD CONSTRAINT team_pkey PRIMARY KEY (id);
-
-
---
--- Name: __drizzle_migrations __drizzle_migrations_pkey; Type: CONSTRAINT; Schema: drizzle; Owner: <app user>
---
-
-ALTER TABLE ONLY drizzle.__drizzle_migrations
-    ADD CONSTRAINT __drizzle_migrations_pkey PRIMARY KEY (id);
 
 
 --
@@ -1071,6 +1028,14 @@ ALTER TABLE ONLY module_example_notes.__bosco_migrations
 
 ALTER TABLE ONLY module_example_notes.note
     ADD CONSTRAINT note_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: _sqlx_migrations _sqlx_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: <app user>
+--
+
+ALTER TABLE ONLY public._sqlx_migrations
+    ADD CONSTRAINT _sqlx_migrations_pkey PRIMARY KEY (version);
 
 
 --

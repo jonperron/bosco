@@ -142,25 +142,16 @@ pub fn from_hex(text: &str) -> Vec<u8> {
         .collect()
 }
 
-/// Runs `body` in Node with the TypeScript module's `purposeOf`, Nest's `oneOnOnePurpose` and
-/// `@bosco/crypto` in scope (as `purposeOf`, `oneOnOnePurpose`, `crypto`); prints its stdout.
-pub fn run_nest(body: &str, args: &[&str]) -> String {
+/// Runs `body` in Node with `@bosco/crypto` (as `crypto`) and the frozen purpose formulas
+/// the stored ciphertexts use (`oneOnOnePurpose`, `purposeOf`) in scope; prints its stdout.
+pub fn run_typescript(body: &str, args: &[&str]) -> String {
     let root = repo_root();
     let packages = root.join("packages");
-    let contract = root.join("apps/api/src/modules/core-contract.ts");
-    let table = root.join("modules/example-notes/src/note.table.ts");
     let script = format!(
-        "import {{ registerHooks }} from 'node:module';\n\
-         import {{ pathToFileURL }} from 'node:url';\n\
-         registerHooks({{ resolve(specifier, context, next) {{\n\
-           const name = /^@bosco\\/(crypto|db|module-sdk)$/.exec(specifier)?.[1];\n\
-           if (name === undefined) return next(specifier, context);\n\
-           const url = pathToFileURL({packages:?} + '/' + name + '/src/index.ts');\n\
-           return next(url.href, context);\n\
-         }} }});\n\
-         const crypto = await import({:?});\n\
-         const {{ oneOnOnePurpose }} = await import({contract:?});\n\
-         const {{ purposeOf }} = await import({table:?});\n\
+        "const crypto = await import({:?});\n\
+         const oneOnOnePurpose = (module, person, purpose) =>\n\
+           `module:${{module}}:one-on-one:${{person}}:${{purpose}}`;\n\
+         const purposeOf = (noteId) => `note:${{noteId}}`;\n\
          const bytes = (s) => Uint8Array.from(Buffer.from(s, 'hex'));\n\
          const hex = (b) => Buffer.from(b).toString('hex');\n\
          {body}\n",

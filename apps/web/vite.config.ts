@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// In dev, Vite serves the frontend and proxies API calls to the NestJS app.
+// In dev, Vite serves the frontend and proxies API calls to the API (crates/bosco-api).
 // In production, the API serves the built frontend: the app's relative URLs stay same-origin.
 const API = 'http://localhost:3000';
 

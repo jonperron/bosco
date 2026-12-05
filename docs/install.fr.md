@@ -241,39 +241,23 @@ menace du [guide des modules](modules.fr.md), y compris le conseil
 
 Les migrations s'exécutent au démarrage, avant que l'application n'écoute.
 
-### Passer de l'image Node à l'image Rust
+### Passer de l'image Node
 
-Aucun changement du `.env` n'est nécessaire : l'API Rust lit les mêmes
-variables, avec les mêmes valeurs par défaut.
+L'image Node (Nest) a disparu. Le serveur Rust possède les migrations
+(`crates/bosco-db/migrations`) et la file de tâches (`bosco_jobs`). Aucun
+changement du `.env` n'est nécessaire.
 
-1. Arrêtez l'ancien conteneur et laissez d'abord finir ses tâches en cours :
-   les tâches encore en attente dans pg-boss ne sont pas copiées dans la
-   nouvelle file.
-2. Démarrez la nouvelle image comme ci-dessus. Sur une base migrée par Nest,
-   le premier démarrage note comme appliquées les migrations du journal de
-   Drizzle (`drizzle.__drizzle_migrations`), sans les exécuter, puis
-   applique les plus récentes. La table de Drizzle n'est pas touchée.
-3. L'ancien schéma `pgboss` reste en place, inutilisé. La nouvelle file est
-   dans `bosco_jobs`.
-4. La purge de rétention quotidienne est planifiée au premier démarrage pour
-   le prochain 03:00 UTC : une purge que Nest n'avait pas encore faite
-   s'exécute alors, pas tout de suite.
+Une base que seule l'image Node a migrée doit être réinitialisée, ou démarrée
+une fois sur la version Rust qui portait encore la reprise Node (celle de la
+PR #153) avant de passer à cette image. Sans cela, le serveur ne sait pas
+quelles migrations la base contient déjà. La migration `0014` supprime alors
+les anciens schémas `pgboss` et `drizzle` : les tâches encore en attente dans
+pg-boss sont perdues, laissez-les donc finir d'abord.
 
 ### Revenir en arrière
 
-Redéployez l'image Nest que vous utilisiez avant (checkout précédent, puis
-`docker compose up -d --build --wait`). Le schéma est inchangé, le journal de
-Drizzle intact, et les sessions et notes chiffrées sont lisibles par les
-deux. Limites :
-
-- Les tâches mises en file dans `bosco_jobs` sous Rust ne sont pas vues par
-  Nest, qui ne lit que `pgboss`.
-- Une base créée à partir de zéro par l'image Rust n'a pas de journal
-  Drizzle : Nest ne peut pas y tourner, donc cette installation ne peut pas
-  revenir en arrière.
-- Revenez au build Nest qui a migré la base en dernier, pas à un plus
-  récent : Rust note les migrations plus récentes que le journal de Drizzle
-  de son seul côté, et un Nest plus récent les rejouerait.
+Redéployez l'image Rust précédente (checkout précédent, puis `docker compose
+up -d --build --wait`). Revenir à l'image Node n'est plus possible.
 
 ## Sauvegarde et restauration
 

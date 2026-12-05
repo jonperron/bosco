@@ -84,7 +84,6 @@ export {
   type StoredManagerKey,
   type WrappedManagerKey,
 } from './manager-keys.js';
-export { migrationsFolder, runMigrations } from './migrate.js';
 export { demoData, seedDemoData } from './seed.js';
 export { CsvSyntaxError, parseCsv, type CsvRecord } from './csv.js';
 export {
@@ -95,14 +94,4 @@ export {
   type PeopleCsvRow,
   type PeopleImportResult,
 } from './people-import.js';
-export {
-  assertModuleName,
-  createModuleDatabase,
-  isModuleName,
-  type ModuleDatabase,
-  moduleRole,
-  isModuleSetUp,
-  setUpModules,
-  type ModuleRole,
-  type ModuleSetup,
-} from './modules.js';
+export { assertModuleName, isModuleName, moduleRole, type ModuleRole } from './modules.js';
