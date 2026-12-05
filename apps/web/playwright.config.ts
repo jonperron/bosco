@@ -5,8 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig, devices } from '@playwright/test';
 
-import { RUST_ONLY_MODULES, rustBackend } from './e2e/backends';
-
 // The repository root .env (DATABASE_URL) is read when present; the environment wins.
 const rootEnv = fileURLToPath(new URL('../../.env', import.meta.url));
 if (existsSync(rootEnv)) {
@@ -43,55 +41,16 @@ const google = {
   GOOGLE_WORKSPACE_DOMAIN: 'example.com',
   PUBLIC_URL: googleUrl,
 };
-const nestCommand = 'node ../api/dist/main.js';
-const rustCommand = '../../target/debug/bosco-api';
-
-// The API migrates DATABASE_URL at startup (root .env locally, a service database on CI).
-const nestOnly = [
-  { command: nestCommand, url: `${localUrl}/api/health`, env: local, reuseExistingServer: false },
-  { command: nestCommand, url: `${googleUrl}/api/health`, env: google, reuseExistingServer: false },
-];
-
-/**
- * Nest, then Rust, then the proxy on the public port. Both servers migrate at startup (Rust
- * under an advisory lock); Nest goes first so that its job queue schema exists when Rust queues
- * module events. shortcut: the internal ports are fixed (E2E_PORT + 2 to + 5).
- */
-function mixed(env: typeof local | typeof google, nestPort: number) {
-  const publicPort = env.PORT;
-  const rustPort = nestPort + 1;
-  const internal = (command: string, internalPort: number, extra = {}) => ({
-    command,
-    url: `http://127.0.0.1:${internalPort}/api/health`,
-    env: { ...env, PORT: String(internalPort), HOST: '127.0.0.1', ...extra },
-    reuseExistingServer: false,
-  });
-  // The proxy sends every module route to Rust, which also enables the Rust-only modules. The
-  // Google servers enable no module (no BOSCO_MODULES).
-  const rustModules =
-    'BOSCO_MODULES' in env
-      ? { BOSCO_MODULES: [env.BOSCO_MODULES, ...RUST_ONLY_MODULES].join(',') }
-      : {};
-  return [
-    internal(nestCommand, nestPort),
-    internal(rustCommand, rustPort, rustModules),
-    {
-      command: `node e2e/mixed-proxy.ts ${publicPort} ${nestPort} ${rustPort}`,
-      url: `${env === local ? localUrl : googleUrl}/api/health`,
-      reuseExistingServer: false,
-    },
-  ];
-}
+// Built by turbo before the run (@bosco/api-rs#build). The API migrates DATABASE_URL at startup
+// (root .env locally, a service database on CI).
+const apiCommand = '../../target/debug/bosco-api';
 
 /**
  * Smoke tests against the app as it ships: the built API process serves the
  * built frontend on one port, under its real security headers (CSP). Run
- * `pnpm test:e2e` from the repo root: turbo builds web and api first.
+ * `pnpm test:e2e` from the repo root: turbo builds web and the Rust API first.
  * Two servers on one database: local mode (the default) for every spec but
  * google.spec.ts, which runs against a Google-mode server.
- * E2E_BACKEND=rust (lot R4 mixed running): each public port is a proxy (e2e/mixed-proxy.ts) that
- * sends the ported routes to the Rust API (`cargo build -p bosco-api` first) and the rest to Nest,
- * both on internal ports and on the same database.
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -120,5 +79,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: googleUrl },
     },
   ],
-  webServer: rustBackend ? [...mixed(local, port + 2), ...mixed(google, port + 4)] : nestOnly,
+  webServer: [
+    { command: apiCommand, url: `${localUrl}/api/health`, env: local, reuseExistingServer: false },
+    {
+      command: apiCommand,
+      url: `${googleUrl}/api/health`,
+      env: google,
+      reuseExistingServer: false,
+    },
+  ],
 });

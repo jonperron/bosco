@@ -1,6 +1,6 @@
 //! The example-notes module on the Rust API, end to end (port of
 //! `apps/api/test/modules/example-notes.integration.test.ts`): it reads people through the
-//! contract only, stores 1:1 notes encrypted under Nest's purposes (a note Nest sealed opens
+//! contract only, stores 1:1 notes encrypted under the frozen purposes (one TypeScript sealed opens
 //! here and the other way round), derives archived from the core's attachment, and
 //! ONE_ON_ONE_SHARING decides who reads archived ones. Its GDPR export and erase hooks too.
 //! Against the compose Postgres, one throwaway database per scenario; the cross-checks run

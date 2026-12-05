@@ -1,6 +1,6 @@
-//! The module contract's purpose binding against Nest's, byte for byte (R5 decision 4): what
-//! Nest's `buildCoreContract` (`apps/api/src/modules/core-contract.ts`, run through tsx) seals
-//! opens through the Rust `CoreContract` of the same module, and the other way round. Keys come
+//! The module contract's purpose binding, byte for byte (R5 decision 4): what the TypeScript
+//! reference (`@bosco/crypto`, run through tsx) seals under the frozen bound purposes opens
+//! through the Rust `CoreContract` of the same module, and the other way round. Keys come
 //! from the R0 vectors (`packages/crypto/vectors/crypto-v3.json`). Needs `pnpm install`.
 
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
@@ -106,35 +106,26 @@ fn run_tsx(script: &str, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// What Nest's core contract of `contract-test` seals with purpose `note:1`: a plain
-/// `encrypt`, and a 1:1 field under `oneOnOnePurpose` (what `oneOnOne.encrypt` binds).
-fn seal_in_nest(wrapped_key: &[u8], master_key: &str, owner: &str, person: &str) -> [Vec<u8>; 2] {
+/// What the module contract of `contract-test` stored with purpose `note:1`, sealed by the
+/// TypeScript reference (`@bosco/crypto`) under the purposes it binds, frozen since the Nest
+/// contract (R5 decision 4): a plain `encrypt` under `module:<name>:<purpose>`, and a 1:1 field
+/// under `module:<name>:one-on-one:<person>:<purpose>`.
+fn seal_in_typescript(
+    wrapped_key: &[u8],
+    master_key: &str,
+    owner: &str,
+    person: &str,
+) -> [Vec<u8>; 2] {
     let crypto = repo_root().join("packages/crypto/src/index.ts");
-    let contract = repo_root().join("apps/api/src/modules/core-contract.ts");
-    let packages = repo_root().join("packages");
-    // The workspace packages resolve to their sources: the Rust CI job does not build them.
     let script = format!(
-        "import {{ registerHooks }} from 'node:module';\n\
-         import {{ pathToFileURL }} from 'node:url';\n\
-         registerHooks({{ resolve(specifier, context, next) {{\n\
-           const name = /^@bosco\\/(crypto|db|module-sdk)$/.exec(specifier)?.[1];\n\
-           if (name === undefined) return next(specifier, context);\n\
-           return next(pathToFileURL({packages:?} + '/' + name + '/src/index.ts').href, context);\n\
-         }} }});\n\
-         const {{ encrypt }} = await import({crypto:?});\n\
-         const {{ buildCoreContract, oneOnOnePurpose }} = await import({contract:?});\n\
+        "import {{ encrypt }} from {crypto:?};\n\
          const [wk, mk, owner, person] = process.argv.slice(2);\n\
          const bytes = (s) => Uint8Array.from(Buffer.from(s, 'hex'));\n\
-         const seal = (ownerId, text, purpose) =>\n\
-           encrypt(text, bytes(wk), bytes(mk), {{ ownerId, purpose }});\n\
-         const keys = {{ encryptFor: seal, decryptFor: () => {{ throw new Error('unused'); }} }};\n\
-         const core = buildCoreContract({{\n\
-           module: {{ name: 'contract-test', rights: ['crypto'] }},\n\
-           db: null, keys, jobs: null, rights: null, managerId: () => owner, currency: 'EUR',\n\
-         }});\n\
-         const plain = await core.encrypt('plain note', 'note:1');\n\
-         const purpose = oneOnOnePurpose('contract-test', person, 'note:1');\n\
-         const note = await seal(owner, '1:1 note', purpose);\n\
+         const seal = (text, purpose) =>\n\
+           encrypt(text, bytes(wk), bytes(mk), {{ ownerId: owner, purpose }});\n\
+         const plain = await seal('plain note', 'module:contract-test:note:1');\n\
+         const purpose = `module:contract-test:one-on-one:${{person}}:note:1`;\n\
+         const note = await seal('1:1 note', purpose);\n\
          const hex = (b) => Buffer.from(b).toString('hex');\n\
          process.stdout.write(hex(plain) + ' ' + hex(note));\n"
     );
@@ -193,7 +184,7 @@ async fn vector_owner(pool: &PgPool, owner: &str, wrapped_key: &[u8]) -> Manager
 }
 
 #[tokio::test]
-async fn the_module_contract_binds_purposes_byte_for_byte_with_nest() {
+async fn the_module_contract_binds_purposes_byte_for_byte() {
     with_migrated_pool(|pool| async move {
         let (owner, wrapped_key, key_a) = vector_keys();
         let manager = vector_owner(&pool, &owner, &wrapped_key).await;
@@ -205,7 +196,8 @@ async fn the_module_contract_binds_purposes_byte_for_byte_with_nest() {
         .execute(&pool)
         .await
         .unwrap();
-        let [plain, one_on_one] = seal_in_nest(&wrapped_key, &key_a, &owner, &person.to_string());
+        let [plain, one_on_one] =
+            seal_in_typescript(&wrapped_key, &key_a, &owner, &person.to_string());
 
         let master_key = MasterKey::from_bytes(&hex(&key_a)).unwrap();
         let keys = Arc::new(keys_service(pool.clone(), Some(master_key)));
@@ -218,9 +210,13 @@ async fn the_module_contract_binds_purposes_byte_for_byte_with_nest() {
         ));
         let core = services.contract(&CONTRACT_TEST, manager.clone());
 
-        // Nest to Rust: both open through the Rust contract of the same module.
+        // TypeScript to Rust: both open through the Rust contract of the same module.
         let opened = core.decrypt(&plain, "note:1").await.unwrap();
-        assert_eq!(opened.expose_secret(), b"plain note", "Nest's encrypt");
+        assert_eq!(
+            opened.expose_secret(),
+            b"plain note",
+            "TypeScript plain purpose"
+        );
         let stored = OneOnOneNote {
             person: PersonId(person),
             author: manager.person_id(),
@@ -231,7 +227,7 @@ async fn the_module_contract_binds_purposes_byte_for_byte_with_nest() {
         assert_eq!(
             opened.expose_secret(),
             b"1:1 note",
-            "Nest's oneOnOnePurpose"
+            "TypeScript 1:1 purpose"
         );
 
         // Bound to the module: neither another module nor the raw purpose opens it.
@@ -252,13 +248,13 @@ async fn the_module_contract_binds_purposes_byte_for_byte_with_nest() {
             "reserved prefix"
         );
 
-        // Rust to Nest: what the Rust contract seals opens under Nest's bound purpose.
+        // Rust to TypeScript: what the Rust contract seals opens under the bound purpose.
         let sealed = core.encrypt(b"made in rust", "note:2").await.unwrap();
         let purpose = "module:contract-test:note:2";
         let opened = open_in_typescript(&sealed, &wrapped_key, &key_a, &owner, purpose);
         assert_eq!(opened, b"made in rust", "Rust contract in TS");
 
-        // Each read audited as Nest audits it; the refused ones left nothing.
+        // Each read audited; the refused ones left nothing.
         let audited: Vec<(String, String, Option<Uuid>)> = sqlx::query_as(
             "select module, purpose, subject_person_id from core.audit_log
              where action = 'decrypt' order by subject_person_id nulls first",

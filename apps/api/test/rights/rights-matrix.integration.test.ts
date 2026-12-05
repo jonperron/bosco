@@ -9,15 +9,10 @@ import {
   teamMembership,
   type Database,
 } from '@bosco/db';
-import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, blackBox, inProcess, required } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
-import { canReadArchivedOneOnOne } from '@/rights/one-on-one.js';
-import { RightsService } from '@/rights/rights.service.js';
+import { api } from '../api-target.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 import { buildRightsFixture, type Actor, type RightsFixture } from './rights-fixture.js';
@@ -65,7 +60,6 @@ const ROWS = Object.entries(MATRIX).flatMap(([actor, routes]) =>
   })),
 );
 
-let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
@@ -74,12 +68,9 @@ beforeAll(async () => {
   const database = await createMigratedDatabase();
   db = database.db;
   drop = database.drop;
-  process.env['DATABASE_URL'] = database.url;
-  app = await inProcess(() => createApp());
 });
 
 afterAll(async () => {
-  await app?.close();
   await drop?.();
 });
 
@@ -88,7 +79,7 @@ beforeEach(async () => {
 });
 
 function call(actor: Actor, route: Route): request.Test {
-  const server = api(app);
+  const server = api();
   const target = `/api/people/${fixture.targetId}`;
   const sent = {
     list: () => server.get('/api/people'),
@@ -137,7 +128,7 @@ describe('rights matrix: person routes', () => {
   });
 
   it('no session × import → 401', async () => {
-    const response = await api(app)
+    const response = await api()
       .post('/api/people/import')
       .set('Origin', ORIGIN)
       .set('Content-Type', 'text/csv')
@@ -208,7 +199,7 @@ describe('rights matrix: team routes', () => {
   });
 
   function callTeam(actor: Actor, route: TeamRoute): request.Test {
-    const server = api(app);
+    const server = api();
     const target = `/api/teams/${teamId}`;
     const sent = {
       list: () => server.get('/api/teams'),
@@ -248,7 +239,7 @@ describe('rights matrix: team routes', () => {
   });
 
   it('previous × add the target to their own team → 404 (no longer their report)', async () => {
-    const own = await api(app)
+    const own = await api()
       .post('/api/teams')
       .send({ name: 'Own' })
       .set('Cookie', fixture.cookies.previous)
@@ -256,7 +247,7 @@ describe('rights matrix: team routes', () => {
     const ownId = (own.body as { id: string }).id;
     // The 404 must come from the lost attachment, not from a team the caller does not own.
     expect(await findOwnedTeam(db, fixture.personIds.previous ?? '', ownId)).not.toBeNull();
-    const response = await api(app)
+    const response = await api()
       .post(`/api/teams/${ownId}/members`)
       .send({ personId: fixture.targetId })
       .set('Cookie', fixture.cookies.previous)
@@ -272,57 +263,5 @@ describe('rights matrix: team routes', () => {
     expect((await callTeam('nPlus2', 'read')).status).toBe(404);
     const rows = (await db.select().from(teamMembership)).filter((row) => row.teamId === teamId);
     expect(rows.map((row) => row.endedAt === null)).toEqual([false]);
-  });
-});
-
-// Notes of 1:1 arrive with a module; the right is here. `previous` wrote the note, then handed
-// the target over to `current`: the note is archived.
-const ONE_ON_ONE: { reader: Exclude<Actor, 'unlinked'>; sharing: boolean; readable: boolean }[] = [
-  { reader: 'previous', sharing: false, readable: true },
-  { reader: 'previous', sharing: true, readable: true },
-  { reader: 'current', sharing: false, readable: false },
-  { reader: 'current', sharing: true, readable: true },
-  { reader: 'other', sharing: false, readable: false },
-  { reader: 'other', sharing: true, readable: false },
-  { reader: 'nPlus2', sharing: false, readable: false },
-  { reader: 'nPlus2', sharing: true, readable: false },
-];
-
-describe('rights matrix: archived 1:1 notes written by the previous manager', () => {
-  it.each(ONE_ON_ONE)(
-    '$reader × sharing $sharing → readable $readable',
-    async ({ reader, sharing, readable }) => {
-      const readerId = fixture.personIds[reader] ?? '';
-      const authorId = fixture.personIds.previous ?? '';
-      expect(
-        await canReadArchivedOneOnOne(db, sharing, {
-          readerId,
-          authorId,
-          personId: fixture.targetId,
-        }),
-      ).toBe(readable);
-    },
-  );
-
-  it('current × sharing true × author who never managed the target → readable false', async () => {
-    expect(
-      await canReadArchivedOneOnOne(db, true, {
-        readerId: fixture.personIds.current ?? '',
-        authorId: fixture.personIds.other ?? '',
-        personId: fixture.targetId,
-      }),
-    ).toBe(false);
-  });
-
-  // Reads RightsService from the DI container of the in-process app.
-  it.skipIf(blackBox)('reads the setting from ONE_ON_ONE_SHARING, off by default', async () => {
-    const rights = required(app).get(RightsService);
-    expect(
-      await rights.canReadArchivedOneOnOne({
-        readerId: fixture.personIds.current ?? '',
-        authorId: fixture.personIds.previous ?? '',
-        personId: fixture.targetId,
-      }),
-    ).toBe(false);
   });
 });

@@ -201,13 +201,17 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://bosco:bosco@localhost:5432/bosco
+      # The runner builds bosco-api: check sqlx queries against the committed .sqlx/ cache.
+      SQLX_OFFLINE: 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         # pnpm version comes from the packageManager field of package.json
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: pnpm
@@ -215,7 +219,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Migrations, seed and constraints against a real database
+      - name: Rust toolchain (pinned by rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: API suite against the Rust server
         run: pnpm test:integration
 
   e2e:
@@ -238,6 +245,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://bosco:bosco@localhost:5432/bosco
+      # turbo builds bosco-api: check sqlx queries against the committed .sqlx/ cache.
+      SQLX_OFFLINE: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -261,18 +270,6 @@ jobs:
 
       - name: Build and run the smoke tests against the API-served app
         run: pnpm test:e2e
-
-      # Lot R4: the same specs with the core routes on the Rust API, behind the mixed-running proxy.
-      - name: Build the Rust API
-        run: cargo build --locked -p bosco-api
-        env:
-          # DATABASE_URL is set for the job: check sqlx queries against the committed cache.
-          SQLX_OFFLINE: 'true'
-
-      - name: Smoke tests with the core routes on the Rust API
-        run: pnpm test:e2e
-        env:
-          E2E_BACKEND: rust
 
       - name: Upload the Playwright report
         if: failure()

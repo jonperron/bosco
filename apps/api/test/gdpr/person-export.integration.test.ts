@@ -1,40 +1,24 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-
-import { generateMasterKey } from '@bosco/crypto';
 import {
   addTeamMember,
   appendAuditEntry,
   auditLog,
   createOwnedTeam,
   findManagerKey,
-  moduleRole,
   session,
   type Database,
 } from '@bosco/db';
-import { fixtureModule } from '@bosco/module-fixture';
 import { eq } from 'drizzle-orm';
-import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, blackBox, inProcess, required, type AppUnderTest } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
-import { ManagerKeysService } from '@/crypto/manager-keys.service.js';
-import { startEnabledModules } from '@/modules/modules.module.js';
+import { api } from '../api-target.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/rights-fixture.js';
 
 // GDPR export of one person (lot 8): only their current manager, or the person themselves, gets
 // it; it holds the core rows about them and what each enabled module returns that the exporting
-// manager can read in clear; every export leaves an audit entry.
-//
-// URL mode (pnpm --filter @bosco/api-rs test:blackbox -- --google): the server is a build with
-// career and example-notes, not the test-only fixture module, so the fixture rows are skipped.
-const modulesServed = !blackBox;
-const withModules = it.skipIf(!modulesServed);
+// manager can read in clear; every export leaves an audit entry. The server under test enables
+// career and example-notes.
 
 const ORIGIN = 'http://localhost:3000';
 
@@ -46,12 +30,9 @@ const MATRIX: Record<Actor, 200 | 403 | 404> = {
   unlinked: 403,
 };
 
-let url: string;
 let db: Database;
 let drop: () => Promise<void>;
-let app: AppUnderTest;
 let fixture: RightsFixture;
-let keyDir: string;
 
 const personOf = (actor: Actor): string => {
   const id = fixture.personIds[actor];
@@ -60,40 +41,17 @@ const personOf = (actor: Actor): string => {
 };
 
 const exportAs = (actor: Actor, personId: string) =>
-  api(app).get(`/api/people/${personId}/export`).set('Cookie', fixture.cookies[actor]);
-
-async function asModule(query: string, values: unknown[] = []): Promise<void> {
-  const client = new pg.Client({ connectionString: moduleRole(url, 'fixture').connectionString });
-  await client.connect();
-  try {
-    await client.query(query, values);
-  } finally {
-    await client.end();
-  }
-}
+  api().get(`/api/people/${personId}/export`).set('Cookie', fixture.cookies[actor]);
 
 beforeAll(async () => {
-  ({ url, db, drop } = await createMigratedDatabase());
-  process.env['DATABASE_URL'] = url;
-  keyDir = mkdtempSync(path.join(tmpdir(), 'bosco-export-key-'));
-  const keyFile = path.join(keyDir, 'master-key');
-  writeFileSync(keyFile, Buffer.from(await generateMasterKey()).toString('base64'));
-  process.env['BOSCO_MASTER_KEY_FILE'] = keyFile;
-  app = await inProcess(() =>
-    createApp({ registeredModules: [fixtureModule], enabledModules: ['fixture'] }),
-  );
-  if (app) await startEnabledModules(app);
+  ({ db, drop } = await createMigratedDatabase());
 });
 
 afterAll(async () => {
-  await app?.close();
   await drop?.();
-  delete process.env['BOSCO_MASTER_KEY_FILE'];
-  if (keyDir) rmSync(keyDir, { recursive: true, force: true });
 });
 
 beforeEach(async () => {
-  if (modulesServed) await asModule('delete from module_fixture.note');
   fixture = await buildRightsFixture(db);
   await db.delete(auditLog);
 });
@@ -110,7 +68,7 @@ describe('GET /api/people/:id/export', () => {
   );
 
   it('answers 401 without a session', async () => {
-    const response = await api(app).get(`/api/people/${fixture.targetId}/export`);
+    const response = await api().get(`/api/people/${fixture.targetId}/export`);
     expect(response.status).toBe(401);
   });
 
@@ -177,9 +135,10 @@ describe('GET /api/people/:id/export', () => {
           purpose: null,
         },
       ],
-      modules: modulesServed
-        ? { fixture: { notes: [] } }
-        : { career: expect.objectContaining({ oneOnOnes: [] }), 'example-notes': { notes: [] } },
+      modules: {
+        career: expect.objectContaining({ oneOnOnes: [] }),
+        'example-notes': { notes: [] },
+      },
     });
   });
 
@@ -199,69 +158,11 @@ describe('GET /api/people/:id/export', () => {
     ]);
   });
 
-  withModules(
-    "returns the module's notes the manager can read, and omits the others entirely",
-    async () => {
-      const keys = required(app).get(ManagerKeysService);
-      await keys.create(personOf('previous'));
-      // A note the previous manager wrote, before the handover: the current manager cannot open it.
-      const purpose = 'note:previous';
-      const sealed = await keys.encryptFor(
-        personOf('previous'),
-        'previous manager secret',
-        `module:fixture:${purpose}`,
-      );
-      await asModule(
-        'insert into module_fixture.note (person_id, purpose, ciphertext) values ($1, $2, $3)',
-        [fixture.targetId, purpose, Buffer.from(sealed)],
-      );
-      await api(app)
-        .post('/api/manager-key')
-        .set('Cookie', fixture.cookies.current)
-        .set('Origin', ORIGIN)
-        .expect(204);
-      await api(app)
-        .post(`/api/modules/fixture/notes/${fixture.targetId}`)
-        .set('Cookie', fixture.cookies.current)
-        .set('Origin', ORIGIN)
-        .send({ text: 'current manager note' })
-        .expect(201);
-
-      const response = await exportAs('current', fixture.targetId);
-      expect(response.status).toBe(200);
-      expect(response.body.modules).toEqual({ fixture: { notes: ['current manager note'] } });
-      const text = JSON.stringify(response.body);
-      expect(text).not.toContain('previous manager secret');
-      expect(text).not.toContain(purpose);
-      expect(text).not.toContain(Buffer.from(sealed).toString('base64'));
-    },
-  );
-
-  withModules('fails rather than omit a note in a format this code cannot read', async () => {
-    await api(app)
-      .post('/api/manager-key')
-      .set('Cookie', fixture.cookies.current)
-      .set('Origin', ORIGIN)
-      .expect(204);
-    await api(app)
-      .post(`/api/modules/fixture/notes/${fixture.targetId}`)
-      .set('Cookie', fixture.cookies.current)
-      .set('Origin', ORIGIN)
-      .send({ text: 'current manager note' })
-      .expect(201);
-    // A version byte from a later release, as after a rollback past a format change.
-    await asModule('update module_fixture.note set ciphertext = set_byte(ciphertext, 0, 255)');
-
-    const response = await exportAs('current', fixture.targetId);
-    expect(response.status).toBe(500);
-    expect(await db.select().from(auditLog).where(eq(auditLog.action, 'export'))).toEqual([]);
-  });
-
   it('lets a manager export themselves, with their account and teams, and no secret', async () => {
     const current = personOf('current');
     const team = await createOwnedTeam(db, current, 'Platform');
     await appendAuditEntry(db, { actorPersonId: current, action: 'decrypt', module: 'fixture' });
-    await api(app)
+    await api()
       .post('/api/manager-key')
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)

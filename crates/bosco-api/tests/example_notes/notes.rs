@@ -1,11 +1,12 @@
-//! Adding and listing notes, the keyless manager, ciphertext interop with Nest, no edit route.
+//! Adding and listing notes, the keyless manager, ciphertext interop with TypeScript, no edit
+//! route.
 
 use axum::http::{Method, StatusCode};
 use serde_json::json;
 use uuid::Uuid;
 
 use crate::fixture::{
-    MASTER_KEY, add, call, from_hex, list, notes, pat, person_of, run_nest, seen, to_hex,
+    MASTER_KEY, add, call, from_hex, list, notes, pat, person_of, run_typescript, seen, to_hex,
     with_fixture, wrapped_key,
 };
 
@@ -92,12 +93,12 @@ async fn notes_add_without_key_asks_to_create_one() {
 }
 
 #[tokio::test]
-async fn notes_ciphertext_opens_in_nest_and_back() {
+async fn notes_ciphertext_opens_in_typescript_and_back() {
     with_fixture(|fixture| async move {
         let pat = pat(&fixture).await;
         let (pool, previous_id, current_id) =
             (&fixture.pool, &fixture.previous_id, &fixture.current_id);
-        // Stores ciphertext only, under Nest's purpose: TypeScript opens what Rust sealed.
+        // Stores ciphertext only, under the frozen purpose: TypeScript opens what Rust sealed.
         let row: (Vec<u8>, Uuid) = sqlx::query_as(
             "select ciphertext, author_manager_id from module_example_notes.note where id = $1",
         )
@@ -110,7 +111,7 @@ async fn notes_ciphertext_opens_in_nest_and_back() {
             !row.0.windows(4).any(|window| window == b"Note"),
             "no plaintext stored"
         );
-        let opened = run_nest(
+        let opened = run_typescript(
             "const [ct, wk, mk, owner, person, id] = process.argv.slice(2);\n\
              const purpose = oneOnOnePurpose('example-notes', person, purposeOf(id));\n\
              const out = await crypto.decrypt(bytes(ct), bytes(wk), bytes(mk), \
@@ -125,15 +126,18 @@ async fn notes_ciphertext_opens_in_nest_and_back() {
                 &pat.note_a,
             ],
         );
-        assert_eq!(opened, "Note A from previous", "Nest opens a Rust note");
+        assert_eq!(
+            opened, "Note A from previous",
+            "TypeScript opens a Rust note"
+        );
 
-        // And Rust lists a note Nest sealed, as the TypeScript module stores it.
+        // And Rust lists a note TypeScript sealed, as the old TypeScript module stored it.
         let lee = person_of(&fixture.off, &fixture.current, "Lee").await;
-        let nest_note = Uuid::new_v4().to_string();
-        let sealed = run_nest(
+        let ts_note = Uuid::new_v4().to_string();
+        let sealed = run_typescript(
             "const [wk, mk, owner, person, id] = process.argv.slice(2);\n\
              const purpose = oneOnOnePurpose('example-notes', person, purposeOf(id));\n\
-             const out = await crypto.encrypt('Sealed by Nest', bytes(wk), bytes(mk), \
+             const out = await crypto.encrypt('Sealed by TypeScript', bytes(wk), bytes(mk), \
                { ownerId: owner, purpose });\n\
              process.stdout.write(hex(out));",
             &[
@@ -141,14 +145,14 @@ async fn notes_ciphertext_opens_in_nest_and_back() {
                 &to_hex(&MASTER_KEY),
                 current_id,
                 &lee,
-                &nest_note,
+                &ts_note,
             ],
         );
         sqlx::query(
             "insert into module_example_notes.note (id, person_id, author_manager_id, ciphertext) \
              values ($1, $2, $3, $4)",
         )
-        .bind(Uuid::parse_str(&nest_note).unwrap())
+        .bind(Uuid::parse_str(&ts_note).unwrap())
         .bind(Uuid::parse_str(&lee).unwrap())
         .bind(Uuid::parse_str(current_id).unwrap())
         .bind(from_hex(&sealed))
@@ -156,11 +160,11 @@ async fn notes_ciphertext_opens_in_nest_and_back() {
         .await
         .unwrap();
         let (status, body) = list(&fixture.off, &fixture.current, &lee).await;
-        assert_eq!(status, StatusCode::OK, "Nest note listed");
+        assert_eq!(status, StatusCode::OK, "TypeScript note listed");
         assert_eq!(
             seen(&body),
-            [("Sealed by Nest".to_owned(), true, false)],
-            "Rust opens a Nest note"
+            [("Sealed by TypeScript".to_owned(), true, false)],
+            "Rust opens a TypeScript note"
         );
     })
     .await;

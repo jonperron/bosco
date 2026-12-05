@@ -1,14 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { findOwnedTeam, teamMembership, type Database } from '@bosco/db';
-import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, inProcess } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
+import { api } from '../api-target.js';
 
 import { holdPeopleLock } from '../auth/people-lock-holder.js';
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
@@ -18,7 +15,6 @@ import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture
 
 const ORIGIN = 'http://localhost:3000';
 
-let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let url: string;
@@ -29,12 +25,9 @@ beforeAll(async () => {
   db = database.db;
   drop = database.drop;
   url = database.url;
-  process.env['DATABASE_URL'] = database.url;
-  app = await inProcess(() => createApp());
 });
 
 afterAll(async () => {
-  await app?.close();
   await drop?.();
 });
 
@@ -43,7 +36,7 @@ beforeEach(async () => {
 });
 
 const as = (actor: 'current' | 'previous') => {
-  const server = api(app);
+  const server = api();
   const sign = (test: request.Test) =>
     test.set('Cookie', fixture.cookies[actor]).set('Origin', ORIGIN);
   return {
@@ -74,7 +67,7 @@ describe('team routes', () => {
     { method: 'post', path: `/api/teams/${randomUUID()}/members` },
     { method: 'delete', path: `/api/teams/${randomUUID()}/members/${randomUUID()}` },
   ] as const)('refuses $method $path without a session → 401', async ({ method, path }) => {
-    const response = await api(app)[method](path).set('Origin', ORIGIN);
+    const response = await api()[method](path).set('Origin', ORIGIN);
     expect(response.status).toBe(401);
   });
 

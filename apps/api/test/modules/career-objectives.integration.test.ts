@@ -1,13 +1,8 @@
 import { createManagedPerson, type Database } from '@bosco/db';
-import { careerModule } from '@bosco/module-career';
-import type { INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, blackBox, type AppUnderTest } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
-import { startEnabledModules } from '@/modules/modules.module.js';
+import { api } from '../api-target.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/rights-fixture.js';
@@ -51,26 +46,9 @@ interface Seeded {
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
-const apps: INestApplication[] = [];
 
-async function startApp(enabled: readonly string[]): Promise<AppUnderTest> {
-  if (blackBox) return undefined;
-  const app = await createApp({ registeredModules: [careerModule], enabledModules: enabled });
-  apps.push(app);
-  await startEnabledModules(app);
-  return app;
-}
-
-/** Closes an app once its tests are done: an idle app still holds its pools and pg-boss's. */
-async function closeApp(app: INestApplication | undefined): Promise<void> {
-  // Unknown or already closed (a beforeAll that failed leaves it unset): nothing to close.
-  if (app === undefined || !apps.includes(app)) return;
-  apps.splice(apps.indexOf(app), 1);
-  await app.close();
-}
-
-function as(app: AppUnderTest, actor: Actor | 'anonymous') {
-  const server = api(app);
+function as(actor: Actor | 'anonymous') {
+  const server = api();
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -85,8 +63,8 @@ function as(app: AppUnderTest, actor: Actor | 'anonymous') {
   };
 }
 
-function call(app: AppUnderTest, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
-  const client = as(app, actor);
+function call(actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
+  const client = as(actor);
   const objective = `/objectives/${seeded.id}`;
   switch (route) {
     case 'list':
@@ -111,8 +89,8 @@ function call(app: AppUnderTest, actor: Actor | 'anonymous', route: Route, seede
   }
 }
 
-async function createOneOnOne(app: AppUnderTest, author: Actor, personId: string) {
-  const created = await as(app, author).post(`/people/${personId}/one-on-ones`, {
+async function createOneOnOne(author: Actor, personId: string) {
+  const created = await as(author).post(`/people/${personId}/one-on-ones`, {
     scheduledAt: '2026-11-30T09:00:00.000Z',
   });
   expect(created.status).toBe(201);
@@ -120,8 +98,8 @@ async function createOneOnOne(app: AppUnderTest, author: Actor, personId: string
 }
 
 /** An objective by `author` about the target, with a key result and a linked 1:1. */
-async function seed(app: AppUnderTest, author: Actor): Promise<Seeded> {
-  const client = as(app, author);
+async function seed(author: Actor): Promise<Seeded> {
+  const client = as(author);
   const created = await client.post(`/people/${fixture.targetId}/objectives`, {
     year: 2026,
     title: 'Lead the search rewrite',
@@ -133,14 +111,14 @@ async function seed(app: AppUnderTest, author: Actor): Promise<Seeded> {
     text: 'Index rebuilt under ten minutes',
   });
   expect(keyResult.status).toBe(201);
-  const linkedId = await createOneOnOne(app, author, fixture.targetId);
-  const freeId = await createOneOnOne(app, author, fixture.targetId);
+  const linkedId = await createOneOnOne(author, fixture.targetId);
+  const freeId = await createOneOnOne(author, fixture.targetId);
   expect((await client.put(`/objectives/${id}/one-on-ones/${linkedId}`)).status).toBe(204);
   return { id, keyResultId: (keyResult.body as { id: string }).id, linkedId, freeId };
 }
 
-async function handOver(app: AppUnderTest, from: Actor, toEmail: string) {
-  const response = await api(app)
+async function handOver(from: Actor, toEmail: string) {
+  const response = await api()
     .post(`/api/people/${fixture.targetId}/handover`)
     .set('Cookie', fixture.cookies[from])
     .set('Origin', ORIGIN)
@@ -149,10 +127,10 @@ async function handOver(app: AppUnderTest, from: Actor, toEmail: string) {
 }
 
 /** The archive of a handed-over 1:1 runs from the core event, after the handover commits. */
-async function archived(app: AppUnderTest, author: Actor, oneOnOneId: string) {
+async function archived(author: Actor, oneOnOneId: string) {
   const deadline = Date.now() + 20_000;
   for (;;) {
-    const read = await as(app, author).get(`/one-on-ones/${oneOnOneId}`);
+    const read = await as(author).get(`/one-on-ones/${oneOnOneId}`);
     if ((read.body as { archivedAt: string | null }).archivedAt !== null) return;
     if (Date.now() > deadline) throw new Error('the 1:1 was never archived');
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -160,26 +138,18 @@ async function archived(app: AppUnderTest, author: Actor, oneOnOneId: string) {
 }
 
 beforeAll(async () => {
-  let url: string;
-  ({ url, db, drop } = await createMigratedDatabase());
-  process.env['DATABASE_URL'] = url;
+  ({ db, drop } = await createMigratedDatabase());
 });
 
 afterAll(async () => {
-  for (const app of [...apps]) await closeApp(app);
   await drop?.();
 });
 
 describe('objectives of a person the caller manages', () => {
-  let app: AppUnderTest;
   let seeded: Seeded;
-  beforeAll(async () => {
-    app = await startApp(['career']);
-  });
-  afterAll(() => closeApp(app));
   beforeEach(async () => {
     fixture = await buildRightsFixture(db);
-    seeded = await seed(app, 'current');
+    seeded = await seed('current');
   });
 
   const ALLOWED: Record<Route, number> = {
@@ -203,12 +173,12 @@ describe('objectives of a person the caller manages', () => {
   ];
 
   it.each(ROWS)('$actor × $route → $status', async ({ actor, route, status }) => {
-    const response = await call(app, actor, route, seeded);
+    const response = await call(actor, route, seeded);
     expect(response.status).toBe(status);
   });
 
   it('lists the year with key results in order and linked 1:1s', async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     await client.post(`/objectives/${seeded.id}/key-results`, { text: 'Second result' });
     await client.patch(`/objectives/${seeded.id}`, { progress: 100, status: 'done' });
     await client.post(`/people/${fixture.targetId}/objectives`, { year: 2025, title: 'Old one' });
@@ -244,9 +214,9 @@ describe('objectives of a person the caller manages', () => {
   });
 
   it("puts the person's objectives of every year in their GDPR export", async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     await client.post(`/people/${fixture.targetId}/objectives`, { year: 2025, title: 'Old one' });
-    const exported = await api(app)
+    const exported = await api()
       .get(`/api/people/${fixture.targetId}/export`)
       .set('Cookie', fixture.cookies.current);
     expect(exported.status).toBe(200);
@@ -258,7 +228,7 @@ describe('objectives of a person the caller manages', () => {
   });
 
   it('erases the objectives, key results and links of an erased person', async () => {
-    const erased = await api(app)
+    const erased = await api()
       .delete(`/api/people/${fixture.targetId}`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN);
@@ -278,7 +248,7 @@ describe('objectives of a person the caller manages', () => {
   });
 
   it('links a 1:1 once, and unlinks it', async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     const link = `/objectives/${seeded.id}/one-on-ones/${seeded.freeId}`;
     expect((await client.put(link)).status).toBe(204);
     expect((await client.put(link)).status).toBe(204);
@@ -298,26 +268,24 @@ describe('objectives of a person the caller manages', () => {
       displayName: 'Second',
       email: 'second@example.test',
     });
-    const elsewhere = await createOneOnOne(app, 'current', otherPerson.id);
-    const refused = await as(app, 'current').put(
-      `/objectives/${seeded.id}/one-on-ones/${elsewhere}`,
-    );
+    const elsewhere = await createOneOnOne('current', otherPerson.id);
+    const refused = await as('current').put(`/objectives/${seeded.id}/one-on-ones/${elsewhere}`);
     expect(refused.status).toBe(409);
     expect(refused.body).toMatchObject({ code: 'one_on_one_not_linkable' });
-    const unknown = await as(app, 'current').put(
+    const unknown = await as('current').put(
       `/objectives/${seeded.id}/one-on-ones/00000000-0000-4000-8000-000000000000`,
     );
     expect(unknown.status).toBe(404);
     expect(unknown.body).toMatchObject({ code: 'one_on_one_not_found' });
     // nPlus2's active 1:1 about current: not current's, so not even said to exist.
-    const theirs = await createOneOnOne(app, 'nPlus2', fixture.personIds.current ?? '');
-    const hidden = await as(app, 'current').put(`/objectives/${seeded.id}/one-on-ones/${theirs}`);
+    const theirs = await createOneOnOne('nPlus2', fixture.personIds.current ?? '');
+    const hidden = await as('current').put(`/objectives/${seeded.id}/one-on-ones/${theirs}`);
     expect(hidden.status).toBe(404);
     expect(hidden.body).toMatchObject({ code: 'one_on_one_not_found' });
   });
 
   it('keeps the day an objective closed while it stays closed', async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     expect((await client.patch(`/objectives/${seeded.id}`, { status: 'done' })).status).toBe(204);
     await db.execute(
       sql`update module_career.objective set closed_on = '2026-01-15' where id = ${seeded.id}`,
@@ -328,7 +296,7 @@ describe('objectives of a person the caller manages', () => {
   });
 
   it('removes a key result and answers 404 for one it no longer has', async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     const route = `/objectives/${seeded.id}/key-results/${seeded.keyResultId}`;
     const second = await client.post(`/people/${fixture.targetId}/objectives`, {
       year: 2026,
@@ -347,7 +315,7 @@ describe('objectives of a person the caller manages', () => {
   });
 
   it('validates bodies, ids and the year', async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     const people = `/people/${fixture.targetId}/objectives`;
     const objective = `/objectives/${seeded.id}`;
     const bad = [
@@ -371,19 +339,14 @@ describe('objectives of a person the caller manages', () => {
 });
 
 describe('manager change', () => {
-  let app: AppUnderTest;
-  beforeAll(async () => {
-    app = await startApp(['career']);
-  });
-  afterAll(() => closeApp(app));
   beforeEach(async () => {
     fixture = await buildRightsFixture(db);
   });
 
   it('moves objectives, key results and links to the new manager', async () => {
-    const seeded = await seed(app, 'current');
-    await handOver(app, 'current', 'other@example.test');
-    const before = await as(app, 'other').get(`/people/${fixture.targetId}/objectives?year=2026`);
+    const seeded = await seed('current');
+    await handOver('current', 'other@example.test');
+    const before = await as('other').get(`/people/${fixture.targetId}/objectives?year=2026`);
     expect(before.status).toBe(200);
     expect(before.body).toMatchObject([
       {
@@ -406,13 +369,13 @@ describe('manager change', () => {
       unlink: 204,
     };
     for (const route of ROUTES) {
-      expect({ route, status: (await call(app, 'other', route, seeded)).status }).toEqual({
+      expect({ route, status: (await call('other', route, seeded)).status }).toEqual({
         route,
         status: outcome[route],
       });
     }
     for (const route of ROUTES) {
-      expect({ route, status: (await call(app, 'current', route, seeded)).status }).toEqual({
+      expect({ route, status: (await call('current', route, seeded)).status }).toEqual({
         route,
         status: 404,
       });
@@ -420,34 +383,15 @@ describe('manager change', () => {
   });
 
   it('refuses to link a 1:1 archived by a manager change', async () => {
-    const seeded = await seed(app, 'current');
-    await handOver(app, 'current', 'other@example.test');
-    await archived(app, 'current', seeded.freeId);
-    await handOver(app, 'other', 'current@example.test');
+    const seeded = await seed('current');
+    await handOver('current', 'other@example.test');
+    await archived('current', seeded.freeId);
+    await handOver('other', 'current@example.test');
     // current manages the target again; their old 1:1 stays archived.
-    const refused = await as(app, 'current').put(
+    const refused = await as('current').put(
       `/objectives/${seeded.id}/one-on-ones/${seeded.freeId}`,
     );
     expect(refused.status).toBe(409);
     expect(refused.body).toMatchObject({ code: 'one_on_one_not_linkable' });
-  });
-});
-
-// Restarts the in-process app with the module disabled, then enabled again.
-describe.skipIf(blackBox)('module disabled', () => {
-  it('answers 404 on its routes and keeps its rows for when it is enabled again', async () => {
-    const enabled = await startApp(['career']);
-    fixture = await buildRightsFixture(db);
-    const seeded = await seed(enabled, 'current');
-    const disabled = await startApp([]);
-    for (const route of ROUTES) {
-      expect((await call(disabled, 'current', route, seeded)).status).toBe(404);
-    }
-    await closeApp(enabled);
-    await closeApp(disabled);
-    const again = await startApp(['career']);
-    const list = await as(again, 'current').get(`/people/${fixture.targetId}/objectives?year=2026`);
-    expect(list.body).toMatchObject([{ id: seeded.id }]);
-    await closeApp(again);
   });
 });

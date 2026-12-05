@@ -1,6 +1,6 @@
 //! A 1:1 archived by a manager change: its author reads it and changes nothing; with
 //! ONE_ON_ONE_SHARING the next manager reads it too, without it nobody else does. Ciphertexts
-//! cross between Nest and Rust both ways, and the GDPR hooks export and erase.
+//! cross with the TypeScript reference both ways, and the GDPR hooks export and erase.
 
 use axum::http::{Method, StatusCode};
 use bosco_contract::{Module, PersonId};
@@ -9,8 +9,8 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::fixture::{
-    Fixture, MASTER_KEY, NOTES, from_hex, hand_over, person_of, run_nest, to_hex, with_fixture,
-    wrapped_key,
+    Fixture, MASTER_KEY, NOTES, from_hex, hand_over, person_of, run_typescript, to_hex,
+    with_fixture, wrapped_key,
 };
 
 /// current writes a 1:1 on Pat, then hands Pat over to other; the module's archive event (run
@@ -118,18 +118,18 @@ async fn one_on_ones_archived_successor_reads_only_under_sharing() {
 }
 
 #[tokio::test]
-async fn one_on_ones_ciphertexts_cross_between_nest_and_rust() {
+async fn one_on_ones_ciphertexts_cross_with_typescript() {
     with_fixture(|f| async move {
         let (id, _, _) = f.seed(&f.current).await;
         let module = f.module_pool();
-        // Nest opens what Rust sealed, under PURPOSES.privateNotes and oneOnOnePurpose.
+        // TypeScript opens what Rust sealed, under PURPOSES.privateNotes and oneOnOnePurpose.
         let sealed: Vec<u8> =
             sqlx::query_scalar("select private_notes from one_on_one where id = $1::uuid")
                 .bind(&id)
                 .fetch_one(module)
                 .await
                 .unwrap();
-        let opened = run_nest(
+        let opened = run_typescript(
             "const [ct, wk, mk, owner, person, id] = process.argv.slice(2);\n\
              const purpose = oneOnOnePurpose('career', person, `one_on_one.private_notes:${id}`);\n\
              const out = await crypto.decrypt(bytes(ct), bytes(wk), bytes(mk), \
@@ -144,15 +144,15 @@ async fn one_on_ones_ciphertexts_cross_between_nest_and_rust() {
                 &id,
             ],
         );
-        assert_eq!(opened, NOTES, "Nest opens a Rust 1:1");
-        // Rust opens a 1:1 Nest sealed, as the TypeScript module stores it, and once archived
+        assert_eq!(opened, NOTES, "TypeScript opens a Rust 1:1");
+        // Rust opens a 1:1 TypeScript sealed, as the TypeScript module stores it, and once archived
         // the successor reads it under sharing.
-        let nest_id = Uuid::new_v4().to_string();
-        let sealed = run_nest(
+        let ts_id = Uuid::new_v4().to_string();
+        let sealed = run_typescript(
             "const [wk, mk, owner, person, id] = process.argv.slice(2);\n\
              const field = `one_on_one.shared_summary:${id}`;\n\
              const purpose = oneOnOnePurpose('career', person, field);\n\
-             const out = await crypto.encrypt('Sealed by Nest', bytes(wk), bytes(mk), \
+             const out = await crypto.encrypt('Sealed by TypeScript', bytes(wk), bytes(mk), \
                { ownerId: owner, purpose });\n\
              process.stdout.write(hex(out));",
             &[
@@ -160,31 +160,31 @@ async fn one_on_ones_ciphertexts_cross_between_nest_and_rust() {
                 &to_hex(&MASTER_KEY),
                 &f.current_id,
                 &f.pat,
-                &nest_id,
+                &ts_id,
             ],
         );
         sqlx::query(
             "insert into one_on_one (id, person_id, manager_id, scheduled_at, shared_summary) \
              values ($1::uuid, $2::uuid, $3::uuid, now(), $4)",
         )
-        .bind(&nest_id)
+        .bind(&ts_id)
         .bind(&f.pat)
         .bind(&f.current_id)
         .bind(from_hex(&sealed))
         .execute(module)
         .await
         .unwrap();
-        let one = format!("/one-on-ones/{nest_id}");
+        let one = format!("/one-on-ones/{ts_id}");
         let (status, read) = f.career(&f.off, &f.current, Method::GET, &one, None).await;
         assert_eq!(
             (status, &read["sharedSummary"]),
-            (StatusCode::OK, &json!("Sealed by Nest"))
+            (StatusCode::OK, &json!("Sealed by TypeScript"))
         );
         hand_over(&f.off, &f.current, &f.pat, "other").await;
         let (status, read) = f.career(&f.on, &f.other, Method::GET, &one, None).await;
         assert_eq!(
             (status, &read["sharedSummary"]),
-            (StatusCode::OK, &json!("Sealed by Nest"))
+            (StatusCode::OK, &json!("Sealed by TypeScript"))
         );
         assert_eq!(read["readOnly"], true, "archived for the successor");
     })

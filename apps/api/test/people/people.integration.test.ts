@@ -1,13 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 import { isManagedBy, managerAttachment, type Database } from '@bosco/db';
-import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, inProcess } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
+import { api } from '../api-target.js';
 
 import { holdPeopleLock } from '../auth/people-lock-holder.js';
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
@@ -17,7 +14,6 @@ import { buildRightsFixture, type RightsFixture } from '../rights/rights-fixture
 
 const ORIGIN = 'http://localhost:3000';
 
-let app: INestApplication | undefined;
 let db: Database;
 let drop: () => Promise<void>;
 let url: string;
@@ -28,12 +24,9 @@ beforeAll(async () => {
   db = database.db;
   drop = database.drop;
   url = database.url;
-  process.env['DATABASE_URL'] = database.url;
-  app = await inProcess(() => createApp());
 });
 
 afterAll(async () => {
-  await app?.close();
   await drop?.();
 });
 
@@ -42,7 +35,7 @@ beforeEach(async () => {
 });
 
 const asCurrent = () => {
-  const server = api(app);
+  const server = api();
   const sign = (test: request.Test) =>
     test.set('Cookie', fixture.cookies.current).set('Origin', ORIGIN);
   return {
@@ -130,7 +123,7 @@ describe('people routes', () => {
   });
 
   it('answers 409 to a change of email of a person who signs in, so no one can squat it', async () => {
-    const response = await api(app)
+    const response = await api()
       .patch(`/api/people/${fixture.personIds.current ?? ''}`)
       .send({ email: 'squat@example.test' })
       .set('Cookie', fixture.cookies.nPlus2)

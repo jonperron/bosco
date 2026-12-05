@@ -1,13 +1,12 @@
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { assertDisposableDatabase, blackBox } from '../api-target.js';
+import { assertDisposableDatabase } from '../api-target.js';
 
-// The Rust server's job queue (lot R6), seen from its database in URL mode: the daily retention
-// purge has one schedule row, due at the next 03:00 UTC. The Nest app keeps pg-boss until R7;
-// its schedule is checked in gdpr/retention.integration.test.ts.
+// The server's job queue (lot R6), seen from its database: the daily retention purge has one
+// schedule row, due at the next 03:00 UTC.
 
-describe.skipIf(!blackBox)('Rust job schedule', () => {
+describe('job schedule', () => {
   let client: pg.Client;
 
   beforeAll(async () => {

@@ -1,16 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 import { moduleRole, type Database } from '@bosco/db';
-import { careerModule } from '@bosco/module-career';
-import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { api, blackBox, type AppUnderTest } from '../api-target.js';
-
-import { WRITE_LIMIT } from '@/auth/write-limit.js';
-import { createApp } from '@/app.factory.js';
-import { startEnabledModules } from '@/modules/modules.module.js';
+import { api, WRITE_LIMIT } from '../api-target.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/rights-fixture.js';
@@ -85,15 +79,6 @@ let url: string;
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
-const apps: INestApplication[] = [];
-
-async function startApp(enabled: readonly string[]): Promise<AppUnderTest> {
-  if (blackBox) return undefined;
-  const app = await createApp({ registeredModules: [careerModule], enabledModules: enabled });
-  apps.push(app);
-  await startEnabledModules(app);
-  return app;
-}
 
 function idOf(actor: Actor): string {
   const id = fixture.personIds[actor];
@@ -101,8 +86,8 @@ function idOf(actor: Actor): string {
   return id;
 }
 
-function as(app: AppUnderTest, actor: Actor | 'anonymous') {
-  const server = api(app);
+function as(actor: Actor | 'anonymous') {
+  const server = api();
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -117,8 +102,8 @@ function as(app: AppUnderTest, actor: Actor | 'anonymous') {
   };
 }
 
-function call(app: AppUnderTest, actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
-  const client = as(app, actor);
+function call(actor: Actor | 'anonymous', route: Route, seeded: Seeded) {
+  const client = as(actor);
   const path = `/career-paths/${seeded.pathId}`;
   const [level, nextLevel] = seeded.levelIds;
   const [competency, nextCompetency] = seeded.competencyIds;
@@ -206,26 +191,22 @@ async function seed(editor: Actor): Promise<Seeded> {
   return { pathId, levelIds, competencyIds };
 }
 
-async function detail(app: AppUnderTest, pathId: string): Promise<PathDetail> {
-  const read = await as(app, 'current').get(`/career-paths/${pathId}`);
+async function detail(pathId: string): Promise<PathDetail> {
+  const read = await as('current').get(`/career-paths/${pathId}`);
   expect(read.status).toBe(200);
   return read.body as PathDetail;
 }
 
 beforeAll(async () => {
   ({ url, db, drop } = await createMigratedDatabase());
-  process.env['DATABASE_URL'] = url;
 });
 
 afterAll(async () => {
-  for (const app of apps) await app.close();
   await drop?.();
 });
 
 describe('career paths rights', () => {
-  let app: AppUnderTest;
   beforeAll(async () => {
-    app = await startApp(['career']);
     fixture = await buildRightsFixture(db);
   });
 
@@ -239,20 +220,18 @@ describe('career paths rights', () => {
   ];
 
   it.each(ROWS)('$actor × $route → $status', async ({ actor, route, status }) => {
-    const response = await call(app, actor, route, await seed('current'));
+    const response = await call(actor, route, await seed('current'));
     expect(response.status).toBe(status);
   });
 });
 
 describe('career paths', () => {
-  let app: AppUnderTest;
   beforeAll(async () => {
-    app = await startApp(['career']);
     fixture = await buildRightsFixture(db);
   });
 
   it('builds a path and its matrix, and reads it back in order', async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     const created = await client.post('/career-paths', { name: '  Engineering  ' });
     expect(created.status).toBe(201);
     const pathId = (created.body as PathDetail).id;
@@ -279,7 +258,7 @@ describe('career paths', () => {
         .status,
     ).toBe(204);
 
-    const read = await detail(app, pathId);
+    const read = await detail(pathId);
     expect(read.levels.map((level) => level.name)).toEqual(['Senior', 'Junior']);
     expect(read.competencies).toMatchObject([{ id: competencyId, name: 'Delivery', hint: '' }]);
     expect(read.cells).toMatchObject([
@@ -300,24 +279,24 @@ describe('career paths', () => {
     const seeded = await seed('current');
     const [level] = seeded.levelIds;
     const [competency] = seeded.competencyIds;
-    const before = await detail(app, seeded.pathId);
+    const before = await detail(seeded.pathId);
     expect(before.editedBy).toBe(idOf('current'));
 
-    await as(app, 'other').patch(`/career-paths/${seeded.pathId}/levels/${level}`, {
+    await as('other').patch(`/career-paths/${seeded.pathId}/levels/${level}`, {
       name: 'Associate',
     });
-    const afterLevel = await detail(app, seeded.pathId);
+    const afterLevel = await detail(seeded.pathId);
     expect(afterLevel.levels[0]).toMatchObject({ name: 'Associate', editedBy: idOf('other') });
     expect(afterLevel.levels[1]?.editedBy).toBe(idOf('current'));
     expect(afterLevel.editedBy).toBe(idOf('other'));
     expect(Date.parse(afterLevel.editedAt)).toBeGreaterThan(Date.parse(before.editedAt));
 
-    const cell = await as(app, 'nPlus2').put(
+    const cell = await as('nPlus2').put(
       `/career-paths/${seeded.pathId}/cells/${level}/${competency}`,
       { expectedLevel: 5, description: 'Sets the standard.' },
     );
     expect(cell.body).toMatchObject({ expectedLevel: 5, editedBy: idOf('nPlus2') });
-    const afterCell = await detail(app, seeded.pathId);
+    const afterCell = await detail(seeded.pathId);
     expect(afterCell.editedBy).toBe(idOf('nPlus2'));
     expect(afterCell.cells).toHaveLength(1);
     expect(afterCell.competencies[0]?.editedBy).toBe(idOf('current'));
@@ -326,11 +305,11 @@ describe('career paths', () => {
   it('removes the cells of a removed level or competency', async () => {
     const seeded = await seed('current');
     const [level] = seeded.levelIds;
-    const client = as(app, 'previous');
+    const client = as('previous');
     expect((await client.delete(`/career-paths/${seeded.pathId}/levels/${level}`)).status).toBe(
       204,
     );
-    const read = await detail(app, seeded.pathId);
+    const read = await detail(seeded.pathId);
     expect(read.levels.map((row) => row.id)).toEqual([seeded.levelIds[1]]);
     expect(read.cells).toEqual([]);
     expect(read.editedBy).toBe(idOf('previous'));
@@ -339,15 +318,15 @@ describe('career paths', () => {
     const [competency] = again.competencyIds;
     const path = `/career-paths/${again.pathId}`;
     expect((await client.delete(`${path}/competencies/${competency}`)).status).toBe(204);
-    const afterCompetency = await detail(app, again.pathId);
+    const afterCompetency = await detail(again.pathId);
     expect(afterCompetency.competencies.map((row) => row.id)).toEqual([again.competencyIds[1]]);
     expect(afterCompetency.cells).toEqual([]);
   });
 
   it('removes a path with everything in it', async () => {
     const seeded = await seed('current');
-    expect((await as(app, 'other').delete(`/career-paths/${seeded.pathId}`)).status).toBe(204);
-    const read = await as(app, 'current').get(`/career-paths/${seeded.pathId}`);
+    expect((await as('other').delete(`/career-paths/${seeded.pathId}`)).status).toBe(204);
+    const read = await as('current').get(`/career-paths/${seeded.pathId}`);
     expect(read.status).toBe(404);
     expect(read.body).toMatchObject({ code: 'path_not_found' });
     const left = await asModuleRole((client) =>
@@ -361,7 +340,7 @@ describe('career paths', () => {
   it('answers stable codes for what is missing or out of date', async () => {
     const seeded = await seed('current');
     const other = await seed('current');
-    const client = as(app, 'current');
+    const client = as('current');
     const path = `/career-paths/${seeded.pathId}`;
     const [level, nextLevel] = seeded.levelIds;
     const [competency, nextCompetency] = seeded.competencyIds;
@@ -406,7 +385,7 @@ describe('career paths', () => {
     const seeded = await seed('current');
     const [level] = seeded.levelIds;
     const [competency] = seeded.competencyIds;
-    const response = await as(app, 'current').put(
+    const response = await as('current').put(
       `/career-paths/${seeded.pathId}/cells/${level}/${competency}`,
       body,
     );
@@ -414,14 +393,14 @@ describe('career paths', () => {
   });
 
   it('refuses a blank name and a non-uuid id', async () => {
-    const client = as(app, 'current');
+    const client = as('current');
     expect((await client.post('/career-paths', { name: '   ' })).status).toBe(400);
     expect((await client.get('/career-paths/not-a-uuid')).status).toBe(400);
   });
 
   it('caps the levels of a path', async () => {
     const seeded = await seed('current');
-    const client = as(app, 'nPlus2');
+    const client = as('nPlus2');
     let last = 0;
     for (let sent = 0; sent < 30 && last !== 409; sent += 1) {
       last = (await client.post(`/career-paths/${seeded.pathId}/levels`, { name: 'L' })).status;
@@ -432,14 +411,11 @@ describe('career paths', () => {
   });
 
   it.each([
-    [
-      'rename',
-      (pathId: string) => as(app, 'current').patch(`/career-paths/${pathId}`, { name: 'X' }),
-    ],
-    ['remove', (pathId: string) => as(app, 'current').delete(`/career-paths/${pathId}`)],
+    ['rename', (pathId: string) => as('current').patch(`/career-paths/${pathId}`, { name: 'X' })],
+    ['remove', (pathId: string) => as('current').delete(`/career-paths/${pathId}`)],
     [
       'add a level',
-      (pathId: string) => as(app, 'current').post(`/career-paths/${pathId}/levels`, { name: 'X' }),
+      (pathId: string) => as('current').post(`/career-paths/${pathId}/levels`, { name: 'X' }),
     ],
   ])(
     'gives up with 503 when another write holds the path (%s)',
@@ -465,10 +441,10 @@ describe('career paths', () => {
     const seeded = await seed('current');
     const [level, nextLevel] = seeded.levelIds;
     const [competency] = seeded.competencyIds;
-    await as(app, 'other').patch(`/career-paths/${seeded.pathId}/levels/${nextLevel}`, {
+    await as('other').patch(`/career-paths/${seeded.pathId}/levels/${nextLevel}`, {
       name: 'Lead',
     });
-    const exported = await api(app)
+    const exported = await api()
       .get(`/api/people/${idOf('current')}/export`)
       .set('Cookie', fixture.cookies.current);
     expect(exported.status).toBe(200);
@@ -486,27 +462,11 @@ describe('career paths', () => {
 
   it('counts writes against the per-account write limit', async () => {
     const seeded = await seed('current');
-    const client = as(app, 'other');
+    const client = as('other');
     let last = 0;
     for (let sent = 0; sent <= WRITE_LIMIT && last !== 429; sent += 1) {
       last = (await client.patch(`/career-paths/${seeded.pathId}`, { name: 'Renamed' })).status;
     }
     expect(last).toBe(429);
-  });
-});
-
-// Restarts the in-process app with the module disabled, then enabled again.
-describe.skipIf(blackBox)('module disabled', () => {
-  it('answers 404 on its routes and keeps its rows for when it is enabled again', async () => {
-    await startApp(['career']);
-    fixture = await buildRightsFixture(db);
-    const seeded = await seed('current');
-    const disabled = await startApp([]);
-    for (const route of ROUTES) {
-      expect((await call(disabled, 'current', route, seeded)).status).toBe(404);
-    }
-    const again = await startApp(['career']);
-    const read = await detail(again, seeded.pathId);
-    expect(read.name).toBe('Seeded path');
   });
 });
