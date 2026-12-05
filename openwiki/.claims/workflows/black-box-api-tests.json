@@ -14,7 +14,7 @@
     },
     {
       "id": "claim_233d4fb7c6d04e6b9f1bf2d0a66f1ec1",
-      "statement": "BOSCO_TEST_NO_JOB_WORKER=1 turns off the scenarios that wait for a pg-boss worker, and the Rust black-box runner sets it because workers stay on Nest until R6.",
+      "statement": "The person.handed-over scenarios that wait for a job worker run in the Rust black-box suite too, since the Rust server runs the job runner (R6 step 3); BOSCO_TEST_NO_JOB_WORKER is gone.",
       "evidence": [
         {
           "resource": "repo://apps/api/test/api-target.ts#L23-L23",

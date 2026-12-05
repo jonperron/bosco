@@ -177,6 +177,9 @@ note, because module writes do not take the people lock.
 
 `apps/api/src/gdpr/retention.service.ts` runs once a day at 03:00 UTC, a
 pg-boss schedule shared by the install (one run, not one per API process).
+The Rust server runs the same purge at the same hour from a `bosco_jobs`
+schedule row (one run whatever the instance count; see [Rust API
+crate](rust-api.md)).
 Settings in `.env`, days from 1 to 9999:
 
 - `AUDIT_LOG_RETENTION_DAYS` (365, or `off`): deletes older audit entries.
@@ -189,7 +192,8 @@ Settings in `.env`, days from 1 to 9999:
   optional `purge` hook as the module's role (see [Module
   framework](modules.md)); startup refuses a module without a hook.
 - `JOB_RETENTION_DAYS` (7, never off): pg-boss `deleteAfterSeconds` for
-  finished jobs, whose payloads name person ids.
+  finished jobs, whose payloads name person ids. In Rust the daily job
+  deletes finished `bosco_jobs` rows older than it; pending rows are kept.
 
 Each enabled category appends one audit row `purge` (actor null, subject
 null, `module` set for a module), with purpose `audit-log deleted=N`,
