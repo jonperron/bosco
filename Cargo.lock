@@ -189,6 +189,7 @@ dependencies = [
  "base64 0.22.1",
  "bosco-contract",
  "bosco-core",
+ "bosco-module-budget",
  "bosco-module-career",
  "bosco-module-example-notes",
  "bosco-module-fixture",
@@ -286,6 +287,19 @@ dependencies = [
  "time",
  "tokio",
  "url",
+ "uuid",
+]
+
+[[package]]
+name = "bosco-module-budget"
+version = "0.0.1"
+dependencies = [
+ "bosco-contract",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+ "utoipa",
  "uuid",
 ]
 

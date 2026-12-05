@@ -92,6 +92,10 @@ pub fn document() -> Result<Value, serde_json::Error> {
             "/api/modules/tasks",
             bosco_module_tasks::TasksApi::openapi(),
         ),
+        (
+            "/api/modules/budget",
+            bosco_module_budget::BudgetApi::openapi(),
+        ),
     ])
 }
 
