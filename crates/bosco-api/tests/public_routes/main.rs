@@ -174,6 +174,7 @@ impl Install {
     fn app_trusting(&self, trusted: &str) -> Router {
         build_app(AppOptions {
             trusted_proxies: TrustedProxies::parse(trusted).unwrap(),
+            public_url: "http://localhost:3000".to_owned(),
             ..self.options(true)
         })
     }
@@ -201,6 +202,7 @@ impl Install {
             master_key: None,
             mailer: None,
             trusted_proxies: Default::default(),
+            public_url: "http://localhost:3000".to_owned(),
         }
     }
 

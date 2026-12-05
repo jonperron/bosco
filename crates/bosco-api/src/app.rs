@@ -77,6 +77,8 @@ pub struct AppOptions {
     pub mailer: Option<Mailer>,
     /// `TRUSTED_PROXIES`: whose `X-Forwarded-For` the public routes' write limit believes.
     pub trusted_proxies: TrustedProxies,
+    /// The install's address for links in mail ([`crate::config::Env::app_url`]).
+    pub public_url: String,
 }
 
 /// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
@@ -131,7 +133,8 @@ pub fn build_app_with_services(options: AppOptions) -> (Router, Option<CoreServi
                 auth.rights.clone(),
                 options.currency,
             )
-            .with_mailer(options.mailer),
+            .with_mailer(options.mailer)
+            .with_public_url(options.public_url),
         );
         router = router
             .merge(gdpr::router(

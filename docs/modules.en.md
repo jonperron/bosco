@@ -291,6 +291,11 @@ Behaviour:
 
 ## Public routes (Rust modules)
 
+For a link in a mail, call `public_url()` on the contract (Rust, no right
+needed): `PUBLIC_URL` in Google mode, `http://<loopback HOST>:<PORT>` in
+local mode, no trailing slash. Never build a link from a request's `Origin`
+or `Host`.
+
 People have no accounts, but a module may serve them a token-scoped public
 form (a survey link, for example). The manifest declares the `public` right
 (`ModuleRight::Public`); `Module::public_routes(db)` then returns a router

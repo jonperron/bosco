@@ -315,6 +315,11 @@ Comportement :
 
 ## Routes publiques (modules Rust)
 
+Pour un lien dans un e-mail, appelez `public_url()` sur le contrat (Rust,
+aucun droit requis) : `PUBLIC_URL` en mode Google, `http://<HOST de la boucle
+locale>:<PORT>` en mode local, sans barre finale. Ne construisez jamais un
+lien depuis l'`Origin` ou le `Host` d'une requête.
+
 Les personnes n'ont pas de compte, mais un module peut leur servir un
 formulaire public à jeton (un lien de sondage, par exemple). Le manifeste
 déclare le droit `public` (`ModuleRight::Public`) ; `Module::public_routes(db)`

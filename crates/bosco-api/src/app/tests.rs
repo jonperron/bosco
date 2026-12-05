@@ -46,6 +46,7 @@ fn app(web_dist: Option<&Path>, api_docs: bool) -> Router {
         master_key: None,
         mailer: None,
         trusted_proxies: Default::default(),
+        public_url: "http://localhost:3000".to_owned(),
         version: "9.9.9-test",
         web_dist: web_dist.map(Path::to_path_buf),
         api_docs,

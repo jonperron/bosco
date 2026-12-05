@@ -583,3 +583,21 @@ fn trusted_proxies_default_to_none_and_an_invalid_one_stops_startup() {
          (such as 172.17.0.1/32 or fd00::/8)"
     );
 }
+
+#[test]
+fn app_url_is_public_url_in_google_mode_and_the_loopback_address_in_local_mode() {
+    let google = valid(&google(&[("PORT", "4000")]));
+    assert_eq!(
+        google.app_url(),
+        "https://bosco.example.test",
+        "Google mode"
+    );
+    let local = valid(&vars(&[("PORT", "4000")]));
+    assert_eq!(local.app_url(), "http://127.0.0.1:4000", "local mode");
+    let ipv6 = valid(&vars(&[("HOST", "::1")]));
+    assert_eq!(
+        ipv6.app_url(),
+        "http://[::1]:3000",
+        "local mode, IPv6 loopback"
+    );
+}

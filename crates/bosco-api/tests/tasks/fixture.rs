@@ -156,6 +156,7 @@ where
             master_key: None,
             mailer: None,
             trusted_proxies: Default::default(),
+            public_url: "http://localhost:3000".to_owned(),
         });
         let (author, author_id) = manager(&pool, "author").await;
         let (other, other_id) = manager(&pool, "other").await;
