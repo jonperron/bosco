@@ -42,7 +42,7 @@ async function answer(browser: Browser, baseURL: string, token: string, value: s
 async function addPeople(page: Page, baseURL: string, run: string) {
   const headers = { Origin: baseURL };
   const people = [];
-  for (const name of ['Alpha', 'Bravo', 'Charlie']) {
+  for (const name of ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo']) {
     const created = await page.request.post('/api/people', {
       headers,
       data: {
@@ -66,7 +66,7 @@ async function addPeople(page: Page, baseURL: string, run: string) {
   return people.map((person) => person.email);
 }
 
-test('local mode: the manager opens a survey, three people answer, results show', async ({
+test('local mode: the manager opens a survey, five people answer, results show', async ({
   page,
   browser,
   baseURL,
@@ -88,7 +88,7 @@ test('local mode: the manager opens a survey, three people answer, results show'
     await form.getByLabel('Question', { exact: true }).fill('Comment allez-vous ?');
     await form.getByLabel('Équipe').selectOption({ label: `Sondés ${run}` });
     await form.getByRole('button', { name: 'Ajouter les membres de l’équipe' }).click();
-    await expect(form.getByText(/^3 personnes choisies/)).toBeVisible();
+    await expect(form.getByText(/^5 personnes choisies/)).toBeVisible();
     await form.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
 
     const detail = screen.getByRole('article', { name: title });
@@ -110,25 +110,34 @@ test('local mode: the manager opens a survey, three people answer, results show'
     ).toBeVisible();
     await reused.close();
 
-    // Home: the open survey still missing an answer needs attention.
+    // Home: the open survey still missing answers needs attention.
     await page.getByRole('navigation').getByRole('link', { name: 'Accueil' }).click();
-    const missing = `Questionnaire « ${title} » : 1 réponse manquante.`;
+    const missing = `Questionnaire « ${title} » : 3 réponses manquantes.`;
     await expect(page.getByText(missing)).toBeVisible();
     await page.getByRole('navigation').getByRole('link', { name: 'Questionnaires' }).click();
 
-    // A reminder mails a new link to the one who has not answered; the old link stops working.
+    // A reminder mails a new link to every recipient; an older link stops working.
     await screen.getByRole('button', { name: title }).click();
     await expect(detail.getByText('Résultats', { exact: true })).toBeVisible();
-    await expect(detail.getByText(/dès que 3 personnes ont répondu/)).toBeVisible();
-    await detail.getByRole('button', { name: 'Envoyer un rappel' }).click();
-    const reminded = await linkFor(sink.mails, emails[2] ?? '', 1);
-    expect(reminded).not.toBe(third);
-    await answer(browser, origin, reminded, '3');
+    await expect(detail.getByText(/dès que 5 personnes ont répondu/)).toBeVisible();
+    const remind = detail.getByRole('button', {
+      name: 'Envoyer un rappel à tous les destinataires',
+    });
+    await remind.click();
+    const reminded = await Promise.all(emails.map((email) => linkFor(sink.mails, email, 1)));
+    expect(reminded[2]).not.toBe(third);
+    for (const [index, value] of [
+      [2, '3'],
+      [3, '4'],
+      [4, '4'],
+    ] as const) {
+      await answer(browser, origin, reminded[index] ?? '', value);
+    }
 
     await screen.getByRole('button', { name: title }).click();
     await expect(detail.getByText('Moyenne : 4 sur 5')).toBeVisible();
-    await expect(detail.getByRole('button', { name: 'Envoyer un rappel' })).toBeDisabled();
-    await expect(detail.getByText(/Tout le monde a répondu/)).toBeVisible();
+    await expect(remind).toBeDisabled();
+    await expect(detail.getByText(/le prochain est possible/)).toBeVisible();
   } finally {
     await sink.close();
   }

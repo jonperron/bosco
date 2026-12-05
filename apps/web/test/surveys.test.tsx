@@ -227,6 +227,43 @@ describe('SurveysPanel', () => {
     expect(screen.queryByRole('article', { name: 'Team climate' })).toBeNull();
   });
 
+  it('caps the recipients at 100 in the picker, and says why save waits', async () => {
+    const many = Array.from({ length: 101 }, (_, index) => ({
+      id: `m-${index}`,
+      displayName: `Member ${index}`,
+      email: `member${index}@example.com`,
+    }));
+    answer([]);
+    const reads = mocks.get.getMockImplementation();
+    mocks.get.mockImplementation((path, options) => {
+      if (path === '/api/people') return Promise.resolve(ok(many));
+      if (path === '/api/teams/{id}') {
+        const members = many.map((person) => ({
+          personId: person.id,
+          displayName: person.displayName,
+          startedAt: '2026-01-01T00:00:00Z',
+        }));
+        return Promise.resolve(ok({ id: 't-1', name: 'Platform', members }));
+      }
+      return reads?.(path, options) ?? Promise.resolve(refused(404));
+    });
+    const user = userEvent.setup({ delay: null });
+    render(<SurveysPanel />);
+    await screen.findByText(/No survey yet/);
+    await user.click(screen.getByRole('button', { name: 'New survey' }));
+    const form = screen.getByRole('form', { name: 'New survey' });
+    await user.selectOptions(await within(form).findByLabelText('Team'), 't-1');
+    await user.click(within(form).getByRole('button', { name: "Add the team's members" }));
+    expect(within(form).getByRole('alert').textContent).toBe(
+      'A survey takes at most 100 recipients: untick some people.',
+    );
+    const save = within(form).getByRole('button', { name: 'Save the draft' });
+    expect(save).toHaveProperty('disabled', true);
+    await user.click(within(form).getByRole('checkbox', { name: 'Member 0' }));
+    expect(within(form).queryByRole('alert')).toBeNull();
+    expect(save).toHaveProperty('disabled', false);
+  });
+
   it('shows the 422 of a survey opened with fewer than 3 recipients', async () => {
     const draft = survey({ counts: { recipients: 2, sent: 0, answered: 0, missing: 0 } });
     answer([draft]);
@@ -242,7 +279,7 @@ describe('SurveysPanel', () => {
     );
   });
 
-  it('shows counts only, no results below 3 answers, and the 24-hour reminder limit', async () => {
+  it('shows counts only, no results below 5 answers, and the 24-hour reminder limit', async () => {
     const remindedAt = '2026-12-04T09:00:00Z';
     const open = survey({
       state: 'open',
@@ -257,8 +294,10 @@ describe('SurveysPanel', () => {
     const detail = await screen.findByRole('article', { name: 'Team climate' });
     const counts = detail.querySelector('dl');
     expect(counts?.textContent).toBe('Links sent4Answered2Missing2');
-    expect(within(detail).getByText('Results show once 3 people have answered.')).toBeDefined();
-    const remind = within(detail).getByRole('button', { name: 'Send a reminder' });
+    expect(within(detail).getByText('Results show once 5 people have answered.')).toBeDefined();
+    const remind = within(detail).getByRole('button', {
+      name: 'Send a reminder to all recipients',
+    });
     expect(remind).toHaveProperty('disabled', true);
     expect(remind.getAttribute('aria-describedby')).toBeTruthy();
     expect(within(detail).getByText(/the next one is possible from/)).toBeDefined();
@@ -276,7 +315,9 @@ describe('SurveysPanel', () => {
     render(<SurveysPanel />);
 
     await user.click(await screen.findByRole('button', { name: 'Team climate' }));
-    await user.click(await screen.findByRole('button', { name: 'Send a reminder' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Send a reminder to all recipients' }),
+    );
     expect(mocks.post).toHaveBeenCalledWith('/api/modules/surveys/surveys/{id}/reminders', {
       params: { path: { id: 's-1' } },
     });
@@ -285,7 +326,7 @@ describe('SurveysPanel', () => {
     );
   });
 
-  it('shows each result from 3 answers: distribution, mean, texts; none below', async () => {
+  it('shows each result from 5 answers: distribution, mean, texts; none below', async () => {
     const closed = survey({
       state: 'closed',
       questions: [
@@ -296,10 +337,10 @@ describe('SurveysPanel', () => {
       ],
       counts: { recipients: 4, sent: 4, answered: 4, missing: 0 },
       results: [
-        { answered: 4, counts: [0, 1, 0, 2, 1], mean: 3.75, texts: [] },
-        { answered: 3, counts: [1, 2], texts: [] },
-        { answered: 3, counts: [], texts: ['More coffee', 'All good', 'More coffee'] },
-        { answered: 1, counts: [], texts: [] },
+        { answered: 5, counts: [0, 1, 1, 2, 1], mean: 3.6, texts: [] },
+        { answered: 5, counts: [2, 3], texts: [] },
+        { answered: 5, counts: [], texts: ['More coffee', 'All good', 'More coffee'] },
+        { answered: 4, counts: [], texts: [] },
       ],
     });
     answer([closed]);
@@ -308,13 +349,15 @@ describe('SurveysPanel', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Team climate' }));
     const detail = await screen.findByRole('article', { name: 'Team climate' });
-    expect(within(detail).getByText('Mean: 3.8 out of 5')).toBeDefined();
-    expect(within(detail).getByText('Friday').parentElement?.textContent).toBe('Friday 2');
+    expect(within(detail).getByText('Mean: 3.6 out of 5')).toBeDefined();
+    expect(within(detail).getByText('Friday').parentElement?.textContent).toBe('Friday 3');
     expect(within(detail).getAllByText('More coffee')).toHaveLength(2);
     expect(
-      within(detail).getByText('Fewer than 3 people answered this question: no result shown.'),
+      within(detail).getByText('Fewer than 5 people answered this question: no result shown.'),
     ).toBeDefined();
-    expect(within(detail).queryByRole('button', { name: 'Send a reminder' })).toBeNull();
+    expect(
+      within(detail).queryByRole('button', { name: 'Send a reminder to all recipients' }),
+    ).toBeNull();
   });
 });
 

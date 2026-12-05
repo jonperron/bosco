@@ -38,7 +38,7 @@ export async function loadSurveys(): Promise<SurveyList> {
 export type SurveyLoad =
   { kind: 'loaded'; survey: Survey } | { kind: 'failed'; problem: SurveyProblem };
 
-/** One survey with its recipients and, from 3 answers, its results. */
+/** One survey with its recipients and, from 5 answers, its results. */
 export async function loadSurvey(id: string): Promise<SurveyLoad> {
   try {
     const { data, response } = await apiClient.GET('/api/modules/surveys/surveys/{id}', {
@@ -81,7 +81,7 @@ export function deleteSurvey(id: string): Promise<SurveyWrite> {
   return write(() => apiClient.DELETE('/api/modules/surveys/surveys/{id}', path(id)));
 }
 
-/** Opens a draft: each recipient gets a link by mail. 422 below 3 recipients. */
+/** Opens a draft: each recipient gets a link by mail. 422 outside 3 to 100 recipients. */
 export function openSurvey(id: string): Promise<SurveyWrite> {
   return write(() => apiClient.POST('/api/modules/surveys/surveys/{id}/open', path(id)));
 }
@@ -90,7 +90,7 @@ export function closeSurvey(id: string): Promise<SurveyWrite> {
   return write(() => apiClient.POST('/api/modules/surveys/surveys/{id}/close', path(id)));
 }
 
-/** Mails a new link to everyone without an answer; at most once per 24 hours (429). */
+/** Mails a new link to every recipient, answered or not; at most once per 24 hours (429). */
 export function remindSurvey(id: string): Promise<SurveyWrite> {
   return write(() => apiClient.POST('/api/modules/surveys/surveys/{id}/reminders', path(id)));
 }

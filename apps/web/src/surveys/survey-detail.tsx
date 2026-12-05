@@ -21,7 +21,6 @@ interface SurveyDetailProps {
 /** Why "Send a reminder" is off, or null when it is on. */
 function reminderNote(survey: Survey, t: TFunction, locale: string): string | null {
   if (survey.canRemind) return null;
-  if (survey.counts.missing === 0) return t('surveys.detail.everyoneAnswered');
   if (survey.remindedAt !== null && survey.remindedAt !== undefined) {
     const next = new Date(new Date(survey.remindedAt).getTime() + REMINDER_GAP_MS);
     return t('surveys.detail.nextReminder', {
@@ -33,7 +32,7 @@ function reminderNote(survey: Survey, t: TFunction, locale: string): string | nu
   return null;
 }
 
-/** One survey: its counts, its results from 3 answers, and what its state allows. */
+/** One survey: its counts, its results from 5 answers, and what its state allows. */
 export default function SurveyDetail({
   survey,
   busy,

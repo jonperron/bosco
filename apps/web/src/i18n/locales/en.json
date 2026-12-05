@@ -652,7 +652,7 @@
   "surveys": {
     "title": "Surveys",
     "new": "New survey",
-    "anonymity": "Answers are anonymous: you see how many people answered, never who, and results only from 3 answers.",
+    "anonymity": "Answers are anonymous: you see how many people answered, never who, and results only from 5 answers.",
     "loading": "Loading your surveys…",
     "loadingOne": "Loading the survey…",
     "retry": "Try again",
@@ -686,29 +686,29 @@
       "removeQuestion": "Remove question {{number}}",
       "addQuestion": "Add a question",
       "recipients": "Recipients",
-      "recipientsHint_one": "{{count}} person picked. A survey opens with 3 recipients or more.",
-      "recipientsHint_other": "{{count}} people picked. A survey opens with 3 recipients or more.",
+      "recipientsHint_one": "{{count}} person picked. A survey opens with 3 to 100 recipients.",
+      "recipientsHint_other": "{{count}} people picked. A survey opens with 3 to 100 recipients.",
       "team": "Team",
       "noTeam": "Pick a team",
       "addTeam": "Add the team's members",
       "teamFailed": "The team's members could not be loaded. Please try again.",
       "noPeople": "You manage nobody yet: add people in My people first.",
       "save": "Save the draft",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "tooManyRecipients": "A survey takes at most 100 recipients: untick some people."
     },
     "detail": {
       "closesOn": "answers until {{day}}",
       "recipients_one": "{{count}} recipient.",
       "recipients_other": "{{count}} recipients.",
-      "openHint": "Opening mails each recipient a personal link and freezes the questions. A survey opens with 3 recipients or more.",
+      "openHint": "Opening mails each recipient a personal link and freezes the questions. A survey opens with 3 to 100 recipients.",
       "edit": "Edit",
       "open": "Open and send the links",
       "close": "Close the survey",
       "delete": "Delete",
-      "remind": "Send a reminder",
-      "reminderLimit": "A reminder mails a new link to everyone who has not answered, at most once every 24 hours.",
-      "nextReminder": "A reminder went out less than 24 hours ago: the next one is possible from {{when}}.",
-      "everyoneAnswered": "Everyone answered: no reminder to send."
+      "remind": "Send a reminder to all recipients",
+      "reminderLimit": "A reminder mails a new link to every recipient (people who already answered can ignore it), at most once every 24 hours.",
+      "nextReminder": "A reminder went out less than 24 hours ago: the next one is possible from {{when}}."
     },
     "counts": {
       "sent": "Links sent",
@@ -718,7 +718,7 @@
     "results": {
       "title": "Results",
       "tooFew": "Results show once {{count}} people have answered.",
-      "tooFewForQuestion": "Fewer than 3 people answered this question: no result shown.",
+      "tooFewForQuestion": "Fewer than 5 people answered this question: no result shown.",
       "answered_one": "{{count}} answer",
       "answered_other": "{{count}} answers",
       "mean": "Mean: {{mean}} out of 5",
@@ -747,12 +747,15 @@
       },
       "remind": {
         "tooMany": "A reminder already went out less than 24 hours ago. Try again later.",
-        "conflict": "No reminder to send: the survey is closed, or everyone answered."
+        "conflict": "No reminder to send: the survey is not open."
+      },
+      "save": {
+        "notEligible": "A survey takes at most 100 recipients: untick some people."
       }
     },
     "answer": {
       "loading": "Loading the survey…",
-      "anonymous": "Your answers are anonymous: your manager sees only totals, and only once at least 3 people have answered. You can leave any question out.",
+      "anonymous": "Your answers are anonymous: your manager sees only totals, and only once at least 5 people have answered. You can leave any question out.",
       "closesOn": "Answers are taken until {{day}}.",
       "scaleHint": "1: not at all, 5: completely.",
       "send": "Send my answers",

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Question, QuestionResult } from './surveys-api';
 
 /** Below this many answers, a question (and the whole survey) shows no result. */
-export const RESULTS_THRESHOLD = 3;
+export const RESULTS_THRESHOLD = 5;
 
 const SCALE = [1, 2, 3, 4, 5];
 
@@ -20,7 +20,7 @@ function Distribution({ labels, counts }: { labels: string[]; counts: number[] }
   );
 }
 
-/** One question's result: its distribution and mean, or its free texts, from 3 answers. */
+/** One question's result: its distribution and mean, or its free texts, from 5 answers. */
 function Result({ question, result }: { question: Question; result: QuestionResult }) {
   const { t, i18n } = useTranslation();
   if (result.answered < RESULTS_THRESHOLD) return <p>{t('surveys.results.tooFewForQuestion')}</p>;
