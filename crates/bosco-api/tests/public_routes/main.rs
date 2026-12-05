@@ -1,7 +1,8 @@
 //! Public module routes (spec C3): a module whose manifest has the `public` right serves
 //! `public_routes` under `/api/public/modules/<name>` with no session, behind a write limit per
-//! client IP, with no `CoreContract`; tokens from `PublicToken` are looked up by hash and every
-//! unknown, malformed, expired or used one answers the same 404. Against the compose Postgres.
+//! client IP, with no `CoreContract`; tokens from `PublicToken` travel in the request body, are
+//! looked up by hash, and every unknown, malformed, expired or used one answers the same 404.
+//! Against the compose Postgres.
 //!
 //! `DATABASE_URL=postgres://bosco:bosco@localhost:5432/bosco \
 //!   cargo test -p bosco-api --test public_routes`
@@ -22,9 +23,9 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::body::{Body, Bytes, to_bytes};
-use axum::extract::{ConnectInfo, Path, Request, State};
+use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderMap, Method, StatusCode};
-use axum::routing::get;
+use axum::routing::{get, post};
 use bosco_api::app::{AppOptions, build_app};
 use bosco_api::modules::EnabledModules;
 use bosco_api::session::{AuthMode, AuthState, WRITE_LIMIT, WriteLimiter};
@@ -36,14 +37,16 @@ use bosco_contract::{
 };
 use bosco_core::accounts::upsert_account_from_oidc;
 use bosco_core::local_rights;
+use serde::Deserialize;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use common::with_migrated_database;
 
 const ORIGIN: &str = "http://localhost:3000";
-const BALLOTS: &str = "/api/public/modules/ballot/ballots";
-/// Bytes 0..32 as a link: mixed case, so a lowercased path would miss it.
+const BALLOT_READ: &str = "/api/public/modules/ballot/ballots/read";
+const BALLOT_ANSWER: &str = "/api/public/modules/ballot/ballots/answer";
+/// Bytes 0..32 as a link: mixed case, so a lowercased token would miss it.
 const MIXED_CASE_LINK: &str = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 
 static BALLOT_MANIFEST: ModuleManifest = ModuleManifest {
@@ -85,7 +88,9 @@ impl Module for Ballot {
 
     fn public_routes(&self, db: ModuleDatabase) -> Router {
         Router::new()
-            .route("/ballots/{token}", get(read_ballot).post(answer_ballot))
+            // The token travels in the body, never in a path or query a proxy logs.
+            .route("/ballots/read", post(read_ballot))
+            .route("/ballots/answer", post(answer_ballot))
             .route(
                 "/contract",
                 get(|_core: CoreContract| async { StatusCode::OK }),
@@ -109,11 +114,19 @@ impl Module for Ballot {
     }
 }
 
-async fn read_ballot(
-    State(db): State<ModuleDatabase>,
-    Path(link): Path<String>,
-) -> Result<String, HttpError> {
-    let hash = PublicTokenHash::of_link(&link).ok_or(HttpError::NotFound)?;
+#[derive(Deserialize)]
+struct TokenBody {
+    token: String,
+}
+
+/// The token of a `{"token": ...}` body; a body that is not one counts as an unknown token.
+fn token_hash(body: &Bytes) -> Result<PublicTokenHash, HttpError> {
+    let TokenBody { token } = serde_json::from_slice(body).map_err(|_| HttpError::NotFound)?;
+    PublicTokenHash::of_link(&token).ok_or(HttpError::NotFound)
+}
+
+async fn read_ballot(State(db): State<ModuleDatabase>, body: Bytes) -> Result<String, HttpError> {
+    let hash = token_hash(&body)?;
     sqlx::query_scalar::<_, String>(
         "select label from ballot \
          where token_hash = $1 and answered_at is null and expires_at > now()",
@@ -127,11 +140,10 @@ async fn read_ballot(
 
 async fn answer_ballot(
     State(db): State<ModuleDatabase>,
-    Path(link): Path<String>,
     // Read, so the core's body cap applies (Surveys reads its answers).
-    _body: Bytes,
+    body: Bytes,
 ) -> Result<StatusCode, HttpError> {
-    let hash = PublicTokenHash::of_link(&link).ok_or(HttpError::NotFound)?;
+    let hash = token_hash(&body)?;
     let answered = sqlx::query(
         "update ballot set answered_at = now() \
          where token_hash = $1 and answered_at is null and expires_at > now()",
@@ -233,19 +245,24 @@ struct Answer {
     body: Value,
 }
 
-/// `method` on `uri` with no session, sent by the app's own page, from `peer` when given.
-async fn call(app: &Router, method: Method, uri: &str, peer: Option<&str>) -> Answer {
+/// A POST of `{"token": token}` to `uri` with no session, sent by the app's own page, from
+/// `peer` when given.
+async fn call(app: &Router, uri: &str, token: &str, peer: Option<&str>) -> Answer {
     let mut request = Request::builder()
-        .method(method)
+        .method(Method::POST)
         .uri(uri)
         .header("origin", ORIGIN)
-        .body(Body::empty())
+        .body(Body::from(token_body(token)))
         .unwrap();
     if let Some(peer) = peer {
         let addr: SocketAddr = peer.parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(addr));
     }
     send(app, request).await
+}
+
+fn token_body(token: &str) -> String {
+    json!({ "token": token }).to_string()
 }
 
 async fn send(app: &Router, request: Request) -> Answer {
@@ -268,9 +285,8 @@ async fn a_valid_token_reads_and_answers_once_without_a_session() {
         let app = install.app(true);
         let token = PublicToken::generate().unwrap();
         install.seed(token.hash, "1 day").await;
-        let uri = format!("{BALLOTS}/{}", token.link);
 
-        let read = call(&app, Method::GET, &uri, None).await;
+        let read = call(&app, BALLOT_READ, &token.link, None).await;
         assert_eq!(read.status, StatusCode::OK, "read without a session");
         assert_eq!(read.body, json!("Q4 team health"));
         assert_eq!(
@@ -280,11 +296,11 @@ async fn a_valid_token_reads_and_answers_once_without_a_session() {
         );
         assert_eq!(read.headers.get("referrer-policy").unwrap(), "no-referrer");
 
-        let answered = call(&app, Method::POST, &uri, None).await;
+        let answered = call(&app, BALLOT_ANSWER, &token.link, None).await;
         assert_eq!(answered.status, StatusCode::NO_CONTENT, "first answer");
-        let again = call(&app, Method::POST, &uri, None).await;
+        let again = call(&app, BALLOT_ANSWER, &token.link, None).await;
         assert_eq!(again.status, StatusCode::NOT_FOUND, "a used token is gone");
-        let reread = call(&app, Method::GET, &uri, None).await;
+        let reread = call(&app, BALLOT_READ, &token.link, None).await;
         assert_eq!(
             reread.status,
             StatusCode::NOT_FOUND,
@@ -295,38 +311,49 @@ async fn a_valid_token_reads_and_answers_once_without_a_session() {
 }
 
 #[tokio::test]
-async fn the_token_keeps_its_case_and_a_trailing_slash_is_ignored() {
+async fn the_token_keeps_its_case_and_the_prefix_ignores_it() {
     with_install(|install| async move {
         let app = install.app(true);
         install
             .seed(PublicTokenHash::of_link(MIXED_CASE_LINK).unwrap(), "1 day")
             .await;
-        let uri = format!("{BALLOTS}/{MIXED_CASE_LINK}");
         assert_eq!(
-            call(&app, Method::GET, &uri, None).await.status,
+            call(&app, BALLOT_READ, MIXED_CASE_LINK, None).await.status,
             StatusCode::OK
         );
-        let slash = format!("{uri}/");
+        let lowered = MIXED_CASE_LINK.to_ascii_lowercase();
         assert_eq!(
-            call(&app, Method::GET, &slash, None).await.status,
-            StatusCode::OK,
-            "Express-style trailing slash"
-        );
-        let lowered = format!("{BALLOTS}/{}", MIXED_CASE_LINK.to_ascii_lowercase());
-        assert_eq!(
-            call(&app, Method::GET, &lowered, None).await.status,
+            call(&app, BALLOT_READ, &lowered, None).await.status,
             StatusCode::NOT_FOUND,
             "another token"
         );
-        let prefix_case = format!("/API/Public/Modules/Ballot/ballots/{MIXED_CASE_LINK}");
+        let slash = format!("{BALLOT_READ}/");
         assert_eq!(
-            call(&app, Method::GET, &prefix_case, None).await.status,
+            call(&app, &slash, MIXED_CASE_LINK, None).await.status,
             StatusCode::OK,
-            "the prefix and module name ignore case, the token keeps it"
+            "Express-style trailing slash"
         );
-        let route_case = format!("/api/public/modules/ballot/Ballots/{MIXED_CASE_LINK}");
         assert_eq!(
-            call(&app, Method::GET, &route_case, None).await.status,
+            call(
+                &app,
+                "/API/Public/Modules/Ballot/ballots/read",
+                MIXED_CASE_LINK,
+                None
+            )
+            .await
+            .status,
+            StatusCode::OK,
+            "the prefix and module name ignore case"
+        );
+        assert_eq!(
+            call(
+                &app,
+                "/api/public/modules/ballot/ballots/Read",
+                MIXED_CASE_LINK,
+                None
+            )
+            .await
+            .status,
             StatusCode::NOT_FOUND,
             "below the module name the path is the module's, as sent"
         );
@@ -342,26 +369,33 @@ async fn unknown_malformed_expired_and_used_tokens_answer_the_same_404() {
         install.seed(expired.hash, "-1 second").await;
         let used = PublicToken::generate().unwrap();
         install.seed(used.hash, "1 day").await;
-        let used_uri = format!("{BALLOTS}/{}", used.link);
         assert_eq!(
-            call(&app, Method::POST, &used_uri, None).await.status,
+            call(&app, BALLOT_ANSWER, &used.link, None).await.status,
             StatusCode::NO_CONTENT
         );
         let unknown = PublicToken::generate().unwrap().link;
         let cases = [
-            ("unknown", unknown),
-            ("malformed", "not-a-token".to_owned()),
-            ("expired", expired.link),
-            ("used", used.link),
+            ("unknown", token_body(&unknown)),
+            ("malformed", token_body("not-a-token")),
+            ("expired", token_body(&expired.link)),
+            ("used", token_body(&used.link)),
+            ("no token", "{}".to_owned()),
+            ("not JSON", "token".to_owned()),
         ];
-        for method in [Method::GET, Method::POST] {
-            for (case, link) in &cases {
-                let answer = call(&app, method.clone(), &format!("{BALLOTS}/{link}"), None).await;
-                assert_eq!(answer.status, StatusCode::NOT_FOUND, "{method} {case}");
+        for uri in [BALLOT_READ, BALLOT_ANSWER] {
+            for (case, body) in &cases {
+                let request = Request::builder()
+                    .method(Method::POST)
+                    .uri(uri)
+                    .header("origin", ORIGIN)
+                    .body(Body::from(body.clone()))
+                    .unwrap();
+                let answer = send(&app, request).await;
+                assert_eq!(answer.status, StatusCode::NOT_FOUND, "{uri} {case}");
                 assert_eq!(
                     answer.body,
                     json!({"message": "Not Found", "statusCode": 404}),
-                    "{method} {case}: one body for every refusal"
+                    "{uri} {case}: one body for every refusal"
                 );
             }
         }
@@ -375,24 +409,26 @@ async fn only_an_enabled_module_with_the_public_right_is_mounted() {
         let token = PublicToken::generate().unwrap();
         install.seed(token.hash, "1 day").await;
         let enabled = install.app(true);
-        let hidden = format!("/api/public/modules/hidden/ballots/{}", token.link);
-        let answer = call(&enabled, Method::GET, &hidden, None).await;
+        let hidden = "/api/public/modules/hidden/ballots/read";
+        let answer = call(&enabled, hidden, &token.link, None).await;
         assert_eq!(answer.status, StatusCode::NOT_FOUND, "no public right");
         assert_eq!(
             answer.body,
-            json!({"message": format!("Cannot GET {hidden}"), "error": "Not Found",
+            json!({"message": format!("Cannot POST {hidden}"), "error": "Not Found",
                    "statusCode": 404}),
             "a route that does not exist, not a module 404"
         );
         let disabled = install.app(false);
-        let uri = format!("{BALLOTS}/{}", token.link);
-        let answer = call(&disabled, Method::GET, &uri, None).await;
+        let answer = call(&disabled, BALLOT_READ, &token.link, None).await;
         assert_eq!(
             answer.status,
             StatusCode::NOT_FOUND,
             "module not in BOSCO_MODULES"
         );
-        assert_eq!(answer.body["message"], json!(format!("Cannot GET {uri}")));
+        assert_eq!(
+            answer.body["message"],
+            json!(format!("Cannot POST {BALLOT_READ}"))
+        );
     })
     .await;
 }
@@ -401,52 +437,56 @@ async fn only_an_enabled_module_with_the_public_right_is_mounted() {
 async fn a_public_handler_gets_no_core_contract() {
     with_install(|install| async move {
         let app = install.app(true);
-        let answer = call(
-            &app,
-            Method::GET,
-            "/api/public/modules/ballot/contract",
-            None,
-        )
-        .await;
-        assert_eq!(answer.status, StatusCode::INTERNAL_SERVER_ERROR);
+        let request = Request::builder()
+            .uri("/api/public/modules/ballot/contract")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(
+            send(&app, request).await.status,
+            StatusCode::INTERNAL_SERVER_ERROR
+        );
     })
     .await;
 }
 
 #[tokio::test]
-async fn a_write_needs_the_app_origin_but_no_session() {
+async fn reading_and_answering_need_the_app_origin_but_no_session() {
     with_install(|install| async move {
         let app = install.app(true);
         let token = PublicToken::generate().unwrap();
         install.seed(token.hash, "1 day").await;
-        let uri = format!("{BALLOTS}/{}", token.link);
-        let post = |origin: Option<&str>| {
+        let post = |uri: &str, origin: Option<&str>| {
             let mut request = Request::builder()
                 .method(Method::POST)
-                .uri(&uri)
+                .uri(uri)
                 .header("cookie", "__Host-bosco_session=not-a-session");
             if let Some(origin) = origin {
                 request = request.header("origin", origin);
             }
-            request.body(Body::empty()).unwrap()
+            request.body(Body::from(token_body(&token.link))).unwrap()
         };
-        for (case, origin) in [
-            ("another site", Some("https://elsewhere.example")),
-            ("no Origin", None),
-        ] {
-            let answer = send(&app, post(origin)).await;
-            assert_eq!(answer.status, StatusCode::FORBIDDEN, "{case}: CSRF check");
+        for uri in [BALLOT_READ, BALLOT_ANSWER] {
+            for (case, origin) in [
+                ("another site", Some("https://elsewhere.example")),
+                ("no Origin", None),
+            ] {
+                let answer = send(&app, post(uri, origin)).await;
+                assert_eq!(
+                    answer.status,
+                    StatusCode::FORBIDDEN,
+                    "{uri} {case}: CSRF check"
+                );
+            }
         }
         assert_eq!(
-            send(&app, post(Some(ORIGIN))).await.status,
-            StatusCode::NO_CONTENT,
-            "the app's own page, with a bogus session cookie: no session check"
+            send(&app, post(BALLOT_READ, Some(ORIGIN))).await.status,
+            StatusCode::OK,
+            "the app's own page reads, with a bogus session cookie: no session check"
         );
-        let read = Request::builder().uri(&uri).body(Body::empty()).unwrap();
         assert_eq!(
-            send(&app, read).await.status,
-            StatusCode::NOT_FOUND,
-            "a read needs no Origin (the token is used, so 404)"
+            send(&app, post(BALLOT_ANSWER, Some(ORIGIN))).await.status,
+            StatusCode::NO_CONTENT,
+            "and answers"
         );
     })
     .await;
@@ -468,21 +508,21 @@ async fn local_mode_serves_only_the_app_own_loopback_origin() {
         let app = build_app(options);
         let token = PublicToken::generate().unwrap();
         install.seed(token.hash, "1 day").await;
-        let uri = format!("{BALLOTS}/{}", token.link);
-        let get = |host: &str| {
+        let read = |host: &str| {
             Request::builder()
-                .uri(&uri)
+                .method(Method::POST)
+                .uri(BALLOT_READ)
                 .header("host", host)
-                .body(Body::empty())
+                .body(Body::from(token_body(&token.link)))
                 .unwrap()
         };
         assert_eq!(
-            send(&app, get("rebound.example:3000")).await.status,
+            send(&app, read("rebound.example:3000")).await.status,
             StatusCode::FORBIDDEN,
             "DNS rebinding"
         );
         assert_eq!(
-            send(&app, get("localhost:3000")).await.status,
+            send(&app, read("localhost:3000")).await.status,
             StatusCode::OK
         );
     })
@@ -490,29 +530,26 @@ async fn local_mode_serves_only_the_app_own_loopback_origin() {
 }
 
 #[tokio::test]
-async fn writes_are_limited_per_client_ip_and_reads_are_not() {
+async fn reads_and_answers_are_limited_per_client_ip() {
     with_install(|install| async move {
         let app = install.app(true);
-        let uri = format!("{BALLOTS}/{}", PublicToken::generate().unwrap().link);
+        let link = PublicToken::generate().unwrap().link;
         let first = Some("192.0.2.10:40000");
-        for _ in 0..WRITE_LIMIT {
-            let answer = call(&app, Method::POST, &uri, first).await;
+        for _ in 0..WRITE_LIMIT / 2 {
+            let read = call(&app, BALLOT_READ, &link, first).await;
+            assert_eq!(read.status, StatusCode::NOT_FOUND, "under the limit");
+            let answer = call(&app, BALLOT_ANSWER, &link, first).await;
             assert_eq!(answer.status, StatusCode::NOT_FOUND, "under the limit");
         }
-        let refused = call(&app, Method::POST, &uri, Some("192.0.2.10:40001")).await;
+        let refused = call(&app, BALLOT_READ, &link, Some("192.0.2.10:40001")).await;
         assert_eq!(
             refused.status,
             StatusCode::TOO_MANY_REQUESTS,
-            "same IP, other port"
+            "same IP, other port: a read is a POST and counts"
         );
         assert!(refused.headers.contains_key("retry-after"));
         assert_eq!(
-            call(&app, Method::GET, &uri, first).await.status,
-            StatusCode::NOT_FOUND,
-            "reads are not limited"
-        );
-        assert_eq!(
-            call(&app, Method::POST, &uri, Some("192.0.2.11:40000"))
+            call(&app, BALLOT_ANSWER, &link, Some("192.0.2.11:40000"))
                 .await
                 .status,
             StatusCode::NOT_FOUND,
@@ -520,17 +557,17 @@ async fn writes_are_limited_per_client_ip_and_reads_are_not() {
         );
         // An IPv6 client holds a whole /64: rotating the interface id does not reset its window.
         for _ in 0..WRITE_LIMIT {
-            call(&app, Method::POST, &uri, Some("[2001:db8:1:2::1]:1")).await;
+            call(&app, BALLOT_ANSWER, &link, Some("[2001:db8:1:2::1]:1")).await;
         }
         assert_eq!(
-            call(&app, Method::POST, &uri, Some("[2001:db8:1:2::ffff]:1"))
+            call(&app, BALLOT_ANSWER, &link, Some("[2001:db8:1:2::ffff]:1"))
                 .await
                 .status,
             StatusCode::TOO_MANY_REQUESTS,
             "same /64"
         );
         assert_eq!(
-            call(&app, Method::POST, &uri, Some("[2001:db8:1:3::1]:1"))
+            call(&app, BALLOT_ANSWER, &link, Some("[2001:db8:1:3::1]:1"))
                 .await
                 .status,
             StatusCode::NOT_FOUND,
@@ -538,11 +575,92 @@ async fn writes_are_limited_per_client_ip_and_reads_are_not() {
         );
         // An IPv4 client reaching a dual-stack listener as ::ffff:a.b.c.d is that IPv4 client.
         assert_eq!(
-            call(&app, Method::POST, &uri, Some("[::ffff:192.0.2.10]:1"))
+            call(&app, BALLOT_ANSWER, &link, Some("[::ffff:192.0.2.10]:1"))
                 .await
                 .status,
             StatusCode::TOO_MANY_REQUESTS,
             "IPv4-mapped address"
+        );
+    })
+    .await;
+}
+
+/// A write from `peer` carrying `forwarded` as its `X-Forwarded-For` lines.
+async fn forwarded_write(app: &Router, peer: &str, forwarded: &[&str]) -> StatusCode {
+    let mut request = Request::builder()
+        .method(Method::POST)
+        .uri(BALLOT_ANSWER)
+        .header("origin", ORIGIN);
+    for line in forwarded {
+        request = request.header("x-forwarded-for", *line);
+    }
+    let mut request = request.body(Body::from(token_body("not-a-token"))).unwrap();
+    request
+        .extensions_mut()
+        .insert(ConnectInfo(peer.parse::<SocketAddr>().unwrap()));
+    send(app, request).await.status
+}
+
+#[tokio::test]
+async fn behind_a_loopback_proxy_the_forwarded_client_is_counted() {
+    with_install(|install| async move {
+        let app = install.app(true);
+        // The proxy on loopback appends the client it saw as the right-most hop.
+        for _ in 0..WRITE_LIMIT {
+            let status =
+                forwarded_write(&app, "127.0.0.1:50000", &["198.51.100.1, 192.0.2.20"]).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "under the limit");
+        }
+        assert_eq!(
+            forwarded_write(&app, "127.0.0.1:50001", &["192.0.2.20"]).await,
+            StatusCode::TOO_MANY_REQUESTS,
+            "same forwarded client, whatever it claims to the left"
+        );
+        assert_eq!(
+            forwarded_write(&app, "127.0.0.1:50002", &["192.0.2.20", "192.0.2.21"]).await,
+            StatusCode::NOT_FOUND,
+            "another forwarded client has its own window (right-most hop of the last line)"
+        );
+        assert_eq!(
+            forwarded_write(&app, "[::1]:50003", &["[2001:db8:5::1]"]).await,
+            StatusCode::NOT_FOUND,
+            "a malformed hop falls back to the peer, which has its own window"
+        );
+        for _ in 1..WRITE_LIMIT {
+            forwarded_write(&app, "[::1]:50003", &["2001:db8:5::1, garbage"]).await;
+        }
+        assert_eq!(
+            forwarded_write(&app, "[::1]:50004", &[]).await,
+            StatusCode::TOO_MANY_REQUESTS,
+            "malformed hops and no header all count as the loopback peer"
+        );
+        // IPv6 forwarded clients still count per /64.
+        for _ in 0..WRITE_LIMIT {
+            forwarded_write(&app, "127.0.0.1:50005", &["2001:db8:6:7::1"]).await;
+        }
+        assert_eq!(
+            forwarded_write(&app, "127.0.0.1:50006", &["2001:db8:6:7::2"]).await,
+            StatusCode::TOO_MANY_REQUESTS,
+            "same forwarded /64"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_forwarded_header_from_a_non_loopback_peer_is_ignored() {
+    with_install(|install| async move {
+        let app = install.app(true);
+        for hop in 0..WRITE_LIMIT {
+            // A client rotating a spoofed header to dodge its own window.
+            let spoofed = format!("192.0.2.{hop}");
+            let status = forwarded_write(&app, "203.0.113.5:40000", &[&spoofed]).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "under the limit");
+        }
+        assert_eq!(
+            forwarded_write(&app, "203.0.113.5:40001", &["192.0.2.250"]).await,
+            StatusCode::TOO_MANY_REQUESTS,
+            "the peer is counted, not the header it sent"
         );
     })
     .await;
@@ -580,7 +698,7 @@ async fn a_body_over_the_cap_is_refused() {
         install.seed(token.hash, "1 day").await;
         let request = Request::builder()
             .method(Method::POST)
-            .uri(format!("{BALLOTS}/{}", token.link))
+            .uri(BALLOT_ANSWER)
             .header("origin", ORIGIN)
             .body(Body::from(vec![b' '; 100 * 1024 + 1]))
             .unwrap();

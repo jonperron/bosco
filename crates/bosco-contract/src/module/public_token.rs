@@ -1,7 +1,8 @@
 //! Tokens for a module's public routes ([`super::Module::public_routes`]): the link a person
-//! gets (for example by mail) carries the token; the module stores only its SHA-256 and looks a
-//! request up by that hash, so a database read leaks no usable link and the lookup compares no
-//! secret byte by byte (no timing oracle on the token).
+//! gets (for example by mail) carries the token in its fragment (`PUBLIC_URL/s#<token>`, never
+//! sent to a server), and the page posts it in the request body; the module stores only its
+//! SHA-256 and looks a request up by that hash, so a database read leaks no usable link and the
+//! lookup compares no secret byte by byte (no timing oracle on the token).
 //!
 //! An unknown, malformed, expired or already used token must all answer the same
 //! [`HttpError::NotFound`](super::http::HttpError::NotFound): a caller cannot tell them apart.

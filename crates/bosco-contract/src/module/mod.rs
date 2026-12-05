@@ -232,14 +232,17 @@ pub trait Module: Send + Sync + 'static {
     /// Routes anyone may call, with no session, relative to `/api/public/modules/<name>`; the
     /// core mounts them only when the manifest has [`ModuleRight::Public`], behind a write limit
     /// per client IP. A public handler gets no [`CoreContract`] (no manager, no keys, no people):
-    /// it reads and writes its own tables only, and finds its row by a [`PublicToken`] hash
-    /// taken from the path. Unknown, expired and used tokens answer the same
-    /// [`http::HttpError::NotFound`]. Spend a single-use token in one conditional statement
-    /// (`update ... set used_at = now() where token_hash = $1 and used_at is null and ...`), in
-    /// the transaction that stores the answer, so two concurrent requests cannot both use it; an
-    /// anonymous form stores its answer with no link back to the token's row. The core counts
-    /// writes against the TCP peer: behind a reverse proxy every client shares one window. A
-    /// write must come from the app's own origin (its `/s/<token>` page), as for sessions.
+    /// it reads and writes its own tables only, and finds its row by a [`PublicToken`] hash.
+    /// The token travels in a POST body, for reading the form as for answering it, never in a
+    /// path or query string, which proxies log. Unknown, malformed, expired and used tokens, and
+    /// a body that carries none, answer the same [`http::HttpError::NotFound`]. Spend a
+    /// single-use token in one conditional statement (`update ... set used_at = now() where
+    /// token_hash = $1 and used_at is null and ...`), in the transaction that stores the answer,
+    /// so two concurrent requests cannot both use it; an anonymous form stores its answer with no
+    /// link back to the token's row. A POST must come from the app's own origin (its `/s` page,
+    /// which reads the token from the link's fragment), as for sessions; it counts against the
+    /// client IP: the TCP peer, or the right-most `X-Forwarded-For` hop when the peer is loopback
+    /// (the documented reverse proxy).
     fn public_routes(&self, _db: ModuleDatabase) -> Router {
         Router::new()
     }
