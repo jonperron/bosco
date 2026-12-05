@@ -100,8 +100,9 @@ each. `serve` also runs the job runner and the daily retention purge (R6 step 3,
 | `src/modules.rs` | The fixed module registry, `BOSCO_MODULES` resolution, startup checks, `GET /api/modules`, enabled modules' routes under `/api/modules/<name>` | `src/modules/registry.ts`, `modules.module.ts`, `modules.controller.ts` |
 | `src/public_modules.rs` | Token-scoped public routes of modules with the `public` right under `/api/public/modules/<name>/` (see [Module framework](modules.md)); tests in `tests/public_routes/` | none |
 | `src/serve.rs` | HTTP/1 server with the header read timeout and graceful shutdown | `app.listen` |
-| `src/openapi.rs` | utoipa document (OpenAPI 3.1), served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` |
-| `tests/openapi_contract.rs` | Compares that document with `apps/api/openapi.json` | `pnpm openapi:check` |
+| `src/openapi.rs` | utoipa document (OpenAPI 3.1.0), the source of the contract; served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` (now only a subset of it) |
+| `src/bin/openapi.rs` | `cargo run -p bosco-api --bin openapi` writes `apps/api/openapi.json` | `generate-openapi.mjs` (removed) |
+| `tests/openapi_contract.rs` | The committed `apps/api/openapi.json` equals the Rust document | `pnpm openapi:check` |
 
 ## Configuration
 
@@ -333,17 +334,18 @@ cargo run -p bosco-api                      # reads ./.env; DATABASE_URL is requ
 DATABASE_URL=postgres://x@localhost/bosco PORT=3100 WEB_DIST=apps/web/dist cargo run -p bosco-api
 ```
 
-## OpenAPI comparison
+## OpenAPI contract
 
-`cargo test -p bosco-api --test openapi_contract -- --nocapture` projects both documents
-onto the operations the Rust API serves (an operation Nest still serves alone on a ported path is listed as not yet ported) (plus the schemas they reference, the security schemes,
-`info` and `openapi`), prints one line per JSON pointer that differs and lists the Nest
-paths not yet ported. The test fails on any difference outside its `ACCEPTED` list. Today
-the only accepted line is `/openapi` (`3.0.0` in Nest, `3.1.0` from utoipa, as the plan
-asks). To match Nest, `openapi.rs` adds `parameters: []` to every operation and an empty
-response `description`, which utoipa drops, and writes a nullable type as 3.0's
-`nullable: true`. `MeResponse` builds its `mode` (`allOf` around the `AuthMode` reference)
-and `personId` schemas by hand, and the `Retry-After` header is a plain `integer`.
+Rust is the source of the contract (user decision, 2026-12-05). `cargo test -p bosco-api
+--test openapi_contract` checks that `apps/api/openapi.json` is the Rust document;
+`apps/api/test/openapi-nest-subset.test.ts` checks the other direction: everything Nest's
+document has (paths, schemas, other component and top-level fields) is identical in the
+committed file, except the `openapi` version (`3.0.0` in Nest, `3.1.0` from utoipa). Paths
+only Rust serves are allowed. `openapi.rs` still adds `parameters: []` to every operation
+and an empty response `description`, which utoipa drops, and writes a nullable type as
+3.0's `nullable: true`, so Nest stays a subset. `MeResponse` builds its `mode` (`allOf`
+around the `AuthMode` reference) and `personId` schemas by hand, and the `Retry-After`
+header is a plain `integer`.
 
 ## Black-box files against Rust
 

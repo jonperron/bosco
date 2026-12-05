@@ -1,7 +1,7 @@
 ---
 type: data-flow
 title: OpenAPI contract flow
-description: How the NestJS routes become the committed apps/api/openapi.json, how CI guards it, and how packages/api-client turns it into a typed openapi-fetch client used by the web app.
+description: How the Rust utoipa document becomes the committed apps/api/openapi.json, how CI guards it, and how packages/api-client turns it into a typed openapi-fetch client used by the web app.
 tags: [openapi, contract, api-client, codegen, ci]
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
@@ -9,7 +9,7 @@ sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
   - id: openwiki-source-ec46bf0d04d6926ce46b7842
-    resource: repo://apps/api/scripts/generate-openapi.mjs
+    resource: repo://crates/bosco-api/src/bin/openapi.rs
   - id: openwiki-source-5f5698afcf9a6a239ca065c8
     resource: repo://apps/api/src/app.factory.ts
   - id: openwiki-source-038c41565c7f62c38c95c82e
@@ -32,51 +32,52 @@ verified:
 
 The API's HTTP contract is generated from code, committed, checked in CI,
 and consumed by a generated typed client. No hand-written `fetch` crosses
-the boundary.
+the boundary. Since the 2026-12-05 decision, Rust is the source of the
+contract; Nest stays until R7 but only has to be a subset of it.
 
 ```text
-NestJS routes + @ApiProperty DTOs   (apps/api/src)
-        │  buildOpenapiDocument(app)
-        ▼
+utoipa document, OpenAPI 3.1.0      (crates/bosco-api/src/openapi.rs)
+        |  cargo run -p bosco-api --bin openapi
+        v
 apps/api/openapi.json               (committed, key-sorted)
-        │  openapi-typescript         (turbo task "generate")
-        ▼
+        |  openapi-typescript         (turbo task "generate")
+        v
 packages/api-client/src/gen/schema.ts  (git-ignored)
-        │  openapi-fetch createClient<paths>
-        ▼
+        |  openapi-fetch createClient<paths>
+        v
 createApiClient(baseUrl)            (used by apps/web)
 ```
 
 ## One document builder
 
-`buildOpenapiDocument` in `apps/api/src/openapi.ts` is the single place the
-document is built (title, description, version, Apache-2.0 licence, and
-the `__Host-bosco_session` cookie as the auth scheme). Both
-the live Swagger UI at `/api/docs` (when `API_DOCS_ENABLED=true`, see
-[API application](api.md)) and the committed file go through it, so they
-cannot drift apart.
+`openapi::document` in `crates/bosco-api/src/openapi.rs` is the single place
+the document is built; a Rust module also mounts its own document there.
+The live `/api/docs-json` (when `API_DOCS_ENABLED=true`) and the committed
+file both come from it, so they cannot drift apart. Nest's
+`buildOpenapiDocument` (`apps/api/src/openapi.ts`) still serves Nest's
+Swagger UI until R7 (see [API application](api.md)).
 
 ## Generating the committed contract
 
-`pnpm --filter @bosco/api generate:openapi` runs
-`apps/api/scripts/generate-openapi.mjs` on the `tsc` output (`pnpm build`
-first: decorator metadata must exist, the script throws without it). It sets
-a placeholder `DATABASE_URL` (the pool is lazy, nothing connects), creates
-the app with `createApp({ apiDocs: true, enabledModules })` where
-`enabledModules` is every module in `REGISTERED_MODULES`, whatever
-`BOSCO_MODULES` says, so every install shares one contract. It builds the
-document, closes the app, and
-writes `apps/api/openapi.json` with object keys sorted recursively (array
-order preserved) so a diff only shows real contract changes. The file is
-listed in `.prettierignore` because the generator owns its formatting.
+`cargo run -p bosco-api --bin openapi`
+(`crates/bosco-api/src/bin/openapi.rs`) writes `apps/api/openapi.json` with
+object keys sorted recursively (array order preserved), every registered
+module enabled, so a diff only shows real contract changes. The file is
+listed in `.prettierignore` because the generator owns its formatting. The
+Nest script `generate-openapi.mjs` and `generate:openapi` are gone.
 
-## Guarding it: `pnpm openapi:check`
+## Guards
 
-The root script regenerates the contract and runs
-`git diff --exit-code -- apps/api/openapi.json`. If a route or DTO changed
-without the contract being regenerated and committed, the check fails. It
-runs in the CI `quality` job ("Lint, format, typecheck, tests") (see
-[Development workflow](../workflows/development.md)).
+- `pnpm openapi:check` runs the generator, then
+  `git diff --exit-code -- apps/api/openapi.json`. A route or DTO changed
+  without the contract being regenerated and committed fails it. It runs in
+  the CI `quality` job (see [Development workflow](../workflows/development.md)).
+- `crates/bosco-api/tests/openapi_contract.rs`: the committed file equals the
+  Rust document.
+- `apps/api/test/openapi-nest-subset.test.ts` (Vitest unit, part of
+  `pnpm test`): every path, schema and other component or top-level field
+  of Nest's document is identical in the committed file, except the
+  `openapi` version. Paths only Rust serves are allowed.
 
 ## The typed client: `@bosco/api-client`
 
@@ -97,8 +98,9 @@ typecheck. Outside turbo, run `generate` before `typecheck`
 
 ## Changing an endpoint
 
-1. Change the controller or DTO in `apps/api`.
-2. `pnpm --filter @bosco/api generate:openapi` and commit
+1. Change the handler or schema in `crates/bosco-api` (and, until R7, the
+   Nest controller or DTO so Nest stays a subset).
+2. `cargo run -p bosco-api --bin openapi` and commit
    `apps/api/openapi.json`.
 3. Let turbo regenerate the client (or run
    `pnpm --filter @bosco/api-client generate`); TypeScript then flags any

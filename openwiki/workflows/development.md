@@ -64,7 +64,7 @@ Run from the repository root; CI runs the same commands
 | `pnpm format:check` | Prettier on the whole tree (`.prettierignore` skips generated files and `openwiki/`) |
 | `pnpm typecheck` | `tsc --noEmit` per workspace, after client generation |
 | `pnpm test` | Vitest in every workspace, with coverage |
-| `pnpm openapi:check` | committed `apps/api/openapi.json` matches the routes ([contract flow](../architecture/openapi-contract.md)) |
+| `pnpm openapi:check` | committed `apps/api/openapi.json` matches the Rust document ([contract flow](../architecture/openapi-contract.md)) |
 | `pnpm i18n:check` | `fr.json` and `en.json` have the same keys ([web app](../architecture/web.md)) |
 | `pnpm test:e2e` | Playwright smoke test in Chromium |
 | `pnpm test:integration` | DB, rights, crypto or module changes: migrations, seed and constraints against a real Postgres (`DATABASE_URL`) |
@@ -87,7 +87,10 @@ drives Chromium against the app exactly as it ships: one process, real
 security headers. Every spec runs against the local-mode server except
 `e2e/google.spec.ts`. With `E2E_BACKEND=rust`, each public port is
 instead a proxy (`e2e/mixed-proxy.ts`) in front of a Nest and a Rust
-server. They check that:
+server; the modules in `RUST_ONLY_MODULES` (`e2e/backends.ts`, none today) are
+enabled on the Rust server only, and the spec files of such a module call
+`skipUnlessRustBackend(module)` (`e2e/fixtures.ts`) so the plain Nest run skips
+them with a reason. They check that:
 
 - the home page loads in French and shows the API version from health;
 - switching to English updates the page and survives a reload;
@@ -132,7 +135,7 @@ permissions and in-progress runs cancelled per ref. The `quality`, `rust`,
   ([core data model](../architecture/data-model.md)).
 - **`e2e`** (End-to-end smoke): a `postgres:19` service container, frozen
   install, Chromium with system deps,
-  `pnpm test:e2e`, then again with `E2E_BACKEND=rust` (mixed Nest and Rust running,
+  `pnpm test:e2e`, then again with `E2E_BACKEND=rust` (both modes run in CI; mixed Nest and Rust running,
   see [Rust API](../architecture/rust-api.md)); on failure it uploads the Playwright report and traces
   for seven days.
 - **`docker`**: builds the image with a throwaway `.env` and master key,
