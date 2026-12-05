@@ -66,8 +66,9 @@ cargo run -p bosco-api           # API on http://localhost:3000/api, migrates th
 pnpm --filter @bosco/web dev     # Vite dev server, proxies /api
 ```
 
-For demo data, run `pnpm db:seed` on an empty database before the server's
-first start. `pnpm test:integration` runs the black-box suite and `cargo
+For demo data, run `pnpm db:seed` once the server has migrated the database
+(the seed does not migrate). It refuses when the local-mode account exists
+without the demo manager, so use it in Google mode before anyone signs in. `pnpm test:integration` runs the black-box suite and `cargo
 test --workspace` the Rust tests (both need the compose Postgres).
 
 See [Core data model](architecture/data-model.md).

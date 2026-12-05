@@ -170,9 +170,11 @@ behind: the `pgboss` schema of its job queue and Drizzle's migration journal
   currently manages all 12 demo people and owns both demo teams, so the
   local account links to it at first start and sees the demo. It refuses
   when the database holds a non-demo organisation, people or teams, or any
-  account other than the local one linked to that person: seed an empty
-  database before the server's first start (a server started first links the
-  local account to a fresh person, and the seed then refuses). Rerunning it
+  account other than the local one linked to that person: the seed
+  does not migrate, so the server must have started once on the database,
+  and a local-mode start creates the local account unlinked to the demo
+  manager, so the seed then refuses: seed a database the server migrated in
+  Google mode, before any sign-in. Rerunning it
   after use puts back demo rows deleted since; seed once, before use.
 - New migrations: add the next numbered `.sql` file to
   `crates/bosco-db/migrations` (hand-written; drizzle-kit is gone), and keep

@@ -71,7 +71,8 @@ Run from the repository root; CI runs the same commands
 
 Coverage: every workspace enforces 80 % lines, functions, branches and
 statements. `apps/web` does it in its `vitest.config.ts`; the Rust crates
-use `cargo llvm-cov` with the same floor. The black-box suite has no
+have the same floor as a target measured by hand with `cargo llvm-cov`; CI runs
+no Rust coverage step, so it does not enforce it. The black-box suite has no
 coverage (the code under test runs in another process). Floors are not
 edited inside an unrelated change.
 
