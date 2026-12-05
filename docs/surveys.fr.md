@@ -19,17 +19,22 @@ que si le module est activé.
   page de réponse), dernier jour facultatif, 1 à 20 questions et les
   destinataires. Une question est une échelle de 1 à 5, un choix parmi 2 à 6
   options, ou un texte libre. Les destinataires sont des personnes que vous
-  gérez, choisies une à une ou en ajoutant tous les membres d'une équipe.
-- Ouvrir : demande au moins 3 destinataires, sinon l'écran montre le refus.
+  gérez, choisies une à une ou en ajoutant tous les membres d'une équipe. Un
+  questionnaire prend de 3 à 100 destinataires : le sélecteur le dit et refuse
+  d'enregistrer au-delà de 100.
+- Ouvrir : demande au moins 3 destinataires, sinon l'écran montre le refus
+  (l'API répond 422 en dessous de 3 à l'ouverture, et au-dessus de 100).
   Clore et supprimer existent aussi ; supprimer efface les réponses.
 - Détail : nombre de liens envoyés, de réponses et de réponses manquantes. Les
   résultats donnent par question la répartition des réponses, la moyenne pour
   les échelles et les textes libres dans un ordre aléatoire. Ils n'apparaissent
-  qu'à partir de 3 réponses, et par question qu'à partir de 3 réponses à cette
+  qu'à partir de 5 réponses, et par question qu'à partir de 5 réponses à cette
   question.
-- « Envoyer un rappel » : envoie un nouveau lien à ceux qui n'ont pas répondu,
-  au plus une fois toutes les 24 heures. L'écran indique quand le suivant est
-  possible. Le nouveau lien remplace l'ancien, qui cesse de fonctionner.
+- « Envoyer un rappel à tous les destinataires » : envoie un nouveau lien à chaque
+  destinataire, qu'il ait répondu ou non ; ceux qui ont déjà répondu peuvent
+  l'ignorer. Au plus une fois toutes les 24 heures ; l'écran indique quand le
+  suivant est possible. Le nouveau lien remplace l'ancien, qui cesse de
+  fonctionner.
 - Page d'accueil, « À traiter » : un questionnaire ouvert avec des réponses
   manquantes y apparaît, dans la carte des 1:1 quand career est actif, dans sa
   propre carte sinon.
@@ -45,6 +50,8 @@ que si le module est activé.
 - Un lien inconnu, déjà utilisé, expiré ou clos affiche la même page « ce lien
   ne fonctionne pas ».
 - Une seule réponse, définitive ; on peut laisser des questions sans réponse.
+- La page précise que les résultats ne s'affichent qu'à partir de 5 personnes
+  ayant répondu.
 - L'historique global du navigateur garde quand même le lien ouvert en premier :
   ouvrez-le sur votre propre appareil. Un lien ne marche qu'une fois, et
   seulement jusqu'à la clôture du questionnaire.

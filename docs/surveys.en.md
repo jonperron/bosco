@@ -17,16 +17,19 @@ The "Surveys" sidebar link (page `#surveys`) shows only when the module is on.
   page), an optional last day, 1 to 20 questions and the recipients. A
   question is a scale from 1 to 5, one choice among 2 to 6 options, or free
   text. Recipients are people you manage, picked one by one or by adding all
-  the members of a team.
-- Open: needs 3 recipients or more, otherwise the screen shows the refusal.
+  the members of a team. A survey takes 3 to 100 recipients: the picker says so
+  and refuses to save above 100.
+- Open: needs at least 3 recipients, otherwise the screen shows the refusal
+  (the API answers 422 below 3 when opening, and above 100).
   Close and delete are available too; deleting removes the answers.
 - Detail: counts of links sent, answered and missing. Results show per
   question the distribution of answers, the mean for scales and the free
-  texts in random order. They appear only from 3 answers, and per question
-  only from 3 answers to that question.
-- "Send a reminder": mails a new link to those who have not answered, at most
-  once every 24 hours. The screen says when the next one is possible. The new
-  link replaces the older one, which stops working.
+  texts in random order. They appear only from 5 answers, and per question
+  only from 5 answers to that question.
+- "Send a reminder to all recipients": mails a new link to every recipient,
+  answered or not; people who already answered can ignore it. At most once
+  every 24 hours; the screen says when the next one is possible. The new link
+  replaces the older one, which stops working.
 - Home page, "Needs your attention": an open survey with missing answers
   appears there, in the 1:1 card when career is on, on its own card otherwise.
 
@@ -40,6 +43,7 @@ The "Surveys" sidebar link (page `#surveys`) shows only when the module is on.
 - An unknown, used, expired or closed link shows the same "this link does not
   work" page.
 - One final answer; any question may be left out.
+- The page tells you that results show only once at least 5 people answered.
 - The browser's own global history still keeps the link first opened, so open
   it on your own device. A link works once, and only until the survey closes.
 
