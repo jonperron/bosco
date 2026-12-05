@@ -8,6 +8,10 @@ import type { Answer, FormLoad, PublicForm, SurveyProblem } from './surveys-api'
 
 const SCALE = [1, 2, 3, 4, 5];
 
+/** The respondent's words for a failure: a bad answer, the rate limit, or anything else. */
+const answerProblem = (problem: SurveyProblem): 'invalid' | 'tooMany' | 'failed' =>
+  problem === 'invalid' || problem === 'tooMany' ? problem : 'failed';
+
 /** The questions, in the survey's language, and the send button. */
 function AnswerForm({
   form,
@@ -34,7 +38,7 @@ function AnswerForm({
   }
 
   return (
-    <form lang={form.language} aria-labelledby={headingId} onSubmit={submit}>
+    <form aria-labelledby={headingId} onSubmit={submit}>
       <h1 id={headingId}>{form.title}</h1>
       <p>{t('surveys.answer.anonymous')}</p>
       {form.closesOn && <p>{t('surveys.answer.closesOn', { day: form.closesOn })}</p>}
@@ -73,7 +77,9 @@ function AnswerForm({
           </li>
         ))}
       </ol>
-      {problem !== null && <p role="alert">{t(`surveys.answer.problem.${problem}`)}</p>}
+      {problem !== null && (
+        <p role="alert">{t(`surveys.answer.problem.${answerProblem(problem)}`)}</p>
+      )}
       <button type="submit" disabled={sending}>
         {t('surveys.answer.send')}
       </button>
@@ -143,7 +149,13 @@ export default function SurveyAnswerPage() {
         {load === null && <p role="status">{t('surveys.answer.loading')}</p>}
         {load?.kind === 'failed' && (
           <>
-            <p role="alert">{t(`surveys.answer.problem.${load.problem}`)}</p>
+            <p role="alert">
+              {t(
+                load.problem === 'tooMany'
+                  ? 'surveys.answer.problem.tooMany'
+                  : 'surveys.answer.loadFailed',
+              )}
+            </p>
             <button type="button" onClick={() => void reload()}>
               {t('surveys.retry')}
             </button>

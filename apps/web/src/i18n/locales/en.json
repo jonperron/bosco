@@ -762,7 +762,8 @@
         "invalid": "Check your answers: a text holds up to 2000 characters.",
         "tooMany": "Too many attempts from this network. Please wait a moment and try again.",
         "failed": "Your answers could not be sent. Please try again."
-      }
+      },
+      "loadFailed": "The survey could not be loaded. Please try again."
     }
   }
 }

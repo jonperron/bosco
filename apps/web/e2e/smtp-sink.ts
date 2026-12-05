@@ -56,6 +56,7 @@ export async function startSmtpSink(
         const line = buffer.slice(0, end);
         buffer = buffer.slice(end + 2);
         const command = line.slice(0, 4).toUpperCase();
+        if (command === 'MAIL') to = '';
         if (command === 'RCPT') to = /<([^>]*)>/.exec(line)?.[1] ?? '';
         if (command === 'DATA') {
           inData = true;

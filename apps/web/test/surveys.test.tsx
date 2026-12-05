@@ -142,6 +142,29 @@ describe('SurveysPanel', () => {
     );
   });
 
+  it('saves a draft once, however fast the save button is clicked', async () => {
+    answer([]);
+    let saved: (value: Answer) => void = () => undefined;
+    mocks.post.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          saved = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    render(<SurveysPanel />);
+    await screen.findByText(/No survey yet/);
+    await user.click(screen.getByRole('button', { name: 'New survey' }));
+    const form = screen.getByRole('form', { name: 'New survey' });
+    await user.type(within(form).getByLabelText('Title'), 'Team climate');
+    await user.type(within(form).getByLabelText('Question'), 'How do you feel?');
+    const save = within(form).getByRole('button', { name: 'Save the draft' });
+    await user.click(save);
+    await user.click(save);
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    saved(ok(survey({ id: 's-new' }), 201));
+  });
+
   it('shows the 422 of a survey opened with fewer than 3 recipients', async () => {
     const draft = survey({ counts: { recipients: 2, sent: 0, answered: 0, missing: 0 } });
     answer([draft]);
@@ -296,6 +319,15 @@ describe('the answer page', () => {
     await user.click(await screen.findByRole('button', { name: 'Envoyer mes réponses' }));
     await screen.findByRole('heading', { level: 1, name: 'This link does not work' });
     expect(screen.getByRole('heading', { level: 1 }).parentElement?.textContent).toBe(noToken);
+  });
+
+  it('says the form could not load on a server error, never showing a raw key', async () => {
+    window.history.replaceState(null, '', `/s#${TOKEN}`);
+    mocks.post.mockResolvedValue(refused(503));
+    render(<Root pathname="/s" />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The survey could not be loaded. Please try again.',
+    );
   });
 
   it('keeps the answers and says so when sending fails, with the limit in its own words', async () => {
