@@ -1,7 +1,7 @@
 import type { ApiPaths } from '@bosco/api-client';
 
 import { i18n } from '../src/i18n';
-import PeoplePanel from '../src/people/people-panel';
+import PersonPage from '../src/people/person-page';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,7 +44,7 @@ const ERASED: Result = { response: { status: 204, ok: true, headers: new Headers
 // Export and erase sit behind the row's "More actions" disclosure: open it.
 async function renderSam(more = 'More actions for Sam Doé') {
   mocks.people.mockResolvedValue(ok([sam]));
-  render(<PeoplePanel />);
+  render(<PersonPage personId={sam.id} />);
   await waitFor(() => expect(screen.queryByText('Loading your people…')).toBeNull());
   fireEvent.click(await screen.findByRole('button', { name: more }));
 }
@@ -56,7 +56,7 @@ async function openConfirm() {
   return user;
 }
 
-describe('PersonRow erase', () => {
+describe('PersonPage erase', () => {
   beforeEach(async () => {
     mocks.people.mockReset();
     mocks.erase.mockReset();
@@ -101,7 +101,7 @@ describe('PersonRow erase', () => {
     expect(mocks.erase).not.toHaveBeenCalled();
   });
 
-  it('erases on confirm, drops the row and announces it', async () => {
+  it('erases on confirm, leaves only the notice and the way back to the list', async () => {
     const user = await openConfirm();
     mocks.erase.mockResolvedValue(ERASED);
     mocks.people.mockResolvedValue(ok([]));
@@ -112,8 +112,13 @@ describe('PersonRow erase', () => {
       params: { path: { id: sam.id } },
     });
     expect(await screen.findByText('Sam Doé erased.')).toBeDefined();
-    expect(screen.queryByRole('listitem')).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My people' }));
+    expect(screen.queryByRole('heading', { name: 'Sam Doé' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    // Not "no longer one of your people": the notice already says what happened.
+    expect(screen.queryByText(/no longer one of your people/)).toBeNull();
+    const back = screen.getByRole('link', { name: 'Back to my people' });
+    expect(back.getAttribute('href')).toBe('#people');
+    expect(document.activeElement).toBe(back);
   });
 
   it.each([

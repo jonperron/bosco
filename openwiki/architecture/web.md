@@ -40,7 +40,7 @@ verified:
 screen in one Vite app, selected by the URL hash (no router, see
 `src/current-page.ts`): Today (no hash, `#home` or any unknown hash: a
 localised date and greeting, plus the career 1:1 cards and a "Today's tasks" card (see [Tasks](../modules/tasks.md)) when those modules are
-enabled), `#people`, `#teams`, `#tasks` (tasks module only; falls back to Today when it is off), `#plan-builder` (career module only; falls
+enabled), `#people` (the list), `#person-<id>` (one person's page, People stays highlighted in the sidebar), `#teams`, `#tasks` (tasks module only; falls back to Today when it is off), `#plan-builder` (career module only; falls
 back to Today when it is off) and `#settings` (Account panel with sign-in and
 sign-out, encryption key panel, language switch and API health).
 `#encryption-key` opens Settings. Signed out, every hash shows Today with the
@@ -145,7 +145,7 @@ the panel says so instead of offering creation.
 
 ## My people
 
-`src/people/` is the manager's people screen, shown by `HomePage` on `#people`, only once
+`src/people/` is the manager's people screens, shown by `HomePage` on `#people` (list and add form) and `#person-<id>` (`person-page.tsx`), only once
 `AuthPanel` reports a signed-in manager (`onSignedInChange`):
 
 - `people-api.ts` wraps the typed client calls: `GET /api/people`,
@@ -160,24 +160,24 @@ the panel says so instead of offering creation.
   (`people.problem.<problem>`): a 409 is "email in use" on create, "email
   taken, or this person signs in with it" on edit, and "the new manager
   reports to this person" on a hand-over.
-- `people-panel.tsx` has loading, error and empty states, the list, and an
+- `people-panel.tsx` has loading, error and empty states, the list (each person a link to their page, with name and email), and an
   "Add a person" form. A failed list shows a "Try again" button that
   loads it again; focus moves to the panel heading, as the button unmounts.
   An edit or hand-over clears the previous status notice when it starts
   (`onAttempt`), so a failed write never sits beside an old one. It reloads the list after every successful write
   and announces an add or a hand-over in its status line (focus then moves
-  to the panel heading, as the handed-over row is gone).
-  Each `person-row.tsx` opens an inline edit or hand-over form; focus moves
+  to the panel heading, as the handed-over row is gone; after a hand-over or erase on a person's page, only the notice and the back link stay). A person who is not (or no longer) the manager's shows a "not one of your people" message. The Today cards' person links open the person's page.
+  Each person's page (`person-page.tsx`, `person-detail.tsx`) holds the 1:1s, objectives, training plan and career profile (career module), the 1:1 notes (example-notes module), a "Back to my people" link, and an inline edit or hand-over form; focus moves
   into the form and back to its button when it closes.
-  While a write is pending, Cancel and the row's Edit and Hand over buttons
+  While a write is pending, Cancel and the page's Edit and Hand over buttons
   are disabled; a create keeps a draft typed meanwhile. Only the latest list
   load sets the list, so a stale answer is dropped.
-- Each row has an "Export data" button (`export-file.ts`, `exportPerson` in
+- A person's page has an "Export data" button (`export-file.ts`, `exportPerson` in
   `people-api.ts`): it calls `GET /api/people/{id}/export` through the typed
   client and downloads the answer as
   `bosco-export-<name>-<date>.json`. A failure shows the shared
   `people.problem.*` message; a 404 also reloads the list.
-- Each row also has an "Erase" button (fr "Effacer") behind a confirm step
+- It also has an "Erase" button (fr "Effacer") behind a confirm step
   naming the person; it calls `DELETE /api/people/{id}`. The stable errors
   get their own messages: 409 `still_manages`, 404 (the list reloads), 429
   (with `Retry-After`) and 503 `erasure_incomplete` (a retry completes).

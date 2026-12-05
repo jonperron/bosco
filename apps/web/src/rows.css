@@ -8,6 +8,7 @@
 }
 
 #people li,
+.person-detail,
 .team-members > li {
   display: flex;
   flex-wrap: wrap;
@@ -83,14 +84,30 @@
   color: var(--alert);
 }
 
-#people li > form {
+.person-detail > form {
   flex-basis: 100%;
   padding-top: 8px;
 }
 
+/* On a person's page, the sections (1:1s, objectives, training, profile, notes) take the
+   whole width under the person. */
+.person-detail > section {
+  flex-basis: 100%;
+}
+
+.person-detail h2.row-name {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* Back to the list: the arrow is drawn, so screen readers say only the words. */
+.back-link::before {
+  content: '\2190\00a0' / '';
+}
+
 /* The add and edit forms: small uppercase labels over quiet fields. */
 #people > form label,
-#people li > form label,
+.person-detail > form label,
 #teams form label {
   color: var(--ink-muted);
   font-size: 12px;
@@ -101,7 +118,7 @@
 
 /* The fields keep --field-line: the design's #d5dbe2 border is below 3:1 on white. */
 #people > form input,
-#people li > form input,
+.person-detail > form input,
 #teams form input,
 #teams form select {
   color: var(--ink);

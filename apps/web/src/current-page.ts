@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** The screens of the app, one per URL hash: each is its own page, not a section of one. */
-export type Page = 'home' | 'people' | 'teams' | 'tasks' | 'plan-builder' | 'settings';
+export type Page = 'home' | 'people' | 'person' | 'teams' | 'tasks' | 'plan-builder' | 'settings';
 
 const PAGE_BY_HASH: Readonly<Record<string, Page>> = {
   '#people': 'people',
@@ -13,8 +13,22 @@ const PAGE_BY_HASH: Readonly<Record<string, Page>> = {
   '#encryption-key': 'settings',
 };
 
+// One person's page: #person-<uuid>. It stays a plain #word, so sign-in can come back to it.
+const PERSON_HASH = /^#person-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+/** The link to one person's page. */
+export function personPageHash(personId: string): string {
+  return `#person-${personId}`;
+}
+
+/** The person a person page shows, or null for any other hash. */
+export function personIdOf(hash: string): string | null {
+  return PERSON_HASH.exec(hash)?.[1] ?? null;
+}
+
 /** Any hash that names no page (none, #home, #top) is the today view. */
 export function pageOf(hash: string): Page {
+  if (personIdOf(hash) !== null) return 'person';
   // A hash always starts with '#', so it can never name an Object.prototype key.
   return PAGE_BY_HASH[hash] ?? 'home';
 }
@@ -24,7 +38,7 @@ function subscribe(onChange: () => void): () => void {
   return () => window.removeEventListener('hashchange', onChange);
 }
 
-/** The page the URL hash names, re-rendered on every hash change (links, back, forward). */
-export function useCurrentPage(): Page {
-  return pageOf(useSyncExternalStore(subscribe, () => window.location.hash));
+/** The URL hash, re-rendered on every hash change (links, back, forward). */
+export function useCurrentHash(): string {
+  return useSyncExternalStore(subscribe, () => window.location.hash);
 }

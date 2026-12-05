@@ -34,6 +34,11 @@
   },
   "people": {
     "title": "My people",
+    "page": {
+      "title": "Person",
+      "back": "Back to my people",
+      "notFound": "This person is not (or no longer) one of your people."
+    },
     "list": {
       "loading": "Loading your people…",
       "empty": "You do not manage anyone yet.",

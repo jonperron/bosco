@@ -187,7 +187,7 @@ its data stays, and a handover queues no event for it. A note is active only
 if its author is the person's current manager and `created_at >= managedSince`
 (from `people.find`); otherwise it reads as archived, whether or not the
 handler ran (disabled module, handover window, A to B to A return). The web app shows a
-fr/en 1:1 notes panel on each managed person when the module runs.
+fr/en 1:1 notes panel on each person's page when the module runs.
 It has an export hook (notes about the person that the exporting
 manager can open through the contract's 1:1 decrypt; undecryptable ones
 omitted), an erase hook (notes about the person) and a note handover hook (notes the person wrote as a manager move to the

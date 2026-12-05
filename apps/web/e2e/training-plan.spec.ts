@@ -41,6 +41,7 @@ test('local mode: the manager sets a team budget, then charges a training item t
     .getByRole('navigation', { name: 'Navigation principale' })
     .getByRole('link', { name: 'Mes personnes' })
     .click();
+  await page.getByRole('link', { name: person, exact: true }).click();
 
   await page.getByRole('button', { name: `Plan de formation de ${person}` }).click();
   const tab = page.getByRole('region', { name: `Plan de formation de ${person}` });

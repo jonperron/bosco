@@ -21,7 +21,7 @@ verified:
 # Career module (Carrière)
 
 Status: specification. Slice 1 (1:1s) has its backend (API) implemented in
-`modules/career` and its web screen (the 1:1s toggle of "My people", shown when `GET /api/modules`
+`modules/career` and its web screen (the 1:1s toggle of a person's page, shown when `GET /api/modules`
 lists `career`). Slice 2 (objectives) has its backend (API) and its web screen (the Objectives button of
 "My people", shown when `GET /api/modules` lists `career`) implemented. Slice 3 (shared career paths, API only, no UI) is implemented, see
 `docs/career-paths.en.md`. Slice 4 (training plan and team budgets, API and web screens) is
@@ -305,7 +305,7 @@ field or row.
 | Delete an objective | Not offered | The API has no route for it. |
 | Edit a key result's text | Not offered in the UI | `PATCH` exists; the screen only adds and removes key results. |
 | History lines "level changed" in the profile | Not served; only "objective done" lines exist | `career_placement` keeps no history; it would need a new table and migration. |
-| Core Profile tab hosting the career section | The section is its own toggle ("Profile") on the person row | The web app has no core Profile tab yet. |
+| Core Profile tab hosting the career section | The section is its own toggle ("Profile") on the person's page | The web app has no core Profile tab yet. |
 | Plan builder save is atomic and not idempotent | A second save upserts the same skills, adds the items and an agenda item again; two saves racing with no 1:1 can each create one | Documented shortcut; the web screen disables submit while saving. |
 | Plan builder writes the placement only at the final save | The save body carries `targetDate` (required key, nullable value) and upserts the placement in its transaction; step 1 and step 2 write nothing about it (user decision 2026-12-02) | The manager can abandon the builder without changing the person's path; a required key means an omitted `targetDate` cannot clear a date set earlier. |
 | Every training item is charged to a team | An item without a cost is charged to no team | Only costs need a pool (400 `budget_team_required` otherwise). |

@@ -13,6 +13,7 @@ test('local mode: the career profile counts what the training plan holds', async
   await addPerson.getByLabel('E-mail').fill(`e2e.profile.${run}@example.com`);
   await addPerson.getByRole('button', { name: 'Ajouter' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: person })).toBeVisible();
+  await page.getByRole('link', { name: person, exact: true }).click();
 
   await page.getByRole('button', { name: `Profil de carrière de ${person}` }).click();
   let profile = page.getByRole('region', { name: `Profil de carrière de ${person}` });

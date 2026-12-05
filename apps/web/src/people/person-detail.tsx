@@ -14,29 +14,26 @@ import type { EraseFailure, Person, PersonFields, Problem } from './people-api';
 import PersonForm from './person-form';
 import { ExportStatus, usePersonExport } from './use-person-export';
 
-interface PersonRowProps {
+interface PersonDetailProps {
   person: Person;
-  /** The career module is enabled: the row offers the person's 1:1s. */
+  /** The career module is enabled: the page offers the person's 1:1s. */
   careerEnabled: boolean;
-  /** A write starts: the panel drops its stale notice. */
-  onAttempt: () => void;
-  /** Reloads the list after a write succeeded. */
+  /** Reloads the person after a write succeeded. */
   onChanged: () => Promise<void>;
-  /** The person is no longer mine (handed over or erased): the panel announces it and reloads. */
+  /** The person is no longer mine (handed over or erased): the page announces it. */
   onGone: (notice: string) => Promise<void>;
   /** The example-notes module runs: offer the person's 1:1 notes. */
   notesEnabled?: boolean;
 }
 
-/** One person I manage, with the edit, hand-over, export and erase actions. */
-export default function PersonRow({
+/** One person I manage, on their page: their sections and the edit, hand-over, export, erase. */
+export default function PersonDetail({
   person,
   careerEnabled,
-  onAttempt,
   onChanged,
   onGone,
   notesEnabled = false,
-}: PersonRowProps) {
+}: PersonDetailProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<
     'edit' | 'handover' | 'erase' | 'oneOnOnes' | 'objectives' | 'training' | 'profile' | null
@@ -75,7 +72,6 @@ export default function PersonRow({
   };
 
   const saveEdit = async (fields: PersonFields): Promise<Problem | null> => {
-    onAttempt();
     setPending(true);
     const changed: Partial<PersonFields> = {
       ...(fields.displayName !== person.displayName && { displayName: fields.displayName }),
@@ -91,7 +87,6 @@ export default function PersonRow({
   };
 
   const handOver = async (toManagerEmail: string): Promise<Problem | null> => {
-    onAttempt();
     setPending(true);
     const problem = await handOverPerson(person.id, toManagerEmail);
     setPending(false);
@@ -105,7 +100,6 @@ export default function PersonRow({
   };
 
   const erase = async (): Promise<EraseFailure | null> => {
-    onAttempt();
     setPending(true);
     const failure = await erasePerson(person.id);
     setPending(false);
@@ -115,12 +109,12 @@ export default function PersonRow({
   };
 
   return (
-    <li>
+    <div className="person-detail">
       <span className="row-avatar" aria-hidden="true">
         {initialsOf(name)}
       </span>
       <span className="row-who">
-        <span className="row-name">{name}</span>
+        <h2 className="row-name">{name}</h2>
         <span className="row-sub">{person.email}</span>
       </span>
       <span className="row-actions">
@@ -276,6 +270,6 @@ export default function PersonRow({
         />
       )}
       {notesEnabled && notesOpen && <NotesPanel personId={person.id} name={name} />}
-    </li>
+    </div>
   );
 }

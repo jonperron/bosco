@@ -207,7 +207,7 @@ Google (marqueur `bosco.googleSignedIn` dans `localStorage`, posé quand
 `/api/auth/me` répond en mode Google, effacé à la déconnexion) passe par
 `/api/auth/login?silent=1`, au plus une fois toutes les 5 minutes pour
 tout le navigateur (`bosco.silentSignInAt`) ; pendant ce délai il reste sur
-le panneau déconnecté. La section (tout hash simple `#mot` : `#people`,
+le panneau déconnecté. La section (tout hash simple `#mot` : `#people`, `#person-<id>`,
 `#teams`, `#plan-builder`, `#settings`) est restaurée ensuite.
 Le lien « Se connecter avec Google » garde la page de la même façon : le hash
 est enregistré dans `sessionStorage` (`bosco.returnHash`) uniquement, jamais

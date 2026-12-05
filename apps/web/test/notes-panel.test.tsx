@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18n } from '../src/i18n';
 import { loadEnabledModules } from '../src/modules-api';
 import NotesPanel from '../src/notes/notes-panel';
-import PeoplePanel from '../src/people/people-panel';
+import PersonPage from '../src/people/person-page';
 
 interface Result {
   data?: unknown;
@@ -115,13 +115,13 @@ describe('NotesPanel', () => {
   });
 });
 
-describe('PeoplePanel with the notes module', () => {
+describe('PersonPage with the notes module', () => {
   const sam = { id: PERSON, displayName: 'Sam Doe', email: 'sam.doe@example.com' };
   const answer = (path: string) => Promise.resolve(ok(path === NOTES ? [] : [sam]));
 
   it('offers the notes of a person when the module is enabled', async () => {
     mocks.get.mockImplementation(answer);
-    render(<PeoplePanel notesEnabled />);
+    render(<PersonPage personId={PERSON} notesEnabled />);
     await userEvent.click(await screen.findByRole('button', { name: 'More actions for Sam Doe' }));
     const button = screen.getByRole('button', { name: '1:1 notes on Sam Doe' });
     await userEvent.click(button);
@@ -131,7 +131,7 @@ describe('PeoplePanel with the notes module', () => {
 
   it('hides the notes when the module is off', async () => {
     mocks.get.mockImplementation(answer);
-    render(<PeoplePanel />);
+    render(<PersonPage personId={PERSON} />);
     await userEvent.click(await screen.findByRole('button', { name: 'More actions for Sam Doe' }));
     expect(screen.queryByRole('button', { name: '1:1 notes on Sam Doe' })).toBeNull();
   });

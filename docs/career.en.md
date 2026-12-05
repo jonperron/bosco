@@ -12,7 +12,7 @@ key, and each manager needs their own key, because notes are encrypted.
 
 ## The 1:1s screen
 
-With the module enabled, each row of "My people" has a "1:1s" toggle (no
+With the module enabled, each person's page (open it from "My people") has a "1:1s" toggle (no
 toggle when the module is disabled; the screen reads the enabled modules from
 `GET /api/modules`). It shows:
 
@@ -27,7 +27,7 @@ key and your own key (Encryption key panel, Settings page).
 
 ## The Objectives screen
 
-With the module enabled, each row of "My people" also has an "Objectives"
+With the module enabled, each person's page also has an "Objectives"
 button, which opens the region "Objectives of <name>":
 
 - a year switcher (this year and the four before) and "n of m done" for the

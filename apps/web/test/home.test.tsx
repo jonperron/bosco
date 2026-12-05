@@ -56,6 +56,12 @@ vi.mock('../src/auth-panel', () => ({
 vi.mock('../src/people/people-panel', () => ({
   default: () => <section aria-label="people-panel" />,
 }));
+// And for one person's page (people-panel.test.tsx): here, which person it was given.
+vi.mock('../src/people/person-page', () => ({
+  default: ({ personId }: { personId: string }) => (
+    <section aria-label="person-page" data-person={personId} />
+  ),
+}));
 // And for the today cards (today.test.tsx).
 vi.mock('../src/career/today-cards', () => ({
   default: () => <section aria-label="today-cards" />,
@@ -188,6 +194,27 @@ describe('HomePage', () => {
 
     await goTo('#teams');
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    await healthLoaded();
+  });
+
+  it('opens one person on their own page, under People in the sidebar', async () => {
+    const user = userEvent.setup();
+    const sam = '00000000-0000-4000-8000-000000000011';
+    window.history.replaceState(null, '', `/#person-${sam}`);
+    render(<HomePage />);
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+
+    const page = screen.getByRole('region', { name: 'person-page' });
+    expect(page.getAttribute('data-person')).toBe(sam);
+    expect(screen.queryByRole('region', { name: 'people-panel' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Fiche de la personne' })).toBeDefined();
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    const people = within(nav).getByRole('link', { name: 'Mes personnes' });
+    expect(people.getAttribute('aria-current')).toBe('page');
+
+    await goTo('#people');
+    expect(screen.getByRole('region', { name: 'people-panel' })).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'person-page' })).toBeNull();
     await healthLoaded();
   });
 

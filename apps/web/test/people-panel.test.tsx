@@ -2,6 +2,7 @@ import type { ApiPaths } from '@bosco/api-client';
 
 import { i18n } from '../src/i18n';
 import PeoplePanel from '../src/people/people-panel';
+import PersonPage from '../src/people/person-page';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +52,13 @@ async function renderLoaded(people: Person[]) {
   await waitFor(() => expect(screen.queryByText('Loading your people…')).toBeNull());
 }
 
+/** Sam's own page: the actions on one person live there, not in the list. */
+async function renderPerson(people: Person[]) {
+  mocks.get.mockResolvedValue(ok(people));
+  render(<PersonPage personId={sam.id} />);
+  await waitFor(() => expect(screen.queryByText('Loading your people…')).toBeNull());
+}
+
 describe('PeoplePanel', () => {
   beforeEach(async () => {
     mocks.get.mockReset();
@@ -94,7 +102,7 @@ describe('PeoplePanel', () => {
 
   it('keeps hand-over, export and erase behind a "More actions" disclosure', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
 
     expect(screen.getByRole('button', { name: 'Edit Sam Doe' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Hand over Sam Doe' })).toBeNull();
@@ -115,7 +123,7 @@ describe('PeoplePanel', () => {
 
   it('gives focus to "More actions" when the menu holding the opener was closed', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
 
     const more = screen.getByRole('button', { name: 'More actions for Sam Doe' });
     await user.click(more);
@@ -182,11 +190,9 @@ describe('PeoplePanel', () => {
     });
     expect(await screen.findByText(/Sam Doe/, { selector: 'li *' })).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe('Sam Doe added.');
-
-    // The next change replaces the notice, so it never describes an older one.
-    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getByRole('link', { name: 'Sam Doe' }).getAttribute('href')).toBe(
+      `#person-${sam.id}`,
+    );
     expect((within(form).getByLabelText('Name') as HTMLInputElement).value).toBe('');
   });
 
@@ -211,7 +217,7 @@ describe('PeoplePanel', () => {
 
   it('edits a person, sending only the fields that changed', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
     mocks.patch.mockResolvedValue(ok({ ...sam, displayName: 'Sam Dee' }));
     mocks.get.mockResolvedValue(ok([{ ...sam, displayName: 'Sam Dee' }]));
 
@@ -233,7 +239,7 @@ describe('PeoplePanel', () => {
 
   it('cancelling an edit sends nothing', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
 
     await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -248,7 +254,7 @@ describe('PeoplePanel', () => {
     [409, 'This email is taken, or this person signs in with it and it cannot change.'],
   ])('an edit answered %i says: %s', async (status, message) => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
     mocks.patch.mockResolvedValue(failed(status));
 
     await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
@@ -261,9 +267,9 @@ describe('PeoplePanel', () => {
     expect((await within(form).findByRole('alert')).textContent).toBe(message);
   });
 
-  it('hands a person over, then shows the reloaded list', async () => {
+  it('hands a person over, then leaves only the notice and the way back', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
     mocks.post.mockResolvedValue({ response: { status: 204, ok: true } });
     mocks.get.mockResolvedValue(ok([]));
 
@@ -277,9 +283,9 @@ describe('PeoplePanel', () => {
       params: { path: { id: sam.id } },
       body: { toManagerEmail: NEW_MANAGER },
     });
-    expect(await screen.findByText('You do not manage anyone yet.')).toBeDefined();
-    expect(screen.getByRole('status').textContent).toBe('Sam Doe handed over.');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My people' }));
+    expect(await screen.findByText('Sam Doe handed over.')).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Sam Doe' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Back to my people' }));
   });
 
   it.each([
@@ -290,7 +296,7 @@ describe('PeoplePanel', () => {
     [503, 'Bosco is busy. Please try again in a moment.'],
   ])('a hand-over answered %i says: %s', async (status, message) => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
     mocks.post.mockResolvedValue(failed(status));
 
     await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
@@ -318,11 +324,10 @@ describe('PeoplePanel', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My people' }));
   });
 
-  it('a write that cannot reach the API says so and keeps the input', async () => {
+  it('an add that cannot reach the API says so and keeps the input', async () => {
     const user = userEvent.setup();
     await renderLoaded([sam]);
     mocks.post.mockRejectedValue(new TypeError('network'));
-    mocks.patch.mockRejectedValue(new TypeError('network'));
 
     const add = screen.getByRole('form', { name: 'Add a person' });
     await user.type(within(add).getByLabelText('Name'), 'Kim Roe');
@@ -332,6 +337,13 @@ describe('PeoplePanel', () => {
       'Something went wrong. Please try again.',
     );
     expect((within(add).getByLabelText('Name') as HTMLInputElement).value).toBe('Kim Roe');
+  });
+
+  it('an edit or hand-over that cannot reach the API says so', async () => {
+    const user = userEvent.setup();
+    await renderPerson([sam]);
+    mocks.post.mockRejectedValue(new TypeError('network'));
+    mocks.patch.mockRejectedValue(new TypeError('network'));
 
     await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
     const edit = screen.getByRole('form', { name: 'Edit Sam Doe' });
@@ -351,30 +363,9 @@ describe('PeoplePanel', () => {
     );
   });
 
-  it('a failed edit clears the notice of an earlier action', async () => {
-    const user = userEvent.setup();
-    await renderLoaded([]);
-    mocks.post.mockResolvedValue(ok(sam, 201));
-    mocks.get.mockResolvedValue(ok([sam]));
-    const add = screen.getByRole('form', { name: 'Add a person' });
-    await user.type(within(add).getByLabelText('Name'), 'Sam Doe');
-    await user.type(within(add).getByLabelText('Email'), 'sam.doe@example.com');
-    await user.click(within(add).getByRole('button', { name: 'Add' }));
-    await screen.findByText('Sam Doe added.');
-    mocks.patch.mockResolvedValue(failed(409));
-
-    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
-    const edit = screen.getByRole('form', { name: 'Edit Sam Doe' });
-    await user.type(within(edit).getByLabelText('Name'), 'x');
-    await user.click(within(edit).getByRole('button', { name: 'Save' }));
-
-    await within(edit).findByRole('alert');
-    expect(screen.getByRole('status').textContent).toBe('');
-  });
-
   it("does not autofill the user's own email as the new manager's", async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
 
     await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
@@ -386,7 +377,7 @@ describe('PeoplePanel', () => {
 
   it('cancelling a hand-over sends nothing and returns focus to its button', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
 
     await user.click(screen.getByRole('button', { name: 'More actions for Sam Doe' }));
     await user.click(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
@@ -399,9 +390,9 @@ describe('PeoplePanel', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hand over Sam Doe' }));
   });
 
-  it('a 404 on an edit reloads the list so the stale row goes away', async () => {
+  it('a 404 on an edit reloads, then says the person is no longer mine', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam, kim]);
+    await renderPerson([sam, kim]);
     mocks.patch.mockResolvedValue(failed(404));
     mocks.get.mockResolvedValue(ok([kim]));
 
@@ -410,13 +401,65 @@ describe('PeoplePanel', () => {
     await user.type(within(form).getByLabelText('Name'), 'x');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(screen.queryByText(/Sam Doe/)).toBeNull());
-    expect(screen.getByText(/Kim Roe/)).toBeDefined();
+    expect(
+      await screen.findByText('This person is not (or no longer) one of your people.'),
+    ).toBeDefined();
+    expect(screen.queryByText(/Sam Doe/)).toBeNull();
+    expect(screen.queryByText(/Kim Roe/)).toBeNull();
+  });
+
+  it('a person page for someone not mine says so and links back to the list', async () => {
+    await renderPerson([kim]);
+
+    expect(screen.getByText('This person is not (or no longer) one of your people.')).toBeDefined();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Back to my people' }).getAttribute('href')).toBe(
+      '#people',
+    );
+  });
+
+  it('another person page starts afresh: no notice, no open form, no late answer', async () => {
+    const user = userEvent.setup();
+    let late: (result: Result) => void = () => undefined;
+    mocks.get.mockResolvedValue(ok([sam, kim]));
+    mocks.patch.mockResolvedValue(ok(sam));
+    const { rerender } = render(<PersonPage personId={sam.id} />);
+    await screen.findByRole('heading', { name: 'Sam Doe' });
+    // Sam's edit reloads, but that answer only arrives once Kim's page is on screen.
+    mocks.get.mockReturnValueOnce(new Promise<Result>((resolve) => (late = resolve)));
+    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
+    const form = screen.getByRole('form', { name: 'Edit Sam Doe' });
+    await user.type(within(form).getByLabelText('Name'), 'x');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
+
+    rerender(<PersonPage personId={kim.id} />);
+    expect(await screen.findByRole('heading', { name: 'Kim Roe' })).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('');
+    late(ok([sam]));
+
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(3));
+    expect(screen.getByRole('heading', { name: 'Kim Roe' })).toBeDefined();
+    expect(screen.queryByText(/not \(or no longer\) one of your people/)).toBeNull();
+  });
+
+  it('a person page that cannot load offers a retry', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockResolvedValueOnce(failed(500));
+    render(<PersonPage personId={sam.id} />);
+    await screen.findByRole('alert');
+    mocks.get.mockResolvedValue(ok([sam]));
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Sam Doe' })).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Back to my people' }));
   });
 
   it('a 404 on a hand-over reloads the list so the stale row goes away', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam, kim]);
+    await renderPerson([sam, kim]);
     mocks.post.mockResolvedValue(failed(404));
     mocks.get.mockResolvedValue(ok([kim]));
 
@@ -431,7 +474,7 @@ describe('PeoplePanel', () => {
 
   it('an edit form refuses typing while its save is pending', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
     let finish: (result: Result) => void = () => undefined;
     mocks.patch.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
 
@@ -448,7 +491,7 @@ describe('PeoplePanel', () => {
 
   it('keeps a form open while its write is pending', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam]);
+    await renderPerson([sam]);
     let finish: (result: Result) => void = () => undefined;
     mocks.post.mockReturnValue(new Promise<Result>((resolve) => (finish = resolve)));
 
@@ -464,9 +507,8 @@ describe('PeoplePanel', () => {
     expect(
       (screen.getByRole('button', { name: 'Edit Sam Doe' }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    mocks.get.mockResolvedValue(ok([]));
     finish({ response: { status: 204, ok: true } });
-    expect(await screen.findByText('You do not manage anyone yet.')).toBeDefined();
+    expect(await screen.findByText('Sam Doe handed over.')).toBeDefined();
   });
 
   it('a draft typed while a create is pending survives its success', async () => {
@@ -487,25 +529,25 @@ describe('PeoplePanel', () => {
     expect((within(form).getByLabelText('Name') as HTMLInputElement).value).toBe('Sam DoeK');
   });
 
-  it('an older reload that resolves last never replaces the newer list', async () => {
+  it('an older reload that resolves last never replaces the newer person', async () => {
     const user = userEvent.setup();
-    await renderLoaded([sam, kim]);
+    await renderPerson([sam]);
     let older: (result: Result) => void = () => undefined;
     mocks.patch.mockResolvedValue(ok(sam));
     mocks.get
       .mockReturnValueOnce(new Promise<Result>((resolve) => (older = resolve)))
-      .mockResolvedValueOnce(ok([{ ...kim, displayName: 'Kim Poe' }]));
+      .mockResolvedValueOnce(ok([{ ...sam, displayName: 'Sam Poe' }]));
 
-    for (const name of ['Sam Doe', 'Kim Roe']) {
-      await user.click(screen.getByRole('button', { name: `Edit ${name}` }));
-      const form = screen.getByRole('form', { name: `Edit ${name}` });
-      await user.type(within(form).getByLabelText('Name'), 'x');
+    for (const typed of ['x', 'y']) {
+      await user.click(screen.getByRole('button', { name: 'Edit Sam Doe' }));
+      const form = screen.getByRole('form', { name: 'Edit Sam Doe' });
+      await user.type(within(form).getByLabelText('Name'), typed);
       await user.click(within(form).getByRole('button', { name: 'Save' }));
     }
-    await screen.findByText(/Kim Poe/);
-    older(ok([sam, kim]));
+    await screen.findByRole('heading', { name: 'Sam Poe' });
+    older(ok([sam]));
 
     await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(3));
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Sam Poe' })).toBeDefined();
   });
 });

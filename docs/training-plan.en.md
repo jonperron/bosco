@@ -14,7 +14,7 @@ otherwise). Team budgets belong to the team's owner only.
 
 They show only while the career module runs.
 
-**People, "Training plan" button** (next to "1:1s"). The tab has three parts:
+**Person page, "Training plan" button** (next to "1:1s"). The tab has three parts:
 
 - Skills to grow: the person's career path (path, level now, goal level,
   target date, with a form to put them on a path or change it), then the
@@ -40,13 +40,13 @@ your teams; a spent one cannot be removed, and the error message explains it
 Next year, the totals and a form to set the allocated amount. Only the
 team's manager sees teams; the API refuses anyone else.
 
-**People, "Profile" button** (next to "1:1s" and "Training plan"). The career
+**Person page, "Profile" button** (next to "1:1s" and "Training plan"). The career
 section of the person: the levels of their path with the current and goal
 levels marked (read only: the placement is still edited on the training plan,
 which a button opens), the history (one line per objective done, newest
 first, with a button to the Objectives tab) and "Data on this record" (counts of 1:1s, objectives and training
 items). There is no core Profile tab yet: the section is its own toggle on the
-person row.
+person's page.
 
 Not on screen yet: assessments and the plan builder screens, the career path
 editor.
