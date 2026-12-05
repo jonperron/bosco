@@ -9,22 +9,19 @@ sources:
   - resource: repo://crates/bosco-core/src/key_rotation.rs
   - resource: repo://crates/bosco-core/tests/manager_keys.rs
   - resource: repo://crates/bosco-api/src/rotate_master_key.rs
-  - resource: repo://apps/api/src/crypto/manager-keys.service.ts
-  - resource: repo://apps/api/src/crypto/master-key-rotation.ts
-  - resource: repo://apps/api/src/crypto/master-key-state.filter.ts
-  - resource: repo://apps/api/src/crypto/rotate-master-key.command.ts
   - id: openwiki-source-04a6f178e08f3579f3e63a00
     resource: repo://crates/bosco-api/src/error.rs
   - id: openwiki-source-488b30e48657e3b8a29f5ac5
     resource: repo://crates/bosco-core/src/lib.rs
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T17:14:03.461Z
+generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
 ---
 
 # Manager keys and master key rotation in Rust
 
-Port of `apps/api/src/crypto/` (see [encryption](encryption.md)), on top of `bosco-crypto`
+Port of the removed Nest API's crypto services (see [encryption](encryption.md)), on top of `bosco-crypto`
 (format v3) and `bosco-db::manager_keys`. What a module uses (a manager's data key, encrypt and
 decrypt for a manager) is in `bosco-contract`; the master key operations are core-only, in
 [`bosco-core`](rust-core.md), which module crates cannot depend on. `GET` and

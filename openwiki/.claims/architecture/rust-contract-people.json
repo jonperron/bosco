@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1bae7da73fd5c1bc441bd0c473a524a7c48856e03e31587b51adfbfa8e2337e2",
+  "claims": [
+    {
+      "id": "claim_704346e8ff2b4ea388d309357f95e72a",
+      "statement": "A module's queued work, including the person.handed-over event rows, is allowed MODULE_MAX_ATTEMPTS = 4 runs: the first and 3 retries.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/module_jobs.rs#L14-L18",
+          "version": "repo-lines-v1:sha256:fc8b2d5a123adb3a75512a4b26006ab4cb7fd6d732590ecaabe3b69c212827ed:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTc1Mjc0N2FjODBiMDcwNWVlYjFkM2JlYjNjYWNmNGRkYTcwMTUwYzQ2MWU5MzI4MjAyMGI4NmE0YmFlODc2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDQ2MDg2MzI3OTQyYjRhMmI5MTRiMDNkODk1YzI2ZjFlOGU1YTA1NTZiMTE5OTI5OTZhOTc0MGI3ZDdhZTQxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGYyNmYzODFlYmJjZjJmNmQzN2IyNmEwNmI5YjY1MzViNjE0ZDc4ODZlMTEwODY4ZGE1YzMyMmUxYzQyMjY2OCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-05T17:14:03.461Z"
+  }
+}

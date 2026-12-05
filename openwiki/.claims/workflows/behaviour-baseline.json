@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:81a44eee7c8e25dc287cfcd9672d02eb26bfcafb6cdcfb603dd2b01642f58444",
+  "claims": [
+    {
+      "id": "claim_cf804135545542efb4523690a103a87d",
+      "statement": "The baseline test normalises the schema dump by dropping the -- Dumped from/by lines and the \\restrict keys, replacing the hashed module role prefix with bosco_m_<database>_ and app-user owners with <app user>; no schema is excluded from the dump.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/test/baseline/baseline.integration.test.ts#L49-L69",
+          "version": "repo-lines-v1:sha256:69cec6e4eae0a4216bf381c4336d59f05862a4bd95f16325d573a1d26638adb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjOGRlM2JiMmVmMTkyMTY3MzRkNGUwMjFmNDc5Y2RmNTFkOWFhN2VmYmFiMWFlYWExNmQ3NjcwN2U5Y2U5YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4Nzg1OWE3ZWUzMjNhNDUyZDNmZTNkY2RmN2FmMDU2MDIxMWFmYjg1ODJiNmNiODBmOTc0NDc0Y2NjZDZiY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNWMxODIwNDYzZDViMjNhYWEzNjMzMWY5NDFhNDg3YTJmNDE1NWVhOGVhNjJjMGIyOTI4Yjk4MTdlZTQyZDUifQ"
+        },
+        {
+          "resource": "repo://apps/api/test/baseline/baseline.integration.test.ts#L92-L101",
+          "version": "repo-lines-v1:sha256:e55a4ca612bce0652782b343a79444fcbffe98f67385b0cdda6fd785e9272232:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NWI5YTViOGJkNzc2YWUwNjk3MmIyMzQ1N2U1MzUwNGRkMjc3NzYyNDhmZjFhN2MzMzRhNmVkZDEzNTY2OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMzllMTZkY2I1YTAyODlmMTQ0MGJiMGNmOGQ1MmRiZTU4MWQyYWI2N2IzNmIzNDQwZWRmZjRmMWRmOGFlNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhNmViZDc5NmRjYmExMjg5ZjU4NTM1ZmVmNDlhNDdmMjcxZjM4YmFiZTc1MTNlZDVlOGFlYzEwYmIxZDgyYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMDkyYzcwZDUwMDA0OGJhODNkOWU1OGMzYTc2NzY3ODJlNzIwZGQyMDY0NzYzNWI5OTdkNTk3MjZjNTI2ZWEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-05T17:14:03.461Z"
+  }
+}

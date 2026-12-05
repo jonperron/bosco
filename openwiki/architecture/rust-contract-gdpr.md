@@ -15,19 +15,19 @@ sources:
   - resource: repo://crates/bosco-contract/tests/gdpr.rs
   - resource: repo://crates/bosco-core/tests/gdpr_erase.rs
   - resource: repo://crates/bosco-contract/tests/gdpr_baseline.rs
-  - resource: repo://apps/api/src/gdpr/person-export.service.ts
-  - resource: repo://apps/api/src/gdpr/person-erase.service.ts
-  - resource: repo://apps/api/src/gdpr/retention.service.ts
+  - resource: repo://crates/bosco-core/src/retention_job.rs
+  - id: openwiki-source-9e53fca8166cc9b8c3d4894a
+    resource: repo://crates/bosco-api/src/jobs.rs
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+    at: 2026-12-05T17:14:03.461Z
+generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
 ---
 
 # GDPR core in Rust (bosco-contract)
 
-`crates/bosco-contract/src/gdpr/` ports the services of `apps/api/src/gdpr/`
-(lot R4 step 6). It is a service layer only; the export route is
+`crates/bosco-contract/src/gdpr/` ports the GDPR services of the removed Nest
+API (lot R4 step 6). It is a service layer only; the export route is
 `bosco-api`'s `src/gdpr.rs` (see [Rust API crate](rust-api.md), GDPR export).
 The queries are `bosco-db`'s (`person_export`, `person_erase`, `audit_log`,
 `access::current_manager_of`); no new query. See [GDPR and audit](gdpr.md)
@@ -62,7 +62,7 @@ same camelCase keys in the same order, uuids as lowercase strings, times as
 `Date.toISOString()` (UTC, milliseconds, `Z`; Postgres' microseconds are
 dropped as Nest's `Date` drops them).
 
-`tests/gdpr_baseline.rs` seeds a throwaway database with the Nest seed,
+`tests/gdpr_baseline.rs` seeds a throwaway database with the demo seed,
 exports seed person 4 as the seeded manager, passes the baseline's `modules`
 through the module seam, and compares the whole document with
 `baseline/gdpr-export-demo.json` (run times normalised as in Nest's test):
@@ -172,9 +172,10 @@ others still run; the run then answers `RetentionFailed`. Only
 falls back to the Unix epoch (Postgres cannot store `time`'s minimum date),
 so it deletes nothing.
 
-Scheduling: Nest runs the purge as a pg-boss daily job
-(`ModuleJobs.daily('retention-purge')`, cron, `retryLimit: 0`). The Rust
-server runs it daily at 03:00 UTC from the `bosco_jobs` schedule (R6 step 3, see
+Scheduling: the core's `retention-purge` daily task
+(`bosco_core::retention_job`, Nest's former `ModuleJobs.daily('retention-purge')`)
+runs the purge, then deletes finished job rows past `JOB_RETENTION_DAYS`; the job
+runner runs it daily at 03:00 UTC from the `bosco_jobs` schedule (R6 step 3, see
 [Rust API crate](rust-api.md)).
 
 Module purge categories (`MODULE_RETENTION_DAYS`, lot R5 step 5):
@@ -261,4 +262,4 @@ DATABASE_URL=postgres://bosco:bosco@127.0.0.1:<port>/bosco \
   cargo test -p bosco-core --test gdpr_erase
 ```
 
-`gdpr_baseline` also needs `pnpm install` (it runs the Nest seed).
+`gdpr_baseline` also needs `pnpm install` (it runs the demo seed, `pnpm --filter @bosco/db db:seed`).

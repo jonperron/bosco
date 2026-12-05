@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f303da3cca75a106b9444102e87777e3e5cfc7dc402919ab1ced56ca0ee872ab",
+  "pageVersion": "sha256:0185bd263d2c518041a1671cb33033defd033bcee4fe30ca7069c503b5162680",
   "claims": [
     {
       "id": "claim_b8911dc86f0f4ee493382de6654bbae6",
       "statement": "REGISTERED_MODULES is a static list holding the career and example-notes modules, and BOSCO_MODULES naming a module that is not registered stops startup.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/modules.rs#L23-L65",
-          "version": "repo-lines-v1:sha256:055d16b969655a411005ff8996de940cf9a9afa00d54e6c778f3c82ced2cbd42:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWYzNGUxZDMyYWM5MmU3ODE4NjQ5ZGExMWUxMTE4YTBkOTNmZDlhZWQ0ZDJjODgyZmVkODA2ZjY4MzEyNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZjY3OTAxOGQ4ZjllZTFkYThjM2MyNWI0YWYxMmUwNjljYTgxNTFjNGNmM2ZlOTFhMDk4MGI5ZTNkYzlhYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMTY5Y2E3Y2VlNTJkM2U1MTVlYThkMWZlNGIzMzcxZDZjYzYxYjBhNjJkMWUxODUyNjQxOTNiYjY1MTEwZjkifQ"
+          "resource": "repo://crates/bosco-api/src/modules.rs#L23-L64",
+          "version": "repo-lines-v1:sha256:35f53b122a9bdcfb288c27cb9923dc83cde2e95ca757fab8bd7f491dd3696317:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWYzNGUxZDMyYWM5MmU3ODE4NjQ5ZGExMWUxMTE4YTBkOTNmZDlhZWQ0ZDJjODgyZmVkODA2ZjY4MzEyNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZjY3OTAxOGQ4ZjllZTFkYThjM2MyNWI0YWYxMmUwNjljYTgxNTFjNGNmM2ZlOTFhMDk4MGI5ZTNkYzlhYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMTY5Y2E3Y2VlNTJkM2U1MTVlYThkMWZlNGIzMzcxZDZjYzYxYjBhNjJkMWUxODUyNjQxOTNiYjY1MTEwZjkifQ"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "The module role is refused any read of the core schema and of the bosco_jobs queue with SQLSTATE 42501.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-db/tests/modules.rs#L120-L155",
-          "version": "repo-lines-v1:sha256:ade57c6562c694f2e6cf31b6501105a48e832cec788130739cb9238f25fcfb43:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZWUyNzY2ZWI5ZWI4OGE0YmFiZTM0NTk1YWQzMzhkNGQwOWUwOGE0YjcxNGNkZjBiMzZkOWFhZmM2MTJiZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0M2FkNmFmMmViZmViMWE0NjVjODc0YWIyMDFjMzkxNzY0YmIzNTY5MjYxZTVjYWViMDA1MmE2MWU2OGQ4ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5MDBmMjQzOTQxOTEzOGNjMGRkMTk5ODFkYzZiZmI4OTYzYmEzODUzZWNiMmRkYzU3N2E5YWFkZmE0NTY3NTUifQ"
+          "resource": "repo://crates/bosco-db/tests/modules.rs#L121-L143",
+          "version": "repo-lines-v1:sha256:15f7929d2ea598d359616c79d804366f92d5a6e25014a67ddbb4eca691c7a8a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxOTQ4NGVlZGYzNjRmYjhjMTJmMWViOThmYmY2YTliNGY2NTBmNDI3ODc0YThkNzM1OTAxMGFhZGU0MzFiYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhMWQ5Y2QxOTBmM2I4NjU1OWM5MzM5M2JkOGI5YjIzNDA3YWY4MDFhZTA5NTk0YzBmNDc3ZTQxODIyM2VmODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2N2ZlOGZlN2VmMjQ0ZjJkNjcxM2VkYzE1MDQyOThjZDJiM2M2ODUyYjAxYTkyNWY2MDIyNmJlYzVjMTUxY2UifQ"
         }
       ]
     },
@@ -117,6 +117,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T14:41:10.814Z"
+    "at": "2026-12-05T17:14:03.461Z"
   }
 }

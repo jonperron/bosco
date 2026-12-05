@@ -5,9 +5,9 @@ description: The first business module, Career - 1:1s, objectives, training plan
 tags: [module, career, one-on-one, objectives, training, specification]
 sources:
   - id: career-source-manager-keys
-    resource: repo://apps/api/src/crypto/manager-keys.service.ts
+    resource: repo://crates/bosco-contract/src/keys.rs
   - id: career-source-one-on-one-rights
-    resource: repo://apps/api/src/rights/one-on-one.ts
+    resource: repo://crates/bosco-contract/src/rights.rs
   - id: openwiki-source-5cae2828e1450cea4316aeb1
     resource: repo://crates/bosco-api/src/modules.rs
   - id: openwiki-source-527c4a453d1f181ccd8010c5
@@ -15,7 +15,7 @@ sources:
 generated: { by: "claude-code", at: "2026-11-30T00:00:00.000Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T12:51:12.137Z
+    at: 2026-12-05T17:14:03.461Z
 ---
 
 # Career module (Carrière)

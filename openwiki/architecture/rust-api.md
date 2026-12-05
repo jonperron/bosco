@@ -47,10 +47,10 @@ sources:
     resource: repo://Dockerfile
   - id: openwiki-source-0b2fbb001bfce963be344f52
     resource: repo://docs/install.en.md
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T14:41:10.814Z
+    at: 2026-12-05T17:14:03.461Z
 ---
 
 
@@ -155,7 +155,7 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
 
 ## Sign-in
 
-Same wire contract as Nest, so a login started on one server can end on the other:
+Same wire contract as the removed Nest API (cookie fields, routes and redirects):
 
 - `GET /api/auth/login[?silent=1]` redirects (302) to the issuer's authorization endpoint
   with `response_type=code`, `scope=openid email profile`, PKCE S256, `state`, `nonce`
