@@ -17,10 +17,13 @@ use axum::http::{Method, StatusCode};
 use bosco_contract::jobs::{JobRunner, RunnerConfig};
 use bosco_contract::module_jobs::publish_person_handed_over;
 use bosco_contract::people::PersonHandedOver;
-use bosco_contract::{ModuleServices, PgPool, RightsService};
+use bosco_contract::{
+    CoreContract, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest, ModuleRight,
+    ModuleServices, PgPool, RightsService,
+};
 use bosco_core::MasterKey;
 use bosco_module_fixture::{FIXTURE_FAILURES, FIXTURE_RUNS, FixtureRun};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use tokio::sync::Mutex as AsyncMutex;
 use uuid::Uuid;
 
@@ -80,13 +83,22 @@ fn start(install: &Install, pool: &PgPool, enabled: bool, logs: &Logs) -> JobRun
     } else {
         Vec::new()
     };
+    start_with(pool, &modules, config(), logs)
+}
+
+fn start_with(
+    pool: &PgPool,
+    modules: &[(&'static dyn Module, ModuleDatabase)],
+    config: RunnerConfig,
+    logs: &Logs,
+) -> JobRunner {
     let writer = logs.clone();
     let subscriber = tracing_subscriber::fmt()
         .with_ansi(false)
         .with_writer(move || writer.clone())
         .finish();
     tracing::subscriber::with_default(subscriber, || {
-        JobRunner::start(services(pool), &modules, config())
+        JobRunner::start(services(pool), modules, config)
     })
 }
 
@@ -445,6 +457,121 @@ async fn two_runners_run_each_job_and_event_exactly_once() {
         assert!(
             logs.lines().iter().all(|line| !line.contains("failed")),
             "no run failed"
+        );
+    })
+    .await;
+}
+
+/// A module on the fixture's queue whose `record` panics, or never returns.
+struct Misbehaving {
+    panics: bool,
+}
+
+static MISBEHAVING: ModuleManifest = ModuleManifest {
+    name: "fixture",
+    version: "0.0.1",
+    rights: &[ModuleRight::Jobs],
+    migrations: bosco_module_fixture::MIGRATIONS,
+    events: &[],
+    jobs: &["record"],
+    purge: false,
+};
+
+impl Module for Misbehaving {
+    fn manifest(&self) -> &'static ModuleManifest {
+        &MISBEHAVING
+    }
+
+    fn run_job<'a>(
+        &'a self,
+        _name: &'a str,
+        _data: &'a Map<String, Value>,
+        _core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move {
+            if self.panics {
+                panic!("the handler panicked on purpose");
+            }
+            std::future::pending().await
+        })
+    }
+}
+
+static PANICS: Misbehaving = Misbehaving { panics: true };
+static HANGS: Misbehaving = Misbehaving { panics: false };
+
+/// Runs one `record` on `module` with `lease`; answers the job's state and the logs.
+async fn run_misbehaving(
+    install: &Install,
+    module: &'static Misbehaving,
+    lease: Duration,
+) -> ((String, i32, Option<String>), Vec<String>) {
+    drop_events(&install.pool).await;
+    queue_record(install, &install.current, "").await;
+    let db = install.enabled().hosted[0].1.clone();
+    let logs = Logs::default();
+    let config = RunnerConfig { lease, ..config() };
+    let runner = start_with(&install.pool, &[(module, db)], config, &logs);
+    let started = Instant::now();
+    while job_state(&install.pool, "job").await.2.is_none() {
+        assert!(started.elapsed() < Duration::from_secs(30), "failed");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    runner.stop().await;
+    (job_state(&install.pool, "job").await, logs.lines())
+}
+
+#[tokio::test]
+async fn a_panicking_handler_fails_its_job_and_the_runner_goes_on() {
+    let _serial = SERIAL.lock().await;
+    with_install(|install| async move {
+        let (state, logs) = run_misbehaving(&install, &PANICS, Duration::from_secs(900)).await;
+        let message = "HandlerPanicked: The handler panicked.";
+        assert_eq!(state, ("pending".to_owned(), 1, Some(message.to_owned())));
+        assert!(
+            logs.iter()
+                .any(|line| line.contains("WARN") && line.contains(message)),
+            "logged: {logs:#?}"
+        );
+        assert!(
+            !logs.iter().any(|line| line.contains("ended abnormally")),
+            "the runner survived: {logs:#?}"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_handler_past_its_lease_fails_its_job() {
+    let _serial = SERIAL.lock().await;
+    with_install(|install| async move {
+        let (state, logs) = run_misbehaving(&install, &HANGS, Duration::from_secs(1)).await;
+        let message = "HandlerTimedOut: The handler ran past its lease.";
+        assert_eq!(state, ("pending".to_owned(), 1, Some(message.to_owned())));
+        assert!(
+            logs.iter()
+                .any(|line| line.contains("WARN") && line.contains(message)),
+            "logged: {logs:#?}"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_dropped_runner_stops_instead_of_spinning() {
+    let _serial = SERIAL.lock().await;
+    with_install(|install| async move {
+        drop_events(&install.pool).await;
+        let logs = Logs::default();
+        drop(start(&install, &install.pool, true, &logs));
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        queue_record(&install, &install.current, "").await;
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!(
+            job_state(&install.pool, "job").await,
+            ("pending".to_owned(), 0, None),
+            "nothing runs once the handle is gone"
         );
     })
     .await;
