@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from bosco_jobs.job\n               where manager_id = $1\n                  or last_error like '%' || $1::text || '%'\n                  or exists (\n                    select 1 from jsonb_path_query(data, 'strict $.** ? (@.type() == \"string\")') as value\n                    where lower(value #>> '{}') = $1::text)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8137890c3cac410aa4f817189c58d83c8dc74bf9f75fed14405a19bfa102d7b7"
+}

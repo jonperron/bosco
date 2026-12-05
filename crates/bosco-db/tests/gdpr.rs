@@ -681,6 +681,13 @@ async fn erasing_a_person_deletes_the_jobs_naming_them_and_only_those() {
         .await;
         let finished = queue_job(&f.pool, Some(f.current), json!({ "subject": target })).await;
         finish_job(&f.pool, finished, "done").await;
+        // A module may write the id in uppercase.
+        let uppercase = queue_job(
+            &f.pool,
+            Some(f.current),
+            json!({ "personId": target.to_uppercase() }),
+        )
+        .await;
         let other_person = queue_job(
             &f.pool,
             Some(f.current),
@@ -708,7 +715,7 @@ async fn erasing_a_person_deletes_the_jobs_naming_them_and_only_those() {
             .unwrap();
         checked.erase_core().await.unwrap().commit().await.unwrap();
 
-        for id in [pending, nested, finished, failed] {
+        for id in [pending, nested, finished, failed, uppercase] {
             assert!(!job_exists(&f.pool, id).await, "{id}");
         }
         for id in [other_person, no_person, lookalike] {
