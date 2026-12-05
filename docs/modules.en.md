@@ -100,7 +100,11 @@ startup. Modules get no queue handle, and module roles cannot read the schema
    `_`, at most 64 bytes), at any depth. Any other string, ciphertext
    included, is refused (`ContractError::JobDataNotIds`, a plain 500 over
    HTTP that echoes nothing). A job whose handler returns it fails for good, with no retry. Numbers are not checked: never store a
-   personal value as a number. The module implements `Module::run_job`,
+   personal value as a number. `enqueue` refuses to queue a job for an erased manager (401
+   `manager_gone`) or whose data names an erased person (404), and answers
+   503 `people_writes_busy` (`Retry-After: 5`) while a people write holds the
+   lock; a module holding that lock in its own transaction should enqueue
+   before taking it. The module implements `Module::run_job`,
    which runs with the contract of the manager who queued the job; data the
    module writes never chooses the manager.
 7. Handlers. `handle_event` and `run_job` get `(input, core, db)`, where

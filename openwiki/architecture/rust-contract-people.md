@@ -57,7 +57,8 @@ order) on queue `bosco-module.<name>`, with up to 4 runs (the first plus 3
 retries, `MODULE_MAX_ATTEMPTS`, as Nest's `retryLimit: 3`). The Rust
 `JobRunner` (`jobs.rs`, step 2) runs the rows through `Module::handle_event`
 and `run_job`; `serve` starts it (step 3).
-`CoreContract::enqueue` writes `bosco_jobs` the same way.
+`CoreContract::enqueue` writes `bosco_jobs` in its own core transaction,
+holding the people-writes lock shared (see [modules](modules.md), GDPR).
 
 ## Field rules
 
