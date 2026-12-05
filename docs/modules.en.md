@@ -99,7 +99,7 @@ startup. Modules get no queue handle, and module roles cannot read the schema
    keys that are ASCII identifiers (letter first, then letters, digits or
    `_`, at most 64 bytes), at any depth. Any other string, ciphertext
    included, is refused (`ContractError::JobDataNotIds`, a plain 500 over
-   HTTP that echoes nothing). Numbers are not checked: never store a
+   HTTP that echoes nothing). A job whose handler returns it fails for good, with no retry. Numbers are not checked: never store a
    personal value as a number. The module implements `Module::run_job`,
    which runs with the contract of the manager who queued the job; data the
    module writes never chooses the manager.

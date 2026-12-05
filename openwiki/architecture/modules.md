@@ -68,7 +68,7 @@ handlers. Its routes get two things from the core:
   numbers, booleans, null and hyphenated UUID strings (any case) under ASCII
   identifier keys (letter first, letters/digits/`_`, at most 64 bytes), at any
   depth; otherwise `ContractError::JobDataNotIds` (a plain 500 over HTTP,
-  nothing echoed). Numbers are not checked: modules must not store personal
+  nothing echoed); a job whose handler returns it fails for good, with no retry. Numbers are not checked: modules must not store personal
   values as numbers. Ciphertext strings are refused. The handler gets the contract
   of the manager who queued it; module-written data never chooses the
   manager. A job whose manager is no longer a manager fails at once.

@@ -106,7 +106,7 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
    des clés identifiants ASCII (une lettre d'abord, puis lettres, chiffres
    ou `_`, 64 octets au plus), à toute profondeur. Toute autre chaîne, chiffré
    compris, est refusée (`ContractError::JobDataNotIds`, un 500 simple en
-   HTTP, sans rien renvoyer). Les nombres ne sont pas contrôlés : ne
+   HTTP, sans rien renvoyer). Une tâche dont le gestionnaire la renvoie échoue définitivement, sans nouvel essai. Les nombres ne sont pas contrôlés : ne
    stockez jamais une valeur personnelle sous forme de nombre. Le module implémente `Module::run_job`, qui s'exécute avec
    le contrat du manager qui a mis la tâche en file ; les données écrites par
    le module ne choisissent jamais le manager.

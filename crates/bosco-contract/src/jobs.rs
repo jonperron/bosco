@@ -116,13 +116,16 @@ enum RunFailure {
 }
 
 impl RunFailure {
-    /// A retry cannot help: the manager is gone for good, or their mail cap is reached (the
-    /// backoff retries would all land inside the hour and only spend attempts).
+    /// A retry cannot help: the manager is gone for good, their mail cap is reached (the
+    /// backoff retries would all land inside the hour and only spend attempts), or the handler
+    /// queued job data the contract refuses (the same data is refused on every run).
     fn is_final(&self) -> bool {
         matches!(
             self,
             Self::ManagerGone
-                | Self::Module(ModuleError::Contract(ContractError::MailRateLimited { .. }))
+                | Self::Module(ModuleError::Contract(
+                    ContractError::MailRateLimited { .. } | ContractError::JobDataNotIds
+                ))
         )
     }
 
@@ -433,6 +436,11 @@ mod tests {
         for (failure, expected, case) in [
             (RunFailure::ManagerGone, true, "manager gone"),
             (RunFailure::Module(limited.into()), true, "mail cap"),
+            (
+                RunFailure::Module(ContractError::JobDataNotIds.into()),
+                true,
+                "job data with text",
+            ),
             (
                 RunFailure::Module(ContractError::MailFailed.into()),
                 false,
