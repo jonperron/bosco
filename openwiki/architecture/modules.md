@@ -83,8 +83,10 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   rolled back handover queues nothing (`bosco-contract` `module_jobs`, see
   [people in Rust](rust-contract-people.md)). Handlers get the previous
   manager's contract, which no longer finds the person.
-- `enqueue(name, data?)`: JSON object up to 64 KiB, stored in plain text in
-  `bosco_jobs.job` (ids or ciphertext only). The handler gets the contract
+- `enqueue(name, data?)`: JSON object up to 64 KiB (`data` is optional in the
+  Nest API; the Rust `CoreContract::enqueue` requires it, a `Map<String,
+  Value>`), stored unchanged in plain text in `bosco_jobs.job`. Modules must
+  pass ids or ciphertext only: the core does not check it. The handler gets the contract
   of the manager who queued it; module-written data never chooses the
   manager. A job whose manager is no longer a manager fails at once.
 - The queue is a core migration (schema `bosco_jobs`, tables `job` and
@@ -106,7 +108,11 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   (pending jobs are never pruned) and run when it is enabled again.
 - GDPR: `bosco_jobs.job` rows carry the manager id and module data; the
   erasure of a person or a manager deletes the rows queued for them or whose
-  data names their id; the export does not include job rows.
+  data holds their id as a string value (or whose `last_error` names it), so
+  personal fields a module wrongly put in plain text are not erased; the
+  export does not include job rows. `enqueue` takes no erasure lock: a job
+  enqueued concurrently and committed after the erasure's delete can survive
+  it.
 - A module note write racing an erasure can leave an orphan note: module
   writes do not take the people lock. A write by the erasing manager during
   an erasure can survive it, and free text naming a person is not erased

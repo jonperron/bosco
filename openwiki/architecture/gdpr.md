@@ -204,8 +204,8 @@ Settings in `.env`, days from 1 to 9999:
   optional `purge` hook as the module's role (see [Module
   framework](modules.md)); startup refuses a module without a hook.
 - `JOB_RETENTION_DAYS` (7, never off): the daily job deletes finished
-  `bosco_jobs` rows older than it, whose payloads name person ids; pending
-  rows are kept (Nest mapped it to pg-boss `deleteAfterSeconds`).
+  `bosco_jobs` rows older than it, whatever their payload (payloads name
+  person ids); pending rows are kept (Nest mapped it to pg-boss `deleteAfterSeconds`).
 
 Each enabled category appends one audit row `purge` (actor null, subject
 null, `module` set for a module), with purpose `audit-log deleted=N`,
