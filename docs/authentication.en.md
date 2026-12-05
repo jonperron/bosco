@@ -52,7 +52,7 @@ Limits:
 
 ### In the web app
 
-The home page's Account panel shows "Working as Local manager (local
+The Settings page's (`#settings`) Account panel shows "Working as Local manager (local
 mode)". There is no sign-in link and no sign-out button.
 
 ## Google mode
@@ -148,7 +148,7 @@ first refusal in a window logs a warning with the account id.
 
 ### In the web app
 
-The home page's Account panel asks `GET /api/auth/me` who is signed in:
+The Settings page's (`#settings`) Account panel asks `GET /api/auth/me` who is signed in:
 
 - signed out (401): a "Sign in with Google" link to `/api/auth/login`;
 - signed in: the manager's name and email, and a "Sign out" button

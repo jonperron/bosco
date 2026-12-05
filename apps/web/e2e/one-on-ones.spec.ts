@@ -9,7 +9,7 @@ test('local mode: the manager starts a 1:1, fills it in, and finds it again', as
   // Unique per run: the e2e database may outlive one run.
   const run = randomUUID().slice(0, 8);
   const person = `Personne ${run}`;
-  await page.goto('/');
+  await page.goto('/#people');
 
   await ensureManagerKey(page, baseURL);
 

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Account } from './auth-panel';
+import type { Page } from './current-page';
 import { initialsOf } from './initials';
 
 /** A 24x24 stroke icon, decorative: the text beside it carries the meaning. */
@@ -28,10 +29,21 @@ interface SidebarProps {
   account: Account | null;
   /** The career module runs: its Career & training screens are listed. */
   careerEnabled?: boolean;
+  /** The page on screen: its link is marked current. */
+  currentPage?: Page;
+}
+
+/** Marks the link to the page on screen for assistive technology and the highlight. */
+function current(page: Page, currentPage: Page): { 'aria-current'?: 'page' } {
+  return page === currentPage ? { 'aria-current': 'page' } : {};
 }
 
 /** The navy sidebar: brand, the screens that exist, and the signed-in manager at the bottom. */
-export default function Sidebar({ account, careerEnabled = false }: SidebarProps) {
+export default function Sidebar({
+  account,
+  careerEnabled = false,
+  currentPage = 'home',
+}: SidebarProps) {
   const { t } = useTranslation();
 
   // "bosco" is the brand: it stays invariant across locales.
@@ -46,8 +58,7 @@ export default function Sidebar({ account, careerEnabled = false }: SidebarProps
       </span>
       <ul>
         <li>
-          {/* Every screen is a section of this one page: it stays the current page. */}
-          <a href="#home" aria-current="page">
+          <a href="#home" {...current('home', currentPage)}>
             <Icon size={18}>
               <rect x="3" y="4" width="18" height="17" rx="2" />
               <path d="M3 9h18M8 2v4M16 2v4" />
@@ -58,7 +69,7 @@ export default function Sidebar({ account, careerEnabled = false }: SidebarProps
         {account !== null && (
           <>
             <li>
-              <a href="#people">
+              <a href="#people" {...current('people', currentPage)}>
                 <Icon size={18}>
                   <circle cx="9" cy="8" r="4" />
                   <path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6" />
@@ -67,7 +78,7 @@ export default function Sidebar({ account, careerEnabled = false }: SidebarProps
               </a>
             </li>
             <li>
-              <a href="#teams">
+              <a href="#teams" {...current('teams', currentPage)}>
                 <Icon size={18}>
                   <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
                 </Icon>
@@ -76,7 +87,7 @@ export default function Sidebar({ account, careerEnabled = false }: SidebarProps
             </li>
             {careerEnabled && (
               <li>
-                <a href="#plan-builder">
+                <a href="#plan-builder" {...current('plan-builder', currentPage)}>
                   <Icon size={18}>
                     <path d="M4 20 10 14l4 4 6-8M14 10h6v6" />
                   </Icon>
@@ -85,12 +96,14 @@ export default function Sidebar({ account, careerEnabled = false }: SidebarProps
               </li>
             )}
             <li>
-              <a href="#encryption-key">
+              <a href="#settings" {...current('settings', currentPage)}>
                 <Icon size={18}>
-                  <circle cx="7.5" cy="15.5" r="4.5" />
-                  <path d="M10.7 12.3 21 2M16 7l3 3M18 5l2 2" />
+                  <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+                  <circle cx="16" cy="6" r="2" />
+                  <circle cx="10" cy="12" r="2" />
+                  <circle cx="18" cy="18" r="2" />
                 </Icon>
-                {t('managerKey.title')}
+                {t('nav.settings')}
               </a>
             </li>
           </>

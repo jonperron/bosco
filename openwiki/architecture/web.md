@@ -36,12 +36,17 @@ verified:
 
 # Web application (React + Vite) and i18n
 
-`apps/web` (`@bosco/web`) is the React 19 + Vite frontend. For now it is a
-single home page, a "Today" view: a localised date and greeting, the
-career 1:1 cards when that module is enabled, "My people" and "Teams" while a
-manager is signed in, then the Account panel (sign-in and sign-out), a
-language switch and the API health. There is no router: each screen is a section of the home
-page. In production it is built to `apps/web/dist` and served by the API
+`apps/web` (`@bosco/web`) is the React 19 + Vite frontend. It has one page per
+screen in one Vite app, selected by the URL hash (no router, see
+`src/current-page.ts`): Today (no hash, `#home` or any unknown hash: a
+localised date and greeting, plus the career 1:1 cards when that module is
+enabled), `#people`, `#teams`, `#plan-builder` (career module only; falls
+back to Today when it is off) and `#settings` (Account panel with sign-in and
+sign-out, encryption key panel, language switch and API health).
+`#encryption-key` opens Settings. Signed out, every hash shows Today with the
+sign-in card, language and health, and the hash is kept so signing in lands
+on the requested page. Switching pages unmounts the previous page's panels,
+so an unsaved form is dropped. In production it is built to `apps/web/dist` and served by the API
 (see [API application](api.md)).
 
 ## Entry and rendering
@@ -58,8 +63,9 @@ page. In production it is built to `apps/web/dist` and served by the API
   translated `nav.label`: "Main navigation" in English, "Navigation
   principale" in French) with the bosco anchor logo, an icon per entry, the signed-in manager (initials,
   name, e-mail) at the bottom, and links only to screens
-  that exist (Home, and "My people" and "Teams" once signed in, in-page
-  `#people` and `#teams` links),
+  that exist (Today, and once signed in "My people", "Teams", "Plan builder"
+  when the career module runs, and "Settings", as `#` links; the current
+  page is marked),
   then the main column with the cards. At phone width the sidebar wraps
   above the content.
 - `src/app.css` (imported by `main.tsx`) holds the global look: one sea-teal
@@ -125,14 +131,14 @@ authentication guide, `docs/authentication.en.md`):
 ## Encryption key panel
 
 `src/crypto/manager-key-panel.tsx` (calls in `manager-key-api.ts`), shown by
-`HomePage` to a signed-in manager: it reads `GET /api/manager-key`, offers to
+the Settings page to a signed-in manager: it reads `GET /api/manager-key`, offers to
 create the key (`POST /api/manager-key`, which answers 204 with no body).
 When the API reports encryption unavailable,
 the panel says so instead of offering creation.
 
 ## My people
 
-`src/people/` is the manager's people screen, shown by `HomePage` only once
+`src/people/` is the manager's people screen, shown by `HomePage` on `#people`, only once
 `AuthPanel` reports a signed-in manager (`onSignedInChange`):
 
 - `people-api.ts` wraps the typed client calls: `GET /api/people`,
@@ -174,7 +180,7 @@ the panel says so instead of offering creation.
 
 ## Teams
 
-`src/teams/` is the manager's teams screen, shown with "My people" once a
+`src/teams/` is the manager's teams screen, shown on `#teams` once a
 manager is signed in. Only the owning manager ever sees a team (the API
 answers 404 to anyone else), so there is no owner field: it is always the
 signed-in manager. The section says that membership only scopes the data

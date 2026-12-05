@@ -7,7 +7,7 @@ test('local mode: the manager downloads the export of a person they manage', asy
   // Unique per run: the e2e database may outlive one run.
   const run = randomUUID().slice(0, 8);
   const email = `e2e.${run}@example.com`;
-  await page.goto('/');
+  await page.goto('/#people');
 
   const form = page.getByRole('form', { name: 'Ajouter une personne' });
   await form.getByLabel('Nom').fill(`Export ${run}`);
@@ -32,7 +32,7 @@ test('local mode: the manager downloads the export of a person they manage', asy
 test('local mode: the manager erases a person they manage, after confirming', async ({ page }) => {
   const run = randomUUID().slice(0, 8);
   const name = `Erase ${run}`;
-  await page.goto('/');
+  await page.goto('/#people');
 
   const form = page.getByRole('form', { name: 'Ajouter une personne' });
   await form.getByLabel('Nom').fill(name);

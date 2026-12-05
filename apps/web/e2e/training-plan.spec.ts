@@ -10,7 +10,7 @@ test('local mode: the manager sets a team budget, then charges a training item t
   const person = `Apprenant ${run}`;
   const team = `Formation ${run}`;
   const year = new Date().getFullYear();
-  await page.goto('/');
+  await page.goto('/#people');
 
   const addPerson = page.getByRole('form', { name: 'Ajouter une personne' });
   await addPerson.getByLabel('Nom').fill(person);
@@ -18,6 +18,10 @@ test('local mode: the manager sets a team budget, then charges a training item t
   await addPerson.getByRole('button', { name: 'Ajouter' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: person })).toBeVisible();
 
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: 'Équipes' })
+    .click();
   const teams = page.locator('#teams');
   const newTeam = teams.getByRole('form', { name: 'Nouvelle équipe' });
   await newTeam.getByLabel('Nom de l’équipe').fill(team);
@@ -32,6 +36,11 @@ test('local mode: the manager sets a team budget, then charges a training item t
   await budget.getByLabel('Alloué (EUR)').fill('5000');
   await budget.getByRole('button', { name: 'Enregistrer le budget' }).click();
   await expect(teams.getByText('Budget enregistré.')).toBeVisible();
+
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: 'Mes personnes' })
+    .click();
 
   await page.getByRole('button', { name: `Plan de formation de ${person}` }).click();
   const tab = page.getByRole('region', { name: `Plan de formation de ${person}` });

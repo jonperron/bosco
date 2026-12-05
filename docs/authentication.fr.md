@@ -56,7 +56,7 @@ Limites :
 
 ### Dans l'application web
 
-Le panneau Compte de la page d'accueil affiche « Vous travaillez en tant
+Le panneau Compte de la page Paramètres (`#settings`) affiche « Vous travaillez en tant
 que Local manager (mode local) ». Pas de lien de connexion, ni de bouton de
 déconnexion.
 
@@ -159,7 +159,7 @@ d'une fenêtre journalise un avertissement avec l'identifiant du compte.
 
 ### Dans l'application web
 
-Le panneau Compte de la page d'accueil demande à `GET /api/auth/me` qui est
+Le panneau Compte de la page Paramètres (`#settings`) demande à `GET /api/auth/me` qui est
 connecté :
 
 - déconnecté (401) : un lien « Se connecter avec Google » vers
