@@ -28,6 +28,7 @@ use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tracing::{error, info, warn};
 
+mod healthcheck;
 mod rotate_master_key;
 
 #[derive(Debug, thiserror::Error)]
@@ -59,6 +60,9 @@ fn main() -> ExitCode {
         .collect();
     if let Some(("rotate-master-key", rest)) = args.split_first().map(|(c, r)| (c.as_str(), r)) {
         return rotate_master_key::main(rest);
+    }
+    if args.first().is_some_and(|command| command == "healthcheck") {
+        return healthcheck::main();
     }
     init_logging();
     let runtime = match tokio::runtime::Runtime::new() {
