@@ -266,6 +266,11 @@ impl Runner {
         };
         // The manager the core stored with the job; nothing in its data counts.
         let manager = job.manager_id.ok_or(RunFailure::Malformed)?;
+        if let Work::Event(ModuleEvent::PersonHandedOver(event)) = &work
+            && event.previous_manager_id != manager
+        {
+            return Err(RunFailure::Malformed);
+        }
         let core = self
             .services
             .background_contract(manifest, manager)
