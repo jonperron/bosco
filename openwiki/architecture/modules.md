@@ -64,8 +64,12 @@ handlers. Its routes get two things from the core:
   manager's contract, which no longer finds the person.
 - `CoreContract::enqueue(name, data)`: checks the `jobs` right and that the
   manifest declares `name`, then stores `data` (a JSON object, a
-  `Map<String, Value>`, up to 64 KiB) unchanged in plain text in `bosco_jobs.job`. Modules must
-  pass ids or ciphertext only: the core does not check it. The handler gets the contract
+  `Map<String, Value>`, up to 64 KiB) unchanged in plain text in `bosco_jobs.job`, but only if it holds
+  numbers, booleans, null and hyphenated UUID strings (any case) under ASCII
+  identifier keys (letter first, letters/digits/`_`, at most 64 bytes), at any
+  depth; otherwise `ContractError::JobDataNotIds` (a plain 500 over HTTP,
+  nothing echoed). Numbers are not checked: modules must not store personal
+  values as numbers. Ciphertext strings are refused. The handler gets the contract
   of the manager who queued it; module-written data never chooses the
   manager. A job whose manager is no longer a manager fails at once.
 - The queue is a core migration (schema `bosco_jobs`, tables `job` and
@@ -82,8 +86,9 @@ handlers. Its routes get two things from the core:
   (pending jobs are never pruned) and run when it is enabled again.
 - GDPR: `bosco_jobs.job` rows carry the manager id and module data; the
   erasure of a person or a manager deletes the rows queued for them or whose
-  data holds their id as a string value (or whose `last_error` names it), so
-  personal fields a module wrongly put in plain text are not erased; the
+  data holds their id as a string value (or whose `last_error` names it);
+  `enqueue` accepts only id strings, so that match covers every string in a
+  job (a personal value stored as a number is not caught); the
   export does not include job rows. `enqueue` takes no erasure lock: a job
   enqueued concurrently and committed after the erasure's delete can survive
   it.

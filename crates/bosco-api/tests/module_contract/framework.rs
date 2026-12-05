@@ -186,3 +186,42 @@ async fn queues_a_job_for_the_queuing_manager_whatever_its_data_claims() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn refuses_job_data_with_text_and_the_erasure_deletes_the_jobs_naming_the_person() {
+    with_install(|install| async move {
+        let app = install.app(true);
+        // Text with no person id in it: an erasure's id match could never find this job.
+        let (status, _) = call(
+            &app,
+            Method::POST,
+            &format!("{BASE}/jobs/Target%20Person"),
+            &install.current,
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "text refused");
+        let path = format!(
+            "{BASE}/jobs/{}?claim={}",
+            install.target, install.current_id
+        );
+        let (status, _) = call(&app, Method::POST, &path, &install.current, None).await;
+        assert_eq!(status, StatusCode::CREATED, "ids queued");
+
+        let erase = format!("/api/people/{}", install.target);
+        let (status, _) = call(&app, Method::DELETE, &erase, &install.current, None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "erased");
+        let left: Vec<Value> = sqlx::query_scalar(
+            "select data from bosco_jobs.job where queue = 'bosco-module.fixture'",
+        )
+        .fetch_all(&install.pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            left,
+            Vec::<Value>::new(),
+            "no job left that names the person"
+        );
+    })
+    .await;
+}

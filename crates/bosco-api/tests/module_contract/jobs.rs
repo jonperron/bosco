@@ -33,6 +33,14 @@ static SERIAL: AsyncMutex<()> = AsyncMutex::const_new(());
 
 const QUEUE: &str = "bosco-module.fixture";
 
+/// A claim that names no one: job data holds ids only, never text.
+const NO_CLAIM: &str = "00000000-0000-0000-0000-000000000000";
+
+/// The claim that tells job `n` apart from the others.
+fn nth_claim(n: usize) -> String {
+    Uuid::from_u128(n as u128).to_string()
+}
+
 /// Fast polling for the tests; the production lease and grace.
 fn config() -> RunnerConfig {
     RunnerConfig {
@@ -250,7 +258,7 @@ async fn a_failing_job_is_retried_then_given_up_with_warn_then_error_logs() {
     let _serial = SERIAL.lock().await;
     with_install(|install| async move {
         drop_events(&install.pool).await;
-        queue_record(&install, &install.current, "").await;
+        queue_record(&install, &install.current, NO_CLAIM).await;
         let id: Uuid = sqlx::query_scalar("select id from bosco_jobs.job where kind = 'job'")
             .fetch_one(&install.pool)
             .await
@@ -316,7 +324,7 @@ async fn a_disabled_modules_work_waits_and_runs_once_it_is_enabled() {
     let _serial = SERIAL.lock().await;
     with_install(|install| async move {
         drop_events(&install.pool).await;
-        queue_record(&install, &install.current, "").await;
+        queue_record(&install, &install.current, NO_CLAIM).await;
         let logs = Logs::default();
         let disabled = start(&install, &install.pool, false, &logs);
         tokio::time::sleep(Duration::from_millis(500)).await;
@@ -342,7 +350,7 @@ async fn a_job_whose_manager_is_no_longer_a_manager_fails() {
     let _serial = SERIAL.lock().await;
     with_install(|install| async move {
         drop_events(&install.pool).await;
-        queue_record(&install, &install.current, "").await;
+        queue_record(&install, &install.current, NO_CLAIM).await;
         // As after their erasure: no account names the person any more.
         sqlx::query("delete from core.account where person_id = $1::uuid")
             .bind(&install.current_id)
@@ -448,7 +456,7 @@ async fn two_runners_run_each_job_and_event_exactly_once() {
         }
         tx.commit().await.unwrap();
         for n in 0..JOBS {
-            queue_record(&install, &install.current, &n.to_string()).await;
+            queue_record(&install, &install.current, &nth_claim(n)).await;
         }
         // The crashed run: it took one job, its lease ends in 1 s, and it never reports back.
         let crashed: Uuid = sqlx::query_scalar(
@@ -560,8 +568,8 @@ async fn run_misbehaving(
 ) -> ((String, i32, Option<String>), Vec<String>) {
     drop_events(&install.pool).await;
     // Two jobs: the runner must survive the first to reach the second.
-    queue_record(install, &install.current, "").await;
-    queue_record(install, &install.current, "").await;
+    queue_record(install, &install.current, NO_CLAIM).await;
+    queue_record(install, &install.current, NO_CLAIM).await;
     let db = install.enabled().hosted[0].1.clone();
     let logs = Logs::default();
     let config = RunnerConfig { lease, ..config() };
@@ -651,7 +659,7 @@ async fn a_dropped_runner_finishes_the_running_job_and_leaves_the_rest_pending()
     with_install(|install| async move {
         drop_events(&install.pool).await;
         for n in 0..4 {
-            queue_record(&install, &install.current, &n.to_string()).await;
+            queue_record(&install, &install.current, &nth_claim(n)).await;
         }
         SLOW_RUNS.store(0, Ordering::SeqCst);
         let db = install.enabled().hosted[0].1.clone();
@@ -685,7 +693,7 @@ async fn a_dropped_runner_stops_instead_of_spinning() {
         let logs = Logs::default();
         drop(start(&install, &install.pool, true, &logs));
         tokio::time::sleep(Duration::from_millis(200)).await;
-        queue_record(&install, &install.current, "").await;
+        queue_record(&install, &install.current, NO_CLAIM).await;
         tokio::time::sleep(Duration::from_millis(500)).await;
         assert_eq!(
             job_state(&install.pool, "job").await,

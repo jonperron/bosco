@@ -179,7 +179,9 @@ local mode does not offer self-deletion.
 
 In the Rust core, `erase_core` deletes
 `bosco_jobs.job` rows whose `manager_id` is the erased person, whose `data` holds the id as a JSON
-string value, or whose `last_error` contains it; the Rust job runner serves that queue. A concurrent note write racing an erasure can leave an orphan
+string value, or whose `last_error` contains it; the Rust job runner serves that queue.
+`CoreContract::enqueue` accepts only numbers, booleans, null and UUID strings in job data
+(`JobDataNotIds` otherwise), so the id match covers every string a job holds; numbers are not checked. A concurrent note write racing an erasure can leave an orphan
 note, because module writes do not take the people lock.
 
 ## Retention (daily purge)

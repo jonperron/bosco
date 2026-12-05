@@ -94,8 +94,13 @@ startup. Modules get no queue handle, and module roles cannot read the schema
 6. Jobs. The manifest `jobs` lists the module's job names (lowercase words
    joined by hyphens), and needs the right `jobs`. A module queues one with
    `core.enqueue(name, data)`: `data` is a JSON object of at most 64 KiB.
-   It is stored in plain text in `bosco_jobs.job`, so put ids or ciphertext
-   in it, never private plaintext. The module implements `Module::run_job`,
+   It is stored in plain text in `bosco_jobs.job`, so the core accepts only
+   numbers, booleans, null and hyphenated UUID strings (any case), under
+   keys that are ASCII identifiers (letter first, then letters, digits or
+   `_`, at most 64 bytes), at any depth. Any other string, ciphertext
+   included, is refused (`ContractError::JobDataNotIds`, a plain 500 over
+   HTTP that echoes nothing). Numbers are not checked: never store a
+   personal value as a number. The module implements `Module::run_job`,
    which runs with the contract of the manager who queued the job; data the
    module writes never chooses the manager.
 7. Handlers. `handle_event` and `run_job` get `(input, core, db)`, where
@@ -353,7 +358,8 @@ A disabled module has no worker and gets no new event. Its queued jobs stay
 
 - Rows of `bosco_jobs.job` carry the manager id and module data. The GDPR
   erasure of a person or a manager deletes the job rows queued for them or
-  whose data names their id. The export does not include job rows: it covers
+  whose data names their id; since `enqueue` accepts only ids as strings, that
+  match covers every string in a job. The export does not include job rows: it covers
   only what `gdpr.export` returns.
 - A `gdpr.export` hook has no timeout yet.
 - A note write that races an erasure can leave an orphan note: module writes

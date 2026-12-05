@@ -101,8 +101,13 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
    (mots en minuscules reliés par des tirets), et exige le droit `jobs`. Un
    module en met une en file avec `core.enqueue(name, data)` : `data` est un
    objet JSON de 64 Kio au plus. Il est stocké en clair dans
-   `bosco_jobs.job` : n'y mettez que des identifiants ou du chiffré, jamais
-   de clair privé. Le module implémente `Module::run_job`, qui s'exécute avec
+   `bosco_jobs.job` : le socle n'accepte donc que des nombres, des booléens,
+   `null` et des chaînes UUID avec tirets (majuscules ou minuscules), sous
+   des clés identifiants ASCII (une lettre d'abord, puis lettres, chiffres
+   ou `_`, 64 octets au plus), à toute profondeur. Toute autre chaîne, chiffré
+   compris, est refusée (`ContractError::JobDataNotIds`, un 500 simple en
+   HTTP, sans rien renvoyer). Les nombres ne sont pas contrôlés : ne
+   stockez jamais une valeur personnelle sous forme de nombre. Le module implémente `Module::run_job`, qui s'exécute avec
    le contrat du manager qui a mis la tâche en file ; les données écrites par
    le module ne choisissent jamais le manager.
 7. Gestionnaires. `handle_event` et `run_job` reçoivent `(input, core, db)`,
@@ -386,7 +391,8 @@ s'exécutent quand le module est réactivé.
 - Les lignes de `bosco_jobs.job` portent l'identifiant du manager et les
   données du module. L'effacement RGPD d'une personne ou d'un manager
   supprime les tâches mises en file pour lui ou dont les données citent son
-  identifiant. L'export n'inclut pas ces lignes : il ne couvre que ce que
+  identifiant ; comme `enqueue` n'accepte que des identifiants comme chaînes,
+  cette recherche couvre toute chaîne d'une tâche. L'export n'inclut pas ces lignes : il ne couvre que ce que
   rend `gdpr.export`.
 - Un hook `gdpr.export` n'a pas encore de délai maximal.
 - Une écriture de note concurrente d'un effacement peut laisser une note
