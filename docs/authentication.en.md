@@ -191,7 +191,8 @@ When the API answers 401, a browser where a manager signed in with Google
 `/api/auth/login?silent=1`, at most once every 5 minutes for the whole
 browser (`bosco.silentSignInAt`); within that window it stays on the
 signed-out panel. The section (any plain `#word` hash: `#people`, `#person-<id>`,
-`#teams`, `#plan-builder`, `#settings`) is restored afterwards.
+`#teams`, `#plan-builder`, `#settings`) is restored afterwards. Never on `/s` (the
+Surveys answer page), and a link token is never stored as the section.
 The "Sign in with Google" link keeps the page the same way: the hash is saved
 in `sessionStorage` (`bosco.returnHash`) only, never sent to the server, so a
 sign-in opened in a new tab lands on Today.
