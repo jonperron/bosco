@@ -18,10 +18,10 @@ sources:
     resource: repo://modules/career/Cargo.toml
   - id: openwiki-source-6f3e7051c4fa434757578ceb
     resource: repo://modules/example-notes/Cargo.toml
+generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+    at: 2026-12-05T12:51:12.137Z
 ---
 
 # Core-only operations in Rust (bosco-core)

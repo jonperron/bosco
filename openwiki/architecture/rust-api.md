@@ -1,7 +1,7 @@
 ---
 type: application
 title: Rust API crate (bosco-api, axum)
-description: "The Rust port of apps/api (migration lot R4) - steps 1 to 6 and R5: step 1 (environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels), step 2a (session extractors, write limiter, error mapping, session routes), step 2b (Google OIDC sign-in: login, callback, test-only issuer override), and the OpenAPI comparison with the Nest contract, plus the people, GDPR export and erase, manager key and module routes."
+description: "The shipped Rust server (the Docker image since R7: distroless runtime, healthcheck subcommand, upgrade and rollback limits) and port of apps/api (migration lots R4 to R6) - steps 1 to 6 and R5: step 1 (environment validation, local and Google mode, health route, web distribution with SPA fallback, helmet-equivalent security headers, log levels), step 2a (session extractors, write limiter, error mapping, session routes), step 2b (Google OIDC sign-in: login, callback, test-only issuer override), and the OpenAPI comparison with the Nest contract, plus the people, GDPR export and erase, manager key and module routes."
 tags: [api, rust, axum, configuration, security, health, openapi, migration, sessions, auth, oidc]
 sources:
   - resource: repo://crates/bosco-api/Cargo.toml
@@ -39,25 +39,33 @@ sources:
     resource: repo://apps/api/src/config/env.ts
   - id: openwiki-source-1c817f67a0f0e474e11bcf9d
     resource: repo://crates/bosco-api/src/gdpr/erase.rs
+  - id: openwiki-source-879a8f292a11bc42f256d676
+    resource: repo://crates/bosco-api/src/healthcheck.rs
   - id: openwiki-source-5cae2828e1450cea4316aeb1
     resource: repo://crates/bosco-api/src/modules.rs
   - id: openwiki-source-e09e4d2ae43c5b77426f8649
     resource: repo://crates/bosco-api/src/serve.rs
+  - id: openwiki-source-bb1ebe868e35e9e500714501
+    resource: repo://Dockerfile
+  - id: openwiki-source-0b2fbb001bfce963be344f52
+    resource: repo://docs/install.en.md
+generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+    at: 2026-12-05T12:51:12.137Z
 ---
 
 
 # Rust API crate (`bosco-api`)
 
-`crates/bosco-api` is the axum server that replaces the NestJS API (`apps/api`) route by route
-during the Rust backend migration, lot R4. It keeps the wire contract of Nest: same `.env`
-variables and messages, same JSON bodies, status codes and headers. Nothing is deployed yet,
-so no deployment puts a proxy in front of both servers: each step is proven by running the
-Nest black-box files against the Rust binary, and the Playwright e2e runs both servers behind
-a test-only proxy (see below).
+`crates/bosco-api` is the axum server that replaced the NestJS API (`apps/api`) route by
+route during the Rust backend migration (lots R4 to R6), and since lot R7 it is the shipped
+server: the Docker image runs this binary alone (see "Docker image and healthcheck" below).
+`apps/api` stays in the repository as the legacy stack an install can roll back to. The
+binary keeps the wire contract of Nest: same `.env` variables and messages, same JSON
+bodies, status codes and headers. Each step was proven by running the Nest black-box files
+against the Rust binary, and the Playwright e2e still runs both servers behind a test-only
+proxy (see below).
 
 Step 1 covers the configuration, the health route, the web distribution, the security
 headers and the log levels. Step 2a adds the database connection (migrated at startup, as
@@ -380,6 +388,33 @@ down runs once at the next start, then at the next 03:00 UTC. Graceful shutdown 
 and waits up to 10 s for the running job. The daily job runs the retention purge, then deletes
 finished job rows older than `JOB_RETENTION_DAYS`; pending jobs are kept.
 
+## Docker image and healthcheck (R7)
+
+The root `Dockerfile` builds one image: a Node stage builds only the web app, a Rust stage
+builds `bosco-api` in release mode with `SQLX_OFFLINE=true` against the committed `.sqlx/`
+cache (no dev-dependencies, so no fixture module, and no `test-issuer` feature), and the
+runtime stage is `gcr.io/distroless/cc-debian12:nonroot`: no shell, no package manager, no
+Node. It copies the binary to `/usr/local/bin/bosco-api` and the web app to `/app/web`
+(`WEB_DIST`), runs as uid 1000 (the documented owner of the master key file), and exposes
+3000. Base images are pinned by digest, and a toolchain bump that does not move
+`RUST_IMAGE` fails the build.
+
+The entrypoint is the binary itself. With no arguments it serves; `rotate-master-key ...`
+and `healthcheck` are its other commands, dispatched in `main.rs` before logging and the
+runtime start. `healthcheck` (`src/healthcheck.rs`) replaces the Node one-liner of the
+previous image: it GETs `/api/health` on `HOST` and `PORT` from the process environment
+(trimmed; blank means `127.0.0.1` and `3000`; an IPv6 literal goes in brackets; `0.0.0.0`
+and `::` are kept, they reach the local listener on Linux), with a 4 s timeout (below the
+image's 5 s `HEALTHCHECK --timeout`), no proxy and no redirects, and exits 0 on a 2xx, 1
+otherwise. The image's `HEALTHCHECK` runs it every 10 s after a 60 s start period.
+
+Upgrade and rollback are in `docs/install.en.md`: upgrading from the Node image needs no
+`.env` change; the first start on a database Nest migrated records Drizzle's journal as
+applied without rerunning it; the old `pgboss` schema stays unused and its pending jobs are
+not copied. Rolling back means redeploying the previous Nest image, with limits: jobs queued
+in `bosco_jobs` are invisible to Nest, a database the Rust image created from empty cannot
+roll back, and only the Nest build that last migrated the database is safe.
+
 ## Playwright e2e in mixed-running mode
 
 `E2E_BACKEND=rust pnpm test:e2e` (after `cargo build --locked -p bosco-api`, with
@@ -387,7 +422,7 @@ finished job rows older than `JOB_RETENTION_DAYS`; pending jobs are kept.
 specs against both APIs at once. For each project (local, google) it starts Nest, then the
 Rust API, on internal ports (`E2E_PORT`+2 to +5) over the same database and env, then a
 test-only `node:http` proxy (`apps/web/e2e/mixed-proxy.ts`) on the public port. Nest goes
-first, as in the shipped image. The proxy's `API_ROUTES`
+first, then Rust (both migrate at startup, Rust under an advisory lock). The proxy's `API_ROUTES`
 table sends ported routes (health, auth, manager-key, modules and career, people with import,
 export, handover and erasure, teams) and everything outside `/api` to Rust, and the rest
 of `/api` (docs) to Nest; moving a prefix is a one-line change. CI's

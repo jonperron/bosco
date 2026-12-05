@@ -18,30 +18,35 @@ sources:
     resource: repo://apps/web/package.json
   - id: openwiki-source-f317ee207e1653d2033c81a4
     resource: repo://CONTRIBUTING.md
-  - id: openwiki-source-5cae2828e1450cea4316aeb1
-    resource: repo://crates/bosco-api/src/modules.rs
-  - id: openwiki-source-40275cb92c3610938f16ade3
-    resource: repo://pnpm-workspace.yaml
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+  - id: openwiki-source-bb1ebe868e35e9e500714501
+    resource: repo://Dockerfile
+  - id: openwiki-source-0b2fbb001bfce963be344f52
+    resource: repo://docs/install.en.md
+generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T12:51:12.137Z
 ---
 
 # Quickstart
 
 Bosco is a self-hosted, open-source (Apache-2.0) tool that gathers an
 engineering manager's daily work: people, tasks, projects, team metrics.
-The code on `main` is the socle v0 in progress (lots 1 to 7): a NestJS API
+The code on `main` is the socle v0 in progress (lots 1 to 7): an API
 with sign-in (local mode by default, Google Workspace opt-in), rights
 derived from manager attachments, people and team routes, per-manager
 encryption keys under an installation master key, and the module framework;
 a CI-checked OpenAPI contract and the typed client generated from it; and a
 bilingual (French / English) React + Vite interface served by the API. Two
 modules are compiled in, the `career` product module and the `example-notes`
-example, and `BOSCO_MODULES` enables them. A Rust backend (`crates/`, the
-axum server `bosco-api`) is replacing the NestJS API route by route; see
-[Rust API crate](architecture/rust-api.md). The README's status section
+example, and `BOSCO_MODULES` enables them.
+
+Since lot R7 the Docker image (`docker compose up -d --build --wait`, see
+`docs/install.en.md`) runs the Rust API, the axum server `bosco-api` under
+`crates/`, in a distroless image; see [Rust API crate](architecture/rust-api.md).
+The NestJS API (`apps/api`) is still in the repository as the legacy stack an
+install can roll back to, with limits listed in `docs/install.en.md`, and its
+dev command below still works for front-end work. The README's status section
 still describes lot 2.
 
 ## Get running
