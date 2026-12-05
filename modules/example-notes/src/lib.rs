@@ -8,8 +8,8 @@ mod routes;
 
 use bosco_contract::axum::Router;
 use bosco_contract::{
-    CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest,
-    ModuleMigrations, ModuleRight, PersonId, ResealOneOnOne,
+    CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleEvent, ModuleFuture,
+    ModuleManifest, ModuleMigrations, ModuleRight, PersonId, ResealOneOnOne,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -30,8 +30,8 @@ static MANIFEST: ModuleManifest = ModuleManifest {
         journal: include_str!("../migrations/meta/_journal.json"),
         files: &[("0000_notes", include_str!("../migrations/0000_notes.sql"))],
     },
-    // `ArchiveOnHandover` (handed-over.handler.ts), run by Nest's pg-boss workers until R6. The
-    // list does not depend on it: archived is derived from the core's attachment.
+    // `ArchiveOnHandover` (handed-over.handler.ts): [`Module::handle_event`]. The list does not
+    // depend on it: archived is derived from the core's attachment.
     events: &[CoreEvent::PersonHandedOver],
     jobs: &[],
     purge: false,
@@ -58,6 +58,26 @@ impl Module for ExampleNotes {
         db: &'a ModuleDatabase,
     ) -> ModuleFuture<'a, Result<Option<Value>, ModuleError>> {
         Box::pin(async move { gdpr::export(person, core, db).await.map(Some) })
+    }
+
+    /// `person.handed-over` (Nest's `ArchiveOnHandover`): archives the previous manager's notes
+    /// on the person.
+    fn handle_event<'a>(
+        &'a self,
+        event: &'a ModuleEvent,
+        _core: &'a CoreContract,
+        db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move {
+            let ModuleEvent::PersonHandedOver(handed_over) = event;
+            notes::archive_handed_over(
+                db.pool(),
+                handed_over.person_id,
+                handed_over.previous_manager_id,
+            )
+            .await?;
+            Ok(())
+        })
     }
 
     fn erase<'a>(

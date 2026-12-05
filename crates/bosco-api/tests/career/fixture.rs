@@ -322,30 +322,6 @@ impl Fixture {
     }
 }
 
-/// The module's pg-boss queue, as Nest's `ModuleJobs.start` creates it: the handover publishes
-/// `person.handed-over` into it (Nest's workers run the handler until R6).
-fn create_handover_queue(url: &str) {
-    const SCRIPT: &str = r"
-import { PgBoss } from 'pg-boss';
-const [url] = process.argv.slice(1);
-const boss = new PgBoss({ connectionString: url, schema: 'pgboss', max: 2 });
-boss.on('error', (error) => { console.error(error); process.exitCode = 1; });
-await boss.start();
-await boss.createQueue('bosco-module.career');
-await boss.stop({ graceful: false });
-";
-    let node = Command::new("node")
-        .current_dir(repo_root().join("apps/api"))
-        .args(["--input-type=module", "-e", SCRIPT, url])
-        .output()
-        .unwrap();
-    assert!(
-        node.status.success(),
-        "pg-boss queue: {}",
-        String::from_utf8_lossy(&node.stderr)
-    );
-}
-
 pub const NOTES: &str = "Private: talked about a health matter";
 
 /// Runs `body` on a fresh [`Fixture`], then closes the module pool, also when `body` panics.
@@ -360,7 +336,6 @@ where
         bosco_core::set_up_modules(&pool, &url, REGISTERED_MODULES, &enabled)
             .await
             .unwrap();
-        create_handover_queue(&url);
         let enabled =
             EnabledModules::new(vec!["career".into()], REGISTERED_MODULES, &enabled, &url).unwrap();
         let module_pool = enabled.hosted[0].1.pool().clone();

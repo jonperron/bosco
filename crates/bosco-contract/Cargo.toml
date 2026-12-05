@@ -21,8 +21,9 @@ serde_json = "1"
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres"] }
 thiserror = "2"
 time = "0.3"
-# Bounds the module erase step (already in the tree through sqlx's runtime).
-tokio = { version = "1", features = ["time"] }
+# Bounds the module erase step and runs the job runner's task (already in the tree through
+# sqlx's runtime).
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 tracing = "0.1.44"
 uuid = { version = "1", features = ["serde"] }
 

@@ -23,7 +23,7 @@ use tower::ServiceExt;
 use uuid::Uuid;
 
 use crate::common::with_migrated_database;
-use crate::fixture::{MASTER_KEY, ORIGIN, create_handover_queue};
+use crate::fixture::{MASTER_KEY, ORIGIN};
 
 const FIXTURE_MIGRATIONS: ModuleMigrations = bosco_module_fixture::MIGRATIONS;
 
@@ -128,7 +128,6 @@ where
         bosco_core::set_up_modules(&pool, &url, &registered, &registered)
             .await
             .unwrap();
-        create_handover_queue(&url);
         // The probe is compiled in and set up, but not enabled.
         let names = vec!["example-notes".to_owned()];
         let enabled = EnabledModules::new(names, &registered, &registered[..1], &url).unwrap();

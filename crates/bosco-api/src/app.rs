@@ -125,7 +125,14 @@ pub fn build_app(options: AppOptions) -> Router {
             ))
             .merge(session::router(auth.clone()))
             .merge(people::router(auth.clone()))
-            .merge(people_import::router(auth.clone(), &options.modules.names))
+            .merge(people_import::router(
+                auth.clone(),
+                options
+                    .modules
+                    .hosted
+                    .iter()
+                    .map(|(module, _)| module.manifest()),
+            ))
             .merge(manager_keys::router(auth.clone(), keys))
             .merge(modules::router(
                 auth.clone(),

@@ -738,3 +738,34 @@ async fn erasing_a_manager_deletes_the_jobs_queued_for_them() {
     })
     .await;
 }
+
+/// A worker holding a job row (a claim, `complete` or `fail` in flight) cannot stall the
+/// erasure, which holds the people lock: its delete gives up within the bound.
+#[tokio::test]
+async fn erasure_gives_up_within_the_bound_while_a_job_row_is_locked() {
+    with_fixture(|f| async move {
+        let job = queue_job(&f.pool, Some(f.other), json!({})).await;
+        let mut holder = f.pool.begin().await.unwrap();
+        sqlx::query("select id from bosco_jobs.job where id = $1 for update")
+            .bind(job)
+            .execute(&mut *holder)
+            .await
+            .unwrap();
+        let checked = begin_person_erasure(&f.pool, f.other, Eraser::Manager(f.other))
+            .await
+            .unwrap();
+        let started = std::time::Instant::now();
+        let busy = tokio::time::timeout(std::time::Duration::from_secs(20), checked.erase_core())
+            .await
+            .expect("the erasure waited past 20 s on the job row");
+        assert!(
+            matches!(busy, Err(ErasureError::PeopleLock(PeopleLockError::Busy))),
+            "{:?}",
+            busy.err()
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
+        holder.rollback().await.unwrap();
+        assert!(job_exists(&f.pool, job).await, "rolled back");
+    })
+    .await;
+}

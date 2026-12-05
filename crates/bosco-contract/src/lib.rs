@@ -104,8 +104,8 @@ pub use module::http;
 pub use module::{
     ContractError, ContractPerson, ContractTeam, CoreContract, CoreEvent, MAX_JOB_DATA_BYTES,
     MAX_PURPOSE_LENGTH, ManagedContractPerson, ManagerHold, Module, ModuleDatabase, ModuleError,
-    ModuleFuture, ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote, ResealError,
-    ResealOneOnOne, Resealed, SealedField, SealedOneOnOne, one_on_one_purpose,
+    ModuleEvent, ModuleFuture, ModuleManifest, ModuleRight, ModuleServices, OneOnOneNote,
+    ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne, one_on_one_purpose,
 };
 
 pub use bosco_crypto::{CryptoError, Plaintext};
@@ -125,8 +125,10 @@ pub use rights::{
     ArchivedOneOnOne, RightsError, RightsService, SESSION_LIFETIME_SECONDS, local_manager_identity,
 };
 
-// People and teams (lot R4 step 4).
+// The job runner and what it runs (lot R6).
+pub mod jobs;
 pub mod module_jobs;
+// People and teams (lot R4 step 4).
 pub mod people;
 pub mod people_csv;
 pub mod teams;

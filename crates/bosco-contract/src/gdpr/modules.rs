@@ -203,7 +203,7 @@ fn failed(module: &ErasureModule, error: &ModuleError) -> GdprError {
             .map_or_else(|| "none".to_owned(), |code| code.into_owned()),
         ModuleError::Contract(_) => "contract".to_owned(),
         ModuleError::Reseal(_) => "reseal".to_owned(),
-        ModuleError::Other(_) => "none".to_owned(),
+        ModuleError::NoHandler | ModuleError::Other(_) => "none".to_owned(),
     };
     let name = module.module.manifest().name;
     tracing::error!("GDPR erasure failed in module {name} (code {code})");

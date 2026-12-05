@@ -1,7 +1,7 @@
 //! The module framework end to end, through the test-only fixture module
 //! (`bosco-module-fixture`, Nest's `modules/fixture`): its routes mounted under
 //! `/api/modules/fixture` behind the manager check, the contract answering for the current
-//! manager only, its export, erase and purge hooks, its purpose-bound encryption, its jobs, and
+//! manager only, its export, erase and purge hooks, its purpose-bound encryption, its jobs and their runner, and
 //! its own Postgres role, which cannot read or write a core table. Ports the fixture scenarios of
 //! Nest's `modules`, `module-jobs`, `person-export` and `retention` integration tests. Against
 //! the compose Postgres.
@@ -21,10 +21,9 @@ mod common;
 mod contract;
 mod framework;
 mod gdpr;
+mod jobs;
 
 use std::future::Future;
-use std::path::PathBuf;
-use std::process::Command;
 use std::sync::Arc;
 
 use axum::Router;
@@ -213,31 +212,6 @@ impl Install {
     }
 }
 
-/// The fixture's pg-boss queue, as Nest's `ModuleJobs.start` creates it, so the contract's
-/// enqueue has a partition to write into (Nest's workers run the job until R6).
-fn create_fixture_queue(url: &str) {
-    const SCRIPT: &str = r"
-import { PgBoss } from 'pg-boss';
-const [url] = process.argv.slice(1);
-const boss = new PgBoss({ connectionString: url, schema: 'pgboss', max: 2 });
-boss.on('error', (error) => { console.error(error); process.exitCode = 1; });
-await boss.start();
-await boss.createQueue('bosco-module.fixture');
-await boss.stop({ graceful: false });
-";
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/api");
-    let node = Command::new("node")
-        .current_dir(root)
-        .args(["--input-type=module", "-e", SCRIPT, url])
-        .output()
-        .unwrap();
-    assert!(
-        node.status.success(),
-        "pg-boss queue: {}",
-        String::from_utf8_lossy(&node.stderr)
-    );
-}
-
 /// Runs `body` on a fresh [`Install`], then closes the module pool, also when `body` panics.
 pub async fn with_install<F, Fut>(body: F)
 where
@@ -249,7 +223,6 @@ where
         bosco_core::set_up_modules(&pool, &url, &registered, &registered)
             .await
             .unwrap();
-        create_fixture_queue(&url);
         let enabled =
             EnabledModules::new(vec!["fixture".into()], &registered, &registered, &url).unwrap();
         let module_pool = enabled.hosted[0].1.pool().clone();

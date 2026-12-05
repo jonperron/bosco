@@ -42,8 +42,8 @@ use bosco_contract::axum::Router;
 use bosco_contract::axum::extract::DefaultBodyLimit;
 use bosco_contract::http::JSON_BODY_LIMIT;
 use bosco_contract::{
-    CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest,
-    ModuleMigrations, ModuleRight, PersonId, ResealOneOnOne,
+    CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleEvent, ModuleFuture,
+    ModuleManifest, ModuleMigrations, ModuleRight, PersonId, ResealOneOnOne,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -86,7 +86,7 @@ static MANIFEST: ModuleManifest = ModuleManifest {
             ),
         ],
     },
-    // `ArchiveOnHandover` ([`archive_handed_over`]), run by Nest's pg-boss workers until R6.
+    // `ArchiveOnHandover`: [`Module::handle_event`] runs [`archive_handed_over`].
     events: &[CoreEvent::PersonHandedOver],
     jobs: &[],
     purge: false,
@@ -178,6 +178,26 @@ impl Module for Career {
         db: &'a ModuleDatabase,
     ) -> ModuleFuture<'a, Result<Option<Value>, ModuleError>> {
         Box::pin(async move { gdpr::export(person, core, db).await.map(Some) })
+    }
+
+    /// `person.handed-over` (Nest's `ArchiveOnHandover`): archives the person's active 1:1s the
+    /// previous manager wrote.
+    fn handle_event<'a>(
+        &'a self,
+        event: &'a ModuleEvent,
+        _core: &'a CoreContract,
+        db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move {
+            let ModuleEvent::PersonHandedOver(handed_over) = event;
+            archive_handed_over(
+                db.pool(),
+                handed_over.person_id,
+                handed_over.previous_manager_id,
+            )
+            .await?;
+            Ok(())
+        })
     }
 
     fn erase<'a>(
