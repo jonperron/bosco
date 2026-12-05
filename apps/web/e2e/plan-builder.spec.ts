@@ -12,7 +12,7 @@ test('local mode: the manager assesses, picks a skill, adds a training item, sav
   const pathName = `Parcours ${run}`;
   const testing = `Tests ${run}`;
   const training = `Atelier ${run}`;
-  await page.goto('/');
+  await page.goto('/#people');
 
   const headers = { Origin: baseURL ?? '' };
   // Saving encrypts the 1:1 agenda item: the manager key must exist.

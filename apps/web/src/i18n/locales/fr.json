@@ -118,7 +118,8 @@
   },
   "nav": {
     "label": "Navigation principale",
-    "home": "Accueil"
+    "home": "Accueil",
+    "settings": "Paramètres"
   },
   "teams": {
     "title": "Équipes",

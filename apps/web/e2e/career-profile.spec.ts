@@ -6,7 +6,7 @@ test('local mode: the career profile counts what the training plan holds', async
   // Unique per run: the e2e database may outlive one run.
   const run = randomUUID().slice(0, 8);
   const person = `Profil ${run}`;
-  await page.goto('/');
+  await page.goto('/#people');
 
   const addPerson = page.getByRole('form', { name: 'Ajouter une personne' });
   await addPerson.getByLabel('Nom').fill(person);

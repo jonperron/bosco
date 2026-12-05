@@ -118,7 +118,8 @@
   },
   "nav": {
     "label": "Main navigation",
-    "home": "Home"
+    "home": "Home",
+    "settings": "Settings"
   },
   "teams": {
     "title": "Teams",
