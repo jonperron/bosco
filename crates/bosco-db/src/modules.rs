@@ -222,9 +222,9 @@ pub async fn is_module_set_up(
 
 /// Creates or refreshes each module's role and schema, then applies its pending migrations as
 /// that role. Needs an app user with CREATEROLE and CREATE on the database. Instances starting
-/// together queue on the `bosco.modules` advisory lock (the key Nest takes), waiting at most
-/// `lock_wait` ([`LOCK_WAIT`] in production). Never drops anything: a disabled module keeps
-/// its data.
+/// together queue on the `bosco.modules` advisory lock (the key the removed Nest API took),
+/// waiting at most `lock_wait` ([`LOCK_WAIT`] in production). Never drops anything: a disabled
+/// module keeps its data.
 pub async fn set_up_modules(
     pool: &PgPool,
     app_connection_string: &str,
