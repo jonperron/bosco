@@ -38,7 +38,9 @@ generated: { by: "claude-code", at: "2026-12-05T00:00:00.000Z" }
   `closesOn` has passed (computed on every read, no job). Only a draft
   changes (`PUT`, the whole draft, recipients included); questions are frozen
   once open. Delete works in any state and takes the answers with it.
-- Opening needs at least 3 recipients, else 422 `too_few_recipients`.
+- Opening needs at least 3 recipients, else 422 `too_few_recipients`; at most 100,
+  else 422 `too_many_recipients` on create and replace (the core caps mail at 100 per
+  manager per hour; lifted once the job runner retries rate-limited mail jobs).
 - Recipients: people the author manages now, checked under the core's
   people lock on create, replace and open (404 `person_not_managed`).
 - Only the author sees a survey; another manager's answers 404
@@ -50,7 +52,7 @@ Manager (`/api/modules/surveys`, session): `GET` and `POST surveys`, `GET`,
 `PUT` and `DELETE surveys/{id}`, `POST surveys/{id}/open`,
 `surveys/{id}/close`, `surveys/{id}/reminders`. A survey reads with its
 counts (`recipients`, `sent`, `answered`, `missing`), `canRemind`, the person
-ids asked, and `results` (null below 3 answers).
+ids asked, and `results` (null below 5 answers).
 
 Public (`/api/public/modules/surveys`, no session, the core's per-IP write
 limit and origin check): `POST form` (`{token}`: title, language, questions,
@@ -81,10 +83,12 @@ nothing.
   first mail.
 - A public answer or a deletion that waits on a held survey row answers 503
   `survey_busy` with `Retry-After`, instead of hanging.
-- "Send a reminder" (`POST reminders`) queues a `remind` job per recipient
-  without an answer, at most once per 24 hours per survey (429
-  `reminder_too_soon` with `Retry-After`), 409 `nobody_to_remind` once
-  everyone answered. No automatic reminder.
+- "Send a reminder" (`POST reminders`) queues a `remind` job for EVERY
+  recipient, answered or not, so the per-person mail audit row does not reveal
+  who answered; the mail says to ignore it if already answered, and an answered
+  recipient's link 404s (no second answer). At most once per 24 hours per
+  survey (429 `reminder_too_soon` with `Retry-After`). No automatic reminder.
+  A 100-person survey's reminder uses the manager's whole hourly mail budget.
 
 ## Anonymity
 
@@ -93,7 +97,7 @@ id, no timestamp. Answering spends the token (`answered_at` set, hash
 cleared) and inserts the answer in one transaction, the recipient row locked
 so two concurrent answers cannot both pass. Results (per question: counts per
 value or option, the mean for a scale, non-empty texts) read the answers in
-random order and show only from 3 answers, and per question only from 3
+random order and show only from 5 answers, and per question only from 5
 given answers (a question most people left out shows nothing). The app has
 no way to link an answer to a person; a database reader still can, since
 the answer and its recipient row are written by one transaction.
@@ -112,7 +116,7 @@ the answer and its recipient row are written by one transaction.
 `crates/bosco-api/tests/surveys/` on a throwaway compose database, with the
 real job runner and an in-process SMTP sink: the full flow (draft, open,
 mails, form, answers, threshold, close), a final answer and concurrent
-double answer, reminders (non-responders only, new link, 24 h), opening
+double answer, reminders (every recipient, answered link 404s, new link, 24 h), recipient cap, opening
 checks, a handed-over person's link, the rights rows (author / other manager
 / anonymous; unknown, malformed, used, closed tokens), GDPR export and
 erasure, purge.
