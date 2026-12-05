@@ -268,25 +268,34 @@ without the right gets nothing mounted there. The core adds:
 
 - the app's own origin check: in Google mode a write needs `Origin` equal to
   `PUBLIC_URL`; in local mode the loopback rule applies;
-- a write limit of 60 per minute per client IP (IPv6 by /64). The key is the
-  TCP peer: behind the documented reverse proxy every client shares one
-  window;
+- a limit of 60 POSTs per minute per client IP (IPv6 by /64). The key is the
+  TCP peer or, when the peer is loopback, the right-most `X-Forwarded-For`
+  hop (a malformed hop falls back to the peer; from any other peer the
+  header is ignored). A proxy reaching the API over a Docker network, the
+  compose `bosco` service included, is not covered: the container sees
+  Docker's bridge gateway, so all public clients share one window there;
 - a 100 KiB body cap and `Cache-Control: no-store`;
 - `Cookie` and `Authorization` stripped from requests, `Set-Cookie` from
   responses;
 - no `CoreContract`: a public handler reaches its own module tables only;
-- paths under `/api/public/` keep their case (tokens are case-sensitive).
+- below `/api/public/modules/<name>/` the path is the module's own, kept as
+  sent (the prefix ignores case).
 
 Token helper in `bosco-contract`: `PublicToken::generate()` (32 bytes from the
 OS RNG, base64url, 43 characters) and `PublicTokenHash::of_link` (SHA-256).
-Store the hash and look the token up by hash. An unknown, malformed, expired
-or used token answers the same 404 (`HttpError::NotFound`). Spend a
+Store the hash and look the token up by hash. A token never appears in a
+path or query string (proxy logs): the form POSTs it in the JSON request
+body, both to read the form and to answer. An unknown, malformed, expired or
+used token, and a body with no token, answer the same 404
+(`HttpError::NotFound`). Reads being POSTs, they need the app origin (Google
+mode) and count against the per-IP limit. Spend a
 single-use token with one conditional `UPDATE` in the same transaction as the
 answer; an anonymous form keeps no link from the answer to the token row.
 
-On the web, `/s/<token>` renders a public page outside the app shell (no
+A public link is `PUBLIC_URL/s#<token>`: the token sits in the fragment,
+which is never sent to a server. On the web, `/s` renders a public page outside the app shell (no
 session call, French and English). A module's form plugs into `PublicShell`,
-reading its token with `publicTokenFromPath`.
+reading its token with `publicTokenFromHash(location.hash)`.
 
 ## Retries and shutdown
 

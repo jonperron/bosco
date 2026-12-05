@@ -292,29 +292,38 @@ session. Un module sans ce droit n'y monte rien. Le cœur ajoute :
 - le contrôle d'origine de l'application : en mode Google, une écriture exige
   `Origin` égal à `PUBLIC_URL` ; en mode local, la règle de la boucle locale
   s'applique ;
-- une limite de 60 écritures par minute et par IP cliente (IPv6 par /64). La
-  clé est le pair TCP : derrière le reverse proxy documenté, tous les clients
-  partagent une seule fenêtre ;
+- une limite de 60 POST par minute et par IP cliente (IPv6 par /64). La clé
+  est le pair TCP ou, quand le pair est la boucle locale, le dernier saut de
+  `X-Forwarded-For` (un saut mal formé retombe sur le pair ; d'un autre pair,
+  l'en-tête est ignoré). Un proxy qui atteint l'API par un réseau Docker, dont
+  le service compose `bosco`, n'est pas couvert : le conteneur voit la
+  passerelle du pont Docker, donc tous les clients publics y partagent une
+  seule fenêtre ;
 - un plafond de corps de 100 Kio et `Cache-Control: no-store` ;
 - `Cookie` et `Authorization` retirés des requêtes, `Set-Cookie` des
   réponses ;
 - pas de `CoreContract` : un handler public n'atteint que les tables de son
   module ;
-- les chemins sous `/api/public/` gardent leur casse (les jetons la
-  respectent).
+- sous `/api/public/modules/<nom>/`, le chemin appartient au module et est
+  gardé tel qu'envoyé (le préfixe ignore la casse).
 
 Aide aux jetons dans `bosco-contract` : `PublicToken::generate()` (32 octets
 du générateur du système, base64url, 43 caractères) et
 `PublicTokenHash::of_link` (SHA-256). Stockez l'empreinte et cherchez le jeton
-par empreinte. Un jeton inconnu, mal formé, expiré ou utilisé reçoit le même
-404 (`HttpError::NotFound`). Consommez un jeton à usage unique par un seul
+par empreinte. Un jeton ne figure jamais dans un chemin ni dans une chaîne de
+requête (journaux de proxy) : le formulaire le POSTe dans le corps JSON, pour
+lire le formulaire comme pour répondre. Un jeton inconnu, mal formé, expiré ou
+utilisé, et un corps sans jeton, reçoivent le même 404 (`HttpError::NotFound`).
+Les lectures étant des POST, elles exigent l'origine de l'application (mode
+Google) et comptent dans la limite par IP. Consommez un jeton à usage unique par un seul
 `UPDATE` conditionnel, dans la transaction de la réponse ; un formulaire
 anonyme ne garde aucun lien entre la réponse et la ligne du jeton.
 
-Côté web, `/s/<jeton>` affiche une page publique hors de la coque de
+Un lien public est `PUBLIC_URL/s#<jeton>` : le jeton est dans le fragment,
+jamais envoyé à un serveur. Côté web, `/s` affiche une page publique hors de la coque de
 l'application (aucun appel de session, français et anglais). Le formulaire
 d'un module se branche sur `PublicShell` et lit son jeton avec
-`publicTokenFromPath`.
+`publicTokenFromHash(location.hash)`.
 
 ## Reprises et arrêt
 
