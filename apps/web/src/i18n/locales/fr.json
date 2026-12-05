@@ -742,7 +742,7 @@
       "busy": "Bosco est occupé. Réessayez dans un instant.",
       "failed": "Une erreur est survenue. Réessayez.",
       "open": {
-        "notEligible": "Un questionnaire ne s’ouvre qu’avec 3 destinataires ou plus : ajoutez d’abord des personnes au brouillon.",
+        "notEligible": "Un questionnaire ne s’ouvre qu’avec 3 à 100 destinataires : modifiez d’abord les destinataires du brouillon.",
         "invalid": "Ce questionnaire ne peut pas s’ouvrir : il n’a aucun destinataire, ou sa date de clôture est passée."
       },
       "remind": {
