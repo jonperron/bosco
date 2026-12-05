@@ -14,8 +14,14 @@ pub const MIN_OPTIONS: usize = 2;
 pub const MAX_OPTIONS: usize = 6;
 pub const MAX_OPTION: usize = 200;
 pub const MAX_TEXT_ANSWER: usize = 2000;
-pub const MAX_RECIPIENTS: usize = 500;
-/// A survey opens only with this many recipients (the answer threshold could not hold below).
+/// A sanity bound on the raw `personIds` list (a 400 above); repeats count.
+pub const MAX_PERSON_IDS: usize = 500;
+/// At most this many people per survey, a 422 above.
+// shortcut: one survey's mails must fit the core's 100 mails per manager per hour, as a
+// rate-limited job fails for good; raise it once the job runner retries rate-limited jobs
+// after their wait (the planned job-runner retry PR).
+pub const MAX_RECIPIENTS: usize = 100;
+/// A survey opens only with this many recipients: fewer would name everyone.
 pub const MIN_RECIPIENTS: usize = 3;
 
 /// The language of the mail and of the answer page.
@@ -114,10 +120,8 @@ impl SurveyBody {
         {
             messages.push("closesOn must be a date, YYYY-MM-DD".to_owned());
         }
-        if self.person_ids.len() > MAX_RECIPIENTS {
-            messages.push(format!(
-                "personIds must hold at most {MAX_RECIPIENTS} people"
-            ));
+        if self.person_ids.len() > MAX_PERSON_IDS {
+            messages.push(format!("personIds must hold at most {MAX_PERSON_IDS} ids"));
         }
         messages
     }

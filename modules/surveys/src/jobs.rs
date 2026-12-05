@@ -1,8 +1,10 @@
 //! The mail jobs: `send` (the link, once per recipient, when the survey opens) and `remind` (a
-//! fresh link to a recipient who has not answered, once per reminder). Only the token's hash is
-//! stored, so every mail carries a new token and the previous link stops working: the newest
-//! mail always works. A job is retried, so it is idempotent: the recipient row is marked in the
-//! transaction that commits after the mail left; a retry finds it marked and sends nothing.
+//! fresh link to every recipient, once per reminder). Only the token's hash is stored, so every
+//! mail carries a new token and the previous link stops working: the newest mail always works.
+//! A recipient who answered gets the same reminder, but its token is never stored: the link
+//! 404s like their used one, and the mail (and its audit row) says nothing of the answer.
+//! A job is retried, so it is idempotent: the recipient row is marked in the transaction that
+//! commits after the mail left; a retry finds it marked and sends nothing.
 
 use bosco_contract::{CoreContract, ModuleDatabase, ModuleError, PersonId, PublicToken};
 use serde_json::{Map, Value, json};
@@ -68,7 +70,7 @@ pub async fn run(
     .await?;
     let found = sqlx::query(concat!(
         "select r.person_id, s.title, s.language, s.closes_on::text as closes_on, \
-         (r.answered_at is null and ",
+         (r.answered_at is not null) as answered, (",
         taking_answers!(),
         ") as asking, \
          (r.sent_at is null) as unsent, \
@@ -87,10 +89,11 @@ pub async fn run(
         return Ok(());
     };
     let unsent: bool = row.try_get("unsent")?;
+    let answered: bool = row.try_get("answered")?;
     let due = if reminder {
         row.try_get::<bool, _>("unreminded")?
     } else {
-        unsent
+        unsent && !answered
     };
     if !(row.try_get::<bool, _>("asking")? && due) {
         return Ok(());
@@ -100,13 +103,16 @@ pub async fn run(
     let title: String = row.try_get("title")?;
     let closes_on: Option<String> = row.try_get("closes_on")?;
     let token = PublicToken::generate().map_err(|error| ModuleError::Other(error.to_string()))?;
+    // An answered recipient keeps no token: the mailed one is never stored, so it 404s.
     sqlx::query(
-        "update recipient set token_hash = $2, sent_at = coalesce(sent_at, now()), \
+        "update recipient set token_hash = case when $4 then token_hash else $2 end, \
+         sent_at = coalesce(sent_at, now()), \
          last_reminded_at = case when $3 then now() else last_reminded_at end where id = $1",
     )
     .bind(recipient)
     .bind(token.hash.as_bytes().as_slice())
     .bind(reminder)
+    .bind(answered)
     .execute(&mut *tx)
     .await?;
     let link = format!("{}/s#{}", core.public_url(), token.link);
@@ -140,15 +146,17 @@ impl Mail {
         link: &str,
         closes_on: Option<&str>,
     ) -> Self {
-        let (prefix, intro, privacy, action, closing) = match language {
+        let (prefix, intro, privacy, action, closing, answered) = match language {
             Language::En => (
                 if reminder { "Reminder: " } else { "Survey: " },
                 "Your manager asks for your answers to the survey",
                 "Your answers are anonymous: your manager sees only totals, and only once at \
-                 least 3 people have answered.",
+                 least 5 people have answered.",
                 "Answer here (this link is yours alone, do not share it; it works once, and only \
                  the newest link Bosco sent you works):",
                 "Answers are taken until",
+                "If you already answered, ignore this mail: your answer is kept, and this link \
+                 will not take a second one.",
             ),
             Language::Fr => (
                 if reminder {
@@ -158,10 +166,12 @@ impl Mail {
                 },
                 "Votre manager vous demande de répondre au questionnaire",
                 "Vos réponses sont anonymes : votre manager ne voit que des totaux, et seulement \
-                 une fois que 3 personnes au moins ont répondu.",
+                 une fois que 5 personnes au moins ont répondu.",
                 "Répondez ici (ce lien est personnel, ne le partagez pas ; il sert une fois, et \
                  seul le dernier lien envoyé par Bosco fonctionne) :",
                 "Réponses acceptées jusqu'au",
+                "Si vous avez déjà répondu, ignorez ce message : votre réponse est conservée, et \
+                 ce lien n'en acceptera pas une deuxième.",
             ),
         };
         // The contract takes at most 200 characters of subject.
@@ -171,6 +181,9 @@ impl Mail {
             Language::Fr => format!("« {title} »"),
         };
         let mut body = format!("{intro} {quoted}.\n\n{privacy}\n\n{action}\n{link}\n");
+        if reminder {
+            body.push_str(&format!("\n{answered}\n"));
+        }
         if let Some(day) = closes_on {
             body.push_str(&format!("\n{closing} {day}.\n"));
         }
@@ -193,6 +206,29 @@ mod tests {
         assert!(french.subject.starts_with("Rappel : "), "french reminder");
         assert_eq!(french.subject.chars().count(), 200, "subject capped");
         assert!(french.body.contains("anonymes"), "french body");
+        assert!(
+            french.body.contains("déjà répondu"),
+            "french: answered may ignore it"
+        );
+        assert!(
+            french.body.contains("5 personnes"),
+            "french: the 5-answer threshold"
+        );
+        let reminder = Mail::new(Language::En, true, "Q4 health", link, None);
+        assert!(
+            reminder
+                .body
+                .contains("If you already answered, ignore this mail"),
+            "english: answered may ignore it"
+        );
+        assert!(
+            english.body.contains("at least 5 people"),
+            "the 5-answer threshold"
+        );
+        assert!(
+            !english.body.contains("already answered"),
+            "a first mail does not say it"
+        );
     }
 
     #[test]

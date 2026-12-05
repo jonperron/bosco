@@ -1,7 +1,7 @@
 //! The surveys module (functional module 3): a manager asks the people they manage a few
 //! questions; each person gets a unique link by mail and answers on a public page, without an
 //! account. Answers are anonymous (no link from an answer to its person) and shown aggregated
-//! once 3 exist; the manager sees counts, never who answered. Stored in plaintext in the
+//! once 5 exist; the manager sees counts, never who answered. Stored in plaintext in the
 //! module's schema. It reaches the core through its [`CoreContract`] only.
 
 mod gdpr;

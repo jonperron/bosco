@@ -1,5 +1,5 @@
 //! A survey's life: draft, open (the links go out by mail), answers through the public routes,
-//! counts and results from 3 answers, reminders, closing.
+//! counts and results from 5 answers, reminders, closing.
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -12,11 +12,13 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
         let kim = f.person(&f.author, "Kim").await;
         let sam = f.person(&f.author, "Sam").await;
         let lee = f.person(&f.author, "Lee").await;
+        let ana = f.person(&f.author, "Ana").await;
+        let bob = f.person(&f.author, "Bob").await;
         let id = f.draft(&f.author, &[&kim, &sam]).await;
 
         // A draft can change, recipients included.
         let body = json!({"title": "Q4 health", "language": "en", "questions": questions(),
-            "closesOn": "2999-12-31", "personIds": [kim, sam, lee, kim]});
+            "closesOn": "2999-12-31", "personIds": [kim, sam, lee, ana, bob, kim]});
         let uri = format!("{SURVEYS_PATH}/{id}");
         let (status, draft) = call(&f.app, Method::PUT, &uri, &f.author, Some(body.clone())).await;
         assert_eq!(status, StatusCode::OK, "replaced: {draft}");
@@ -25,7 +27,7 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
             (
                 &json!("draft"),
                 &json!("Q4 health"),
-                &json!({"recipients": 3, "sent": 0, "answered": 0, "missing": 3})
+                &json!({"recipients": 5, "sent": 0, "answered": 0, "missing": 5})
             ),
             "draft with each person once"
         );
@@ -36,7 +38,7 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
         assert_eq!(opened["state"], json!("open"), "open");
         f.run_jobs().await;
         let mails = f.sent();
-        assert_eq!(mails.len(), 3, "one mail per recipient");
+        assert_eq!(mails.len(), 5, "one mail per recipient");
         let kim_mail = f.last_mail_to("Kim");
         assert!(
             kim_mail.data.contains("Survey: Q4 health"),
@@ -48,10 +50,10 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
             "the link uses the install's address (not the request's Origin) and a fragment"
         );
         let (_, read) = f.read(&f.author, &id).await;
-        assert_eq!(read["counts"]["sent"], json!(3), "all sent");
+        assert_eq!(read["counts"]["sent"], json!(5), "all sent");
         // Jobs are idempotent: running them again mails nobody twice.
         f.run_jobs().await;
-        assert_eq!(f.sent().len(), 3, "no second mail");
+        assert_eq!(f.sent().len(), 5, "no second mail");
 
         // Questions are frozen once open.
         let (status, _) = call(&f.app, Method::PUT, &uri, &f.author, Some(body)).await;
@@ -77,6 +79,8 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
         let answers = [
             ("Kim", json!([5, 0, "More demos"])),
             ("Sam", json!([3, 1, ""])),
+            ("Lee", json!([4, 1, null])),
+            ("Ana", json!([2, 0, "Fewer meetings"])),
         ];
         for (name, given) in answers {
             let (status, body) = f.answer(&f.last_mail_to(name).token(), given).await;
@@ -86,24 +90,24 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
         assert_eq!(
             (&read["counts"], &read["results"]),
             (
-                &json!({"recipients": 3, "sent": 3, "answered": 2, "missing": 1}),
+                &json!({"recipients": 5, "sent": 5, "answered": 4, "missing": 1}),
                 &Value::Null
             ),
-            "two answers: counts only, no results"
+            "four answers: counts only, no results"
         );
         let (status, _) = f
-            .answer(&f.last_mail_to("Lee").token(), json!([4, 1, null]))
+            .answer(&f.last_mail_to("Bob").token(), json!([1, 1, null]))
             .await;
-        assert_eq!(status, StatusCode::NO_CONTENT, "Lee answered");
+        assert_eq!(status, StatusCode::NO_CONTENT, "Bob answered");
         let (_, read) = f.read(&f.author, &id).await;
         assert_eq!(
             read["results"],
             json!([
-                {"answered": 3, "counts": [0, 0, 1, 1, 1], "mean": 4.0, "texts": []},
-                {"answered": 3, "counts": [1, 2], "mean": null, "texts": []},
-                {"answered": 1, "counts": [], "mean": null, "texts": []},
+                {"answered": 5, "counts": [1, 1, 1, 1, 1], "mean": 3.0, "texts": []},
+                {"answered": 5, "counts": [2, 3], "mean": null, "texts": []},
+                {"answered": 2, "counts": [], "mean": null, "texts": []},
             ]),
-            "three answers: the aggregates, but not of a question one person answered (a blank \
+            "five answers: the aggregates, but not of a question two people answered (a blank \
              text is no answer)"
         );
         // Nothing says who answered, not even in storage: an answer row has no recipient and
@@ -169,8 +173,25 @@ async fn an_answer_is_final_and_a_wrong_one_spends_nothing() {
     .await;
 }
 
+/// A mail's body from its greeting on, the link's token blanked: what tells two mails apart.
+fn body_without_token(mail: &crate::fixture::Received) -> String {
+    let start = mail.data.find("Your manager asks").expect("a body");
+    mail.data[start..].replace(&mail.token(), "<token>")
+}
+
+/// How many mail audit rows each recipient has, as the manager sees it in their export.
+async fn mail_rows(f: &crate::fixture::Fixture) -> Vec<i64> {
+    sqlx::query_scalar(
+        "select count(*) from core.audit_log where action = 'mail' \
+         group by subject_person_id order by 1",
+    )
+    .fetch_all(&f.pool)
+    .await
+    .unwrap()
+}
+
 #[tokio::test]
-async fn reminders_go_to_non_responders_with_a_new_link_at_most_once_a_day() {
+async fn reminders_go_to_everyone_alike_at_most_once_a_day_and_spend_no_used_link() {
     with_fixture(|f| async move {
         let [kim, sam, lee] = f.three(&f.author).await;
         let id = f.draft(&f.author, &[&kim, &sam, &lee]).await;
@@ -191,13 +212,38 @@ async fn reminders_go_to_non_responders_with_a_new_link_at_most_once_a_day() {
         assert_eq!(reminded["canRemind"], json!(false), "not again today");
         f.run_jobs().await;
         f.run_jobs().await;
-        let mails = f.sent();
-        assert_eq!(mails.len(), 4, "one reminder, to Sam only, once");
-        let reminder = f.last_mail_to("Sam");
-        assert!(reminder.data.contains("Reminder: "), "reminder subject");
+        assert_eq!(
+            f.sent().len(),
+            6,
+            "one reminder each, answered or not, once"
+        );
+        assert_eq!(
+            mail_rows(&f).await,
+            [2, 2, 2],
+            "the audit says nothing of who answered"
+        );
+        let (kim_reminder, sam_reminder) = (f.last_mail_to("Kim"), f.last_mail_to("Sam"));
+        assert!(sam_reminder.data.contains("Reminder: "), "reminder subject");
+        assert!(
+            kim_reminder.data.contains("Reminder: "),
+            "same subject when answered"
+        );
+        assert_eq!(
+            body_without_token(&kim_reminder),
+            body_without_token(&sam_reminder),
+            "the same mail, answered or not"
+        );
+        let (status, _) = f.form(&kim_reminder.token()).await;
+        assert_eq!(
+            status,
+            StatusCode::NOT_FOUND,
+            "an answered person's reminder link 404s"
+        );
+        let (status, _) = f.answer(&kim_reminder.token(), json!([2, 1, ""])).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "and takes no second answer");
         let (status, _) = f.form(&first_sam).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "the older link stops");
-        let (status, _) = f.form(&reminder.token()).await;
+        let (status, _) = f.form(&sam_reminder.token()).await;
         assert_eq!(status, StatusCode::OK, "the newest link works");
 
         let uri = format!("{SURVEYS_PATH}/{id}/reminders");
@@ -237,9 +283,11 @@ async fn reminders_go_to_non_responders_with_a_new_link_at_most_once_a_day() {
         f.run_jobs().await;
         assert_eq!(
             f.sent().len(),
-            4,
-            "Sam answered before the job ran: no mail"
+            9,
+            "Sam answered before the job ran: mailed all the same"
         );
+        let (status, _) = f.form(&f.last_mail_to("Sam").token()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "Sam's answer stays final");
         sqlx::query("update module_surveys.survey set reminded_at = now() - interval '25 hours'")
             .execute(&f.pool)
             .await
@@ -249,6 +297,91 @@ async fn reminders_go_to_non_responders_with_a_new_link_at_most_once_a_day() {
             (status, &body["code"]),
             (StatusCode::CONFLICT, &json!("nobody_to_remind")),
             "everyone answered"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_survey_asks_at_most_100_people() {
+    with_fixture(|f| async move {
+        // The cap is checked before who is managed: unknown ids show where it falls.
+        let ids = |count: usize| -> Vec<String> {
+            (0..count)
+                .map(|_| uuid::Uuid::new_v4().to_string())
+                .collect()
+        };
+        let body = |people: Vec<String>| {
+            Some(
+                json!({"title": "Big", "language": "en", "questions": questions(),
+                "personIds": people}),
+            )
+        };
+        let (status, refused) = call(
+            &f.app,
+            Method::POST,
+            SURVEYS_PATH,
+            &f.author,
+            body(ids(101)),
+        )
+        .await;
+        assert_eq!(
+            (status, &refused["code"]),
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                &json!("too_many_recipients")
+            ),
+            "101 refused: {refused}"
+        );
+        let (status, under) = call(
+            &f.app,
+            Method::POST,
+            SURVEYS_PATH,
+            &f.author,
+            body(ids(100)),
+        )
+        .await;
+        assert_eq!(
+            (status, &under["code"]),
+            (StatusCode::NOT_FOUND, &json!("person_not_managed")),
+            "100 pass the cap: {under}"
+        );
+        let mut repeated = ids(100);
+        repeated.push(repeated[0].clone());
+        let (status, _) = call(
+            &f.app,
+            Method::POST,
+            SURVEYS_PATH,
+            &f.author,
+            body(repeated),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "a repeat is one person");
+        let (status, _) = call(
+            &f.app,
+            Method::POST,
+            SURVEYS_PATH,
+            &f.author,
+            body(ids(501)),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "past 500 ids the body itself is refused"
+        );
+
+        let [kim, sam, lee] = f.three(&f.author).await;
+        let id = f.draft(&f.author, &[&kim, &sam, &lee]).await;
+        let uri = format!("{SURVEYS_PATH}/{id}");
+        let (status, refused) = call(&f.app, Method::PUT, &uri, &f.author, body(ids(101))).await;
+        assert_eq!(
+            (status, &refused["code"]),
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                &json!("too_many_recipients")
+            ),
+            "a draft cannot grow past 100 either"
         );
     })
     .await;

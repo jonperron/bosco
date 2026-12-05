@@ -21,7 +21,7 @@ use utoipa::{OpenApi, ToSchema};
 use uuid::Uuid;
 
 use crate::jobs;
-use crate::model::{Language, MIN_RECIPIENTS, Question, SurveyBody};
+use crate::model::{Language, MAX_RECIPIENTS, MIN_RECIPIENTS, Question, SurveyBody};
 use crate::results::{QuestionResult, results};
 use crate::store::{self, SurveyRow};
 
@@ -80,7 +80,7 @@ pub struct SurveyResponse {
     /// The people asked (the read of one survey only; empty in the list).
     #[schema(value_type = Vec<String>)]
     person_ids: Vec<String>,
-    /// Per question, in order; null in the list and below 3 answers.
+    /// Per question, in order; null in the list and below 5 answers.
     results: Option<Vec<QuestionResult>>,
 }
 
@@ -156,6 +156,18 @@ fn parse_body(bytes: &Bytes) -> Result<SurveyBody, Response> {
     } else {
         Err(HttpError::InvalidBody(messages).into_response())
     }
+}
+
+/// 422 above [`MAX_RECIPIENTS`] people, each counted once.
+fn check_recipient_cap(body: &SurveyBody) -> Result<(), Response> {
+    if body.recipients().len() > MAX_RECIPIENTS {
+        return Err(coded(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "too_many_recipients",
+            "Pick at most 100 people to ask.",
+        ));
+    }
+    Ok(())
 }
 
 /// Seconds a write waits for the people lock, and tells a client to wait before it retries.
@@ -250,7 +262,7 @@ async fn lock_in(
     })
 }
 
-/// The survey with its recipients and results (once 3 answers exist), read after a commit, in
+/// The survey with its recipients and results (once 5 answers exist), read after a commit, in
 /// one snapshot: the counts and the results agree.
 async fn detail(db: &PgPool, author: Uuid, id: Uuid) -> Result<SurveyResponse, Response> {
     let mut tx = db.begin().await.map_err(database)?;
@@ -306,6 +318,7 @@ async fn list(
     responses(
         (status = 201, description = "The new draft.", body = SurveyResponse),
         (status = 400, description = "A field breaks its rule."),
+        (status = 422, description = "More than 100 recipients (`too_many_recipients`)."),
         (status = 401, description = "No valid session."),
         (status = 403, description = "Not sent by the app itself, or the account is linked \
             to no person."),
@@ -324,6 +337,7 @@ async fn create(
     bytes: Bytes,
 ) -> Result<(StatusCode, Json<SurveyResponse>), Response> {
     let body = parse_body(&bytes)?;
+    check_recipient_cap(&body)?;
     let mut tx = begin_write(&core, db.pool()).await?;
     check_people(&core, &body.recipients()).await?;
     let author = core.manager_id().0;
@@ -345,7 +359,7 @@ async fn create(
     security(("cookie" = [])),
     params(("id" = String, Path)),
     responses(
-        (status = 200, description = "The survey, its counts, and its results once 3 answers \
+        (status = 200, description = "The survey, its counts, and its results once 5 answers \
             exist.", body = SurveyResponse),
         (status = 401, description = "No valid session."),
         (status = 403, description = "Not sent by the app itself, or the account is linked \
@@ -380,6 +394,7 @@ async fn read(
             not a person you manage."),
         (status = 409, description = "The survey is no longer a draft: its questions are \
             frozen."),
+        (status = 422, description = "More than 100 recipients (`too_many_recipients`)."),
         (status = 429, description = "Too many writes from your account.",
             headers(("Retry-After" = inline(RetryAfter),
             description = "Seconds to wait before retrying."))),
@@ -396,6 +411,7 @@ async fn replace(
 ) -> Result<Json<SurveyResponse>, Response> {
     let id = path_uuid(&id).map_err(IntoResponse::into_response)?;
     let body = parse_body(&bytes)?;
+    check_recipient_cap(&body)?;
     let mut tx = begin_write(&core, db.pool()).await?;
     lock_in(&mut tx, &core, id, "draft").await?;
     check_people(&core, &body.recipients()).await?;
@@ -487,7 +503,7 @@ async fn open(
     let recipients = store::recipient_rows(&mut tx, id, false)
         .await
         .map_err(database)?;
-    // Fewer recipients and the 3-answer threshold could never hold, or would name everyone.
+    // Fewer recipients and the results, were they shown, would name everyone.
     if recipients.len() < MIN_RECIPIENTS {
         return Err(coded(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -552,8 +568,9 @@ async fn close(
     security(("cookie" = [])),
     params(("id" = String, Path)),
     responses(
-        (status = 200, description = "Each recipient without an answer will get a new link by \
-            mail.", body = SurveyResponse),
+        (status = 200, description = "Every recipient, answered or not, will get a reminder \
+            by mail: a new link, which does not work for someone who already answered.",
+            body = SurveyResponse),
         (status = 401, description = "No valid session."),
         (status = 403, description = "Not sent by the app itself, or the account is linked \
             to no person."),
@@ -596,7 +613,12 @@ async fn remind(
         ));
     }
     store::mark_reminded(&mut tx, id).await.map_err(database)?;
-    for (recipient, person) in unanswered {
+    // Everyone, answered or not: each mail is a per-person audit row the manager sees in that
+    // person's export, so mailing only the others would tell who answered.
+    let everyone = store::recipient_rows(&mut tx, id, false)
+        .await
+        .map_err(database)?;
+    for (recipient, person) in everyone {
         core.enqueue(jobs::REMIND, jobs::data(id, recipient, person))
             .await
             .map_err(IntoResponse::into_response)?;
