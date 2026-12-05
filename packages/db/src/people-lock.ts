@@ -27,7 +27,7 @@ export function isLockTimeout(error: unknown): boolean {
 /**
  * Every writer of people and manager attachments (CSV import, manual entry, handover, first
  * sign-in) queues here until commit, so none reads a state another is about to change. The wait
- * is bounded; the demo seed does not take this lock (it runs on an install with no accounts).
+ * is bounded; the demo seed does not take this lock (it runs on a fresh install).
  */
 export async function lockPeopleWrites(tx: Transaction): Promise<void> {
   try {
