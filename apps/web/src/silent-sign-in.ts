@@ -39,8 +39,9 @@ export function forgetSignedIn(): void {
 /** Keeps the current page for after the round trip through Google; anything else drops it. */
 function saveReturnHash(): void {
   const hash = window.location.hash;
+  // Removed first: a failed write must not leave the older page to be restored.
+  sessionStorage.removeItem(RETURN_KEY);
   if (SECTION_HASH.test(hash)) sessionStorage.setItem(RETURN_KEY, hash);
-  else sessionStorage.removeItem(RETURN_KEY);
 }
 
 /**
