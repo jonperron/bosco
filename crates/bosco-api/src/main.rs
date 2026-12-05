@@ -171,7 +171,7 @@ async fn run() -> Result<(), StartupError> {
 }
 
 /// Opens the pool and migrates (advisory-locked: instances starting together queue); in local
-/// mode, creates the local manager if missing (idempotent), as Nest's `main.ts` does.
+/// mode, creates the local manager if missing (idempotent), as Nest's `main.ts` did.
 async fn connect_auth(env: &Env) -> Result<AuthState, StartupError> {
     let pool = connect(&env.database_url).await?;
     migrate(&pool).await?;

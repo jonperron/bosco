@@ -124,7 +124,7 @@ async fn refuses_the_module_role_any_read_of_the_core_schema() {
         for sql in [
             "select * from core.person",
             "select * from core.account",
-            // Drizzle's journal in the TypeScript case; a Rust-migrated database keeps sqlx's.
+            // The core's migration journal (sqlx's).
             "select * from public._sqlx_migrations",
             // The job queue: a module reaches its jobs only through the core contract.
             "select * from bosco_jobs.job",

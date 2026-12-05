@@ -1,7 +1,6 @@
 //! The committed contract (`apps/api/openapi.json`) is the Rust document, written by
 //! `cargo run -p bosco-api --bin openapi`: any drift fails here as well as in
-//! `pnpm openapi:check`. That Nest still serves its paths identically is checked on the Nest side
-//! (`apps/api/test/openapi-nest-subset.test.ts`).
+//! `pnpm openapi:check`.
 
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 

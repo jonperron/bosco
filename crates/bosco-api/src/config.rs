@@ -46,7 +46,7 @@ pub const GOOGLE_KEYS: [&str; 4] = [
     "PUBLIC_URL",
 ];
 
-/// Upper bound of a retention: its seconds still fit pg-boss's 32-bit integer columns.
+/// Upper bound of a retention: a sanity cap, kept from the removed Nest API.
 const MAX_RETENTION_DAYS: u32 = 9999;
 
 /// The validated environment. No `Debug`: it holds the database URL and the client secret.

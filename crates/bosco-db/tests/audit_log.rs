@@ -1,5 +1,5 @@
-//! The audit log, case for case with `packages/db/test/audit-log.integration.test.ts`, plus the
-//! retention purge (`deleteAuditEntriesBefore`, tested through the API on the Nest side).
+//! The audit log, ported from the deleted `packages/db/test/audit-log.integration.test.ts`, plus
+//! the retention purge (`deleteAuditEntriesBefore`).
 // The helpers below are test code too; clippy.toml's in-tests allowance only covers `#[test]`s.
 #![allow(clippy::unwrap_used)]
 

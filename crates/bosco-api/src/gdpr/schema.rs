@@ -1,7 +1,8 @@
-//! The OpenAPI schemas of the export, as Nest's `person-export.dto.ts` declares them. The body
-//! itself is `bosco_contract::gdpr::PersonExport`; these types only describe it, and
-//! `apps/api/test/openapi-nest-subset.test.ts` checks that they match Nest's. Plain comments on
-//! the types and fields Nest does not describe: utoipa turns doc comments into descriptions.
+//! The OpenAPI schemas of the export, as the removed Nest API's `person-export.dto.ts` declared
+//! them. The body itself is `bosco_contract::gdpr::PersonExport`; these types only describe it,
+//! and the committed `apps/api/openapi.json` pins them (`tests/openapi_contract.rs`). Plain
+//! comments on the types and fields the contract does not describe: utoipa turns doc comments
+//! into descriptions.
 
 #![allow(dead_code)] // Never built: they exist for their schema.
 

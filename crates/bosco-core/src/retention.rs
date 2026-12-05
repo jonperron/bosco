@@ -1,8 +1,8 @@
 //! The daily retention purge (port of `apps/api/src/gdpr/retention.service.ts`): the logic only.
 //! Core-only: it erases across every manager with no rights proof, so module crates must not
 //! reach it.
-//! Nest schedules it as a pg-boss daily job (`ModuleJobs.daily('retention-purge')`); the Rust
-//! schedule comes with the job queue (lot R6), which calls [`RetentionService::purge`].
+//! The daily `retention-purge` task (`retention_job`) calls [`RetentionService::purge`]; the
+//! job runner (lot R6) schedules it.
 //!
 //! Modules: each module's purge hook runs per `MODULE_RETENTION_DAYS`, one `module` category per
 //! module ([`RetentionService::with_module_purges`]). The departed people's module erasures go

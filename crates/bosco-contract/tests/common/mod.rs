@@ -44,7 +44,7 @@ where
     with_migrated_database(|pool, _| body(pool)).await;
 }
 
-/// As [`with_migrated_pool`], also giving the database URL (for a tool such as the Nest seed).
+/// As [`with_migrated_pool`], also giving the database URL (for a tool such as the demo seed).
 pub async fn with_migrated_database<F, Fut>(body: F)
 where
     F: FnOnce(PgPool, String) -> Fut + Send + 'static,

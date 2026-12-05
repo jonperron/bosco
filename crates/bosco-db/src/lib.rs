@@ -52,7 +52,7 @@ impl From<sqlx::migrate::MigrateError> for DbError {
     }
 }
 
-/// Opens a pool on `database_url`, the same `DATABASE_URL` the Nest API reads.
+/// Opens a pool on `database_url`, the `DATABASE_URL` of the environment.
 pub async fn connect(database_url: &str) -> Result<PgPool, DbError> {
     PgPoolOptions::new()
         // A finite wait: an unreachable host fails startup instead of hanging it (as in Nest).
