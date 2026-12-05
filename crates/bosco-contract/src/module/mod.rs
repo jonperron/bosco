@@ -13,6 +13,7 @@
 mod contract;
 mod handover;
 pub mod http;
+mod public_token;
 
 use std::future::Future;
 use std::pin::Pin;
@@ -36,6 +37,7 @@ pub use contract::{
 };
 pub(crate) use handover::ResealFailure;
 pub use handover::{ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne};
+pub use public_token::{PublicToken, PublicTokenError, PublicTokenHash};
 
 /// What a module may ask of the core; the contract refuses any call its manifest omits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +50,8 @@ pub enum ModuleRight {
     EventsSubscribe,
     /// `jobs`: queue and run the module's own jobs.
     Jobs,
+    /// `public`: serve [`Module::public_routes`] without a session (token-scoped forms).
+    Public,
 }
 
 impl ModuleRight {
@@ -58,6 +62,7 @@ impl ModuleRight {
             Self::Crypto => "crypto",
             Self::EventsSubscribe => "events:subscribe",
             Self::Jobs => "jobs",
+            Self::Public => "public",
         }
     }
 }
@@ -221,6 +226,24 @@ pub trait Module: Send + Sync + 'static {
     /// The module's routes, relative to `/api/modules/<name>` (so `/people/{id}/notes`). The
     /// core mounts them behind its session and manager checks.
     fn routes(&self, _db: ModuleDatabase) -> Router {
+        Router::new()
+    }
+
+    /// Routes anyone may call, with no session, relative to `/api/public/modules/<name>`; the
+    /// core mounts them only when the manifest has [`ModuleRight::Public`], behind a write limit
+    /// per client IP. A public handler gets no [`CoreContract`] (no manager, no keys, no people):
+    /// it reads and writes its own tables only, and finds its row by a [`PublicToken`] hash.
+    /// The token travels in a POST body, for reading the form as for answering it, never in a
+    /// path or query string, which proxies log. Unknown, malformed, expired and used tokens, and
+    /// a body that carries none, answer the same [`http::HttpError::NotFound`]. Spend a
+    /// single-use token in one conditional statement (`update ... set used_at = now() where
+    /// token_hash = $1 and used_at is null and ...`), in the transaction that stores the answer,
+    /// so two concurrent requests cannot both use it; an anonymous form stores its answer with no
+    /// link back to the token's row. A POST must come from the app's own origin (its `/s` page,
+    /// which reads the token from the link's fragment), as for sessions; it counts against the
+    /// client IP: the TCP peer, or the right-most `X-Forwarded-For` hop when the peer is loopback
+    /// (the documented reverse proxy).
+    fn public_routes(&self, _db: ModuleDatabase) -> Router {
         Router::new()
     }
 

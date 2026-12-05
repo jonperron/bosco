@@ -33,6 +33,11 @@ inventing a replacement.
 - Frontend: React + Vite (`apps/web`), i18n fr/en
 - Data: PostgreSQL only, Drizzle ORM, migrations replayable
 - Modules: manifest + one Postgres schema per module, contract API to the core
+- Users: managers only. The people they manage have no account and never
+  sign in; the one exception is a module with the `public` right serving
+  them a token-scoped public form (`/s#<token>` in the web app,
+  `/api/public/modules/<name>/` in the API: no session, a write limit per
+  client IP, no `CoreContract`). That is a form, never an account.
 - Tests: Vitest at every level
 - Release: release-please, driven by Conventional Commits; deploy: one Docker image, docker compose
 - CI: GitHub Actions — tests, OpenAPI contract check, i18n fr/en
@@ -177,6 +182,7 @@ coverage discipline as the source project: minimum 80 % per workspace.
 | `db/`, migrations, `*.sql`, Drizzle schema | `backend-reviewer` + `security` |
 | crypto (lot 6), OIDC (lot 4), rights (lot 5), module contract API | `security` |
 | authentication: sign-in routes, sessions, the session guard, auth modes, rights checks | `security` plus an independent checklist security review (see below) |
+| unauthenticated surface: public module routes (`/api/public/**`, `Module::public_routes`), public tokens, `/s` pages | `security` plus an independent checklist security review (see below) |
 | `.github/**`, hooks, CI, Docker base image, dependency changes (root manifests, lockfile) | `security` (their merge is still a Merging-exception case for the user) |
 | docs, guides, `*.md` only | none (docs sync only) |
 

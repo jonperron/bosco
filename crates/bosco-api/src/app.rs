@@ -191,7 +191,22 @@ fn normalize_api_uri(uri: &Uri) -> Option<Uri> {
         .strip_suffix('/')
         .filter(|rest| !rest.is_empty())
         .unwrap_or(path);
-    let normalized = trimmed.to_ascii_lowercase();
+    // Public module routes are the module's own: only their prefix,
+    // `/api/public/modules/<name>`, ignores case; the rest is kept as sent.
+    let is_public = trimmed
+        .get(..12)
+        .is_some_and(|start| start.eq_ignore_ascii_case("/api/public/"));
+    let normalized = if is_public {
+        let mut segments = trimmed.splitn(6, '/');
+        let prefix: Vec<String> = segments
+            .by_ref()
+            .take(5)
+            .map(str::to_ascii_lowercase)
+            .collect();
+        segments.fold(prefix.join("/"), |path, rest| format!("{path}/{rest}"))
+    } else {
+        trimmed.to_ascii_lowercase()
+    };
     let target = match uri.query() {
         Some(query) => format!("{normalized}?{query}"),
         None => normalized,

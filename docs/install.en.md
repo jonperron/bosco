@@ -124,7 +124,14 @@ key reads every note.
 Create the OAuth client as described in
 [Creating the Google OAuth client](authentication.en.md#creating-the-google-oauth-client),
 with the redirect URI `<PUBLIC_URL>/api/auth/callback`. Put a TLS reverse
-proxy in front of `BOSCO_PUBLISH` that serves `PUBLIC_URL`.
+proxy in front of `BOSCO_PUBLISH` that serves `PUBLIC_URL`. The proxy must
+append to or overwrite `X-Forwarded-For` (nginx:
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, Caddy does it
+by default): the per-IP limit on public module routes reads its right-most
+hop when the peer is loopback. Limitation: a proxy reaching the API over a
+Docker network, including the compose `bosco` service with its published
+port, shows Docker's bridge gateway as the peer, so all public clients share
+one limit window there.
 
 ## Start
 

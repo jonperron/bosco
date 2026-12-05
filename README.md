@@ -6,7 +6,8 @@ métriques d'équipe.
 
 Bosco simplifie la vie des managers ; ce n'est pas un SIRH. Seuls les
 managers l'utilisent, chacun en autonomie : les personnes qu'ils encadrent
-sont des fiches tenues par le manager, sans compte. Par défaut, bosco tourne en
+sont des fiches tenues par le manager, sans compte (un module peut leur servir un
+formulaire public à jeton, sans session). Par défaut, bosco tourne en
 mode local : un seul manager, sur sa propre machine, sans connexion. Avec
 la connexion Google activée, une installation est partagée par toute
 l'entreprise : tout compte Google du domaine de l'entreprise (réglé dans le

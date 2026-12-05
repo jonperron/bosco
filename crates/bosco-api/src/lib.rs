@@ -14,6 +14,7 @@ pub mod modules;
 pub mod openapi;
 pub mod people;
 pub mod people_import;
+pub mod public_modules;
 pub mod serve;
 pub mod session;
 pub mod teams;
