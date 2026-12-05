@@ -581,5 +581,67 @@
     "language": "Langue",
     "invalidTitle": "Ce lien ne fonctionne pas",
     "invalidLink": "Il n'est pas valide, a déjà servi ou a expiré. Demandez-en un nouveau à la personne qui vous l'a envoyé."
+  },
+  "tasks": {
+    "title": "Tâches",
+    "loading": "Chargement de vos tâches…",
+    "retry": "Réessayer",
+    "edit": "Modifier : {{title}}",
+    "editShort": "Modifier",
+    "formerReport": "Ancien collaborateur",
+    "problem": {
+      "invalid": "Vérifiez la tâche : une heure demande une date, une durée demande une heure.",
+      "signedOut": "Connectez-vous pour voir vos tâches.",
+      "notLinked": "Votre compte n’est pas encore lié à une personne. Reconnectez-vous.",
+      "notFound": "Cette tâche ou cette personne n’est plus la vôtre.",
+      "conflict": "Cela entre en conflit avec un autre enregistrement.",
+      "notEligible": "Cette action n’est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez."
+    },
+    "today": {
+      "title": "Tâches du jour",
+      "count": "Faites : {{done}} sur {{count}}",
+      "none": "Aucune tâche aujourd’hui.",
+      "all": "Toutes les tâches"
+    },
+    "quickAdd": {
+      "label": "Ajouter une tâche",
+      "title": "Tâche",
+      "date": "Date (facultative)",
+      "submit": "Ajouter"
+    },
+    "week": {
+      "label": "Semaine du {{date}}",
+      "previous": "Semaine précédente",
+      "current": "Cette semaine",
+      "next": "Semaine suivante",
+      "allDay": "Journée",
+      "time": "Heure"
+    },
+    "undated": {
+      "title": "Sans date",
+      "none": "Aucune tâche sans date."
+    },
+    "overdue": {
+      "title": "En retard",
+      "none": "Rien en retard."
+    },
+    "form": {
+      "title": "Modifier la tâche",
+      "name": "Tâche",
+      "notes": "Notes",
+      "date": "Date",
+      "start": "Heure de début",
+      "noTime": "Sans heure",
+      "duration": "Durée (minutes)",
+      "person": "Personne",
+      "noPerson": "Aucune",
+      "done": "Faite",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "delete": "Supprimer"
+    },
+    "peopleFailed": "Impossible de charger les personnes que vous managez : {{reason}}"
   }
 }

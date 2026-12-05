@@ -64,6 +64,13 @@ vi.mock('../src/career/today-cards', () => ({
 vi.mock('../src/career/plan-builder-panel', () => ({
   default: () => <section aria-label="plan-builder" />,
 }));
+// And for the tasks module's card and screen (tasks.test.tsx).
+vi.mock('../src/tasks/today-tasks-card', () => ({
+  default: () => <section aria-label="today-tasks" />,
+}));
+vi.mock('../src/tasks/tasks-panel', () => ({
+  default: () => <section aria-label="tasks-panel" />,
+}));
 // And for the teams panel (teams-panel.test.tsx).
 vi.mock('../src/teams/teams-panel', () => ({
   default: () => <section aria-label="teams-panel" />,
@@ -418,6 +425,30 @@ describe('HomePage plan builder page', () => {
     expect(screen.queryByRole('region', { name: 'today-cards' })).toBeNull();
     // Signing in swapped the sign-in screen for this page: focus followed.
     expect(document.activeElement).toBe(heading);
+  });
+
+  it.each([
+    [['tasks'], true],
+    [['career'], false],
+  ])('with modules %j, shows the tasks card and screen: %s', async (enabled, shown) => {
+    mocks.get.mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === '/api/modules'
+          ? { data: { enabled }, error: undefined }
+          : { data: { status: 'ok', version: '0.0.1', uptimeSeconds: 12 }, error: undefined },
+      )) as never);
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/modules'));
+    if (shown) await screen.findByRole('region', { name: 'today-tasks' });
+    expect(screen.queryByRole('region', { name: 'today-tasks' }) !== null).toBe(shown);
+    expect(screen.queryByRole('link', { name: /^Tâches$/ }) !== null).toBe(shown);
+    // The screen is its own page; without the module #tasks falls back to the today view.
+    await goTo('#tasks');
+    expect(screen.queryByRole('region', { name: 'tasks-panel' }) !== null).toBe(shown);
+    expect(screen.queryByRole('region', { name: 'today-tasks' })).toBeNull();
   });
 });
 

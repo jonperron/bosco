@@ -7,6 +7,7 @@ import '@fontsource-variable/space-grotesk';
 import './app.css';
 import './rows.css';
 import './teams/teams.css';
+import './tasks/tasks.css';
 import Root from './root';
 import './i18n';
 

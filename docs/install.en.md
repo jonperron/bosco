@@ -83,7 +83,7 @@ Then edit `.env`:
     module's `purge` hook (see [the module guide](modules.en.md)). The API
     refuses to start if a named module has no hook; `example-notes` and
     `career` have none, because their 1:1 notes and career paths are not
-    time-bounded.
+    time-bounded; `tasks` purges done tasks older than the retention.
   - `JOB_RETENTION_DAYS`: days the job queue keeps finished jobs, 7 by
     default, cannot be `off` (job payloads name people by id).
   - `SMTP_URL` and `SMTP_FROM`: optional, set both or neither. The relay
@@ -208,7 +208,7 @@ healthcheck polls that route. In local mode,
 ## Enabling modules
 
 Set `BOSCO_MODULES=example-notes` in `.env` (comma-separated list; the image
-ships `example-notes` and `career`), then run the same `up` without
+ships `example-notes`, `career` and `tasks`), then run the same `up` without
 `--build`: `docker compose up -d --wait` (add `bosco-local` in local mode).
 Compose recreates the app container with the new value, and at startup it
 creates the module's role and schema `module_<name>`. An unknown name stops
@@ -263,7 +263,7 @@ app logs why it refused to start.
   `PUBLIC_URL must use https (plain http only on localhost)`,
   `GOOGLE_CLIENT_ID is set but GOOGLE_AUTH_ENABLED is not true: enable it or remove GOOGLE_CLIENT_ID`
   (Google variables left in `.env` in local mode) or
-  `BOSCO_MODULES names unknown modules: nope (registered: career, example-notes)`.
+  `BOSCO_MODULES names unknown modules: nope (registered: career, example-notes, tasks)`.
   Fix `.env` and run the same `up` again.
 - Master key file missing: `up` itself fails with
   `bind source path does not exist: .../master-key`. Compose never mounts

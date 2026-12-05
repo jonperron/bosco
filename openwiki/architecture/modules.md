@@ -115,8 +115,8 @@ superuser.
 ## Activation and routes
 
 `REGISTERED_MODULES` (`crates/bosco-api/src/modules.rs`) is static, so no
-module code is loaded from outside the build; it holds `career` and
-`example-notes`. `BOSCO_MODULES` is a comma list resolved against it, in its
+module code is loaded from outside the build; it holds `career`,
+`example-notes` and `tasks`. `BOSCO_MODULES` is a comma list resolved against it, in its
 order; an unknown name stops startup. Each enabled module's router is nested
 under `/api/modules/<name>` behind the session and manager checks. A module
 with the `public` right also exposes `public_routes`, a separate router
@@ -131,7 +131,7 @@ env.
 
 A module may export what it holds about a person, erase it, hand over notes
 a departing manager wrote, and purge on a retention schedule
-(`MODULE_RETENTION_DAYS`). The erasure runs every registered module's hook,
+(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks). The erasure runs every registered module's hook,
 enabled or not. Details in [GDPR core in Rust](rust-contract-gdpr.md) and
 [GDPR and audit](gdpr.md).
 
@@ -239,3 +239,7 @@ Career is in `REGISTERED_MODULES` and `bosco-module-career` is a normal dependen
 ## Public module routes (C3)
 
 A Rust module whose manifest has `ModuleRight::Public` (`public`) serves `Module::public_routes(db)` under `/api/public/modules/<name>/` with no session (`crates/bosco-api/src/public_modules.rs`); modules without the right get nothing mounted. The core adds the app's own origin check (Google mode: writes need `Origin` equal to `PUBLIC_URL`; local mode: loopback rule), a limit of 60 POSTs per minute per client IP (IPv6 by /64): the TCP peer, or the right-most `X-Forwarded-For` hop when the peer is inside the `TRUSTED_PROXIES` ranges (IPs/CIDRs, IPv4 and IPv6; unset trusts no peer, loopback included; an invalid entry stops startup; a malformed hop falls back to the peer; one proxy layer only), a 100 KiB body cap, `Cache-Control: no-store`, `Cookie`/`Authorization` stripped from requests and `Set-Cookie` from responses, and no `CoreContract` (own module tables only). `bosco_contract` has `PublicToken::generate()` (32 bytes of OS randomness, base64url, 43 chars) and `PublicTokenHash::of_link` (SHA-256, store and look up by hash); the token never appears in a URL the server or a proxy sees: the link is `PUBLIC_URL/s#<token>` (fragment) and the page posts the token in the request body, to read the form and to answer it; unknown, malformed, expired and used tokens answer the same 404, a single-use token is spent in one conditional `UPDATE` in the answer's transaction, and an anonymous form keeps no link from answer to token row. The web serves `/s` outside the app shell (`PublicShell`, `publicTokenFromHash` reads `location.hash`). Tests: `crates/bosco-api/tests/public_routes/`.
+
+## Tasks
+
+`modules/tasks` (`bosco-module-tasks`) is in the Rust `REGISTERED_MODULES` and its document is mounted in `openapi::document`. The `deny.toml` bans guard its dependencies. Spec: [Tasks](../modules/tasks.md).
