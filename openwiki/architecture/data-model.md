@@ -165,17 +165,18 @@ behind: the `pgboss` schema of its job queue and Drizzle's migration journal
 (`drizzle.__drizzle_migrations`, then the `drizzle` schema, without
 `CASCADE`, so anything else in it fails the migration).
 - `pnpm db:seed` inserts fictitious demo data (names on `example.com`) with
-  fixed ids, so a rerun inserts nothing. A `Local manager` person with the
-  local-mode account's email (`manager@localhost`, reporting to no one)
-  currently manages all 12 demo people and owns both demo teams, so the
-  local account links to it at first start and sees the demo. It refuses
-  when the database holds a non-demo organisation, people or teams, or any
-  account other than the local one linked to that person: the seed
-  does not migrate, so the server must have started once on the database,
-  and a local-mode start creates the local account unlinked to the demo
-  manager, so the seed then refuses: seed a database the server migrated in
-  Google mode, before any sign-in. Rerunning it
-  after use puts back demo rows deleted since; seed once, before use.
+  fixed ids, so a rerun inserts nothing. The demo manager is the local
+  account's person when linked (the seed reads it): it owns both demo teams
+  and manages all 12 demo people, and the `Local manager` demo person is not
+  inserted. Otherwise a `Local manager` person (`manager@localhost`,
+  reporting to no one) plays that role. The seed does not migrate: in local
+  mode start the server first (it creates the local account and its person),
+  then seed; in Google mode seed before any sign-in. It refuses a non-demo
+  organisation, person (other than the local account's own) or team, and any
+  account other than `local`. Known limit: module rows (tasks, career paths)
+  of a local manager who used the app without people are not checked.
+  Rerunning it after use puts back demo rows deleted since; seed once,
+  before use.
 - New migrations: add the next numbered `.sql` file to
   `crates/bosco-db/migrations` (hand-written; drizzle-kit is gone), and keep
   `packages/db/src/schema.ts` in step for the tests.

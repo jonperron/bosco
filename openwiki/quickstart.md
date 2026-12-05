@@ -67,8 +67,8 @@ pnpm --filter @bosco/web dev     # Vite dev server, proxies /api
 ```
 
 For demo data, run `pnpm db:seed` once the server has migrated the database
-(the seed does not migrate). It refuses when the local-mode account exists
-without the demo manager, so use it in Google mode before anyone signs in. `pnpm test:integration` runs the black-box suite and `cargo
+(the seed does not migrate). In local mode, start the server first: the
+local manager then owns the demo. In Google mode, seed before anyone signs in. `pnpm test:integration` runs the black-box suite and `cargo
 test --workspace` the Rust tests (both need the compose Postgres).
 
 See [Core data model](architecture/data-model.md).
