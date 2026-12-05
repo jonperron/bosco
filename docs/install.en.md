@@ -2,8 +2,8 @@
 
 English · [Français](install.fr.md)
 
-bosco is one Docker image (the API, which also serves the web app and
-migrates the database at startup) plus PostgreSQL, both started by docker
+bosco is one Docker image (the API, a Rust binary, which also serves the web
+app and migrates the database at startup) plus PostgreSQL, both started by docker
 compose. There are two ways to run it:
 
 - Google mode: a shared install for a company. Compose service `bosco`,
@@ -91,6 +91,12 @@ Other notes:
   container, for example `ONE_ON_ONE_SHARING`.
 - `DATABASE_URL` in `.env` is for development only: the containers build
   their own from the `POSTGRES_*` values.
+- `API_DOCS_ENABLED=true` serves the OpenAPI JSON at `/api/docs-json`; the
+  image has no Swagger UI page at `/api/docs`.
+- The image entrypoint is the `bosco-api` binary, so a compose `command:` or
+  `docker run bosco <args>` passes its arguments to `bosco-api` (for example
+  `rotate-master-key`, see the [crypto guide](crypto-envelope.en.md)). The
+  image has no shell.
 - Optional: `COMPOSE_PROJECT_NAME` names the compose project, useful to run
   a test install beside another.
 
@@ -189,6 +195,36 @@ for a shared Postgres cluster.
    `bosco-local` in local mode).
 
 Migrations run at startup, before the app listens.
+
+### Upgrading from the Node image to the Rust image
+
+No `.env` change is needed: the Rust API reads the same variables, with the
+same defaults.
+
+1. Stop the old container and let its running jobs finish first: jobs still
+   pending in pg-boss are not copied to the new queue.
+2. Start the new image as above. On a database that Nest migrated, the first
+   start records the migrations of Drizzle's journal
+   (`drizzle.__drizzle_migrations`) as applied, without running them, then
+   applies any newer ones. Drizzle's table is left untouched.
+3. The old `pgboss` schema stays in place, unused. The new queue is in
+   `bosco_jobs`.
+4. The daily retention purge is scheduled at first start for the next 03:00
+   UTC: a purge Nest had not run yet runs then, not at once.
+
+### Rolling back
+
+Redeploy the Nest image you ran before (previous checkout, then `docker
+compose up -d --build --wait`). The schema is unchanged, the Drizzle journal
+is intact, and sessions and encrypted notes are readable by both. Limits:
+
+- Jobs queued in `bosco_jobs` while on Rust are not seen by Nest, which only
+  reads `pgboss`.
+- A database created from empty by the Rust image has no Drizzle journal, so
+  Nest cannot run on it: such an install cannot roll back.
+- Roll back to the Nest build that last migrated the database, not a newer
+  one: Rust records migrations newer than Drizzle's journal only on its own
+  side, and a newer Nest build would run them again.
 
 ## Backup and restore
 
