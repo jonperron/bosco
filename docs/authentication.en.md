@@ -190,7 +190,8 @@ When the API answers 401, a browser where a manager signed in with Google
 `/api/auth/me` answers in Google mode, cleared at sign-out) goes through
 `/api/auth/login?silent=1`, at most once every 5 minutes for the whole
 browser (`bosco.silentSignInAt`); within that window it stays on the
-signed-out panel. The section (`#people`, `#teams`) is restored afterwards.
+signed-out panel. The section (any plain `#word` hash: `#people`, `#teams`,
+`#plan-builder`, `#settings`) is restored afterwards.
 A half-filled form is lost when the session expires.
 
 ## Upgrading
