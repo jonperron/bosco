@@ -1,0 +1,60 @@
+---
+type: specification
+title: Budget module - functional and data specification
+description: Yearly budget per owned team. Allocations, open positions, licences, expenses, overview rules, routes under /api/modules/budget, validation, GDPR, handover.
+tags: [module, budget, gdpr, specification]
+sources:
+  - id: budget-source-lib
+    resource: repo://modules/budget/src/lib.rs
+  - id: budget-source-routes
+    resource: repo://modules/budget/src/routes.rs
+  - id: budget-source-registry
+    resource: repo://crates/bosco-api/src/modules.rs
+  - id: budget-source-tests
+    resource: repo://crates/bosco-api/tests/budget
+generated: { by: "claude-code", at: "2026-12-05T00:00:00.000Z" }
+---
+
+# Budget module
+
+User guide: `docs/budget.en.md` and `docs/budget.fr.md`. Enabled with
+`BOSCO_MODULES=...,budget`. Manifest right: `people:read` only.
+
+## Rules
+
+- Grain: team x year, amounts in integer cents (0 to below 10^12), years
+  2000-2100. Plaintext in the `module_budget` schema.
+- Only the team's owner reads or writes; another team, or a row of one,
+  answers 404 (`team_not_found`, `<kind>_not_found`).
+- Allocation per team, year and line (`headcount`, `licences`, `expenses`).
+- Open positions: `title` (1-200), start month, estimated yearly cost (never a
+  salary), state open, filled or cancelled.
+- Licences: `name` (1-200), `vendor` (0-200), `seats` (1-100000), unit cost,
+  billing monthly (x12) or yearly (x1), optional renewal date.
+- Expenses: date, `label` (1-200), amount, free `category` (0-60).
+- Routes under `/api/modules/budget`: `GET overview?team&year`,
+  `PUT allocations`, GET/POST/PATCH/DELETE on `positions`, `licences`,
+  `expenses`; `GET licences?renewingFrom&renewingTo` (inclusive, at most 366
+  days, all the manager's teams, for the home page). `PATCH` takes any subset;
+  `teamId` is refused.
+
+## Overview
+
+Used: headcount = yearly cost of open and filled positions starting in the year
+(an estimate, not prorated); licences = yearly cost of the year's licences;
+expenses = their sum. Left = allocated - used, may be negative; allocated is 0
+when unset. `expenseCategories` = the team's distinct earlier categories.
+
+## Training, GDPR, handover
+
+- Training stays in career; the web page will link to it, no amount in budget.
+- No export section: no row names a person. Erasing a manager deletes the rows
+  they wrote; free text naming someone is not erased.
+- Teams never change owner in the core, so no handover event. No purge, no
+  jobs.
+
+## Tests
+
+`crates/bosco-api/tests/budget/` (routes, rights, GDPR, real Postgres) and the
+`team_headcount` case in `crates/bosco-api/tests/module_contract/`. See
+[modules](../architecture/modules.md).
