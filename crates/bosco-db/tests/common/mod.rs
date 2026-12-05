@@ -13,7 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 
 /// Number of files in `packages/db/migrations` (schema freeze: it does not change).
-pub const MIGRATION_COUNT: i64 = 14;
+pub const MIGRATION_COUNT: i64 = 15;
 
 fn base_url() -> String {
     std::env::var("DATABASE_URL")

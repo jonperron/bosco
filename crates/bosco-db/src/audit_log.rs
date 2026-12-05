@@ -15,16 +15,19 @@ pub enum AuditAction {
     Reencrypt,
     Discard,
     Purge,
+    /// A module mailed a managed person through the contract (no body, no address stored).
+    Mail,
 }
 
 impl AuditAction {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Decrypt,
         Self::Export,
         Self::Erase,
         Self::Reencrypt,
         Self::Discard,
         Self::Purge,
+        Self::Mail,
     ];
 
     /// The value stored in `core.audit_log.action`.
@@ -36,6 +39,7 @@ impl AuditAction {
             Self::Reencrypt => "reencrypt",
             Self::Discard => "discard",
             Self::Purge => "purge",
+            Self::Mail => "mail",
         }
     }
 }

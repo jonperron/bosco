@@ -184,6 +184,7 @@ export const AUDIT_ACTIONS = [
   'reencrypt',
   'discard',
   'purge',
+  'mail',
 ] as const;
 
 // Who reached private data, when, and through which module (lot 8). Append-only. The person ids
