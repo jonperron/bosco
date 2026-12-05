@@ -198,7 +198,12 @@ impl Runner {
             Ok(()) => jobs::complete(self.services.pool(), &job).await,
             Err(failure) => {
                 let described = failure.describe();
-                let recorded = jobs::fail(self.services.pool(), &job, &described).await;
+                // The manager is gone for good: a retry cannot bring them back.
+                let recorded = if matches!(failure, RunFailure::ManagerGone) {
+                    jobs::fail_for_good(self.services.pool(), &job, &described).await
+                } else {
+                    jobs::fail(self.services.pool(), &job, &described).await
+                };
                 let attempt = job.attempt;
                 match recorded {
                     Ok(FailOutcome::Retry { .. }) => tracing::warn!(

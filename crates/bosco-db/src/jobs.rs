@@ -183,16 +183,35 @@ pub async fn fail(
     job: &ClaimedJob,
     error: &str,
 ) -> Result<FailOutcome, JobError> {
+    record_failure(executor, job, error, true).await
+}
+
+/// Like [`fail`], but the job is `failed` at once whatever attempts are left: for a failure a
+/// retry cannot cure.
+pub async fn fail_for_good(
+    executor: impl PgExecutor<'_>,
+    job: &ClaimedJob,
+    error: &str,
+) -> Result<FailOutcome, JobError> {
+    record_failure(executor, job, error, false).await
+}
+
+async fn record_failure(
+    executor: impl PgExecutor<'_>,
+    job: &ClaimedJob,
+    error: &str,
+    may_retry: bool,
+) -> Result<FailOutcome, JobError> {
     // The exponent stops at 6 (320 s, past the cap) so a large attempt count cannot overflow.
     let row = sqlx::query!(
         r#"update bosco_jobs.job
-           set state = case when attempts < max_attempts then 'pending' else 'failed' end,
-               run_after = case when attempts < max_attempts
+           set state = case when ($4 and attempts < max_attempts) then 'pending' else 'failed' end,
+               run_after = case when ($4 and attempts < max_attempts)
                  then clock_timestamp() + least(
                    interval '5 seconds' * power(2, least(attempts - 1, 6)),
                    interval '300 seconds')
                  else run_after end,
-               finished_at = case when attempts < max_attempts then null else clock_timestamp() end,
+               finished_at = case when ($4 and attempts < max_attempts) then null else clock_timestamp() end,
                locked_until = null,
                last_error = left($3, 1000)
            where id = $1 and state = 'active' and attempts = $2
@@ -200,6 +219,7 @@ pub async fn fail(
         job.id,
         job.attempt,
         error,
+        may_retry,
     )
     .fetch_optional(executor)
     .await?

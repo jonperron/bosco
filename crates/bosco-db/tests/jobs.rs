@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use bosco_db::jobs::{
     ClaimedJob, FailOutcome, JobError, JobKind, NewJob, claim, complete, enqueue, expire_leases,
-    fail, prune, seed_schedule, tick_schedule,
+    fail, fail_for_good, prune, seed_schedule, tick_schedule,
 };
 use common::with_migrated_pool;
 use serde_json::json;
@@ -178,6 +178,24 @@ async fn a_completed_job_is_done_and_leaves_the_queue() {
             complete(&pool, &job).await,
             Err(JobError::LeaseLost)
         ));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_failure_for_good_fails_the_job_with_attempts_left() {
+    with_migrated_pool(|pool, _| async move {
+        let id = enqueue_on(&pool, QUEUE, 4).await;
+        let job = claim_one(&pool).await;
+        assert_eq!(
+            fail_for_good(&pool, &job, "Error: gone").await.unwrap(),
+            FailOutcome::Failed
+        );
+        assert_eq!(
+            state_of(&pool, id).await,
+            ("failed".to_owned(), Some("Error: gone".to_owned()), true)
+        );
+        assert!(claim(&pool, &queues(), LEASE).await.unwrap().is_none());
     })
     .await;
 }
