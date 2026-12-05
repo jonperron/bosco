@@ -101,7 +101,7 @@ Quand une personne est transférée, les 1:1 du manager précédent sont archiv�
 et passent en lecture seule. Leur auteur continue de les lire. Le successeur
 ne les lit que si le partage des 1:1 est activé pour cette personne ; le
 journal d'audit nomme alors le successeur comme lecteur. La liste ne montre
-que les 1:1 que le socle vous laisserait ouvrir (`oneOnOne.canRead`).
+que les 1:1 que le socle vous laisserait ouvrir (`one_on_one_can_read`).
 
 Un 1:1 est en lecture seule quand son auteur n'est pas le manager actuel de
 la personne, ou qu'il précède son rattachement actuel. Le module le déduit du

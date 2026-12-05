@@ -39,17 +39,18 @@ tags:
   - backend
   - frontend
   - typescript
-  - nestjs
+  - rust
+  - axum
   - react
   - postgres
-  - drizzle
+  - sqlx
   - monorepo
 
 # Modules to include in spec generation
 modules:
   - name: api
-    path: apps/api
-    description: NestJS backend API
+    path: crates/bosco-api
+    description: Rust backend API (axum, sqlx)
   - name: web
     path: apps/web
     description: React + Vite frontend

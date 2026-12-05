@@ -223,35 +223,23 @@ for a shared Postgres cluster.
 
 Migrations run at startup, before the app listens.
 
-### Upgrading from the Node image to the Rust image
+### Upgrading from the Node image
 
-No `.env` change is needed: the Rust API reads the same variables, with the
-same defaults.
+The Node (Nest) image is gone. The Rust server owns the migrations
+(`crates/bosco-db/migrations`) and the job queue (`bosco_jobs`). No `.env`
+change is needed.
 
-1. Stop the old container and let its running jobs finish first: jobs still
-   pending in pg-boss are not copied to the new queue.
-2. Start the new image as above. On a database that Nest migrated, the first
-   start records the migrations of Drizzle's journal
-   (`drizzle.__drizzle_migrations`) as applied, without running them, then
-   applies any newer ones. Drizzle's table is left untouched.
-3. The old `pgboss` schema stays in place, unused. The new queue is in
-   `bosco_jobs`.
-4. The daily retention purge is scheduled at first start for the next 03:00
-   UTC: a purge Nest had not run yet runs then, not at once.
+A database that only the Node image migrated must be reset, or started once
+on the Rust release that still carried the Node handover (the one shipped by
+PR #153) before it moves to this image. Without that, the server cannot tell
+which migrations the database already holds. Migration `0014` then drops the
+old `pgboss` and `drizzle` schemas: jobs still pending in pg-boss are lost,
+so let them finish first.
 
 ### Rolling back
 
-Redeploy the Nest image you ran before (previous checkout, then `docker
-compose up -d --build --wait`). The schema is unchanged, the Drizzle journal
-is intact, and sessions and encrypted notes are readable by both. Limits:
-
-- Jobs queued in `bosco_jobs` while on Rust are not seen by Nest, which only
-  reads `pgboss`.
-- A database created from empty by the Rust image has no Drizzle journal, so
-  Nest cannot run on it: such an install cannot roll back.
-- Roll back to the Nest build that last migrated the database, not a newer
-  one: Rust records migrations newer than Drizzle's journal only on its own
-  side, and a newer Nest build would run them again.
+Redeploy the previous Rust image (previous checkout, then `docker compose up
+-d --build --wait`). Rolling back to the Node image is no longer possible.
 
 ## Backup and restore
 

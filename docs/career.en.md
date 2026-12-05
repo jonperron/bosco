@@ -90,7 +90,7 @@ When a person is handed over, the previous manager's 1:1s are archived and
 become read-only. Their author keeps reading them. The successor reads them
 only if 1:1 sharing is on for that person; the audit log then names the
 successor as the reader. The list shows only the 1:1s the core would let
-you open (`oneOnOne.canRead`).
+you open (`one_on_one_can_read`).
 
 A 1:1 is read-only when its author is not the person's current manager, or
 it predates their current attachment. The module derives this from the core
