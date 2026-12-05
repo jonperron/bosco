@@ -98,6 +98,31 @@ pub enum FailOutcome {
     Failed,
 }
 
+/// Whether `data` holds, as any string value matched as the erasure matches job rows, the id
+/// of a person whose erasure committed (their `erase` audit entry, which outlives them).
+// shortcut: scans the audit log (no index on the subject); add a partial index
+// `(subject_person_id) where action = 'erase'` if enqueue latency shows it.
+pub async fn names_erased_person(
+    executor: impl PgExecutor<'_>,
+    data: &serde_json::Value,
+) -> Result<bool, JobError> {
+    // Only the canonical lowercase form can equal a uuid's text, as in the erasure's match.
+    let erased: bool = sqlx::query_scalar(
+        r#"select exists (
+             select 1 from core.audit_log a
+             where a.action = 'erase' and a.subject_person_id in (
+               select case
+                 when lower(value #>> '{}')
+                   ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                 then lower(value #>> '{}')::uuid end
+               from jsonb_path_query($1, 'strict $.** ? (@.type() == "string")') as value))"#,
+    )
+    .bind(data)
+    .fetch_one(executor)
+    .await?;
+    Ok(erased)
+}
+
 /// Queues a job on the caller's connection, so it commits or rolls back with the caller's
 /// transaction. Answers the job's id.
 pub async fn enqueue(conn: &mut PgConnection, job: &NewJob<'_>) -> Result<Uuid, JobError> {

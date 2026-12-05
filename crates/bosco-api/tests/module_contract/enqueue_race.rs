@@ -1,0 +1,190 @@
+//! A module job queued while its person or its manager is being erased: once the erasure
+//! commits, no job names them. Each erasure is held after its job delete (on the person row its
+//! core step deletes next, by a test-owned row lock), so the enqueue comes in the window where
+//! the jobs are already deleted but the erasure has not committed. No sleeps decide the order:
+//! the test waits until each request waits on a lock.
+
+use std::time::Duration;
+
+use axum::Router;
+use axum::http::{Method, StatusCode};
+use serde_json::Value;
+use sqlx::{PgPool, Postgres, Transaction};
+use tokio::task::JoinHandle;
+use uuid::Uuid;
+
+use crate::{BASE, Install, call, with_install};
+
+/// Backends of the test database waiting on a lock: only this test's requests.
+async fn lock_waits(pool: &PgPool) -> i64 {
+    sqlx::query_scalar(
+        "select count(*) from pg_stat_activity \
+         where datname = current_database() and wait_event_type = 'Lock'",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+/// Until `waits` backends wait on a lock, or `task` is done (it did not wait at all).
+async fn until_waiting(pool: &PgPool, waits: i64, task: &JoinHandle<(StatusCode, Value)>) {
+    for _ in 0..1000 {
+        if task.is_finished() || lock_waits(pool).await >= waits {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("no lock wait reached {waits}");
+}
+
+/// Job rows queued for `id` or whose data holds it as a string value, as the erasure finds them.
+async fn jobs_naming(pool: &PgPool, id: &str) -> i64 {
+    sqlx::query_scalar(
+        r#"select count(*) from bosco_jobs.job
+           where manager_id = $1::uuid
+              or exists (
+                select 1 from jsonb_path_query(data, 'strict $.** ? (@.type() == "string")') v
+                where lower(v #>> '{}') = $1)"#,
+    )
+    .bind(id)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+/// Locks `person`'s row, which the erasure deletes right after the job rows.
+async fn hold_person_row(pool: &PgPool, person: &str) -> Transaction<'static, Postgres> {
+    let mut held = pool.begin().await.unwrap();
+    sqlx::query("select id from core.person where id = $1 for update")
+        .bind(Uuid::parse_str(person).unwrap())
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    held
+}
+
+fn spawn_call(
+    app: &Router,
+    method: Method,
+    path: String,
+    token: &str,
+) -> JoinHandle<(StatusCode, Value)> {
+    let (app, token) = (app.clone(), token.to_owned());
+    tokio::spawn(async move { call(&app, method, &path, &token, None).await })
+}
+
+/// Erases `person` as `eraser` and, while that erasure is held after its job delete, queues a
+/// `record` job naming Target as `queuer`. Answers the enqueue's status.
+async fn enqueue_during_erasure(
+    install: &Install,
+    eraser: &str,
+    person: &str,
+    queuer: &str,
+) -> StatusCode {
+    let app = install.app(true);
+    let held = hold_person_row(&install.pool, person).await;
+    let erasure = spawn_call(
+        &app,
+        Method::DELETE,
+        format!("/api/people/{person}"),
+        eraser,
+    );
+    until_waiting(&install.pool, 1, &erasure).await;
+    let path = format!("{BASE}/jobs/{}", install.target);
+    let enqueue = spawn_call(&app, Method::POST, path, queuer);
+    until_waiting(&install.pool, 2, &enqueue).await;
+    held.rollback().await.unwrap();
+    let (erased, body) = erasure.await.unwrap();
+    assert_eq!(erased, StatusCode::NO_CONTENT, "erased: {body}");
+    let (queued, body) = enqueue.await.unwrap();
+    assert_ne!(
+        queued,
+        StatusCode::CREATED,
+        "queued after the erasure: {body}"
+    );
+    queued
+}
+
+#[tokio::test]
+async fn a_job_queued_during_its_persons_erasure_does_not_survive_it() {
+    with_install(|install| async move {
+        let (eraser, target) = (install.current.clone(), install.target.clone());
+        let status = enqueue_during_erasure(&install, &eraser, &target, &eraser).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "the person was erased");
+        assert_eq!(
+            jobs_naming(&install.pool, &target).await,
+            0,
+            "no job names Target"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_job_queued_during_its_managers_erasure_does_not_survive_it() {
+    with_install(|install| async move {
+        // n+2 erases Current, which needs Current to manage no one: hand Target back first.
+        let app = install.app(true);
+        let handover = format!("/api/people/{}/handover", install.target);
+        let body = serde_json::json!({ "toManagerEmail": "previous@example.test" });
+        let (status, _) = call(&app, Method::POST, &handover, &install.current, Some(body)).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "handed back to previous");
+        let (eraser, current) = (install.n_plus_2.clone(), install.current_id.clone());
+        let status = enqueue_during_erasure(&install, &eraser, &current, &install.current).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "the manager was erased");
+        assert_eq!(
+            jobs_naming(&install.pool, &current).await,
+            0,
+            "no job names Current"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_job_naming_a_person_erased_before_is_refused() {
+    with_install(|install| async move {
+        let app = install.app(true);
+        let target = install.target.clone();
+        let erase = format!("/api/people/{target}");
+        let (status, _) = call(&app, Method::DELETE, &erase, &install.current, None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "Target erased");
+        // Upper case too: the erasure matches ids case-insensitively.
+        let upper = target.to_uppercase();
+        for id in [&target, &upper] {
+            let path = format!("{BASE}/jobs/{id}");
+            let (status, _) = call(&app, Method::POST, &path, &install.current, None).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "names erased Target: {id}");
+        }
+        assert_eq!(
+            jobs_naming(&install.pool, &target).await,
+            0,
+            "no job names Target"
+        );
+        // A job naming no erased person still queues.
+        let path = format!("{BASE}/jobs/{}", Uuid::new_v4());
+        let (status, _) = call(&app, Method::POST, &path, &install.current, None).await;
+        assert_eq!(status, StatusCode::CREATED, "unrelated id queues");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_job_queued_while_a_people_write_holds_the_lock_past_its_bound_is_busy() {
+    with_install(|install| async move {
+        let app = install.app(true);
+        let mut held = install.pool.begin().await.unwrap();
+        sqlx::query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))")
+            .execute(&mut *held)
+            .await
+            .unwrap();
+        let path = format!("{BASE}/jobs/{}", install.target);
+        let (status, body) = call(&app, Method::POST, &path, &install.current, None).await;
+        held.rollback().await.unwrap();
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "busy: {body}");
+        assert_eq!(body["code"], "people_writes_busy", "busy code");
+        let naming = jobs_naming(&install.pool, &install.target).await;
+        assert_eq!(naming, 1, "only the handover event names Target");
+    })
+    .await;
+}

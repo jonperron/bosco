@@ -94,10 +94,27 @@ pub async fn hold_person(
 ) -> Result<bool, AccessError> {
     // A transaction, not a bare connection: outside one the lock would end with the statement.
     share_people_lock(&mut *connection).await?;
+    person_exists(pool, person_id).await
+}
+
+/// [`hold_person`] for a transaction on the core pool: the person is read on that transaction,
+/// so the hold needs no second connection.
+pub async fn hold_person_in_core(
+    transaction: &mut Transaction<'_, Postgres>,
+    person_id: Uuid,
+) -> Result<bool, AccessError> {
+    share_people_lock(&mut *transaction).await?;
+    person_exists(&mut **transaction, person_id).await
+}
+
+async fn person_exists(
+    executor: impl PgExecutor<'_>,
+    person_id: Uuid,
+) -> Result<bool, AccessError> {
     let exists: bool =
         sqlx::query_scalar("select exists (select 1 from core.person where id = $1)")
             .bind(person_id)
-            .fetch_one(pool)
+            .fetch_one(executor)
             .await?;
     Ok(exists)
 }

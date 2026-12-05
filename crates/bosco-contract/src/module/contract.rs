@@ -12,7 +12,6 @@ use axum::extract::FromRequestParts;
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 use bosco_crypto::{ErrorKind, Plaintext};
-use bosco_db::DriverError;
 use bosco_db::access::{self, AccessError};
 use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
 use bosco_db::jobs::{self, JobError, JobKind, NewJob};
@@ -86,6 +85,16 @@ pub enum ContractError {
     /// strings), under short ASCII identifier keys, so a person's erasure finds every trace.
     #[error("Job data may hold only numbers, booleans, null and UUIDs, under identifier keys.")]
     JobDataNotIds,
+    /// Nothing queued: the contract's manager was erased while the request was in flight.
+    #[error("The manager no longer exists.")]
+    ManagerGone,
+    /// Nothing queued: the job data names a person whose erasure has committed.
+    #[error("The job names an erased person.")]
+    PersonErased,
+    /// Nothing queued: a people write (an erasure, for example) held the people-writes lock
+    /// past 5 s. Retry later.
+    #[error("Another people write is in progress; try again shortly.")]
+    PeopleWritesBusy,
     /// The job could not be queued (the database).
     #[error(transparent)]
     Job(#[from] JobError),
@@ -529,14 +538,25 @@ impl CoreContract {
         }
     }
 
-    /// Queues one of the module's declared jobs for this manager, on its own connection (not
-    /// transactional, as in Nest): its handler gets this manager's contract, whatever `data`
+    /// Queues one of the module's declared jobs for this manager, in its own core transaction
+    /// (the queue is a core table the module's role cannot write, so not in the module's
+    /// transaction, as in Nest): its handler gets this manager's contract, whatever `data`
     /// says. Store a person's id as a bare, lowercase string value (`"personId": "<uuid>"`):
     /// that is how their erasure finds and deletes the job. `data` is at most
     /// [`MAX_JOB_DATA_BYTES`] of JSON and holds no text: numbers, booleans, null and hyphenated
     /// UUID strings only, under short ASCII identifier keys (no personal text can outlive an
     /// erasure there; keep text in the module's tables). Numbers are not checked: never store
     /// personal values (a phone number, a birth date) as numbers either. Needs `jobs`.
+    ///
+    /// The transaction holds the people-writes lock shared, as [`Self::hold_manager`] does, so
+    /// the job either commits before an erasure deletes job rows, or is checked after that
+    /// erasure commits: [`ContractError::ManagerGone`] if it erased the manager,
+    /// [`ContractError::PersonErased`] if `data` names the erased person. A people write
+    /// holding the lock past 5 s answers [`ContractError::PeopleWritesBusy`]. An erased person
+    /// is known by their `erase` audit entry, so only while the audit retention keeps it
+    /// (`AUDIT_LOG_RETENTION_DAYS`). A module whose own transaction already holds the lock
+    /// should queue before taking it: a queued erasure would make this wait behind it until
+    /// the bound.
     pub async fn enqueue(&self, name: &str, data: Map<String, Value>) -> Result<(), ContractError> {
         self.needs(ModuleRight::Jobs)?;
         if !self.module.jobs.contains(&name) {
@@ -552,12 +572,28 @@ impl CoreContract {
         if !job_data::holds_ids_only(&data) {
             return Err(ContractError::JobDataNotIds);
         }
-        let mut connection = self
-            .services
-            .pool
-            .acquire()
-            .await
-            .map_err(|error| JobError::Query(DriverError::from(error)))?;
+        let mut transaction = self.services.pool.begin().await.map_err(JobError::from)?;
+        // The statement bound sits above the lock wait, so a lock wait still answers busy.
+        for bound in [
+            "set local lock_timeout = '5s'",
+            "set local statement_timeout = '10s'",
+        ] {
+            sqlx::query(bound)
+                .execute(&mut *transaction)
+                .await
+                .map_err(JobError::from)?;
+        }
+        match access::hold_person_in_core(&mut transaction, self.manager_id().0).await {
+            Ok(true) => {}
+            Ok(false) => return Err(ContractError::ManagerGone),
+            Err(AccessError::PeopleLock(PeopleLockError::Busy)) => {
+                return Err(ContractError::PeopleWritesBusy);
+            }
+            Err(other) => return Err(other.into()),
+        }
+        if jobs::names_erased_person(&mut *transaction, &data).await? {
+            return Err(ContractError::PersonErased);
+        }
         let queue = module_queue(self.module.name);
         let job = NewJob {
             queue: &queue,
@@ -567,7 +603,8 @@ impl CoreContract {
             data: &data,
             max_attempts: MODULE_MAX_ATTEMPTS,
         };
-        jobs::enqueue(&mut connection, &job).await?;
+        jobs::enqueue(&mut transaction, &job).await?;
+        transaction.commit().await.map_err(JobError::from)?;
         Ok(())
     }
 }
