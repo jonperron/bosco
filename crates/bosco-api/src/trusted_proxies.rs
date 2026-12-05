@@ -43,7 +43,7 @@ fn parse_range(entry: &str) -> Option<(IpAddr, u8)> {
         None => (entry, None),
     };
     let address: IpAddr = address.parse().ok()?;
-    let width = if address.is_ipv4() { 32 } else { 128 };
+    let width: u8 = if address.is_ipv4() { 32 } else { 128 };
     let prefix = match prefix {
         None => width,
         // Digits only: `u8::from_str` would also take `+8`.
@@ -52,7 +52,11 @@ fn parse_range(entry: &str) -> Option<(IpAddr, u8)> {
         }
         Some(_) => return None,
     };
-    Some((address, prefix))
+    // An IPv4-mapped range (`::ffff:10.0.0.0/104`) is stored as IPv4, as peers are matched.
+    match address.to_canonical() {
+        IpAddr::V4(v4) if address.is_ipv6() => Some((IpAddr::V4(v4), prefix.checked_sub(96)?)),
+        _ => Some((address, prefix)),
+    }
 }
 
 /// The first `prefix` bits of `ip`, with its family; addresses of another family never match.
@@ -82,10 +86,12 @@ mod tests {
         for raw in ["", " ", " , "] {
             let proxies = TrustedProxies::parse(raw).unwrap();
             assert_eq!(proxies, TrustedProxies::default(), "{raw:?}");
-            assert!(
-                !proxies.contains(ip("127.0.0.1")),
-                "{raw:?}: not even loopback"
-            );
+            for peer in ["127.0.0.1", "::1", "172.17.0.1"] {
+                assert!(
+                    !proxies.contains(ip(peer)),
+                    "{raw:?}: {peer} is not trusted"
+                );
+            }
         }
     }
 
@@ -124,6 +130,16 @@ mod tests {
                 .contains(ip("10.200.0.1")),
             "host bits under the prefix are ignored"
         );
+        let mapped = TrustedProxies::parse("::ffff:172.18.0.0/112, ::ffff:10.0.0.1").unwrap();
+        assert_eq!(
+            mapped,
+            TrustedProxies::parse("172.18.0.0/16, 10.0.0.1").unwrap(),
+            "IPv4-mapped entries are IPv4 ranges"
+        );
+        assert!(
+            mapped.contains(ip("172.18.3.4")),
+            "a mapped range matches its IPv4 peers"
+        );
     }
 
     #[test]
@@ -137,6 +153,7 @@ mod tests {
             "10.0.0.0/8/8",
             "172.17.0.1:80",
             "[::1]",
+            "::ffff:10.0.0.0/95",
         ] {
             let error = TrustedProxies::parse(&format!("10.0.0.1, {bad}")).unwrap_err();
             assert!(error.contains(&format!("\"{bad}\"")), "{bad}: {error}");
