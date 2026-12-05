@@ -118,6 +118,9 @@ fn kind(error: &ContractError) -> &'static str {
         ContractError::Rights(_) => "rights",
         ContractError::Access(_) => "access",
         ContractError::Team(_) => "team",
+        ContractError::MailNotConfigured => "mail_not_configured",
+        ContractError::MailInvalid => "mail_invalid",
+        ContractError::MailFailed => "mail_failed",
     }
 }
 

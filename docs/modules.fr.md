@@ -54,7 +54,7 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
 
 1. Manifeste. Exportez un `ModuleManifest` de `@bosco/module-sdk` : `name`
    (mots en minuscules reliés par des tirets, 40 caractères au plus),
-   `version`, `rights` (`people:read`, `crypto`), `controllers`, `providers`
+   `version`, `rights` (`people:read`, `people:email`, `mail`, `crypto`), `controllers`, `providers`
    optionnels, et le chemin absolu du dossier `migrationsFolder` de Drizzle.
    Les routes sont montées sous `/api/modules/<nom>/`, pour les managers
    connectés uniquement. Un module ne dépend d'aucun paquet `@bosco/*`
@@ -211,6 +211,19 @@ Date, db: ModuleDatabase) => Promise<number>` : supprimer les lignes du
   `modules/example-notes/src/index.ts`.
 
 ## Notes de 1:1 : `oneOnOne`
+
+Mail (contrat Rust). Droit `people:email` : `find_person_email(person)`
+renvoie l'e-mail d'une personne que le manager gère actuellement, `None`
+sinon. Droit `mail` : `send_mail(person, subject, text_body)` renvoie
+`Ok(true)` si envoyé, `Ok(false)` si la personne n'est pas managée
+actuellement (rien n'est envoyé). Texte brut ; l'adresse vient du socle,
+jamais du module ; l'objet tient sur une ligne non vide de 200 caractères
+au plus, le corps de 64 Kio au plus. Chaque tentative écrit une entrée
+d'audit `mail` (manager, personne, module ; sans le corps) avant l'envoi,
+et rien n'est envoyé si cette écriture échoue. Appelez-le depuis un job du
+module et marquez l'e-mail envoyé dans la transaction du job, car les jobs
+sont rejoués. Il exige `SMTP_URL` et `SMTP_FROM` (voir [le guide
+d'installation](install.fr.md)).
 
 Pour une note sur une personne, utilisez `core.oneOnOne` plutôt que
 `encrypt` et `decrypt` simples ; ceux-ci refusent une finalité qui commence

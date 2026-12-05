@@ -106,6 +106,11 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
 - Google mode: the four `GOOGLE_KEYS` are required, `PUBLIC_URL` must be an https origin
   (http only on `localhost`, `127.0.0.1`, `[::1]`), the domain is lowercased; `HOST` unset
   listens on every interface (IPv6 first, IPv4 when the machine has no IPv6, as Node does).
+- Outbound mail (Rust only, no Nest equivalent): `SMTP_URL` and `SMTP_FROM` go together;
+  `SMTP_URL` must use TLS (`smtps://`, or `smtp://...?tls=required`; plain `smtp://` only
+  to a loopback host), and no message repeats it (it holds the password). Startup then
+  refuses an enabled module that declares the `mail` right while they are unset
+  (`modules::assert_module_mail`). See [Module framework](modules.md).
 - `.env` is read from the working directory (Nest reads `apps/api/.env`); a variable set
   in the process environment wins, a missing file is normal, and an unreadable file stops
   the start. `parse_dotenv` ports the line pattern of Node's dotenv 16: no `$VAR`

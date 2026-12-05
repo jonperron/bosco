@@ -52,7 +52,7 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
 
 1. Manifest. Export a `ModuleManifest` from `@bosco/module-sdk`: `name`
    (lowercase words joined by hyphens, 40 characters at most), `version`,
-   `rights` (`people:read`, `crypto`), `controllers`, optional `providers`,
+   `rights` (`people:read`, `people:email`, `mail`, `crypto`), `controllers`, optional `providers`,
    and the absolute path of the Drizzle `migrationsFolder`. Routes are
    mounted under `/api/modules/<name>/`, for signed-in managers only. A
    module depends on no `@bosco/*` package other than `@bosco/module-sdk`;
@@ -196,6 +196,18 @@ ModuleDatabase) => Promise<number>`: delete the module's rows older than
   `modules/example-notes/src/index.ts`.
 
 ## 1:1 notes: `oneOnOne`
+
+Mail (Rust contract). Right `people:email`: `find_person_email(person)`
+returns the email of a person the manager manages now, `None` otherwise.
+Right `mail`: `send_mail(person, subject, text_body)` returns `Ok(true)`
+when sent, `Ok(false)` when the person is not currently managed (nothing
+sent). Plain text; the address comes from the core, never from the module;
+the subject is one non-blank line of at most 200 characters, the body at
+most 64 KiB. Each attempt writes one `mail` audit entry (manager, person,
+module; no body) before the send, and nothing is sent if that write fails.
+Call it from a module job and mark the mail sent in the job's transaction,
+since jobs retry. It needs `SMTP_URL` and `SMTP_FROM`
+(see [the install guide](install.en.md)).
 
 For a note about a person, use `core.oneOnOne` instead of plain `encrypt` and
 `decrypt`; plain calls refuse a purpose starting with `one-on-one:`.
