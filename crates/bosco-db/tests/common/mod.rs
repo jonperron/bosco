@@ -94,16 +94,29 @@ fn run(command: &mut Command, what: &str) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
+fn seed_command(url: &str) -> Command {
+    let mut command = Command::new("pnpm");
+    command
+        .args(["--filter", "@bosco/db", "db:seed"])
+        .current_dir(workspace_root())
+        .env("DATABASE_URL", url);
+    command
+}
+
 /// Seeds the demo data into the already migrated `url` with the TypeScript seeder
 /// (`pnpm db:seed`, `@bosco/db`).
 pub fn seed_demo_data(url: &str) {
-    run(
-        Command::new("pnpm")
-            .args(["--filter", "@bosco/db", "db:seed"])
-            .current_dir(workspace_root())
-            .env("DATABASE_URL", url),
-        "pnpm db:seed",
-    );
+    run(&mut seed_command(url), "pnpm db:seed");
+}
+
+/// Runs the seeder like [`seed_demo_data`]; its stderr when it refused or failed.
+pub fn try_seed_demo_data(url: &str) -> Result<(), String> {
+    let output = seed_command(url).output().unwrap();
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).into_owned())
+    }
 }
 
 /// A file of the repository, read as text.

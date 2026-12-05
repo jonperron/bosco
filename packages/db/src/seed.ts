@@ -1,4 +1,4 @@
-import { isNull, ne, notInArray, or } from 'drizzle-orm';
+import { eq, ne, notInArray } from 'drizzle-orm';
 import type { Database } from './client.js';
 import {
   account,
@@ -26,6 +26,8 @@ const NAMES = [
 ] as const;
 
 const DEMO_ORGANISATION_NAME = 'Demo organisation';
+// The OIDC subject of the local-mode account (crates/bosco-contract, local_manager_identity).
+const LOCAL_SUBJECT = 'local';
 const PREVIOUS_PERIOD_START = '2024-01-01T00:00:00Z';
 const CURRENT_PERIOD_START = '2025-01-01T00:00:00Z';
 
@@ -46,8 +48,8 @@ function period(startedAt: string, endedAt: string | null) {
  * manager change and one team change.
  */
 export function demoData() {
-  // The local-mode account links to the person with its email at first start (apps/api
-  // LOCAL_MANAGER): the person has no manager, so the link happens and the demo is theirs.
+  // Seeded before the first local-mode start, the local account links to this person by email
+  // (it has no manager); seeded after it, seedDemoData uses the account's own person instead.
   const manager = {
     id: demoId('person', 0),
     displayName: 'Local manager',
@@ -109,9 +111,11 @@ export function demoData() {
 /**
  * Inserts the demo data; rows that already exist are left untouched, so reruns are no-ops.
  * Does not take the people-write lock: it runs only on an install with no account but the
- * local one.
- * Refuses to run when the database already holds a real organisation, people, teams or accounts,
- * including a local-mode account linked to a non-demo person (the API started before the seed).
+ * local one, whose server may be running; the serializable transaction below is the guard.
+ * In local mode the server, which migrates the database, has already linked the local account
+ * to a `manager@localhost` person of its own: that person becomes the demo manager, so the local
+ * manager sees the demo. Refuses to run when the database already holds a real organisation,
+ * people, teams or accounts (any account but the local one).
  */
 export async function seedDemoData(db: Database): Promise<void> {
   const data = demoData();
@@ -125,24 +129,29 @@ export async function seedDemoData(db: Database): Promise<void> {
         organisation,
         ne(organisation.name, DEMO_ORGANISATION_NAME),
       );
-      const otherPeople = await tx.$count(person, notInArray(person.id, demoPersonIds));
-      const otherTeams = await tx.$count(team, notInArray(team.id, demoTeamIds));
-      // The only demo account is the local one, once linked to the demo manager; any other
-      // account is a real manager who signed in.
-      const accounts = await tx.$count(
-        account,
-        or(
-          ne(account.oidcSubject, 'local'),
-          isNull(account.personId),
-          ne(account.personId, data.manager.id),
-        ),
+      // The person the local-mode start linked to the local account (the demo manager when the
+      // seed ran first). Alone, it manages no one; any non-demo team refuses below.
+      // shortcut: module rows (tasks, career paths) of a local manager who used the app without
+      // people are not checked, so the demo joins them; check module tables if that matters.
+      const [local] = await tx
+        .select({ personId: account.personId })
+        .from(account)
+        .where(eq(account.oidcSubject, LOCAL_SUBJECT));
+      const managerId = local?.personId ?? data.manager.id;
+      const otherPeople = await tx.$count(
+        person,
+        notInArray(person.id, [...demoPersonIds, managerId]),
       );
+      const otherTeams = await tx.$count(team, notInArray(team.id, demoTeamIds));
+      // Any account but the local one is a real manager who signed in.
+      const accounts = await tx.$count(account, ne(account.oidcSubject, LOCAL_SUBJECT));
       if (otherOrganisations + otherPeople + otherTeams + accounts > 0) {
         throw new Error(
           'Refusing to seed: the database holds a non-demo organisation, people, teams or ' +
-            'accounts. Seed an empty database before the first start of the API.',
+            'accounts. Seed an empty database, or one the API has only started on.',
         );
       }
+      const asManager = (id: string) => (id === data.manager.id ? managerId : id);
       // Conflicts only on the fixed ids are expected; any other conflict must fail loudly.
       await tx
         .insert(organisation)
@@ -150,16 +159,29 @@ export async function seedDemoData(db: Database): Promise<void> {
         .onConflictDoNothing({ target: organisation.id });
       await tx
         .insert(person)
-        .values([data.manager, ...data.people])
+        .values(managerId === data.manager.id ? [data.manager, ...data.people] : data.people)
         .onConflictDoNothing({ target: person.id });
-      await tx.insert(team).values(data.teams).onConflictDoNothing({ target: team.id });
+      await tx
+        .insert(team)
+        .values(
+          data.teams.map((demoTeam) => ({
+            ...demoTeam,
+            managerPersonId: asManager(demoTeam.managerPersonId),
+          })),
+        )
+        .onConflictDoNothing({ target: team.id });
       await tx
         .insert(teamMembership)
         .values(data.memberships)
         .onConflictDoNothing({ target: teamMembership.id });
       await tx
         .insert(managerAttachment)
-        .values(data.attachments)
+        .values(
+          data.attachments.map((attachment) => ({
+            ...attachment,
+            managerId: asManager(attachment.managerId),
+          })),
+        )
         .onConflictDoNothing({ target: managerAttachment.id });
     },
     { isolationLevel: 'serializable' },
