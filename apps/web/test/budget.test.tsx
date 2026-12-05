@@ -192,7 +192,17 @@ describe('BudgetPanel overview', () => {
     const field = within(licences).getByLabelText('Allocated, Licences (EUR)');
     await userEvent.clear(field);
     await userEvent.type(field, '7 500,50');
-    const loads = mocks.get.mock.calls.filter(([path]) => path === `${BASE}/overview`).length;
+    // The server's answer after the save: the new allocation, and what is left of it.
+    answer({
+      overview: {
+        ...overview,
+        lines: overview.lines.map((each) =>
+          each.line === 'licences'
+            ? { ...each, allocatedCents: 750_050, leftCents: 630_050 }
+            : each,
+        ),
+      },
+    });
     await userEvent.click(within(licences).getByRole('button', { name: 'Save Licences' }));
 
     expect(bodyOf(mocks.put)).toEqual({
@@ -202,8 +212,27 @@ describe('BudgetPanel overview', () => {
       allocatedCents: 750_050,
     });
     expect(await screen.findByText('Allocation saved.')).toBeDefined();
-    const reloads = mocks.get.mock.calls.filter(([path]) => path === `${BASE}/overview`).length;
-    expect(reloads).toBeGreaterThan(loads);
+    expect(await within(rowOf(table, 'Licences')).findByText('€6,300.50')).toBeDefined();
+    expect(
+      within(rowOf(table, 'Licences')).getByLabelText('Allocated, Licences (EUR)'),
+    ).toHaveProperty('value', '7500.50');
+  });
+
+  it('shows the selection on screen when a write started for another one lands', async () => {
+    let settle: (answer: Answer) => void = () => undefined;
+    mocks.del.mockReturnValueOnce(new Promise<Answer>((resolve) => (settle = resolve)));
+    await renderPanel();
+    const section = await screen.findByRole('region', { name: 'Open positions' });
+    await userEvent.click(
+      await within(section).findByRole('button', { name: 'Delete Backend engineer' }),
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Year'), '2027');
+    await screen.findByRole('table', { name: 'Budget 2027, Platform' });
+    settle({ response: { status: 204, ok: true } });
+    // The late write's reloads ask for the selection on screen, never the old one.
+    for (let tick = 0; tick < 3; tick += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('table', { name: 'Budget 2026, Platform' })).toBeNull();
+    expect(screen.getByRole('table', { name: 'Budget 2027, Platform' })).toBeDefined();
   });
 
   it('refuses an amount it cannot read', async () => {
@@ -391,6 +420,28 @@ describe('BudgetPanel rows', () => {
       await within(section).findByRole('button', { name: 'Delete Offsite train' }),
     );
     expect(pathOf(mocks.del)).toBe(`${BASE}/expenses/{id}`);
+  });
+
+  it('refuses a blank amount, and bounds a renewal day to the API years', async () => {
+    await renderPanel();
+    const table = await screen.findByRole('table', { name: 'Budget 2026, Platform' });
+    await userEvent.click(
+      within(rowOf(table, 'Licences')).getByRole('button', { name: /show the Licences rows/ }),
+    );
+    const section = await screen.findByRole('region', { name: 'Licences' });
+    await userEvent.click(within(section).getByRole('button', { name: 'Add a licence' }));
+    const form = within(section).getByRole('form', { name: 'New licence' });
+    const renewsOn = within(form).getByLabelText('Renews on (optional)');
+    expect([renewsOn.getAttribute('min'), renewsOn.getAttribute('max')]).toEqual([
+      '2000-01-01',
+      '2100-12-31',
+    ]);
+    await userEvent.type(within(form).getByLabelText('Name'), 'Chat');
+    await userEvent.type(within(form).getByLabelText('Seats'), '10');
+    await userEvent.type(within(form).getByLabelText('Unit cost (EUR)'), '   ');
+    await userEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(within(form).getByText(/Enter an amount/)).toBeDefined();
+    expect(mocks.post).not.toHaveBeenCalled();
   });
 
   it('sends one write per click while one is pending, keeping an open form', async () => {
