@@ -4,36 +4,32 @@ title: Quickstart
 description: What Bosco is on main today, how to install it and run the checks, and where in this wiki to look for each kind of task.
 tags: [quickstart, onboarding, overview]
 sources:
-  - id: openwiki-source-80276df55c8da3940ca5955f
-    resource: repo://apps/api/package.json
-  - id: openwiki-source-1ac92a537541dc012895d5ce
-    resource: repo://apps/api/src/app.module.ts
-  - id: openwiki-source-7c7a4c4b81e392d6121624b8
-    resource: repo://apps/api/src/config/env.ts
-  - id: openwiki-source-ac07cae48b06bdae0960d54e
-    resource: repo://apps/api/src/main.ts
-  - id: openwiki-source-b5585a6d1c1418e2030da2e0
-    resource: repo://apps/api/src/modules/registry.ts
   - id: openwiki-source-99de51df25f29bfc72caf823
     resource: repo://apps/web/package.json
   - id: openwiki-source-f317ee207e1653d2033c81a4
     resource: repo://CONTRIBUTING.md
+  - id: openwiki-source-35d4c06c630a7fdf3ca5b190
+    resource: repo://crates/bosco-api/src/config.rs
+  - id: openwiki-source-f608e1f2f930232a6d54a807
+    resource: repo://crates/bosco-api/src/main.rs
+  - id: openwiki-source-5cae2828e1450cea4316aeb1
+    resource: repo://crates/bosco-api/src/modules.rs
   - id: openwiki-source-bb1ebe868e35e9e500714501
     resource: repo://Dockerfile
   - id: openwiki-source-0b2fbb001bfce963be344f52
     resource: repo://docs/install.en.md
-generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
+generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T12:51:12.137Z
+    at: 2026-12-05T14:41:10.814Z
 ---
 
 # Quickstart
 
 Bosco is a self-hosted, open-source (Apache-2.0) tool that gathers an
 engineering manager's daily work: people, tasks, projects, team metrics.
-The code on `main` is the socle v0 in progress (lots 1 to 7): an API
-with sign-in (local mode by default, Google Workspace opt-in), rights
+The code on `main` is the socle v0 in progress (lots 1 to 7): a Rust API
+server with sign-in (local mode by default, Google Workspace opt-in), rights
 derived from manager attachments, people and team routes, per-manager
 encryption keys under an installation master key, and the module framework;
 a CI-checked OpenAPI contract and the typed client generated from it; and a
@@ -41,13 +37,12 @@ bilingual (French / English) React + Vite interface served by the API. Two
 modules are compiled in, the `career` product module and the `example-notes`
 example, and `BOSCO_MODULES` enables them.
 
-Since lot R7 the Docker image (`docker compose up -d --build --wait`, see
-`docs/install.en.md`) runs the Rust API, the axum server `bosco-api` under
-`crates/`, in a distroless image; see [Rust API crate](architecture/rust-api.md).
-The NestJS API (`apps/api`) is still in the repository as the legacy stack an
-install can roll back to, with limits listed in `docs/install.en.md`, and its
-dev command below still works for front-end work. The README's status section
-still describes lot 2.
+The server is the axum binary `bosco-api` under `crates/`; the Docker image
+(`docker compose up -d --build --wait`, see `docs/install.en.md`) runs it
+alone in a distroless image; see [Rust API crate](architecture/rust-api.md).
+The NestJS API is gone: `apps/api` only keeps the committed OpenAPI contract
+and the black-box test suite, and rolling back to the Node image is no
+longer possible.
 
 ## Get running
 
@@ -56,21 +51,24 @@ corepack pnpm install
 pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
 ```
 
-The API needs Postgres: it applies migrations at startup and refuses to
-start without `DATABASE_URL`. Start the local database first (below), then,
-in two separate terminals (each command stays in the foreground):
-
-```bash
-pnpm --filter @bosco/api dev     # API on http://localhost:3000/api
-pnpm --filter @bosco/web dev     # Vite dev server, proxies /api
-```
-
-Local database (Docker), needed by the API and by `pnpm test:integration`:
+The server needs Postgres and the Rust toolchain: it applies the migrations
+of `crates/bosco-db/migrations` at startup and refuses to start without
+`DATABASE_URL`. Start the local database first:
 
 ```bash
 docker compose up -d postgres && cp .env.example .env
-pnpm db:migrate && pnpm db:seed  # schema, then fictitious demo data
 ```
+
+Then, in two separate terminals (each command stays in the foreground):
+
+```bash
+cargo run -p bosco-api           # API on http://localhost:3000/api, migrates the database
+pnpm --filter @bosco/web dev     # Vite dev server, proxies /api
+```
+
+For demo data, run `pnpm db:seed` on an empty database before the server's
+first start. `pnpm test:integration` runs the black-box suite and `cargo
+test --workspace` the Rust tests (both need the compose Postgres).
 
 See [Core data model](architecture/data-model.md).
 
@@ -82,7 +80,7 @@ Full gate, CI jobs and the browser smoke test:
 | I want to… | Read |
 | --- | --- |
 | Understand the repository layout and how the workspaces fit | [Monorepo architecture](architecture/overview.md) |
-| Change server behaviour, env variables, security headers, SPA serving | [API application](architecture/api.md) |
+| Change server behaviour, env variables, security headers, SPA serving | [Rust API crate](architecture/rust-api.md) |
 | Change the core tables, migrations or the demo seed | [Core data model](architecture/data-model.md) |
 | Encrypt private data, or handle the master key and its rotation | [Encryption](architecture/encryption.md) |
 | Write or enable a module | [Module framework](architecture/modules.md) |

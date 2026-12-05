@@ -4,14 +4,15 @@ title: Development workflow, CI and releases
 description: The local quality gate, the GitHub Actions CI jobs (quality checks, Rust checks, fuzzing, the sqlx cache, PostgreSQL integration tests, the Playwright end-to-end smoke test and the Docker compose smoke test), coverage floors, and how release-please turns Conventional Commits into versions.
 tags: [workflow, ci, testing, e2e, release]
 sources:
+  - resource: repo://apps/api/scripts/blackbox.mjs
   - id: openwiki-source-3b8afd6a09547a6a87c1516c
     resource: repo://.claude/factory/project.md
+  - id: openwiki-source-f321617845759e679ff8cea7
+    resource: repo://.claude/rules/testing.md
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-46fa34397e41ebf7491c7359
     resource: repo://.github/workflows/release-please.yml
-  - id: openwiki-source-1ff8d6f905ce8f5f1277f4d6
-    resource: repo://apps/api/vitest.integration.config.ts
   - id: openwiki-source-f469b7a642bc037994fc2b53
     resource: repo://apps/web/e2e/fixtures.ts
   - id: openwiki-source-026e6bf45864745641babf67
@@ -22,16 +23,14 @@ sources:
     resource: repo://apps/web/playwright.config.ts
   - id: openwiki-source-6fe10cfb5ec054ca681eb262
     resource: repo://apps/web/vitest.config.ts
-  - id: openwiki-source-a090cecb71c7003c8ada0a5a
-    resource: repo://packages/db/vitest.integration.config.ts
   - id: openwiki-source-482fa4ca84f42b04ba025fc1
     resource: repo://release-please-config.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T14:41:10.814Z
 ---
 
 # Development workflow, CI and releases
@@ -44,13 +43,13 @@ Node.js 24+, pnpm through corepack. In a fresh clone or worktree:
 corepack pnpm install
 ```
 
-The API reads optional settings from `apps/api/.env` (see
-`apps/api/.env.example` and [API application](../architecture/api.md)).
+The server (`cargo run -p bosco-api`) reads its settings from the root
+`.env` (see `.env.example` and [Rust API crate](../architecture/rust-api.md)).
 To try encryption, set `BOSCO_MASTER_KEY_FILE` to a file outside the repo,
 for example `openssl rand -base64 32 > ~/.config/bosco/master-key`; unset,
-the API starts without encryption.
-`pnpm --filter @bosco/api dev` and `pnpm --filter @bosco/web dev` run the
-two apps with the Vite proxy in between.
+the server starts without encryption.
+`cargo run -p bosco-api` and `pnpm --filter @bosco/web dev` run the two
+with the Vite proxy in between.
 
 ## The quality gate
 
@@ -67,30 +66,27 @@ Run from the repository root; CI runs the same commands
 | `pnpm openapi:check` | committed `apps/api/openapi.json` matches the Rust document ([contract flow](../architecture/openapi-contract.md)) |
 | `pnpm i18n:check` | `fr.json` and `en.json` have the same keys ([web app](../architecture/web.md)) |
 | `pnpm test:e2e` | Playwright smoke test in Chromium |
-| `pnpm test:integration` | DB, rights, crypto or module changes: migrations, seed and constraints against a real Postgres (`DATABASE_URL`) |
+| `pnpm test:integration` | DB, rights, crypto or module changes: the black-box suite against the Rust binary on a throwaway database (`DATABASE_URL`, [black-box tests](black-box-api-tests.md)) |
+| `cargo test --workspace` | the Rust unit and integration tests (the latter need the compose Postgres) |
 
 Coverage: every workspace enforces 80 % lines, functions, branches and
-statements. `apps/web` does it in its `vitest.config.ts`; `@bosco/db` and
-`apps/api` do it in their integration run (`vitest.integration.config.ts`),
-which includes their unit tests, since database and sign-in code is never
-tested on a mock. Floors are not edited inside an unrelated change.
+statements. `apps/web` does it in its `vitest.config.ts`; the Rust crates
+use `cargo llvm-cov` with the same floor. The black-box suite has no
+coverage (the code under test runs in another process). Floors are not
+edited inside an unrelated change.
 
 ## End-to-end smoke test
 
-`pnpm test:e2e` makes turbo build the web app and the API, then Playwright
-(`apps/web/playwright.config.ts`) starts two `node ../api/dist/main.js`
-servers on one database (`DATABASE_URL`, read from the root `.env`
-locally; the API migrates it at startup): local mode (the default) on `127.0.0.1:4310`
+`pnpm test:e2e` makes turbo build the web app and the Rust binary
+(`@bosco/api-rs#build`), then Playwright (`apps/web/playwright.config.ts`)
+starts two `target/debug/bosco-api` servers on one database
+(`DATABASE_URL`, read from the root `.env` locally; the server migrates it
+at startup): local mode (the default) on `127.0.0.1:4310`
 (override with `E2E_PORT`) and Google mode, with placeholder credentials,
 on `localhost` at the next port. It waits for `/api/health` on both and
 drives Chromium against the app exactly as it ships: one process, real
 security headers. Every spec runs against the local-mode server except
-`e2e/google.spec.ts`. With `E2E_BACKEND=rust`, each public port is
-instead a proxy (`e2e/mixed-proxy.ts`) in front of a Nest and a Rust
-server; the modules in `RUST_ONLY_MODULES` (`e2e/backends.ts`, none today) are
-enabled on the Rust server only, and the spec files of such a module call
-`skipUnlessRustBackend(module)` (`e2e/fixtures.ts`) so the plain Nest run skips
-them with a reason. They check that:
+`e2e/google.spec.ts`. They check that:
 
 - the home page loads in French and shows the API version from health;
 - switching to English updates the page and survives a reload;
@@ -128,15 +124,14 @@ permissions and in-progress runs cancelled per ref. The `quality`, `rust`,
 - **`fuzz`**: the `bosco-crypto` parser fuzz targets on a dated nightly,
   60 s per target.
 - **`sqlx-cache`**: migrates a `postgres:19` service from
-  `packages/db/migrations` and fails when `cargo sqlx prepare --check`
+  `crates/bosco-db/migrations` (`sqlx migrate run`) and fails when `cargo sqlx prepare --check`
   finds the committed `.sqlx/` cache out of date.
 - **`integration`** (PostgreSQL): a `postgres:19` service container, frozen
-  install, then `pnpm test:integration` with `DATABASE_URL` set
-  ([core data model](../architecture/data-model.md)).
+  install, then `pnpm test:integration` with `DATABASE_URL` set (the
+  black-box suite, see [Black-box API tests](black-box-api-tests.md)).
 - **`e2e`** (End-to-end smoke): a `postgres:19` service container, frozen
   install, Chromium with system deps,
-  `pnpm test:e2e`, then again with `E2E_BACKEND=rust` (both modes run in CI; mixed Nest and Rust running,
-  see [Rust API](../architecture/rust-api.md)); on failure it uploads the Playwright report and traces
+  `pnpm test:e2e` against the Rust binary; on failure it uploads the Playwright report and traces
   for seven days.
 - **`docker`**: builds the image with a throwaway `.env` and master key,
   checks that Google mode and local mode (loopback only) start healthy

@@ -1,64 +1,64 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5976b9c70f0e242ee8a447b7bb4dab6a4c9e966fed6fd8729c10b45ca56abea8",
+  "pageVersion": "sha256:f2b32f6ba4e639d565bce5084a25a2cc4d99481b501ee3593d7d130663c0b621",
   "claims": [
     {
       "id": "claim_6f14834ed63347f6a1a2d014c5b82ef6",
-      "statement": "In URL mode every request goes to the server named by BOSCO_API_URL.",
+      "statement": "Every request of the suite goes to the server named by BOSCO_API_URL.",
       "evidence": [
         {
-          "resource": "repo://apps/api/test/api-target.ts#L11-L11",
-          "version": "repo-lines-v1:sha256:b9b2a99e375a1aa8583328168bcc3a0610f8b24703b3755c175fa6340baf0b08:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjliMmE5OWUzNzVhMWFhODU4MzMyODE2OGJjYzNhMDYxMGY4YjI0NzAzYjM3NTVjMTc1ZmE2MzQwYmFmMGIwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjliMmE5OWUzNzVhMWFhODU4MzMyODE2OGJjYzNhMDYxMGY4YjI0NzAzYjM3NTVjMTc1ZmE2MzQwYmFmMGIwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTI2Mjg5ODUxNzExOWY1MTM2NjQ5YTdjYjg3MTU5ZmE1MzY1NTZjZGU1MzhlMzQ2OTJlYzdlNmFiNjNkOTNlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZlZTk0MGIyZTJlZjg0N2ViOGU4NjY1N2M4MThmZjk3YjhjOTU1NTI1NzFiMjEyNWU3ZDFhNzJhMDUzODk3YyJ9"
+          "resource": "repo://apps/api/test/api-target.ts#L6-L10",
+          "version": "repo-lines-v1:sha256:f1661bdb08fb5ef8967aa310b35e955f12da738d6a132faf40a4ebcfa0adb9d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI0YzI1NTZlM2VhYTQ2YTdlZWE3NWQ0NjA0MjNjZWI2ODQxMWRkZjBiZjQ2YzA0NDU1YmY2ZGYzMDI1YjQzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDcwMjJlY2VkMGVlZjE1MmYzZTA5MDc2YWFjZTRkMzIwNjA0ZDliMTBmZjQzMzYxOGE1YzdiZWYxYWMzN2EzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZlZTk0MGIyZTJlZjg0N2ViOGU4NjY1N2M4MThmZjk3YjhjOTU1NTI1NzFiMjEyNWU3ZDFhNzJhMDUzODk3YyJ9"
         }
       ]
     },
     {
       "id": "claim_233d4fb7c6d04e6b9f1bf2d0a66f1ec1",
-      "statement": "The person.handed-over scenarios that wait for a job worker run in the Rust black-box suite too, since the Rust server runs the job runner (R6 step 3); BOSCO_TEST_NO_JOB_WORKER is gone.",
+      "statement": "The person.handed-over scenarios that wait for a job worker run in the black-box suite, since the Rust server runs the job runner.",
       "evidence": [
         {
           "resource": "repo://apps/api/test/modules/career-one-on-ones.integration.test.ts#L160-L175",
-          "version": "repo-lines-v1:sha256:e7367c48fce55ce98a823ef83f0fbfc2bee2d43449949972b80ba17f827c6f6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZWIxYTU5OGUzYjkzZTE4ZTVlNjAzOGM4MWYxM2Y0MWQ2NjU5ODU0YzEzNDVmYTlkMjZmNjA3YTcwZjg3NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwYWQ5YjZmYTYxM2RkZGE3ZDg0YjI2N2Q1NmNjYTcwMjhlZWQ3OTNiZWFkNTNjZTQzMGJjODRmNTc2NDA2ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwODMyZWVkZTQxYzEwZjU1MGY2ODI0NGJmNTAwMjg1ZmFiYjFlNGMxZmYxNzJmNjRlYTQwNmFjMTQzYTZiODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZDk2OTVmOTQ4ZjRiNzA3MDhiODIwMjEyZWE3ODgyMGYyNjYxMmY3OWE3MWMzN2JlNWZjNjY2NmFiMzhhMmEifQ"
-        },
-        {
-          "resource": "repo://crates/bosco-api/scripts/blackbox.mjs#L28-L42",
-          "version": "repo-lines-v1:sha256:23fb49d7d0302ad9ff333f1f687fdb97bee01627532b689d872243a8683571d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlOWU2M2M2NDUzMmQ4ZjE4MzllNzA4ZmY1OTVhZGJmNGY2MGRmMzM5ZWFjMTM5MGFkOGM1MzhhM2RlZmMyYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNDQ5MTIzZGQ4YzI5NmNiMjljZWYyZTU1YWFiOTQyYTg5MDU1MjhkNzllNjk5MzY4MTA2N2EzYWZiNjQwNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MGYwMzc1MWI5MTNjNmJiYWExM2U2MWQwYzg3YjFjNmRhMDBhNWMwODc5ZGVjN2UwZjFlZjUwY2Y1NzEzMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZTk0MDc5Njg4NGVhMjc4MzMxZDNiM2U4OWI0MzVkYmIwYTIwNDY3NzYwNWZhYWNkZDQ4MWIwNmFjMzdlNTIifQ"
+          "version": "repo-lines-v1:sha256:748419539bd0b3d22351d4460b5ccc51725c2776d97bbedbcec8e094d33095b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNzg5NGMwYWQxMDg4NjYxYjRiZjIyNjMyZTU1OTY2Njk3MzRmN2QyMjIwMjZlYWFhMzFhMjgxNTU3NGIyNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliODhhOTZjODViMzJlZjNiOTMyZTYwMzBiMWVkYTk5ODQ1NWVhZDk1YzcwNWRjZmU2ZDlhNGVmODVhMjQwNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlNzBiMTllYTgyZjAwYWNhODEzNDg3YzQ1ZDRhY2EyNDI2YTQzZTgxMjA4NmExN2I3YmJkMzZlNTE3YTJhMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjYTI2NGUyZjZmZDUxYzY2MjYwZDU2NWVhMTIzNWVhY2Y2NDQwMGM3ZDFiMmU5YTRiMTU4OTUwYTE0ODUwNzcifQ"
         }
       ]
     },
     {
       "id": "claim_ef741f6f5f1c469b9f474fd8ceedbac1",
-      "statement": "The Rust black-box runner starts the binary with BOSCO_MODULES=career,example-notes and BOSCO_CURRENCY=CHF.",
+      "statement": "The black-box runner starts the binary with BOSCO_MODULES=career,example-notes, BOSCO_CURRENCY=CHF and NODE_ENV=test.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/scripts/blackbox.mjs#L190-L196",
-          "version": "repo-lines-v1:sha256:66b474e6c90474d5c2bd4f2d70e2f2b3f1372376ee52e24093317863897face3:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzJiZDc0M2Q5ZTkyNTIwMTZhNTk3YWUwMTcxMWI4MDYzMTg4MTc0NjQ0N2JjZjEwNmFhMTRiYzVlOGFjY2E4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDliM2JjNWZhYTZhNjVjMDMwNjM2N2ExYjA0MDk4ODk5ZjI4OGJjOGVkZWMyMmVjYmYyMWYzZjQ2MGQ5MWZmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWIxMGRkYmM4N2JmZDU5NDE4YzU4NDA4YmYwYjA4NzAwNTA5NzdhNDY3NmM5ZTI5NTQ3ZDJlYmE2Yzk1ODVhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzlmYmVjZWNkZTI1MDY0ODY3NWIyMzVhMWFmOGE1ZmY0MmMxYTRmNTA4MDQ3YjBkYTIwMGVmN2UyOTU1MDQ1YSJ9"
+          "resource": "repo://apps/api/scripts/blackbox.mjs#L140-L150",
+          "version": "repo-lines-v1:sha256:13a02b1937dcf3f24db492ba99331558c347d7548e78a5dd43312fe51e6e3725:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYTVjYzdjZmYwOWNiOGZlZjJmOTI5M2ZiZWQwOWFmNWJjYzVjMWIwNWUzNTBkY2FjZDNlMDE5NzA1ZDI2NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNmUyMzU4OGYwY2MzM2RjZTFiNTE0NDkxMjNkZmRjNDg3NTRlMzhmNWEzM2FkZjE2N2QyMDkzMjhlNzUxNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NzI0Mjc0NWU4YjgzOWJhNDliZmFiZWQ1NDVhMThjYTIwYzE4NjllNWUyYzhhOGM1OGJiOTBiNDljYmZhOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5MjkxNGJjZTY3NDgyZGQ0OWQ4NDEyMGE4M2I3ZjQxZjhlZGQ2YWM5ZmM4MDQwNTcwY2M2ZGIxZmI2ZmQ1OWMifQ"
         }
       ]
     },
     {
-      "id": "claim_27137ed3974e461c8120565c4912a8bb",
-      "statement": "In Google mode the Rust black-box runner also runs the auth, manager keys, GDPR export, career export proof, career module, people, people import and teams files.",
+      "id": "claim_d8b3d3e9ff44490cac9129a30b728b34",
+      "statement": "The runner builds bosco-api with the test-issuer feature and SQLX_OFFLINE=true by default, runs it on a throwaway bosco_blackbox_<random> database with the standalone stub issuer, runs vitest with vitest.integration.config.ts, then drops the database.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/scripts/blackbox.mjs#L17-L42",
-          "version": "repo-lines-v1:sha256:ff0bc28475dd840c826a38f8869eeb41edf5f30eab04c2926aeb7d4aca421594:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkY2I4YWU5ZGJhZjA4OTM1YTI3ZjIyODBmMzRmZWNmMTY3MDU4NDBjNGFkN2JkMWM4MmU4OTI2MTFhYTM3NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkM2EzNzUwMDMzZTE5ZGRmMGU1NmU1YmFjYjE1NjI0Nzk1NmMwYjI2ZjhlMDJkZDY3ZWU1NDJlODFlZTdjZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYmViYjE2MTYyNzZhZGY3NTNjYzQ3ZjhkMDFjNjRhMDU3ZGY1ZjNjZmEwZmU0MDAzMjhhOGFhZjY1OTU4OWQifQ"
+          "resource": "repo://apps/api/scripts/blackbox.mjs#L1-L66",
+          "version": "repo-lines-v1:sha256:6b530e195fc50e7f8c1058c009de932a84fab17b8a9e4cb9a54ac09b5963c2a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2ZGFlNmU5ZTU3MjljY2MwMjkzMjY1ZDdjYjBiZjE4MGE5OThjNzNjNDkzNDdiYzk5MmYxODY1ZTFjZTM1MzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZmU3ZjA5NjE5NmI1YmY2OGI5YWYyOTdiNTQyMjMyMDYyMTAzMGZhOWJhZDVhNjVjZWYwMjlhM2Y1NTAzMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2ODVhOTQwZTk3NDUzNmE2ZjQ2N2I0NjFkYTg5ZGY0MzQ3OWUwZTk2NGRmOGI0YmI2NjllZGY4NTA0OGJkZDAifQ"
+        },
+        {
+          "resource": "repo://apps/api/scripts/blackbox.mjs#L219-L265",
+          "version": "repo-lines-v1:sha256:56279efeccc73b13663ff55ca9bfba63106824eaaf387ee9cb8e673829ee3e78:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzNkYzhiMjM0MGMwZWNkN2ZiODNhM2JiNjNkNTljZDRjZDE5ODNiMDQwMjZlNzA1YjFkY2U3NDAyMzQwOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5YzI4OTlkODA0YTkxYmYxMzk3NTVkYTY0YTA0MDdjNDY2ODc5ZmE1ZGU5MDJhZWQ3NTc2YTUzZTEyNTdkODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkYzQyNjUxZTAxY2E4YTAxM2Y0MzA1OTFkNjQyYTg2Y2U1ZjlkODY3OGZlODQzYTk4YmQ4NzUwMWVmOWEwYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NWViOGM2ZWNhZDA5ZGIyNWVjMzkyNGIyZjJiOTAxZDg3ZDhjMGIyOTc5ZmUzNWM4OWI3Y2RlMzExMWFjZDMifQ"
         }
       ]
     },
     {
-      "id": "claim_ea47f29ec2de4e07afa88116cc5af189",
-      "statement": "Files that need the in-process app are excluded from URL mode through IN_PROCESS_ONLY in vitest.blackbox.config.ts.",
+      "id": "claim_d022a9d50a7a4864ade628d6afe3d694",
+      "statement": "vitest.integration.config.ts refuses to load without BOSCO_API_URL, includes the integration and e2e test files, runs the preflight global setup, runs files one at a time and disables coverage.",
       "evidence": [
         {
-          "resource": "repo://apps/api/vitest.blackbox.config.ts#L12-L48",
-          "version": "repo-lines-v1:sha256:7a35cd882a12c7df23c5ca9041ec6def801ad1e7495b7275dc30b8394b0fb8a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYTM0NTlhZTNlNDE0N2ExZTAyMzZmMjYzMTM4ZjNjMjkzYjg0ZTlkY2YyMGMwMzRlYTdmNzExOGE1ZTljN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMWI1MzljMTA3MzBlNmVmZjQ0NzMyY2YzZjQ3ZGU2ZGJiMmEwNzhmNDc0ZmUwZDY0NGFhYThhMWUwZjIwODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyNjE2ZTg2ZjI2OThkY2ZlYmZjNjEyYTZjZGM1OTJiZmY3NzcxMzAwYzZkYjg1MTVjYWRlM2ZkZTRhM2NmZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmYzJhN2EyZTg0YzI0M2U3ZWNmZmMyYjUwYjMxNDcwOTA1NTg0OGNjNDFkYTQyNzIzNDkwM2RiNzk0YTQyMTcifQ"
+          "resource": "repo://apps/api/vitest.integration.config.ts#L1-L28",
+          "version": "repo-lines-v1:sha256:664d853cebe73dfde8ee12ab6952ff4e22af00917aff3746e8f0e2badb26cac9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0YTE5MjExYzNhMDNiOTg3OTQ3ZjI0YjY5YmRjYzQ2OWY0Nzk0ODI5YTVmNWE0YTE4OGVhMmUxODE2NTRiOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T12:51:12.137Z"
+    "at": "2026-12-05T14:41:10.814Z"
   }
 }

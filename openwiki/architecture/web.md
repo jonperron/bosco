@@ -28,10 +28,10 @@ sources:
     resource: repo://apps/web/vite.config.ts
   - id: openwiki-source-6fe10cfb5ec054ca681eb262
     resource: repo://apps/web/vitest.config.ts
-generated: { by: "claude-code", at: "2026-11-30T19:39:39.673Z" }
+generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T14:41:10.814Z
 ---
 
 # Web application (React + Vite) and i18n
@@ -47,13 +47,15 @@ sign-out, encryption key panel, language switch and API health).
 sign-in card, language and health, and the hash is kept so signing in lands
 on the requested page. Switching pages unmounts the previous page's panels,
 so an unsaved form is dropped. In production it is built to `apps/web/dist` and served by the API
-(see [API application](api.md)).
+(see [Rust API crate](rust-api.md)).
 
 ## Entry and rendering
 
 - `index.html` loads `src/main.tsx`, which imports `./i18n` (initialising
-  translations before the first render) and renders `HomePage` inside
-  `StrictMode` into `#root`; a missing `#root` throws.
+  translations before the first render), the self-hosted fonts and the CSS,
+  and renders `Root` (given `window.location.pathname`, so public module
+  pages get their own screen) inside `StrictMode` into `#root`; a missing
+  `#root` throws.
 - Scripts: `dev` (Vite), `build` (`tsc --noEmit` then `vite build`),
   `test` (Vitest, jsdom), `test:e2e` (Playwright), `i18n:check`.
 

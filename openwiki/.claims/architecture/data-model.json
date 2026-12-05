@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:88c5a9864bc04d6b8d70a107927d2cda9082b1d856a6eaf404cc5cfc271225ae",
+  "pageVersion": "sha256:0be09880637311dea2e7839cc189176840036716318749b5f3178c7a853b9f24",
   "claims": [
     {
       "id": "claim_b71b4b3639bb40e0b7fd890b2da9e940",
@@ -47,7 +47,7 @@
       "statement": "Overlapping manager attachment and team membership periods are rejected by EXCLUDE USING gist constraints on tstzrange with btree_gist, in a hand-written migration.",
       "evidence": [
         {
-          "resource": "repo://packages/db/migrations/0001_period_overlap.sql#L1-L9",
+          "resource": "repo://crates/bosco-db/migrations/0001_period_overlap.sql#L1-L9",
           "version": "repo-lines-v1:sha256:39575a6d11ccddf3cc708adda10139983835bd921d46f5b803bb6be2e8728dca:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTJkZjAzMmZmOGExNjMwZDRkZGY4OTZmMDA1ZWM0MTY2NmUxN2IwOTI2YzlhYWU5ZGNlNTVhYzRlNmVhYjBmNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjczNTRiZWU0ZGUxMzM4ZWY5Mjc4OGU5MTkzNTg1M2M4NTZmYjI5ZjYzYzM4NDU0OWNjNGNkMDJlOTkyNzIyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -64,11 +64,11 @@
     },
     {
       "id": "claim_3e0dc42025574a96a3023464bd2268d0",
-      "statement": "The package exposes db:generate, db:migrate, db:seed and test:integration scripts.",
+      "statement": "The @bosco/db package exposes build, lint, test, typecheck and db:seed scripts, and no migration script.",
       "evidence": [
         {
-          "resource": "repo://packages/db/package.json#L18-L27",
-          "version": "repo-lines-v1:sha256:d67da0ac617bcef7e3e73977c31ac8d08d46681fc9ef8d608872cab3a0a5f604:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODMzZDU5NDljMDNhNDBjYTk1MjQ5MTYxMGE2NjU5NjQ0YjNhYTQ2NjM2MmY3OTkwMjBkYmYxOTgxNTQ3ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1MWY0MjdjOWJlYTNhN2ZlNWJiM2QxNzc2NmUyNjBkY2I1ZDc0N2MzYWU0YTNmZWEwYzNmZjBjZjJlZGVmNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4OThhNmQyODY5OTdhMjFhODE0ODlhNjFmYjU5NDA5YjlkMWVkM2QxMzNmZWI3N2E1NTI5ZTQ0ZTNhYTk5MGQifQ"
+          "resource": "repo://packages/db/package.json#L17-L24",
+          "version": "repo-lines-v1:sha256:2de888840a2e8b4382aedc482a44a2ce559ad7e06a0109ec818d8adcca03f008:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY0ZDhjMDczNDI5ODkzMTAxNTc2ZDg4ZDk5MTI3ZTg5ZDY4OTFkM2IxN2U4OWRmMDJlYzlhZTcwNzA1ZDhiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk1OGU4ZTZiNGUzMjkyNWIzMDc0YzI0NmZjOTU3ZGNiYWJlNDRjZDllOTEyM2VlODNlOTBkYzA3YmMyMmJjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzg5OGE2ZDI4Njk5N2EyMWE4MTQ4OWE2MWZiNTk0MDliOWQxZWQzZDEzM2ZlYjc3YTU1MjllNDRlM2FhOTkwZCJ9"
         }
       ]
     },
@@ -141,24 +141,44 @@
       "statement": "Migration 0007 deletes manager keys still in wrapped-key format v2 and drops the manager_key.recovery_key column.",
       "evidence": [
         {
-          "resource": "repo://packages/db/migrations/0007_drop_recovery_key.sql#L1-L4",
+          "resource": "repo://crates/bosco-db/migrations/0007_drop_recovery_key.sql#L1-L4",
           "version": "repo-lines-v1:sha256:bc2d68c334f84ef57c3c20ab64a5e2db4b4b0e02525b6dc0abf54258f4acc4f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI5MjNkYzkwYzM2Y2I1ZWNmNzg2NjU3ZTg0OTI5YzYyZDUzMmY1ZDNmMmY2ODcwNWQ2YmNiOGIxZDNlNzRmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFmZTIxOGFlNzM4MGIzNjA0MmEyOWRlNzM1MDc4MDhiOWJjOGMzMTVhYjE1MTA5MjhmZjRjMTM3MDRiYzRmYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_91b4ec5df02f4ef3b709aa27f464c35f",
-      "statement": "setUpModules creates or refreshes each enabled module's role and schema under the bosco.modules advisory lock, applies the module's migrations as that role, and never drops anything.",
+      "statement": "set_up_modules creates or refreshes each enabled module's role and schema under the bosco.modules advisory lock, applies the module's migrations as that role, and never drops anything.",
       "evidence": [
         {
-          "resource": "repo://packages/db/src/modules.ts#L102-L128",
-          "version": "repo-lines-v1:sha256:5e7a7d0b5a9b22f7fc054331b762f5b25337036b5c3a011341172c922be2b3c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZDg2OWI4MTg5YjQ5NTc4ODUxYWNkMmI5ZDFmYzYwZTE0MDhjYWZmN2NiYjUwYzJmOWJhOGRlZmNhOTkzOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MjQ4NTkxY2YxM2YxMTdjNzlhOTQwMjg5NmI0Yjk5NWE5NDM4YzRiZTc5MjdhMjJhZjU0MDcxZjM0NGM2NmEifQ"
+          "resource": "repo://crates/bosco-db/src/modules.rs#L221-L250",
+          "version": "repo-lines-v1:sha256:2b15e64a44c5400735950800227fc3c0bfd7c3c58ffeada19ba27ee51b493454:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNDM3M2I5NmIwNTY3OWU4YjFmYzk2YmI2NzEwYTliYTQ3MWQ5MzgxNjhlMDc4NzA4YThjNmE2MjA2MGU5YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1ZmRiM2RjNzgxMjk1NmQyNmViOGNhODc0YWRjNmRiN2U4NjkxNTMzNjlkZjBkZjIxZmI3M2RmMDRlYmI1YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzMjFhZDU3YWIyY2Q0YTU1ZjMxMDgwN2FkYjkyMGVlYWE3MjhiNTIyNzQxZWNmYjUxNmUyOGQzNGQ3YzY3ZmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eef63c870bab410998622bfff8acf232",
+      "statement": "The core migrations of crates/bosco-db/migrations are embedded with sqlx and applied under the session advisory lock hashtext('bosco.migrations') on one dedicated connection, waiting at most 300 seconds for the lock.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/src/migrate.rs#L12-L57",
+          "version": "repo-lines-v1:sha256:3ea3047fa45769120e29d9234ca597c23d6ab3ce4f6c98f56147e040d298f4e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhNTVkODk5NWNkNWM2MTkyMWJhN2NjOTUxNWQzY2VhMjhkYTAyMTkwYjU5MzZhYTczMjI5OWQ5N2ZmYmU5NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OTc3MWZlMWI2NjI4ODc1YWEyM2U3ZGJlNGFhNzE0NjFkMDBjZGZiNjZkZGYxMWI5ZDgyMGFjNTg5N2ZkZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNjg5NTk4NzkxYTZlNmY4NGM1MjY1ZDRmOWUzY2FlM2I3MzQyYmRiYjMyMjkzM2EzNDQyZDI4NTI3NGU2NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNTYyY2I1Y2IyODQ3NmMwZTM4NDZhNmI0NDYxNTYwNTA1NDRiNTZmNjFmNjIzNGY1YTIwYWEwMzc5ZDkwOWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_525b4fe6475d42c28a44c6b49e26cb4a",
+      "statement": "Migration 0014 drops the pgboss schema with CASCADE, the drizzle.__drizzle_migrations table, and the drizzle schema without CASCADE.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/migrations/0014_drop_nest_leftovers.sql#L1-L5",
+          "version": "repo-lines-v1:sha256:e6966c05b86d9df9c9fca7f4d7f38283ebba8151467accf01a02e0c2814b8bdf:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA4Y2QyYjcyNDhkYjFjMzhhZjIzNzUzODI4OGM4NmZhNDBkNjMyODE3M2M0NjZlNzZjNGY4MGMxZGNiODViMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0OTlmMGRjNjdkYzQ2ZTc2YzdhNGUyNjQyNjIwYWVlMGIyYTRiNWM2ZDNkZjg4MWIyNGFmOTg5YzY3MWM5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T14:41:10.814Z"
   }
 }
