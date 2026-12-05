@@ -131,6 +131,21 @@ async fn a_module_plugs_in_through_the_contract_only() {
         );
         assert!(
             matches!(
+                bare.team_headcount(bosco_contract::TeamId(Uuid::new_v4()))
+                    .await,
+                Err(ContractError::MissingRight { .. })
+            ),
+            "team headcount needs people:read"
+        );
+        assert_eq!(
+            core.team_headcount(bosco_contract::TeamId(Uuid::new_v4()))
+                .await
+                .unwrap(),
+            None,
+            "a missing team has no headcount"
+        );
+        assert!(
+            matches!(
                 bare.encrypt(b"x", "n").await,
                 Err(ContractError::MissingRight { .. })
             ),
