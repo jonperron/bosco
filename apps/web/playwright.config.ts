@@ -28,7 +28,7 @@ const databaseUrl = process.env['DATABASE_URL'] ?? '';
 const local = {
   PORT: String(port),
   DATABASE_URL: databaseUrl,
-  BOSCO_MODULES: 'career,tasks',
+  BOSCO_MODULES: 'career,tasks,budget',
   BOSCO_MASTER_KEY_FILE: masterKeyFile,
 };
 // Placeholders: Google discovery only happens at the first sign-in.
