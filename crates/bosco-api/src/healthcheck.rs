@@ -8,12 +8,18 @@ use std::time::Duration;
 /// Below the image's `HEALTHCHECK --timeout`, so a hung API reports unhealthy, not killed.
 const TIMEOUT: Duration = Duration::from_secs(4);
 
-/// The health URL for `HOST` and `PORT`: 127.0.0.1 and 3000 when unset, an IPv6 literal in
+/// The health URL for `HOST` and `PORT`: 127.0.0.1 and 3000 when blank, an IPv6 literal in
 /// brackets. `0.0.0.0` and `::` are kept: on Linux they reach the local listener.
 fn health_url(host: Option<&str>, port: Option<&str>) -> String {
-    // `||` in the one-liner: an empty value falls back too.
-    let host = host.filter(|host| !host.is_empty()).unwrap_or("127.0.0.1");
-    let port = port.filter(|port| !port.is_empty()).unwrap_or("3000");
+    // Trimmed, as `validate_env` reads them; a blank value falls back, as `||` did.
+    let host = host
+        .map(str::trim)
+        .filter(|host| !host.is_empty())
+        .unwrap_or("127.0.0.1");
+    let port = port
+        .map(str::trim)
+        .filter(|port| !port.is_empty())
+        .unwrap_or("3000");
     if host.contains(':') {
         format!("http://[{host}]:{port}/api/health")
     } else {
@@ -70,6 +76,18 @@ mod tests {
         assert_eq!(health_url(None, None), "http://127.0.0.1:3000/api/health");
         assert_eq!(
             health_url(Some(""), Some("")),
+            "http://127.0.0.1:3000/api/health"
+        );
+    }
+
+    #[test]
+    fn trims_values_as_the_environment_validation_does() {
+        assert_eq!(
+            health_url(Some(" ::1 "), Some(" 3001 ")),
+            "http://[::1]:3001/api/health"
+        );
+        assert_eq!(
+            health_url(Some("  "), None),
             "http://127.0.0.1:3000/api/health"
         );
     }
@@ -139,13 +157,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn nothing_listening_is_unhealthy() {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    async fn a_connection_closed_without_an_answer_is_unhealthy() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port().to_string();
-        drop(listener);
+        tokio::spawn(async move {
+            while let Ok((socket, _)) = listener.accept().await {
+                drop(socket);
+            }
+        });
         assert!(
             !is_healthy(&health_url(None, Some(&port))).await,
-            "refused connection"
+            "closed connection"
         );
     }
 
