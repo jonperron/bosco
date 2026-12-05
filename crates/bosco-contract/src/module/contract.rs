@@ -433,6 +433,22 @@ impl CoreContract {
             .collect())
     }
 
+    /// How many open members of the team the manager manages now (the people the team page
+    /// lists); `None` when the manager does not own the team, whether or not it exists. Needs
+    /// `people:read`.
+    pub async fn team_headcount(&self, team: TeamId) -> Result<Option<i64>, ContractError> {
+        self.needs(ModuleRight::PeopleRead)?;
+        let (pool, manager) = (&self.services.pool, self.manager_id().0);
+        if teams::find_owned_team(pool, manager, team.0)
+            .await?
+            .is_none()
+        {
+            return Ok(None);
+        }
+        let members = teams::list_visible_members(pool, manager, team.0).await?;
+        Ok(Some(i64::try_from(members.len()).unwrap_or(i64::MAX)))
+    }
+
     /// The manager's teams the person is an open member of; empty when the manager does not
     /// manage the person now. Needs `people:read`.
     pub async fn teams_of(&self, person: PersonId) -> Result<Vec<ContractTeam>, ContractError> {
