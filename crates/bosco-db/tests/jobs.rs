@@ -571,3 +571,24 @@ async fn a_tick_waiting_on_a_stalled_schedule_row_fails_instead_of_waiting_forev
     })
     .await;
 }
+
+#[tokio::test]
+async fn a_seed_blocked_by_a_stalled_writer_fails_instead_of_waiting() {
+    with_migrated_pool(|pool, _| async move {
+        let mut holder = pool.begin().await.unwrap();
+        sqlx::query("insert into bosco_jobs.schedule (name, next_run) values ($1, now())")
+            .bind(SCHEDULE)
+            .execute(&mut *holder)
+            .await
+            .unwrap();
+        let seeded = tokio::time::timeout(
+            Duration::from_secs(15),
+            seed_schedule(&pool, SCHEDULE, OffsetDateTime::now_utc()),
+        )
+        .await;
+        holder.rollback().await.unwrap();
+        let seeded = seeded.expect("the seed gives up within its lock timeout");
+        assert!(matches!(seeded, Err(JobError::Query(_))), "{seeded:?}");
+    })
+    .await;
+}

@@ -146,6 +146,50 @@ async fn two_runners_share_one_schedule_and_run_a_due_daily_job_exactly_once() {
 }
 
 #[tokio::test]
+async fn a_backlog_of_module_work_does_not_hold_up_a_due_daily_schedule() {
+    with_install(|install| async move {
+        let pool = &install.pool;
+        let runs = Arc::new(AtomicU32::new(0));
+        let hosted = install.enabled().hosted.clone();
+        let runner = JobRunner::start_with_daily(
+            services(pool),
+            &hosted,
+            vec![counting(&runs, Duration::ZERO)],
+            config(),
+        );
+        wait_for_schedule(pool).await;
+        // Work the runner keeps claiming for seconds (each attempt fails: no such manager).
+        sqlx::query(
+            "insert into bosco_jobs.job (queue, kind, name, manager_id, max_attempts) \
+             select 'bosco-module.fixture', 'job', 'record', gen_random_uuid(), 1 \
+             from generate_series(1, 10000)",
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        make_due(pool, NAME).await;
+        let started = Instant::now();
+        while daily_jobs(pool, NAME).await.is_empty() {
+            assert!(
+                started.elapsed() < Duration::from_secs(30),
+                "daily job queued"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let backlog: i64 = sqlx::query_scalar(
+            "select count(*) from bosco_jobs.job where kind = 'job' and state = 'pending'",
+        )
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        runner.stop().await;
+        assert!(backlog > 0, "queued while the backlog was still draining");
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn a_daily_run_missed_while_every_instance_was_down_runs_once_at_start() {
     with_install(|install| async move {
         let pool = &install.pool;

@@ -22,9 +22,14 @@ describe.skipIf(!blackBox)('Rust job schedule', () => {
   });
 
   it('schedules the retention purge once a day at 03:00 UTC, in one row', async () => {
-    const { rows } = await client.query<{ name: string; next_run: Date }>(
-      'select name, next_run from bosco_jobs.schedule',
-    );
+    // The runner seeds the row on its first tick, which may come just after health answers.
+    let rows: { name: string; next_run: Date }[] = [];
+    for (let attempt = 0; attempt < 100 && rows.length === 0; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 100));
+      ({ rows } = await client.query<{ name: string; next_run: Date }>(
+        'select name, next_run from bosco_jobs.schedule',
+      ));
+    }
     expect(rows.map((row) => row.name)).toEqual(['retention-purge']);
     const nextRun = rows[0]?.next_run ?? new Date(0);
     expect(nextRun.toISOString()).toMatch(/T03:00:00\.000Z$/);
