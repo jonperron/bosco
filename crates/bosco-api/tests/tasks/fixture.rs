@@ -154,6 +154,7 @@ where
             modules: enabled,
             currency: "EUR".to_owned(),
             master_key: None,
+            mailer: None,
             trusted_proxies: Default::default(),
         });
         let (author, author_id) = manager(&pool, "author").await;
