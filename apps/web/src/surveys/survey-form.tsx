@@ -7,6 +7,8 @@ import type { Team } from '../teams/teams-api';
 import type { Language, Question, Survey, SurveyFields } from './surveys-api';
 
 const MAX_QUESTIONS = 20;
+/** The API refuses a survey with more recipients (422). */
+const MAX_RECIPIENTS = 100;
 const KINDS: readonly Question['kind'][] = ['scale', 'choice', 'text'];
 
 /** A question as edited: a choice's options as one text, one option per line. */
@@ -210,6 +212,9 @@ export default function SurveyForm({
           </div>
         )}
         {teamFailed && <p role="alert">{t('surveys.form.teamFailed')}</p>}
+        {personIds.length > MAX_RECIPIENTS && (
+          <p role="alert">{t('surveys.form.tooManyRecipients')}</p>
+        )}
         {people.length === 0 ? (
           <p>{t('surveys.form.noPeople')}</p>
         ) : (
@@ -231,7 +236,7 @@ export default function SurveyForm({
       </fieldset>
 
       <div className="survey-actions">
-        <button type="submit" disabled={busy}>
+        <button type="submit" disabled={busy || personIds.length > MAX_RECIPIENTS}>
           {t('surveys.form.save')}
         </button>
         <button type="button" onClick={onCancel}>

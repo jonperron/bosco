@@ -652,7 +652,7 @@
   "surveys": {
     "title": "Questionnaires",
     "new": "Nouveau questionnaire",
-    "anonymity": "Les réponses sont anonymes : vous voyez combien de personnes ont répondu, jamais qui, et les résultats seulement à partir de 3 réponses.",
+    "anonymity": "Les réponses sont anonymes : vous voyez combien de personnes ont répondu, jamais qui, et les résultats seulement à partir de 5 réponses.",
     "loading": "Chargement de vos questionnaires…",
     "loadingOne": "Chargement du questionnaire…",
     "retry": "Réessayer",
@@ -686,29 +686,29 @@
       "removeQuestion": "Retirer la question {{number}}",
       "addQuestion": "Ajouter une question",
       "recipients": "Destinataires",
-      "recipientsHint_one": "{{count}} personne choisie. Un questionnaire s’ouvre avec 3 destinataires ou plus.",
-      "recipientsHint_other": "{{count}} personnes choisies. Un questionnaire s’ouvre avec 3 destinataires ou plus.",
+      "recipientsHint_one": "{{count}} personne choisie. Un questionnaire s’ouvre avec 3 à 100 destinataires.",
+      "recipientsHint_other": "{{count}} personnes choisies. Un questionnaire s’ouvre avec 3 à 100 destinataires.",
       "team": "Équipe",
       "noTeam": "Choisir une équipe",
       "addTeam": "Ajouter les membres de l’équipe",
       "teamFailed": "Impossible de charger les membres de l’équipe. Réessayez.",
       "noPeople": "Vous ne managez encore personne : ajoutez d’abord des personnes dans Mes personnes.",
       "save": "Enregistrer le brouillon",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "tooManyRecipients": "Un questionnaire compte au plus 100 destinataires : décochez des personnes."
     },
     "detail": {
       "closesOn": "réponses jusqu’au {{day}}",
       "recipients_one": "{{count}} destinataire.",
       "recipients_other": "{{count}} destinataires.",
-      "openHint": "L’ouverture envoie à chaque destinataire un lien personnel par mail et fige les questions. Un questionnaire s’ouvre avec 3 destinataires ou plus.",
+      "openHint": "L’ouverture envoie à chaque destinataire un lien personnel par mail et fige les questions. Un questionnaire s’ouvre avec 3 à 100 destinataires.",
       "edit": "Modifier",
       "open": "Ouvrir et envoyer les liens",
       "close": "Clore le questionnaire",
       "delete": "Supprimer",
-      "remind": "Envoyer un rappel",
-      "reminderLimit": "Un rappel envoie un nouveau lien à chaque personne qui n’a pas répondu, au plus une fois toutes les 24 heures.",
-      "nextReminder": "Un rappel est parti il y a moins de 24 heures : le prochain est possible à partir du {{when}}.",
-      "everyoneAnswered": "Tout le monde a répondu : aucun rappel à envoyer."
+      "remind": "Envoyer un rappel à tous les destinataires",
+      "reminderLimit": "Un rappel envoie un nouveau lien à chaque destinataire (ceux qui ont déjà répondu peuvent l’ignorer), au plus une fois toutes les 24 heures.",
+      "nextReminder": "Un rappel est parti il y a moins de 24 heures : le prochain est possible à partir du {{when}}."
     },
     "counts": {
       "sent": "Liens envoyés",
@@ -718,7 +718,7 @@
     "results": {
       "title": "Résultats",
       "tooFew": "Les résultats s’affichent dès que {{count}} personnes ont répondu.",
-      "tooFewForQuestion": "Moins de 3 personnes ont répondu à cette question : aucun résultat affiché.",
+      "tooFewForQuestion": "Moins de 5 personnes ont répondu à cette question : aucun résultat affiché.",
       "answered_one": "{{count}} réponse",
       "answered_other": "{{count}} réponses",
       "mean": "Moyenne : {{mean}} sur 5",
@@ -747,12 +747,15 @@
       },
       "remind": {
         "tooMany": "Un rappel est déjà parti il y a moins de 24 heures. Réessayez plus tard.",
-        "conflict": "Aucun rappel à envoyer : le questionnaire est clos, ou tout le monde a répondu."
+        "conflict": "Aucun rappel à envoyer : le questionnaire n’est pas ouvert."
+      },
+      "save": {
+        "notEligible": "Un questionnaire compte au plus 100 destinataires : décochez des personnes."
       }
     },
     "answer": {
       "loading": "Chargement du questionnaire…",
-      "anonymous": "Vos réponses sont anonymes : votre manager ne voit que des totaux, et seulement une fois que 3 personnes au moins ont répondu. Vous pouvez passer n’importe quelle question.",
+      "anonymous": "Vos réponses sont anonymes : votre manager ne voit que des totaux, et seulement une fois que 5 personnes au moins ont répondu. Vous pouvez passer n’importe quelle question.",
       "closesOn": "Réponses acceptées jusqu’au {{day}}.",
       "scaleHint": "1 : pas du tout, 5 : tout à fait.",
       "send": "Envoyer mes réponses",
