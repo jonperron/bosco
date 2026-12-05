@@ -6,7 +6,7 @@
 mod common;
 
 use bosco_db::person_export::read_person_core_export;
-use common::{read_repo_file, seed_with_nest, with_migrated_pool};
+use common::{read_repo_file, seed_demo_data, with_migrated_pool};
 use serde_json::{Value, json};
 use time::{OffsetDateTime, UtcOffset};
 use uuid::{Uuid, uuid};
@@ -41,7 +41,7 @@ fn optional(at: Option<OffsetDateTime>) -> Value {
 #[tokio::test]
 async fn the_core_export_of_the_seed_matches_the_r0_baseline() {
     with_migrated_pool(|pool, url| async move {
-        seed_with_nest(&url);
+        seed_demo_data(&url);
         let export = read_person_core_export(&pool, MANAGER, EXPORTED)
             .await
             .unwrap()

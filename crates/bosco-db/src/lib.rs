@@ -1,5 +1,5 @@
-//! Bosco core data for the Rust backend: the Postgres pool and the migrator over the
-//! migrations of `packages/db` (Drizzle's files, read as they are), and the core queries.
+//! Bosco core data for the Rust backend: the Postgres pool, the migrator over the core
+//! migrations of `crates/bosco-db/migrations`, and the core queries.
 
 pub mod access;
 pub mod accounts;
@@ -38,12 +38,6 @@ pub enum DbError {
     /// Another migrator held the `bosco.migrations` lock past the wait limit.
     #[error("another instance held the migration lock too long; is one stuck mid-migration?")]
     MigrationLockTimeout,
-    /// Drizzle's journal lists later migrations but not this one: not a history Drizzle writes.
-    #[error("Drizzle's journal skips migration {missing}; refusing to hand it over")]
-    DrizzleJournalGap { missing: i64 },
-    /// Drizzle's journal lists a migration whose file is not among `packages/db/migrations`.
-    #[error("Drizzle applied a migration this build does not know (sha256 {hash})")]
-    UnknownDrizzleMigration { hash: String },
 }
 
 impl From<sqlx::Error> for DbError {

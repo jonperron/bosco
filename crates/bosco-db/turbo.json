@@ -8,7 +8,6 @@
         "$TURBO_ROOT$/Cargo.toml",
         "$TURBO_ROOT$/Cargo.lock",
         "$TURBO_ROOT$/rust-toolchain.toml",
-        "$TURBO_ROOT$/packages/db/migrations/**",
         "$TURBO_ROOT$/.sqlx/**"
       ],
       "outputs": []
@@ -21,7 +20,6 @@
         "$TURBO_ROOT$/rust-toolchain.toml",
         "$TURBO_ROOT$/clippy.toml",
         "$TURBO_ROOT$/rustfmt.toml",
-        "$TURBO_ROOT$/packages/db/migrations/**",
         "$TURBO_ROOT$/.sqlx/**"
       ]
     },
@@ -31,7 +29,6 @@
         "$TURBO_ROOT$/Cargo.toml",
         "$TURBO_ROOT$/Cargo.lock",
         "$TURBO_ROOT$/rust-toolchain.toml",
-        "$TURBO_ROOT$/packages/db/migrations/**",
         "$TURBO_ROOT$/.sqlx/**"
       ]
     }
