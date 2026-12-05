@@ -51,7 +51,8 @@ pub struct AuditEntry {
     pub purpose: Option<String>,
 }
 
-/// Appends one entry to the audit log; the database stamps the time. Entries are never updated.
+/// Appends one entry to the audit log; the database stamps the time. Entries are never updated,
+/// except a pending purge entry completed once ([`complete_pending_purge`]).
 pub async fn append_audit_entry(
     executor: impl PgExecutor<'_>,
     entry: &AuditEntry,
@@ -68,6 +69,44 @@ pub async fn append_audit_entry(
     .execute(executor)
     .await?;
     Ok(())
+}
+
+/// Appends a system `purge` entry for `module` that says the purge started (`<label> pending`),
+/// before it deletes anything, and answers its id: a run that dies midway still leaves a trace.
+pub async fn append_pending_purge(
+    executor: impl PgExecutor<'_>,
+    module: &str,
+    label: &str,
+) -> Result<Uuid, DriverError> {
+    let id = sqlx::query_scalar!(
+        "insert into core.audit_log (action, module, purpose) values ('purge', $1, $2)
+         returning id",
+        module,
+        format!("{label} pending"),
+    )
+    .fetch_one(executor)
+    .await?;
+    Ok(id)
+}
+
+/// Completes a pending entry of [`append_pending_purge`] with the purge's counts. The only
+/// update the audit log allows: a system `purge` entry's purpose, nothing else. Answers whether
+/// the entry was still there, pending, to complete.
+pub async fn complete_pending_purge(
+    executor: impl PgExecutor<'_>,
+    id: Uuid,
+    purpose: &str,
+) -> Result<bool, DriverError> {
+    let completed = sqlx::query!(
+        "update core.audit_log set purpose = $2
+         where id = $1 and action = 'purge' and actor_person_id is null
+           and subject_person_id is null and purpose like '% pending'",
+        id,
+        purpose,
+    )
+    .execute(executor)
+    .await?;
+    Ok(completed.rows_affected() == 1)
 }
 
 /// The retention purge: deletes the entries older than `before` and answers how many went.

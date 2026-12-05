@@ -36,6 +36,7 @@ test-support = []
 bosco-contract = { path = ".", features = ["test-support"] }
 # The tests bind uuids and open connections themselves: not left to bosco-db's features.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "uuid"] }
+time = { version = "0.3", features = ["macros"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints]

@@ -5,13 +5,20 @@
 //! Delivery is at least once, as with pg-boss: a job whose handler crashed or outran its lease
 //! goes back to the queue and runs again, on this instance or another. Two runners never hold
 //! the same job (`bosco_db::jobs::claim`).
+//!
+//! It also runs the core's daily tasks ([`DailyTask`], Nest's `ModuleJobs.daily`): about once a
+//! minute it seeds and ticks each one's schedule, and runs its job like any other. A run missed
+//! while every instance was down is queued at the next start.
 
 use std::collections::HashMap;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
 use bosco_db::jobs::{self, ClaimedJob, FailOutcome, JobError, JobKind};
 use serde_json::{Map, Value};
+use time::{OffsetDateTime, Time, UtcOffset};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tracing::instrument::WithSubscriber;
@@ -30,6 +37,40 @@ pub struct RunnerConfig {
     pub lease: Duration,
     /// How long [`JobRunner::stop`] waits for the running handler (Nest's 10 s).
     pub stop_grace: Duration,
+    /// The wait between two ticks of the daily schedules (about a minute).
+    pub tick_interval: Duration,
+}
+
+/// Why a daily task's run failed; stored with its job as `DailyTaskFailed: <text>`, so the text
+/// carries no row values.
+pub type DailyError = Box<dyn std::error::Error + Send + Sync>;
+
+/// One run of a daily task.
+pub type DailyFuture = Pin<Box<dyn Future<Output = Result<(), DailyError>> + Send>>;
+
+/// A core task run once a day at `at_utc` (Nest's `ModuleJobs.daily`), whatever the number of
+/// instances: one schedule row named `name`, its jobs on the queue [`daily_queue`], one attempt.
+#[derive(Clone)]
+pub struct DailyTask {
+    pub name: &'static str,
+    pub at_utc: Time,
+    pub run: Arc<dyn Fn() -> DailyFuture + Send + Sync>,
+}
+
+/// The queue of the daily task `name`.
+pub fn daily_queue(name: &str) -> String {
+    format!("bosco-core.{name}")
+}
+
+/// The first `at_utc` (UTC) strictly after `now`.
+pub fn next_daily_run(now: OffsetDateTime, at_utc: Time) -> OffsetDateTime {
+    let today = now.to_offset(UtcOffset::UTC).replace_time(at_utc);
+    if today > now {
+        return today;
+    }
+    // Past the calendar's end there is no next run: `today` is not in the future, so a tick
+    // queues nothing.
+    today.checked_add(time::Duration::DAY).unwrap_or(today)
 }
 
 impl Default for RunnerConfig {
@@ -38,6 +79,7 @@ impl Default for RunnerConfig {
             poll_interval: Duration::from_secs(2),
             lease: Duration::from_secs(15 * 60),
             stop_grace: Duration::from_secs(10),
+            tick_interval: Duration::from_secs(60),
         }
     }
 }
@@ -55,6 +97,8 @@ struct Runner {
     /// Queue name to its module: only enabled modules that declare events or jobs, so a
     /// disabled module's work waits in the queue.
     modules: HashMap<String, (&'static dyn Module, ModuleDatabase)>,
+    /// Queue name to its daily task.
+    daily: HashMap<String, DailyTask>,
     config: RunnerConfig,
 }
 
@@ -68,6 +112,7 @@ enum RunFailure {
     TimedOut,
     Rights(RightsError),
     Module(ModuleError),
+    Daily(DailyError),
 }
 
 impl RunFailure {
@@ -80,6 +125,7 @@ impl RunFailure {
             Self::Panicked => "HandlerPanicked: The handler panicked.".to_owned(),
             Self::TimedOut => "HandlerTimedOut: The handler ran past its lease.".to_owned(),
             Self::Rights(error) => format!("RightsError: {error}"),
+            Self::Daily(error) => format!("DailyTaskFailed: {error}"),
             Self::Module(ModuleError::Database(error)) => {
                 // sqlx's text can carry values; the code is enough to diagnose.
                 let code = error
@@ -112,6 +158,16 @@ impl JobRunner {
         modules: &[(&'static dyn Module, ModuleDatabase)],
         config: RunnerConfig,
     ) -> Self {
+        Self::start_with_daily(services, modules, Vec::new(), config)
+    }
+
+    /// [`JobRunner::start`], also running the core's `daily` tasks.
+    pub fn start_with_daily(
+        services: Arc<ModuleServices>,
+        modules: &[(&'static dyn Module, ModuleDatabase)],
+        daily: Vec<DailyTask>,
+        config: RunnerConfig,
+    ) -> Self {
         let modules = modules
             .iter()
             .filter(|(module, _)| {
@@ -120,9 +176,14 @@ impl JobRunner {
             })
             .map(|(module, db)| (module_queue(module.manifest().name), (*module, db.clone())))
             .collect();
+        let daily = daily
+            .into_iter()
+            .map(|task| (daily_queue(task.name), task))
+            .collect();
         let runner = Runner {
             services,
             modules,
+            daily,
             config,
         };
         let (stop, stopped) = watch::channel(false);
@@ -159,11 +220,21 @@ impl JobRunner {
 
 impl Runner {
     async fn run(self: Arc<Self>, mut stopped: watch::Receiver<bool>) {
-        let queues: Vec<String> = self.modules.keys().cloned().collect();
+        let queues: Vec<String> = self
+            .modules
+            .keys()
+            .chain(self.daily.keys())
+            .cloned()
+            .collect();
         // Stopped: told so, or the handle is gone (the sender dropped).
         let halted =
             |stopped: &watch::Receiver<bool>| *stopped.borrow() || stopped.has_changed().is_err();
+        let mut next_tick = tokio::time::Instant::now();
         while !halted(&stopped) {
+            if !self.daily.is_empty() && tokio::time::Instant::now() >= next_tick {
+                self.tick().await;
+                next_tick = tokio::time::Instant::now() + self.config.tick_interval;
+            }
             match jobs::expire_leases(self.services.pool()).await {
                 Ok(0) => {}
                 Ok(taken_back) => tracing::warn!(
@@ -192,17 +263,32 @@ impl Runner {
         }
     }
 
+    /// Seeds each daily schedule (a no-op once it exists, so a seed that failed at start is
+    /// retried) and queues its job when due. Of several instances only one moves a schedule.
+    async fn tick(&self) {
+        for (queue, task) in &self.daily {
+            let next_run = next_daily_run(OffsetDateTime::now_utc(), task.at_utc);
+            let ticked = match jobs::seed_schedule(self.services.pool(), task.name, next_run).await
+            {
+                Ok(()) => {
+                    jobs::tick_schedule(self.services.pool(), task.name, queue, next_run).await
+                }
+                Err(error) => Err(error),
+            };
+            match ticked {
+                Ok(true) => tracing::info!("Daily task {} queued", task.name),
+                Ok(false) => {}
+                Err(error) => tracing::error!("Daily schedule {} failed: {error}", task.name),
+            }
+        }
+    }
+
     async fn run_one(self: &Arc<Self>, job: ClaimedJob) {
-        let module_name = self
-            .modules
-            .get(&job.queue)
-            .map_or("?", |(module, _)| module.manifest().name);
-        let label = format!(
-            "module {module_name} {} {} ({})",
-            job.kind.as_str(),
-            job.name,
-            job.id
-        );
+        let owner = match self.modules.get(&job.queue) {
+            Some((module, _)) => format!("module {}", module.manifest().name),
+            None => "core".to_owned(),
+        };
+        let label = format!("{owner} {} {} ({})", job.kind.as_str(), job.name, job.id);
         let recorded = match self.guarded_dispatch(&job).await {
             Ok(()) => jobs::complete(self.services.pool(), &job).await,
             Err(failure) => {
@@ -254,6 +340,14 @@ impl Runner {
     }
 
     async fn dispatch(&self, job: &ClaimedJob) -> Result<(), RunFailure> {
+        if job.kind == JobKind::Daily {
+            let task = self
+                .daily
+                .get(&job.queue)
+                .filter(|task| task.name == job.name)
+                .ok_or(RunFailure::Malformed)?;
+            return (task.run)().await.map_err(RunFailure::Daily);
+        }
         let (module, db) = self.modules.get(&job.queue).ok_or(RunFailure::Malformed)?;
         let manifest = module.manifest();
         let work = match job.kind {
@@ -312,4 +406,41 @@ impl<T> Drop for AbortOnDrop<T> {
 enum Work<'a> {
     Event(ModuleEvent),
     Job(&'a Map<String, Value>),
+}
+
+#[cfg(test)]
+mod tests {
+    use time::macros::{datetime, time};
+
+    use super::next_daily_run;
+
+    #[test]
+    fn the_next_daily_run_is_the_first_one_strictly_after_now_in_utc() {
+        let at = time!(3:00);
+        for (now, expected, case) in [
+            (
+                datetime!(2026-12-05 02:59 UTC),
+                datetime!(2026-12-05 03:00 UTC),
+                "before",
+            ),
+            (
+                datetime!(2026-12-05 03:00 UTC),
+                datetime!(2026-12-06 03:00 UTC),
+                "at",
+            ),
+            (
+                datetime!(2026-12-31 18:00 UTC),
+                datetime!(2027-01-01 03:00 UTC),
+                "year end",
+            ),
+            // 01:00 at +02:00 is 23:00 UTC the day before.
+            (
+                datetime!(2026-12-05 01:00 +2),
+                datetime!(2026-12-05 03:00 UTC),
+                "offset",
+            ),
+        ] {
+            assert_eq!(next_daily_run(now, at), expected, "{case}");
+        }
+    }
 }

@@ -174,19 +174,22 @@ so it deletes nothing.
 
 Scheduling: Nest runs the purge as a pg-boss daily job
 (`ModuleJobs.daily('retention-purge')`, cron, `retryLimit: 0`). The Rust
-schedule comes with the job queue (lot R6).
+server runs it daily at 03:00 UTC from the `bosco_jobs` schedule (R6 step 3, see
+[Rust API crate](rust-api.md)).
 
 Module purge categories (`MODULE_RETENTION_DAYS`, lot R5 step 5):
 `RetentionService::with_module_purges(database_url, Vec<ModuleRetention>)`
 runs, after the core categories, each listed module whose manifest declares
-`purge`: one `purge` audit entry per module, with its name in `module` and
-`module deleted=<n>` or `module failed=<code>` (the Postgres code, else
-`error`). A module never set up on the install answers `deleted=0` without
+`purge`: one `purge` audit entry per module, with its name in `module`, written
+as `module pending` (no actor, counts only) before the hook deletes, then
+completed with `module deleted=<n>` or `module failed=<code>` (the Postgres
+code, else `error`); a run that dies midway leaves `module pending` (Nest
+wrote one entry after). A module never set up on the install answers `deleted=0` without
 running. A manifest declaring `purge` without overriding `Module::purge` gets
 `module failed=error` (the default hook fails), never a silent `deleted=0`.
 The hook gets a `ModuleDatabase` as the module's role, each
 statement bounded to 60 s (Nest's `MODULE_PURGE_TIMEOUT_MS`), closed after
-the run. The R6 scheduler builds the list from `REGISTERED_MODULES` and
+the run. The scheduler builds the list from `REGISTERED_MODULES` and
 `MODULE_RETENTION_DAYS`. Proven in
 `crates/bosco-api/tests/module_contract/gdpr.rs`.
 

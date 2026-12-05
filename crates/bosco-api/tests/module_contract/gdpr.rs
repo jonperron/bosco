@@ -336,3 +336,53 @@ async fn retention_scenario(install: Install, erasure_db: ModuleDatabase) {
         assert_eq!(notes, 0, "module rows erased");
     }
 }
+
+/// The fixture whose purge hook dies midway (a crash, a killed process): nothing after the hook
+/// runs.
+struct Crashing;
+
+impl Module for Crashing {
+    fn manifest(&self) -> &'static ModuleManifest {
+        &PURGING_MANIFEST
+    }
+
+    fn purge<'a>(
+        &'a self,
+        _older_than: OffsetDateTime,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<u64, ModuleError>> {
+        Box::pin(async { panic!("simulated crash in the purge hook") })
+    }
+}
+
+static CRASHING: Crashing = Crashing;
+
+#[tokio::test]
+async fn a_module_purge_leaves_its_pending_audit_entry_when_it_dies_midway() {
+    with_install(|install| async move {
+        let retention = RetentionService::new(install.pool.clone()).with_module_purges(
+            install.url.clone(),
+            vec![ModuleRetention {
+                module: &CRASHING,
+                days: 90,
+            }],
+        );
+        let run = tokio::spawn(async move {
+            retention
+                .purge(
+                    OffsetDateTime::now_utc(),
+                    RetentionSettings::default(),
+                    |_| async { Ok(()) },
+                )
+                .await
+        })
+        .await;
+        assert!(run.is_err(), "the hook died");
+        assert_eq!(
+            purge_entries(&install).await,
+            [(Some("fixture".to_owned()), "module pending".to_owned())],
+            "the trace that the purge started"
+        );
+    })
+    .await;
+}

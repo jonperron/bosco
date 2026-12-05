@@ -17,6 +17,7 @@ import { fileURLToPath, URL } from 'node:url';
 /** The apps/api files that run in URL mode against the routes ported to Rust. */
 const FILES = [
   'test/health.e2e.test.ts',
+  'test/jobs/job-schedule.integration.test.ts',
   'test/security-headers.e2e.test.ts',
   'test/web-serving.e2e.test.ts',
 ];
@@ -90,28 +91,6 @@ if (build.status !== 0) process.exit(build.status ?? 1);
 await admin(`CREATE DATABASE "${databaseName}"`);
 // No FORCE (testing.md): the server and the test pools are closed by then.
 const dropDatabase = () => admin(`DROP DATABASE IF EXISTS "${databaseName}"`);
-
-// The modules' pg-boss queues, as Nest's ModuleJobs.start creates them: a handover queues
-// person.handed-over in them. Nest's workers run module jobs until lot R6; here none runs.
-const queues = spawnSync(
-  process.execPath,
-  [
-    '--input-type=module',
-    '-e',
-    `import { PgBoss } from 'pg-boss';
-     const boss = new PgBoss({ connectionString: process.argv[1], schema: 'pgboss', max: 2 });
-     boss.on('error', (error) => { console.error(error); process.exitCode = 1; });
-     await boss.start();
-     for (const name of ['career', 'example-notes']) await boss.createQueue('bosco-module.' + name);
-     await boss.stop({ graceful: false });`,
-    databaseUrl.href,
-  ],
-  { cwd: path.join(root, 'apps', 'api'), stdio: 'inherit' },
-);
-if (queues.status !== 0) {
-  await dropDatabase();
-  process.exit(queues.status ?? 1);
-}
 
 /** Polls `url` until it answers 2xx, for at most 10 s. */
 async function waitFor(url, isAlive) {
@@ -293,8 +272,6 @@ function vitest(args) {
         ...process.env,
         BOSCO_API_URL: url,
         BOSCO_BLACKBOX_WEB_DIST: webDist,
-        // No pg-boss worker runs the queued module jobs: Nest's do until lot R6.
-        BOSCO_TEST_NO_JOB_WORKER: '1',
         DATABASE_URL: databaseUrl.href,
         BOSCO_MASTER_KEY_FILE: masterKeyFile,
         ...(google && {
