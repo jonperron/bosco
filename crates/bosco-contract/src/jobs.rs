@@ -43,7 +43,7 @@ impl Default for RunnerConfig {
 }
 
 /// A running job runner. Dropping it without [`JobRunner::stop`] stops it after the running
-/// job.
+/// job, without waiting for it.
 pub struct JobRunner {
     stop: watch::Sender<bool>,
     task: JoinHandle<()>,
@@ -156,11 +156,14 @@ impl JobRunner {
 impl Runner {
     async fn run(self: Arc<Self>, mut stopped: watch::Receiver<bool>) {
         let queues: Vec<String> = self.modules.keys().cloned().collect();
-        while !*stopped.borrow() {
+        // Stopped: told so, or the handle is gone (the sender dropped).
+        let halted =
+            |stopped: &watch::Receiver<bool>| *stopped.borrow() || stopped.has_changed().is_err();
+        while !halted(&stopped) {
             if let Err(error) = jobs::expire_leases(self.services.pool()).await {
                 tracing::error!("Job lease expiry failed: {error}");
             }
-            while !*stopped.borrow() && !queues.is_empty() {
+            while !halted(&stopped) && !queues.is_empty() {
                 match jobs::claim(self.services.pool(), &queues, self.config.lease).await {
                     Ok(Some(job)) => self.run_one(job).await,
                     Ok(None) => break,
@@ -227,7 +230,9 @@ impl Runner {
         let mut handler = AbortOnDrop(tokio::spawn(
             async move { runner.dispatch(&owned).await }.with_current_subscriber(),
         ));
-        match tokio::time::timeout(self.config.lease, &mut handler.0).await {
+        // A margin below the lease: the lease started at the claim, before this task did.
+        let budget = self.config.lease - self.config.lease / 10;
+        match tokio::time::timeout(budget, &mut handler.0).await {
             Ok(Ok(outcome)) => outcome,
             Ok(Err(_)) => Err(RunFailure::Panicked),
             Err(_) => Err(RunFailure::TimedOut),

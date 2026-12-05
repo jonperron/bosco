@@ -96,7 +96,7 @@ row, and the account area as "Export my data" when `GET /api/auth/me`
 returns a `personId` (see [Web application](web.md)).
 
 Each export appends an audit row `export` (actor the manager, subject the
-person) before the file is sent. Not done yet: `pgboss.job` rows in the
+person) before the file is sent. Not done yet: job rows in the
 export, export hook timeouts.
 
 ## Erasure of one person
@@ -168,10 +168,9 @@ offers erasure as an "Erase" button per person (behind a confirm step) and,
 in Google mode only, "Delete my account and data" in the account area;
 local mode does not offer self-deletion.
 
-Not done yet: `pgboss.job` rows naming the manager are not erased (they
-are only deleted after `JOB_RETENTION_DAYS`). In the Rust core, `erase_core` already deletes
+In the Rust core, `erase_core` deletes
 `bosco_jobs.job` rows whose `manager_id` is the erased person, whose `data` holds the id as a JSON
-string value, or whose `last_error` contains it; the queue is not served yet (R6 step 1). A concurrent note write racing an erasure can leave an orphan
+string value, or whose `last_error` contains it; the Rust job runner serves that queue. A concurrent note write racing an erasure can leave an orphan
 note, because module writes do not take the people lock.
 
 ## Retention (daily purge)
