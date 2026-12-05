@@ -143,6 +143,19 @@ impl RightsService {
             .ok_or(RightsError::Unlinked)
     }
 
+    /// The manager a queued job runs for, by the id the core stored with the job when it was
+    /// queued (never one a module or a request names): crate-only, for the job runner. The
+    /// account is read again when the job runs; `None` once the person is no longer a manager
+    /// (erased), and the job fails.
+    pub(crate) async fn background_manager(
+        &self,
+        stored_manager_id: uuid::Uuid,
+    ) -> Result<Option<ManagerContext>, RightsError> {
+        Ok(accounts::is_manager(&self.pool, stored_manager_id)
+            .await?
+            .then(|| ManagerContext::new(PersonId(stored_manager_id))))
+    }
+
     /// Proof that the manager manages the person now. A past manager, the manager's own
     /// manager (N+2) and anyone else get [`RightsError::NotFound`].
     pub async fn managed(

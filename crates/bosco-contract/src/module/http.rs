@@ -174,8 +174,9 @@ impl IntoResponse for ModuleError {
                 tracing::error!("module call failed: reseal error");
                 internal()
             }
-            // A fixed label: the module's own text may carry personal data.
-            Self::Other(_) => {
+            // A fixed label: the module's own text may carry personal data. No route runs a
+            // background handler, so `NoHandler` never comes from one.
+            Self::NoHandler | Self::Other(_) => {
                 tracing::error!("module call failed: module error other");
                 internal()
             }
@@ -388,7 +389,7 @@ mod tests {
     async fn a_contract_error_answers_a_plain_500_without_its_text() {
         let driver = DriverError::from(sqlx::Error::Protocol("secret driver text".into()));
         let errors = [
-            ContractError::Job(crate::module_jobs::ModuleJobError::Database(driver)),
+            ContractError::Job(bosco_db::jobs::JobError::Query(driver)),
             ContractError::Key(KeyError::Query(DriverError::from(sqlx::Error::Protocol(
                 "secret key text".into(),
             )))),

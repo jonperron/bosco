@@ -5,9 +5,10 @@
 //!
 //! Its routes are mounted under `/api/modules/<name>`, behind the core's session and manager
 //! checks; a handler takes the request's [`CoreContract`] as an extractor (Nest's
-//! `CORE_CONTRACT`). Event and job handlers stay on Nest's pg-boss workers until lot R6: the
-//! manifest declares them ([`ModuleManifest::events`], [`ModuleManifest::jobs`]), so the core
-//! can check the rights and queue jobs, but no Rust code runs them yet.
+//! `CORE_CONTRACT`). The manifest declares the module's events and jobs
+//! ([`ModuleManifest::events`], [`ModuleManifest::jobs`]); the job runner ([`crate::jobs`])
+//! hands them to [`Module::handle_event`] and [`Module::run_job`] with the contract of the
+//! manager the core stored with the work.
 
 mod contract;
 mod handover;
@@ -20,12 +21,13 @@ use std::time::Duration;
 
 use axum::Router;
 use bosco_db::accounts::CoreGrant;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use sqlx::postgres::PgConnectOptions;
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 
 use crate::PersonId;
+use crate::people::PersonHandedOver;
 
 pub use contract::{
     ContractError, ContractPerson, ContractTeam, CoreContract, MAX_JOB_DATA_BYTES,
@@ -67,6 +69,22 @@ pub enum CoreEvent {
     PersonHandedOver,
 }
 
+/// A core event as a module's handler gets it (Nest's `CoreEvents`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModuleEvent {
+    /// `person.handed-over`; the handler gets the previous manager's contract.
+    PersonHandedOver(PersonHandedOver),
+}
+
+impl ModuleEvent {
+    /// Which event it is, as manifests declare it.
+    pub fn kind(&self) -> CoreEvent {
+        match self {
+            Self::PersonHandedOver(_) => CoreEvent::PersonHandedOver,
+        }
+    }
+}
+
 /// How a module declares itself to the core (Nest's `ModuleManifest`, without the Nest classes).
 #[derive(Debug)]
 pub struct ModuleManifest {
@@ -78,9 +96,9 @@ pub struct ModuleManifest {
     /// `migrations/meta/_journal.json` and each SQL file), applied into the module's schema as
     /// its own role. Embedded, so the binary runs without the source tree (Docker image).
     pub migrations: bosco_db::modules::ModuleMigrations,
-    /// The core events the module handles (run by Nest until R6). Needs `events:subscribe`.
+    /// The core events the module handles ([`Module::handle_event`]). Needs `events:subscribe`.
     pub events: &'static [CoreEvent],
-    /// The module's job names, lowercase words joined by hyphens (run by Nest until R6). Needs
+    /// The module's job names, lowercase words joined by hyphens ([`Module::run_job`]). Needs
     /// `jobs`.
     pub jobs: &'static [&'static str],
     /// True when the module implements [`Module::purge`]: needed for a retention in
@@ -188,6 +206,10 @@ pub enum ModuleError {
     /// The core's re-seal refused during the 1:1 note handover: propagate it unchanged.
     #[error(transparent)]
     Reseal(#[from] ResealError),
+    /// The module declares the event or job but did not implement its handler (Nest's
+    /// message).
+    #[error("The module has no handler for it.")]
+    NoHandler,
     #[error("{0}")]
     Other(String),
 }
@@ -251,6 +273,33 @@ pub trait Module: Send + Sync + 'static {
         _reseal: &'a dyn ResealOneOnOne,
     ) -> ModuleFuture<'a, Result<(), ModuleError>> {
         Box::pin(async { Ok(()) })
+    }
+
+    /// Handles a core event the manifest declares ([`ModuleManifest::events`]; Nest's
+    /// `EventHandler`), with the contract of the manager the core stored with it. A failure is
+    /// retried (4 runs in all), so it must be idempotent. The default fails with
+    /// [`ModuleError::NoHandler`].
+    fn handle_event<'a>(
+        &'a self,
+        _event: &'a ModuleEvent,
+        _core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async { Err(ModuleError::NoHandler) })
+    }
+
+    /// Runs one of the module's declared jobs ([`ModuleManifest::jobs`]; Nest's `JobHandler`)
+    /// with the contract of the manager who queued it: nothing in `data` names the manager. A
+    /// failure is retried (4 runs in all), so it must be idempotent. The default fails with
+    /// [`ModuleError::NoHandler`].
+    fn run_job<'a>(
+        &'a self,
+        _name: &'a str,
+        _data: &'a Map<String, Value>,
+        _core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async { Err(ModuleError::NoHandler) })
     }
 
     /// Retention (Nest's `ModulePurge`): deletes the rows older than `older_than` and answers
@@ -334,5 +383,30 @@ mod tests {
             matches!(purged, Err(ModuleError::Other(_))),
             "default purge: {purged:?}"
         );
+    }
+
+    /// The event goes to the enabled modules whose manifest handles it, in their order.
+    #[test]
+    fn queues_the_event_for_enabled_subscribers_only_in_enabled_order() {
+        static PLAIN: ModuleManifest = manifest("plain", &[], &[], &[]);
+        static NOTES: ModuleManifest = manifest(
+            "notes",
+            &[ModuleRight::EventsSubscribe],
+            &[CoreEvent::PersonHandedOver],
+            &[],
+        );
+        static CAREER: ModuleManifest = ModuleManifest {
+            name: "career",
+            ..manifest(
+                "notes",
+                &[ModuleRight::EventsSubscribe],
+                &[CoreEvent::PersonHandedOver],
+                &[],
+            )
+        };
+        let queues = crate::module_jobs::person_handed_over_queues([&NOTES, &PLAIN, &CAREER]);
+        assert_eq!(queues, ["bosco-module.notes", "bosco-module.career"]);
+        let none: [&ModuleManifest; 0] = [];
+        assert!(crate::module_jobs::person_handed_over_queues(none).is_empty());
     }
 }

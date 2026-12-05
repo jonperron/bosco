@@ -7,12 +7,16 @@
 mod routes;
 
 use bosco_contract::axum::Router;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, PoisonError};
+
 use bosco_contract::{
-    ContractError, CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleFuture,
-    ModuleManifest, ModuleMigrations, ModuleRight, PersonId,
+    ContractError, CoreContract, CoreEvent, Module, ModuleDatabase, ModuleError, ModuleEvent,
+    ModuleFuture, ModuleManifest, ModuleMigrations, ModuleRight, PersonId,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::{PgConnection, Row};
+use uuid::Uuid;
 
 pub use routes::FixtureApi;
 
@@ -35,11 +39,74 @@ pub static MANIFEST: ModuleManifest = ModuleManifest {
         ModuleRight::Jobs,
     ],
     migrations: MIGRATIONS,
-    // Its `person.handed-over` handler and `record` job run on Nest's pg-boss workers until R6.
+    // [`Module::handle_event`] and [`Module::run_job`] record what they saw ([`FIXTURE_RUNS`]).
     events: &[CoreEvent::PersonHandedOver],
     jobs: &["record"],
     purge: false,
 };
+
+/// What a handler saw, with the people its contract reached; the tests read it (Nest's
+/// `FixtureRun`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FixtureRun {
+    /// `event` or `job`.
+    pub kind: &'static str,
+    pub input: Value,
+    /// Ids of the people the bound manager manages, from the contract.
+    pub listed: Vec<String>,
+    /// The contract's answer for the person the input names.
+    pub found: Option<String>,
+}
+
+/// Every run so far, in order (Nest's `fixtureRuns`).
+pub static FIXTURE_RUNS: Mutex<Vec<FixtureRun>> = Mutex::new(Vec::new());
+
+/// Fails the next N runs, to prove retries; the tests set it (Nest's `fixtureFailures`).
+pub static FIXTURE_FAILURES: AtomicU32 = AtomicU32::new(0);
+
+/// Nest's `record`: a planned failure, or what the contract reaches, recorded.
+async fn record(
+    kind: &'static str,
+    input: Value,
+    person_id: Option<&Value>,
+    core: &CoreContract,
+) -> Result<(), ModuleError> {
+    let planned = FIXTURE_FAILURES.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+        left.checked_sub(1)
+    });
+    if planned.is_ok() {
+        return Err(ModuleError::Other("fixture: planned failure".to_owned()));
+    }
+    let listed = core
+        .people()
+        .await?
+        .into_iter()
+        .map(|person| person.id.0.to_string())
+        .collect();
+    // Nest's `find` answers null for a string that is not a lowercase uuid.
+    let person = person_id.and_then(Value::as_str).and_then(|id| {
+        Uuid::parse_str(id)
+            .ok()
+            .filter(|uuid| uuid.to_string() == id)
+    });
+    let found = match person {
+        Some(person) => core
+            .find_person(PersonId(person))
+            .await?
+            .map(|found| found.id.0.to_string()),
+        None => None,
+    };
+    FIXTURE_RUNS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push(FixtureRun {
+            kind,
+            input,
+            listed,
+            found,
+        });
+    Ok(())
+}
 
 /// The module, as `bosco-api`'s tests mount it.
 pub struct Fixture;
@@ -85,6 +152,39 @@ impl Module for Fixture {
                 }
             }
             Ok(Some(json!({ "notes": notes })))
+        })
+    }
+
+    /// `person.handed-over` (Nest's `HandedOverHandler`): records the event.
+    fn handle_event<'a>(
+        &'a self,
+        event: &'a ModuleEvent,
+        core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move {
+            let ModuleEvent::PersonHandedOver(handed_over) = event;
+            let input = json!({
+                "personId": handed_over.person_id.to_string(),
+                "previousManagerId": handed_over.previous_manager_id.to_string(),
+                "newManagerId": handed_over.new_manager_id.to_string(),
+            });
+            let person = input.get("personId").cloned();
+            record("event", input, person.as_ref(), core).await
+        })
+    }
+
+    /// `record` (Nest's `RecordJob`): records the job's data.
+    fn run_job<'a>(
+        &'a self,
+        _name: &'a str,
+        data: &'a Map<String, Value>,
+        core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move {
+            let input = Value::Object(data.clone());
+            record("job", input, data.get("personId"), core).await
         })
     }
 

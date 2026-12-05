@@ -55,7 +55,7 @@ pub(crate) async fn share_people_lock(
     Ok(())
 }
 
-fn busy_or_query(error: sqlx::Error) -> PeopleLockError {
+pub(crate) fn busy_or_query(error: sqlx::Error) -> PeopleLockError {
     match error.as_database_error().and_then(|db| db.code()) {
         Some(code) if code == LOCK_NOT_AVAILABLE => PeopleLockError::Busy,
         _ => PeopleLockError::from(error),

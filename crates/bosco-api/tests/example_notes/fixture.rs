@@ -1,6 +1,6 @@
 //! Shared setup of the example-notes scenarios: a throwaway compose database with the module
 //! set up as its own role, four signed-in managers, apps with ONE_ON_ONE_SHARING off and on,
-//! and the Node cross-checks (tsx for `@bosco/crypto`, pg-boss for the module's queue).
+//! and the Node cross-checks (tsx for `@bosco/crypto`).
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -188,30 +188,6 @@ pub fn run_nest(body: &str, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// The module's pg-boss queue, as Nest's `ModuleJobs.start` creates it: the handover publishes
-/// `person.handed-over` into it (Nest's workers run the handler until R6).
-pub fn create_handover_queue(url: &str) {
-    const SCRIPT: &str = r"
-import { PgBoss } from 'pg-boss';
-const [url] = process.argv.slice(1);
-const boss = new PgBoss({ connectionString: url, schema: 'pgboss', max: 2 });
-boss.on('error', (error) => { console.error(error); process.exitCode = 1; });
-await boss.start();
-await boss.createQueue('bosco-module.example-notes');
-await boss.stop({ graceful: false });
-";
-    let node = Command::new("node")
-        .current_dir(repo_root().join("apps/api"))
-        .args(["--input-type=module", "-e", SCRIPT, url])
-        .output()
-        .unwrap();
-    assert!(
-        node.status.success(),
-        "pg-boss queue: {}",
-        String::from_utf8_lossy(&node.stderr)
-    );
-}
-
 pub async fn wrapped_key(pool: &PgPool, manager: &str) -> Vec<u8> {
     sqlx::query_scalar("select wrapped_key from core.manager_key where manager_person_id = $1")
         .bind(Uuid::parse_str(manager).unwrap())
@@ -224,7 +200,7 @@ pub async fn wrapped_key(pool: &PgPool, manager: &str) -> Vec<u8> {
 /// has none; `off` and `on` are the enabled module with sharing off and on.
 pub struct Fixture {
     pub pool: PgPool,
-    enabled: EnabledModules,
+    pub enabled: EnabledModules,
     pub off: Router,
     pub on: Router,
     pub previous: String,
@@ -304,7 +280,6 @@ where
         bosco_core::set_up_modules(&pool, &url, &registered, &registered)
             .await
             .unwrap();
-        create_handover_queue(&url);
         let enabled =
             EnabledModules::new(vec!["example-notes".into()], &registered, &registered, &url)
                 .unwrap();

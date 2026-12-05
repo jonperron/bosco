@@ -158,22 +158,24 @@ async fn queues_a_job_for_the_queuing_manager_whatever_its_data_claims() {
         );
         let (status, _) = call(&app, Method::POST, &path, &install.previous, None).await;
         assert_eq!(status, StatusCode::CREATED, "queued");
-        let queued: Vec<Value> =
-            sqlx::query_scalar("select data from pgboss.job where name = 'bosco-module.fixture'")
-                .fetch_all(&install.pool)
-                .await
-                .unwrap();
+        let queued: Vec<(String, String, Value, i32)> = sqlx::query_as(
+            "select name, manager_id::text, data, max_attempts from bosco_jobs.job \
+             where queue = 'bosco-module.fixture' and kind = 'job'",
+        )
+        .fetch_all(&install.pool)
+        .await
+        .unwrap();
         assert_eq!(
             queued,
-            [json!({
-                "kind": "job",
-                "name": "record",
-                "managerId": install.previous_id,
-                "data": { "personId": install.target, "managerId": install.current_id },
-            })],
+            [(
+                "record".to_owned(),
+                install.previous_id.clone(),
+                json!({ "personId": install.target, "managerId": install.current_id }),
+                4,
+            )],
             "the job carries the queuing manager, the claim stays data"
         );
-        let jobs = sqlx::query("select * from pgboss.job")
+        let jobs = sqlx::query("select * from bosco_jobs.job")
             .fetch_all(install.module_pool())
             .await;
         assert_eq!(

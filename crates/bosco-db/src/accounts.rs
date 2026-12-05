@@ -1,6 +1,6 @@
 //! Manager accounts, created or updated at each sign-in (port of `packages/db/src/accounts.ts`).
 
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -161,4 +161,19 @@ async fn upsert_once(pool: &PgPool, identity: &OidcIdentity) -> Result<Account, 
     .await?;
     tx.commit().await?;
     Ok(linked)
+}
+
+/// Whether an account is linked to `person_id`, so the person is a manager (Nest's
+/// `ManagerGuard`). The job runner asks before it runs a job for its stored manager: an erased
+/// manager has no account left.
+pub async fn is_manager(
+    executor: impl PgExecutor<'_>,
+    person_id: Uuid,
+) -> Result<bool, AccountError> {
+    Ok(sqlx::query_scalar!(
+        r#"select exists (select 1 from core.account where person_id = $1) as "exists!""#,
+        person_id,
+    )
+    .fetch_one(executor)
+    .await?)
 }

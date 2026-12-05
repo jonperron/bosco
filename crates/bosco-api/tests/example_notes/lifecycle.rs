@@ -1,12 +1,75 @@
-//! The module disabled and enabled again, tenures over handovers, and the erase hook.
+//! The module disabled and enabled again, tenures over handovers, the handover event, and the
+//! erase hook.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
-use bosco_contract::{Module, PersonId};
+use bosco_contract::jobs::{JobRunner, RunnerConfig};
+use bosco_contract::{Module, ModuleServices, PersonId, RightsService};
+use bosco_core::MasterKey;
 use bosco_module_example_notes::EXAMPLE_NOTES;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::fixture::{add, hand_over, list, pat, person_of, seen, with_fixture};
+use crate::fixture::{MASTER_KEY, add, hand_over, list, pat, person_of, seen, with_fixture};
+
+/// The `person.handed-over` handler (Nest's `ArchiveOnHandover`), run by the job runner: the
+/// handover queued the event in its transaction, and the runner archives the previous
+/// manager's active notes on the person, no one else's.
+#[tokio::test]
+async fn notes_the_handover_event_archives_the_previous_managers_notes() {
+    with_fixture(|fixture| async move {
+        let (off, current, other) = (&fixture.off, &fixture.current, &fixture.other);
+        let ona = person_of(off, current, "Ona").await;
+        let kept = person_of(off, current, "Kept").await;
+        add(off, current, &ona, "Before").await;
+        add(off, current, &kept, "Not handed over").await;
+        hand_over(off, current, &ona, "other").await;
+        add(off, other, &ona, "After").await;
+
+        let keys = bosco_core::manager_keys(
+            fixture.pool.clone(),
+            Some(MasterKey::from_bytes(&MASTER_KEY).unwrap()),
+        );
+        let services = Arc::new(ModuleServices::new(
+            fixture.pool.clone(),
+            Arc::new(keys),
+            RightsService::new(fixture.pool.clone(), false),
+            "EUR".into(),
+        ));
+        let config = RunnerConfig {
+            poll_interval: Duration::from_millis(50),
+            ..RunnerConfig::default()
+        };
+        let runner = JobRunner::start(services, &fixture.enabled.hosted, config);
+        let started = Instant::now();
+        let pending = "select count(*) from bosco_jobs.job where state <> 'done'";
+        while sqlx::query_scalar::<_, i64>(pending)
+            .fetch_one(&fixture.pool)
+            .await
+            .unwrap()
+            > 0
+        {
+            assert!(started.elapsed() < Duration::from_secs(30), "event ran");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        runner.stop().await;
+
+        let archived: Vec<(String, bool)> = sqlx::query_as(
+            "select person_id::text, archived_at is not null from note order by created_at",
+        )
+        .fetch_all(fixture.module_pool())
+        .await
+        .unwrap();
+        assert_eq!(
+            archived,
+            [(ona.clone(), true), (kept, false), (ona, false)],
+            "only the previous manager's note on the person"
+        );
+    })
+    .await;
+}
 
 #[tokio::test]
 async fn notes_disabled_module_answers_404_and_keeps_notes() {

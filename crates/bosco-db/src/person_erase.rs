@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::DriverError;
 use crate::access::{AccessError, is_managed_by};
 use crate::audit_log::{AuditAction, AuditEntry, append_audit_entry};
-use crate::people_lock::{PeopleLockError, lock_people_writes};
+use crate::people_lock::{PeopleLockError, busy_or_query, lock_people_writes};
 
 /// Why an erasure was refused; [`ErasureRefusal::code`] gives the stable code Nest uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,7 +190,12 @@ impl CheckedErasure {
         .execute(&mut *tx)
         .await?;
         // Jobs queued for the manager, and jobs whose data holds the id as any string value
-        // (the shape varies by module), pending and finished alike.
+        // (the shape varies by module), pending and finished alike. A job runner holds job rows
+        // while it claims or records one: bounded, so it cannot stall an erasure holding the
+        // people lock (Busy, retry later).
+        sqlx::query!("set local lock_timeout = '5s'")
+            .execute(&mut *tx)
+            .await?;
         sqlx::query!(
             r#"delete from bosco_jobs.job
                where manager_id = $1
@@ -200,7 +205,11 @@ impl CheckedErasure {
             person_id,
         )
         .execute(&mut *tx)
-        .await?;
+        .await
+        .map_err(busy_or_query)?;
+        sqlx::query!("set local lock_timeout = default")
+            .execute(&mut *tx)
+            .await?;
         sqlx::query!("delete from core.account where person_id = $1", person_id)
             .execute(&mut *tx)
             .await?;

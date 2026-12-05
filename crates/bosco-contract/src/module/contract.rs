@@ -22,7 +22,9 @@ use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 
 use super::{ModuleManifest, ModuleRight};
-use crate::module_jobs::{ModuleJobError, insert_job, module_queue};
+use bosco_db::jobs::{self, JobError, JobKind, NewJob};
+
+use crate::module_jobs::{MODULE_MAX_ATTEMPTS, module_queue};
 use crate::rights::ArchivedOneOnOne;
 use crate::{KeyError, ManagerContext, ManagerKeys, PersonId, RightsError, RightsService, TeamId};
 
@@ -76,8 +78,9 @@ pub enum ContractError {
     UnknownJob { module: &'static str, name: String },
     #[error("Job data is larger than {MAX_JOB_DATA_BYTES} bytes.")]
     JobDataTooLarge,
+    /// The job could not be queued (the database).
     #[error(transparent)]
-    Job(#[from] ModuleJobError),
+    Job(#[from] JobError),
     /// Master key busy or mismatched, or the key query failed.
     #[error(transparent)]
     Key(KeyError),
@@ -181,6 +184,22 @@ impl ModuleServices {
             module,
             manager,
         }
+    }
+
+    /// The contract of `module` for a queued job's stored manager (crate-only: the job runner
+    /// is the only caller), or `None` when that person is no longer a manager.
+    pub(crate) async fn background_contract(
+        self: &Arc<Self>,
+        module: &'static ModuleManifest,
+        stored_manager_id: uuid::Uuid,
+    ) -> Result<Option<CoreContract>, RightsError> {
+        let manager = self.rights.background_manager(stored_manager_id).await?;
+        Ok(manager.map(|manager| self.contract(module, manager)))
+    }
+
+    /// The core pool, for the job runner's queue.
+    pub(crate) fn pool(&self) -> &PgPool {
+        &self.pool
     }
 }
 
@@ -476,8 +495,9 @@ impl CoreContract {
         }
     }
 
-    /// Queues one of the module's declared jobs for this manager (its handler, on Nest's pg-boss
-    /// workers until R6, gets this manager's contract). `data` is at most
+    /// Queues one of the module's declared jobs for this manager, on its own connection (not
+    /// transactional, as in Nest): its handler gets this manager's contract, whatever `data`
+    /// says. `data` is at most
     /// [`MAX_JOB_DATA_BYTES`] of JSON. Needs `jobs`.
     pub async fn enqueue(&self, name: &str, data: Map<String, Value>) -> Result<(), ContractError> {
         self.needs(ModuleRight::Jobs)?;
@@ -491,19 +511,22 @@ impl CoreContract {
         if data.to_string().len() > MAX_JOB_DATA_BYTES {
             return Err(ContractError::JobDataTooLarge);
         }
-        let job = serde_json::json!({
-            "kind": "job",
-            "name": name,
-            "managerId": self.manager_id().0.to_string(),
-            "data": data,
-        });
         let mut connection = self
             .services
             .pool
             .acquire()
             .await
-            .map_err(|error| ModuleJobError::Database(DriverError::from(error)))?;
-        insert_job(&mut connection, &module_queue(self.module.name), &job).await?;
+            .map_err(|error| JobError::Query(DriverError::from(error)))?;
+        let queue = module_queue(self.module.name);
+        let job = NewJob {
+            queue: &queue,
+            kind: JobKind::Job,
+            name,
+            manager_id: Some(self.manager_id().0),
+            data: &data,
+            max_attempts: MODULE_MAX_ATTEMPTS,
+        };
+        jobs::enqueue(&mut connection, &job).await?;
         Ok(())
     }
 }

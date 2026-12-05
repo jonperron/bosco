@@ -146,6 +146,24 @@ pub async fn delete_written(
     Ok(())
 }
 
+/// Archives the person's active notes `previous_manager` wrote (Nest's `ArchiveOnHandover`):
+/// neither moved nor active any more.
+pub async fn archive_handed_over(
+    db: impl PgExecutor<'_>,
+    person: Uuid,
+    previous_manager: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "update note set archived_at = now() \
+         where person_id = $1 and author_manager_id = $2 and archived_at is null",
+    )
+    .bind(person)
+    .bind(previous_manager)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 /// Deletes the notes about the person, and any note they wrote as a manager still left.
 pub async fn delete_of(db: impl PgExecutor<'_>, person: Uuid) -> Result<u64, sqlx::Error> {
     let done = sqlx::query("delete from note where person_id = $1 or author_manager_id = $1")

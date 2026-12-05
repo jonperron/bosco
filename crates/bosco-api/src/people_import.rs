@@ -15,7 +15,7 @@ use bosco_contract::module_jobs::{person_handed_over_queues, publish_person_hand
 use bosco_contract::people::{PeopleError, PeopleService};
 use bosco_contract::people_csv::PEOPLE_CSV_MAX_BYTES;
 use bosco_contract::validation::Email;
-use bosco_contract::{PersonId, RightsError};
+use bosco_contract::{ModuleManifest, PersonId, RightsError};
 use bosco_core::DriverError;
 use serde::Serialize;
 use serde_json::json;
@@ -38,8 +38,11 @@ struct PeopleImportState {
     handed_over_queues: Arc<[String]>,
 }
 
-/// The import and handover routes; `enabled_modules` is `BOSCO_MODULES`.
-pub fn router(auth: AuthState, enabled_modules: &[String]) -> Router {
+/// The import and handover routes; `enabled_modules` are the manifests `BOSCO_MODULES` enables.
+pub fn router<'a>(
+    auth: AuthState,
+    enabled_modules: impl IntoIterator<Item = &'a ModuleManifest>,
+) -> Router {
     let state = PeopleImportState {
         auth,
         handed_over_queues: person_handed_over_queues(enabled_modules).into(),
