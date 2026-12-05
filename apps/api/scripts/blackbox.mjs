@@ -1,7 +1,7 @@
-// Runs the black-box files the Rust API serves so far against the bosco-api binary (URL mode).
-// Usage: pnpm --filter @bosco/api-rs test:blackbox [-- --google]
-// --google also runs the sign-in tests, signing in through the standalone stub issuer.
-// See openwiki/architecture/rust-api.md.
+// Runs the API integration suite against the bosco-api binary: builds it, starts it in Google
+// mode on a throwaway database with the standalone stub issuer, runs vitest, tears down.
+// Usage: pnpm --filter @bosco/api test:integration [-- <vitest args, e.g. files or --update>]
+// See openwiki/workflows/black-box-api-tests.md.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,36 +14,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 /* global fetch */
 
-/** The apps/api files that run in URL mode against the routes ported to Rust. */
-const FILES = [
-  'test/health.e2e.test.ts',
-  'test/jobs/job-schedule.integration.test.ts',
-  'test/security-headers.e2e.test.ts',
-  'test/web-serving.e2e.test.ts',
-];
-/**
- * Google mode only: they sign in through the stub issuer (the people and teams fixtures with
- * session cookies), against the server's database.
- */
-const GOOGLE_FILES = [
-  'test/auth/auth.integration.test.ts',
-  'test/crypto/manager-keys.integration.test.ts',
-  // Compares the export with the snapshot the Nest run wrote (lot R5 step 4c).
-  'test/gdpr/career-export.integration.test.ts',
-  'test/gdpr/person-export.integration.test.ts',
-  'test/modules/career-objectives.integration.test.ts',
-  'test/modules/career-one-on-ones.integration.test.ts',
-  'test/modules/career-paths.integration.test.ts',
-  'test/modules/career-plan-builder.integration.test.ts',
-  'test/modules/career-profile.integration.test.ts',
-  'test/modules/career-training-plan.integration.test.ts',
-  'test/people/people.integration.test.ts',
-  'test/people/people-import.integration.test.ts',
-  'test/teams/teams.integration.test.ts',
-];
-
 const root = fileURLToPath(new URL('../../..', import.meta.url));
-const google = process.argv.includes('--google');
 
 // The server migrates and reads a throwaway database on the compose Postgres (DATABASE_URL,
 // else the root .env), named for tests: the auth file empties it between files.
@@ -85,6 +56,8 @@ const cargoBuild = ['build', '--locked', '-p', 'bosco-api', '--features', 'test-
 const build = spawnSync('cargo', cargoBuild, {
   cwd: root,
   stdio: 'inherit',
+  // sqlx checks its queries against the committed .sqlx/ cache, not whatever DATABASE_URL holds.
+  env: { ...process.env, SQLX_OFFLINE: process.env.SQLX_OFFLINE ?? 'true' },
 });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
@@ -172,15 +145,13 @@ async function startServer(port) {
     // As the URL-mode suite requires (openwiki/workflows/black-box-api-tests.md).
     BOSCO_MODULES: 'career,example-notes',
     BOSCO_CURRENCY: 'CHF',
-    ...(google && {
-      NODE_ENV: 'test',
-      BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
-      GOOGLE_AUTH_ENABLED: 'true',
-      GOOGLE_CLIENT_ID: 'test-client-id',
-      GOOGLE_CLIENT_SECRET: 'test-client-secret',
-      GOOGLE_WORKSPACE_DOMAIN: 'example.test',
-      PUBLIC_URL: 'http://localhost:3000',
-    }),
+    NODE_ENV: 'test',
+    BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
+    GOOGLE_AUTH_ENABLED: 'true',
+    GOOGLE_CLIENT_ID: 'test-client-id',
+    GOOGLE_CLIENT_SECRET: 'test-client-secret',
+    GOOGLE_WORKSPACE_DOMAIN: 'example.test',
+    PUBLIC_URL: 'http://localhost:3000',
   };
   // The scratch directory as working directory: no stray .env is read.
   const server = spawn(path.join(root, 'target', 'debug', 'bosco-api'), {
@@ -218,18 +189,16 @@ async function startServer(port) {
 }
 
 let stubIssuer;
-/** Everything Google mode set up, torn down after the server stopped. */
+/** The stub issuer, torn down after the server stopped. */
 async function teardown() {
   await stubIssuer?.stop();
 }
-if (google) {
-  try {
-    stubIssuer = await startStubIssuer();
-  } catch (error) {
-    rmSync(scratch, { recursive: true, force: true });
-    await dropDatabase();
-    throw error;
-  }
+try {
+  stubIssuer = await startStubIssuer();
+} catch (error) {
+  rmSync(scratch, { recursive: true, force: true });
+  await dropDatabase();
+  throw error;
 }
 
 // Another process can take the port between the probe and the bind: retry once on a new port.
@@ -247,7 +216,7 @@ if (started.failed) {
 }
 const { server, exited, url } = started;
 
-/** One vitest run in URL mode; its exit status. */
+/** One vitest run against the server; its exit status. */
 function vitest(args) {
   const run = spawnSync(
     'pnpm',
@@ -274,9 +243,7 @@ function vitest(args) {
         BOSCO_BLACKBOX_WEB_DIST: webDist,
         DATABASE_URL: databaseUrl.href,
         BOSCO_MASTER_KEY_FILE: masterKeyFile,
-        ...(google && {
-          BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
-        }),
+        BOSCO_TEST_OIDC_ISSUER: stubIssuer.issuer,
       },
     },
   );
@@ -285,7 +252,7 @@ function vitest(args) {
 
 let status = 1;
 try {
-  status = vitest(google ? [...FILES, ...GOOGLE_FILES] : FILES);
+  status = vitest(process.argv.slice(2).filter((arg) => arg !== '--'));
 } finally {
   server.kill('SIGTERM');
   // A server that ignores SIGTERM for 5 s is killed.

@@ -1,14 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 import { addTeamMember, createOwnedTeam, moduleRole, type Database } from '@bosco/db';
-import { careerModule } from '@bosco/module-career';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { api, inProcess, type AppUnderTest } from '../api-target.js';
-
-import { createApp } from '@/app.factory.js';
-import { startEnabledModules } from '@/modules/modules.module.js';
+import { api } from '../api-target.js';
 
 import { createMigratedDatabase } from '../auth/throwaway-database.js';
 import { buildRightsFixture, type Actor, type RightsFixture } from '../rights/rights-fixture.js';
@@ -55,7 +51,6 @@ let url: string;
 let db: Database;
 let drop: () => Promise<void>;
 let fixture: RightsFixture;
-let app: AppUnderTest;
 let path: Path;
 
 function idOf(actor: Actor): string {
@@ -65,7 +60,7 @@ function idOf(actor: Actor): string {
 }
 
 function as(actor: Actor | 'anonymous') {
-  const server = api(app);
+  const server = api();
   const cookie = actor === 'anonymous' ? [] : [fixture.cookies[actor]];
   return {
     get: (route: string) => server.get(`${BASE}${route}`).set('Cookie', cookie),
@@ -166,24 +161,9 @@ async function seed(): Promise<Seeded> {
 
 beforeAll(async () => {
   ({ url, db, drop } = await createMigratedDatabase());
-  process.env['DATABASE_URL'] = url;
-  process.env['BOSCO_CURRENCY'] = 'CHF';
-  try {
-    app = await inProcess(async () => {
-      const built = await createApp({
-        registeredModules: [careerModule],
-        enabledModules: ['career'],
-      });
-      await startEnabledModules(built);
-      return built;
-    });
-  } finally {
-    delete process.env['BOSCO_CURRENCY'];
-  }
 });
 
 afterAll(async () => {
-  await app?.close();
   await drop?.();
 });
 
@@ -391,7 +371,7 @@ describe('training plan', () => {
   });
 
   it("exports the person's growth records with the module's GDPR export", async () => {
-    const exported = await api(app)
+    const exported = await api()
       .get(`/api/people/${fixture.targetId}/export`)
       .set('Cookie', fixture.cookies.current);
     expect(exported.status).toBe(200);
@@ -406,7 +386,7 @@ describe('training plan', () => {
   });
 
   it('moves every record with the person to their new manager', async () => {
-    const handover = await api(app)
+    const handover = await api()
       .post(`/api/people/${fixture.targetId}/handover`)
       .set('Cookie', fixture.cookies.current)
       .set('Origin', ORIGIN)
@@ -450,7 +430,7 @@ describe('training charge to a team that is not yours', () => {
     const route = `${person()}/training-items/${seeded.itemId}`;
     if (spent) expect((await as('current').put(route, item({ status: 'done' }))).status).toBe(200);
     if (owner === 'next') {
-      const handover = await api(app)
+      const handover = await api()
         .post(`/api/people/${fixture.targetId}/handover`)
         .set('Cookie', fixture.cookies.current)
         .set('Origin', ORIGIN)

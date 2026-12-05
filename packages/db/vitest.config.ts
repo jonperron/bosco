@@ -1,11 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
-// Unit tests only: they run without a database. The coverage gate of this workspace is the
-// integration run (vitest.integration.config.ts): database code is never tested on a mock.
+// Unit tests only: they run without a database. The queries are tested in Rust (crates/bosco-db)
+// and through the API integration suite (apps/api), on a real database.
 export default defineConfig({
   test: {
     environment: 'node',
     include: ['test/**/*.test.ts'],
-    exclude: ['test/**/*.integration.test.ts'],
   },
 });

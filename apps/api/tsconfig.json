@@ -1,16 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] },
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
     "resolveJsonModule": true,
-    "sourceMap": true,
+    "noEmit": true,
     "incremental": false
   },
-  "include": ["src", "test", "scripts", "vitest.config.ts"]
+  "include": ["test", "vitest.config.ts", "vitest.integration.config.ts"]
 }
