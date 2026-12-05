@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ff5413d464daf678a2fc8e5f1ebfc6eb52ce599383a08e0b4701a9062e7874c6",
+  "pageVersion": "sha256:3952f3979a80db34ac9e7e2e12ea7d03d8e0bf76215551ef164e542cd4d2ad73",
   "claims": [
     {
       "id": "claim_2c70d4e1df8c44c7bc5ca8a20f20417d",
-      "statement": "buildOpenapiDocument is the single builder of the OpenAPI document, used both by the Swagger UI and by the committed contract generation.",
+      "statement": "openapi::document in crates/bosco-api is the single builder of the OpenAPI document, nesting each registered module's document under its mount point, and serves both /api/docs-json and the committed contract generation.",
       "evidence": [
         {
-          "resource": "repo://apps/api/src/app.factory.ts#L75-L77",
-          "version": "repo-lines-v1:sha256:a6480cbeb7f2449ab71d194d7c81a8a38542270057c0aedc1aafa06139a0b8ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDAzMzM4OWFkMzI4ZWYyNmMwZTYwNDg3YmQ4MjcwODc0MDJkMGE4ZmNiNWVjYmUyNzM1MWMzNGE4NGE3OGY4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzEyZGExZDVjMzNiZDcwNzExNmY0OTNmNDZiNGEzZmFjY2JjNjk3NjAwNTY2YThmOGY0MDY5MmM2MmRmMWY2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE4OGU5MDViZmJmOTY2NjQ4YWM3YzUxZTMwNzljNzRhNzRjMjA2MGNhZmNhNWMyZTA2MzE0MTVlMTE2ODRmNiJ9"
+          "resource": "repo://crates/bosco-api/src/bin/openapi.rs#L18-L19",
+          "version": "repo-lines-v1:sha256:072d6f348923fc96f93f2cd8bf28aa6b67386f095168a11b6af64789343e04b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc5NTQzYjJmOTIxNzVkZTA2MWIxZmVmYTc1NjdjZjkzYmFlYmFlYmZmOTNlZTY3NzE3NmI1YjViZGU5MDc3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjNjYyYjU2MDMxOWRkMDM2MThjY2Q4ODU1YmUzMWFkOWRhYjFkZDMwNDllYTM1MWFkZWFjNDRlYTRmYTNiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWIyN2YxMWFlMmIzZDRiNDhjMGI2N2Y5MzMxMTA2MWYzNmY2ZjkwNzA1NmEzMDk1YWRlNWM5MTliNGM5NWYwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc4MGM2OTgwOWExOTgwYjc0ZTFkNTA1NWE5ZTNiOGVhYjhkNzIwMzU4YTc0MTE4ZjFhZWNjYmI4MDRiOGNjMCJ9"
         },
         {
-          "resource": "repo://apps/api/src/openapi.ts#L4-L21",
-          "version": "repo-lines-v1:sha256:bb79200c6dab08ede0742b5bb566aa918d332ab4ac15813352597f5d1e47eb42:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNjMxYjE4MzI5MDljY2VmYzQ4ZDI0NjM5OTJlMmRmMzY2ZTQwMGNjOWVhMzdhYTU5MGQ1Mzc0Zjk5MDEyMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://crates/bosco-api/src/openapi.rs#L71-L95",
+          "version": "repo-lines-v1:sha256:43aa624da9e0be3d590f80ddfdabd500b36cdeda1b3796b49063a1fc68892d07:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMWI5Y2RlMDQ5NTcxNWYwNjBiZmJmMGRiNGU1MTAwY2U2M2ViOTkxNWNlZmI0NGU4NzViMzAxNGY3OWEzZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYzI3ZjBmODBiNGY3MjMzZjZjZDJmOWFhYmQ1NzE4N2Y2NjRmMDJlYjVlMDNlODUxYWM1Y2RmYWRjOTgyZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmMDc0ZGJhMThhMDNlNDBhNTJiNmEyMmE5Y2NhYTUwYTdkYTA1Mjc1MTAwNTVmZGYwZDg2ZDc4ZGRmOTA3ZTkifQ"
         }
       ]
     },
     {
       "id": "claim_a4561a8a46e74cabafc9b9d44f455591",
-      "statement": "The generator script creates the app with apiDocs enabled and writes apps/api/openapi.json with object keys sorted recursively while preserving array order.",
+      "statement": "The openapi binary writes apps/api/openapi.json from the Rust document with keys sorted and two-space indent, through a .json.partial file renamed into place.",
       "evidence": [
         {
-          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L16-L58",
-          "version": "repo-lines-v1:sha256:2ff0eff4bfc0f086a2a98b44ac552f3c7c0562a9cebe6a3a33348cd906d0ceb3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhODRiNTY4MjE5OWVlODQxZWU4MmNmOWZkNzcyNDNiZmRkYThiMjM0Zjc5YmQwMzRmOWU2MzdiNDhhOWQ1ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2NDRjYzllMGNiMjcwYjY0ZGQ3NjIwNzVkZjBjYmY4MGVkMWUyMjNkMzk3YjUwZmQwYjRiN2YxYjU5YzBlNjkifQ"
+          "resource": "repo://crates/bosco-api/src/bin/openapi.rs#L1-L27",
+          "version": "repo-lines-v1:sha256:c4d62b0121f1e67ec25a2f9399bf536fc596609c41cf510329a90eca37a86b3f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxZWVlZmM3OTQ3ZWZjZjQ2M2U1MTNhYmU5NjAxNmQ0NGI2MjJiNDQ3ZmUzZDRlYzEyYjcxMmM3Nzg2OTk1MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwY2VjYWYxZWU0YTI2OTQ0M2EwMDEzZDgyY2VkZGJhMWI0ZWU4OGM2NmNmYWM5YjU3N2RhNGYyYjhmNDAzN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMDM1NDdmYTU5Yzk2ZmMwYmE3NWI3NjUyYmZkNzBmNmMzYWUxZGMyNzY5NzA0YzQ3ODIzNWViOGUyOTFkMzUifQ"
         }
       ]
     },
@@ -31,12 +31,12 @@
       "statement": "pnpm openapi:check regenerates the contract and fails when apps/api/openapi.json differs from the committed version.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L46-L47",
-          "version": "repo-lines-v1:sha256:265f735f7a5f3b23a53b24dab9b9faf979cdde37f7ac8631d5132b7501419a66:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI3MGRmYTU4Zjc1ZDFiYjBjOGE2NDg5MDI3NmZjYjgzMWI3NDgxZDVlMGVhZTlkMmZlNTllODFhNDU3MDJlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQyYWQ3ZjZmMWE2NzJkNWI1YTEzNWM0N2QyNjMyOWQ4NzI1MzAwZDJlMzVkYzMzODczMTNhOWVlYWIyNTgyYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTYyYjMzMjVmZDdiMGQxM2UyOTdkZDM2MzUzN2FkY2NiYTlmYTA3MDM1NWFjNzI2ZjJmNTAzNTUxOWJkMjQ4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdlZWQyMmU3NjM4MzdkZTYxNzYxYmM4ZjkwZWFiYTBkZTM2Y2RkMjJlY2QwYjFhNzEzZGVlN2Y2ODM2YzM2OCJ9"
+          "resource": "repo://.github/workflows/ci.yml#L53-L53",
+          "version": "repo-lines-v1:sha256:5d2ad7f6f1a672d5b5a135c47d26329d8725300d2e35dc3387313a9eeab2582b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQyYWQ3ZjZmMWE2NzJkNWI1YTEzNWM0N2QyNjMyOWQ4NzI1MzAwZDJlMzVkYzMzODczMTNhOWVlYWIyNTgyYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQyYWQ3ZjZmMWE2NzJkNWI1YTEzNWM0N2QyNjMyOWQ4NzI1MzAwZDJlMzVkYzMzODczMTNhOWVlYWIyNTgyYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQ2ODViNjg4YmJkMWQyNzY2MzBhZjQzZjE0ZjcwYWRjZTExYWEyN2ViMTI4YTMzYWI0YmM1NWYxZWVkODEzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdlZWQyMmU3NjM4MzdkZTYxNzYxYmM4ZjkwZWFiYTBkZTM2Y2RkMjJlY2QwYjFhNzEzZGVlN2Y2ODM2YzM2OCJ9"
         },
         {
-          "resource": "repo://package.json#L21-L21",
-          "version": "repo-lines-v1:sha256:3d9dd5cb3fa9d598f87f0c73d0f6dd21c59eb211a671f06ff3419d5f4f6d87e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q5ZGQ1Y2IzZmE5ZDU5OGY4N2YwYzczZDBmNmRkMjFjNTllYjIxMWE2NzFmMDZmZjM0MTlkNWY0ZjZkODdlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q5ZGQ1Y2IzZmE5ZDU5OGY4N2YwYzczZDBmNmRkMjFjNTllYjIxMWE2NzFmMDZmZjM0MTlkNWY0ZjZkODdlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ1YzJhMTE4NWIwNDUwNzUwYWQ3YjRjZWQzYzU1NzQwMmQwNDgzOGFiNDJjZjUxYjhmNmE0YTczM2I4MWQ4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDJkZWNhNzBjZTdkMzc2ZTViNTExN2E4YTFjZmQ0ZWU2MThiNzMzMTA4YjA4Nzc4MmQ1M2RkMDAxNDBhOGJjNCJ9"
+          "resource": "repo://package.json#L20-L20",
+          "version": "repo-lines-v1:sha256:ef9ad33b6ca2cf5e676655adf31041d7648b2c001d59fc40fad79217ceb894d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY5YWQzM2I2Y2EyY2Y1ZTY3NjY1NWFkZjMxMDQxZDc2NDhiMmMwMDFkNTlmYzQwZmFkNzkyMTdjZWI4OTRkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY5YWQzM2I2Y2EyY2Y1ZTY3NjY1NWFkZjMxMDQxZDc2NDhiMmMwMDFkNTlmYzQwZmFkNzkyMTdjZWI4OTRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2YzNjBiZmEzZTdhMWI3ZDhmMWU0ZTQwYjFiNDU5MGY2YTJiZThmYzMyNDIzYjA0NjM3MmU3YzA3OTIwMmRmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTRmNjllMWU2MmMzZjk3ZDQwNjg1NzRkODc4MGFmMjk4NGJlNWJjNDY3ZGYzNmZjNzQ4YzYxZjVmODI1ZWFjMSJ9"
         }
       ]
     },
@@ -63,24 +63,34 @@
       "statement": "Turborepo makes build, typecheck and test depend on the generate task, whose input is apps/api/openapi.json and output src/gen.",
       "evidence": [
         {
-          "resource": "repo://turbo.json#L4-L19",
-          "version": "repo-lines-v1:sha256:f5d61bda38797e0f6020627b9aab5bf74d89256379e4d3b0937181a3415ed831:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllY2VlOTlmN2ExZTVlMGNkYzllODNiYTZlNWE4MGUwM2FiNDQ3ZWZiNjRkYmQ4ZTk0YWIwYTk0OTg5YTAyYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMDI2YjNhZjczNTcyMDQ5OTk3ZTM1ZTYwM2MyZjk2NzBjOTg1MGRmNmM3Y2JiZTc2YjkyYTc5ZWVmMTUyZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwNTJmZDMzNjI4YTE3NTMwMmY4NjgwOWFmYTJlOGY5ZGVkNmE4YTNhYmI0N2E5ZjNiYmZjYTU4YzkzMGE3N2YifQ"
+          "resource": "repo://turbo.json#L3-L22",
+          "version": "repo-lines-v1:sha256:812eaac5767b0772777ff45b463963bbaee5d2aa5e16fee1653d74b21f40d087:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZTIzYjQ5ZWQ3ODBkMzgwMzk3YWVhNzllM2NkZTgwZmU5NGM4YzU3YmZmODc1MjJjODMxNjM4MDhmN2M3OTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhN2ZhMWM2NDZmNmM3MGQwN2Y4ZGUzMDc1ODdkNTlmN2FiNDkzZjQyMTAyOGQ4YmI3OGVjYzY1NWZmODAyNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmMzNiNWVhZmYwODE4NWQ1ZDViOWM4NmQ5NjIwMTUyM2NlYThhNjA2ZjYyMWE2ODRkODA1NmFhOGI4NmVlMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwMDQ2Yzc0MGM0NDJhZjhmMjMzM2U5MTMwMGViMjE2MzM4YWNmMWRiNTEzZjI5ZjY4MGNiYWY3ZTIzYjg3YWUifQ"
         }
       ]
     },
     {
       "id": "claim_6e60f80f05f042ac944d24691cf1c482",
-      "statement": "The generator enables every registered module regardless of BOSCO_MODULES and boots on a placeholder DATABASE_URL, so the contract does not depend on configuration.",
+      "statement": "The document always nests every registered module (career and example-notes), regardless of BOSCO_MODULES, so the contract does not depend on configuration.",
       "evidence": [
         {
-          "resource": "repo://apps/api/scripts/generate-openapi.mjs#L35-L49",
-          "version": "repo-lines-v1:sha256:c0ab5a05f9cafac11221323105efea134de44b219d1d0be88cd12a2e31f775d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMmM4NWU1N2FmYjIxOTg2YjdjNTlhYTAyNzYwNTI1Y2E5ODcyMDU4ZDY4NjEwNWIwYTQ0NThmYTQwYjdlOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZWExMjI0NjNhNTcyOTVhN2MxYjc1NGViODJkNmVhODMxMmEyN2E1YjQ3YWYwZjBiNTE4MWQxYzllYmE3YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxODg3MGE4MDQwOWY4YzRjOTk0ODA3YWY4MjU5Y2MwNGJkMGM1Y2EyZTlmMWMzYjEzZGVmMTBiMTYyNzg2ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ODVmYWEyOTY2YTc2YTZkZjhiM2RiOTJiZGY0YWZkYmYyZjc1YzJiOTIzMTYwM2Q1NDdjODA0ZjhkMzlmNzIifQ"
+          "resource": "repo://crates/bosco-api/src/openapi.rs#L71-L84",
+          "version": "repo-lines-v1:sha256:baa411611665771761fe9f8c6aa9806216a3dca9438a9fa94be925953bfba378:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMWI5Y2RlMDQ5NTcxNWYwNjBiZmJmMGRiNGU1MTAwY2U2M2ViOTkxNWNlZmI0NGU4NzViMzAxNGY3OWEzZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMTgyZmMyNTNmZGFiYzY5NDUxYzg1ZTc5NTBhYmNhMjA3MjcxNjNlODlmMTJlN2EzZGFjNmZhMGM0MmZmNWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e99e29f0ccef4960893e54e05a97f28e",
+      "statement": "A Vitest unit test reads the committed openapi.json and checks that every 429 and 503 answer declares a Retry-After header.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/test/openapi-retry-after.test.ts#L1-L22",
+          "version": "repo-lines-v1:sha256:abc2c803043436c00b95229a3c196a75f1120fa2c6911abee27055bcb7a5482b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0YWRjNmU5Y2ExNjhjYTVkMmFhMGVjM2IwMjdiNTk3ZGY1NGI1ZDEzN2Y5Zjc4ODU0MzkwMGI4NTZiNmUyODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZDllZjNlNTMxOGE0NzJkMzIwODkxNWIwMDNmNWUxMzBhNDBlZDcwMGNiMTE4NWVhZmMyYjI4M2NiNTc3NGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkZWQ3MTQ5NTJmMzNjNWU3ZjZiYjhjNDUwZjUwOWFlNjhkM2ExMzdlZjBiMzVkMDhhNjMzNTVkNGI5ZjQ1MjYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T14:41:10.814Z"
   }
 }

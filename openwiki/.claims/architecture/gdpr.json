@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:74fd500981049957287da0520c6479dcef3897ba371d5e77bc7505e89eb9a23a",
+  "pageVersion": "sha256:9923edc4dd70ddc0268250cf41708c78f2ff6128eac46fc382b850a0ef299ea7",
   "claims": [
     {
       "id": "claim_562011bdbc94408698d5e8eb586cbccd",
@@ -14,21 +14,47 @@
     },
     {
       "id": "claim_5f42d06f439e46429cb226905482b5c7",
-      "statement": "A run missed while every instance was down is queued at the next start, and an install upgraded from the Node image gets its first purge at the next 03:00 UTC.",
+      "statement": "A run missed while every instance was down is queued at the next start.",
       "evidence": [
         {
           "resource": "repo://crates/bosco-contract/src/jobs.rs#L9-L11",
           "version": "repo-lines-v1:sha256:f90b182e68bc79c3bfe9dd6ec070f7ff2dbb61c8b8c4700b48780e5785bf37a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODJhZmU5N2ZiMmY3MzNhZGYwZjYwY2U1YTM1NmNiM2I0NzVjOGRiOTE0NzA0NmMyYjVjYThhNTU5Mjc0YmQ2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjFmZDkyNDEzOTBhNDQyM2QxZDRjNDQ0Y2Y1ZGVhZGJjOTU2NzUyZjM0YjcxY2E1YWYxZThhYmRlMTA0NzY4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWIzMzk4ZDBmOTZiYjI2OGUzNjNlMjJhZjMyM2EwMDVhZDA1ODhmMDU1MzJkOGJjMWQzNGExNzI1NDIzOGI4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE5ZTIyMWY1MGQwMjJiZmUxOGIyZDdhOTY5ZjZmZWM5NTJjMWZkMGUxN2FhYTU2NDIwOTMwNDU5ZjgzNDI4MiJ9"
-        },
+        }
+      ]
+    },
+    {
+      "id": "claim_ed79d0080b554563b9fe4512c0bd9de8",
+      "statement": "Job pruning deletes every bosco_jobs.job row in state done or failed whose finished_at is before the cutoff, whatever its data; pending and active jobs are never pruned.",
+      "evidence": [
         {
-          "resource": "repo://docs/install.en.md#L212-L213",
-          "version": "repo-lines-v1:sha256:80583da847fb2d6c73b1979b748cbd4cffcb56fc3101618902698a29ad9b644e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY4NjUyYWUzZDJiZThjYWFjNDVmOTFiNzUxNzdkNTI5ZTEzYTQ3M2I0ODZmN2Q0MTk4ZTc3NjFiYWY0YmUzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk2Nzk4ZjQwNzgzMTI5NGRhZDljN2Y2OTJjN2YzOTZjZjlkZjEzZjhiYzA0NDYyNWJmYzc5MWE4NjM5MDM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDg4Y2Y4NTdlNDMzMjI4M2MxZWZiY2MzYjMwOTJmYTE5ZDdhODA2NmU2MTM1NzgwOTAwNGViMjY1N2JlMTEzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTJhMjU1ZGMzNmE0NTBjOGQ5MjFiYmIwYzY5ZDRhN2JiOTgxMWM0YmRiYTQwYjA0MmRmNDhhMTM3MWY2YjE5YiJ9"
+          "resource": "repo://crates/bosco-db/src/jobs.rs#L251-L262",
+          "version": "repo-lines-v1:sha256:fa6a6a159a26e63b1cdfb53afa818bb544c7a2c1496dc60da0d88d159fcf1e18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZjg5MTBmMjdmNTQ5OThkYTlkNjdjMzExNmE0ZTRhNWMxNWE0NTBmZTU4ODRkYzhkZWMxMzNlNjBlYzMxMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjZWU5MTk4NDI1MGUxYzY4NTE3YWMwODAwODlmYjdlMWE3MDk3NjEzOGQwZTY2NWVmODYyNzEzYzQ1ZGFiNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2MjRjOTNjZjVmZjc1MTk4ZDExOTdiZTgwZTYwODczNjUwZTQzYjlhMmVkYzc4OGIyZTEyMGZjNGZiNWM5ZDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_db98cdb34cdc4fe89aecf8d4f7aa2f31",
+      "statement": "JOB_RETENTION_DAYS is the one retention variable that cannot be set to off.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/config.rs#L136-L146",
+          "version": "repo-lines-v1:sha256:54bdeed6bf3819369cc18a6f1171f8f95e7fff7f87b0eda955b1accedf234758:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YWRhYzIxMDM0Y2I2NjQzMjg5Nzk2ZTFkZGU0NzA5YTZiOGIwY2Y3NjI5M2E4NzA4MWIyOTEwZDBlMzE3MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMTVkODUzYTU4MDlhZGNjNTA5OWViMzgwMTEyMTQ4OTNmZGI2MzNhZmFkNzljOGExZGY4ZjliM2ZlODE1ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MTJmNGM5YmI5OTA4ZjA1OTQ0MWQwODQyZDJjYzA1MWM4OTNmZmYzZDk4OWE5NTRkMDE1Y2E0NDNlZjdjZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1Njg4NGM0MDUyNmFlNGZhZjk2YzUxNWFkYTlhZTE4MzY1YzJiYTRhZWU4YTk3YTdhOWYzMTI3ZjRmNDc2YTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e41b988846044d08812f10e686df1e8e",
+      "statement": "The core erasure deletes bosco_jobs.job rows whose manager_id is the erased person, whose last_error contains the id, or whose data holds the id as a JSON string value, pending and finished alike, under a 5 second lock timeout.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/src/person_erase.rs#L192-L213",
+          "version": "repo-lines-v1:sha256:4de09b4d6afa9b6666f624485a4c9895d64ef47b91936a9938deba4466b1c83c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MzQyMzQ0MDE0OWM0MzcwMDczYjFlNTcwZDgxYTc5YWIwY2Q4ZWE1M2E4NWFlYTQ4NTU3ZTYyMGU1MmE0NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhY2FkMTA1MjE0ODgyZjI3NDJlMTZjNGQ2ZDY3NjExZmY0ZGYxZGE4OThjMTc3Yjk2ZDE0NGUxYmU4NjI1NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlNjU2MWMwNGFiYjdiNmE5Y2ZlNDdhMjIzNDkyNzU5NzA0NTM4ZWZkMTE2Nzc2MDczMjRmMjlhYWI4YmIwM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwOTQ5NmY3YzE2Nzc4NzljNjkzZjdhMzYxZDE2YjU2OGY3YTY2YjZlMDViMDdlZjhlZGNjODk3NDc3ZjM2MTgifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T12:51:12.137Z"
+    "at": "2026-12-05T14:41:10.814Z"
   }
 }

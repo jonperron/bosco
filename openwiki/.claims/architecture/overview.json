@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:25dad94fdecb4933db96ced6d7d7ea25d9f4d31348ffeff6c3360a4cd1efafb5",
+  "pageVersion": "sha256:4523d931447371d81e6d42318f5ffded9534162cc97446edfe78da8635d6682f",
   "claims": [
     {
       "id": "claim_fa9ac08ac880491e9f8f0e4e4544e490",
-      "statement": "The pnpm workspace consists of the apps/*, packages/*, modules/* and crates/* directories.",
+      "statement": "The pnpm workspace consists of the apps/*, packages/* and crates/* directories.",
       "evidence": [
         {
-          "resource": "repo://pnpm-workspace.yaml#L1-L5",
-          "version": "repo-lines-v1:sha256:e89007d2f9d6676c7dc57a83d782096c4ec190f4a54eeb551b26c5c7a471640c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWRiMDc2ZWI4MGFkZTE5ZmVhM2UwYTQzMTk4NmI2NTVmNWZhNTllZDYyNjdlMTA3ZDY4OGI2MWMzZjQyMTc5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTliYTdkMGY0N2Q0NjkyMzM1NDY1YzBmNDlmZTViNzFlMDBlNWU0ODhhYzE4ODk4NjcwY2FiNGJkYzg1OTllZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://pnpm-workspace.yaml#L1-L4",
+          "version": "repo-lines-v1:sha256:a6203c2720f6473cea7bf8b930c89502e73138d6e29018b2b20ad6dae9fbc038:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWRiMDc2ZWI4MGFkZTE5ZmVhM2UwYTQzMTk4NmI2NTVmNWZhNTllZDYyNjdlMTA3ZDY4OGI2MWMzZjQyMTc5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTliYTdkMGY0N2Q0NjkyMzM1NDY1YzBmNDlmZTViNzFlMDBlNWU0ODhhYzE4ODk4NjcwY2FiNGJkYzg1OTllZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -27,16 +27,16 @@
       "statement": "In production the Rust API process serves the built frontend and its /api routes on one port; in development Vite proxies /api to localhost:3000.",
       "evidence": [
         {
-          "resource": "repo://Dockerfile#L44-L57",
+          "resource": "repo://Dockerfile#L43-L56",
           "version": "repo-lines-v1:sha256:506d476a5b3bd9fac5fdc0e50d02f02eef40ef8f15be9599125a2cbedc3654b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDQ1MjQ3ZTUyNzgyMTE3N2E4ZmQ3YjA4ODRlMDJjNmQ5NTIyZWY3MDAzMmE2MWExM2IzZmY3YWEyYzg2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODVkODIwOWZmMmJmYzExYTM3ZTRlODFkNTU2MTQ2ZTNkZTYyNzI4ZjkzZGQ4MWE5NGQ2NjkyYTEwOWMwYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyY2M1MDk4ZDUyNzZhNGYzYWMzMzk3NjA5MTRlZTFhZmU3OWJmZjM2MzZmOWRiMGRiNTU2ZGY5MGY4ODA2MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://apps/web/vite.config.ts#L4-L29",
-          "version": "repo-lines-v1:sha256:7bccf40452d735dde59b697a377350f2b1c63590df525c4daebeb85da0765f8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYTIxN2U0ZjgyN2VmNzdjM2JhODk1YjM1ZGI0YmZiYzMzM2ZiOTc2OWE2YjcyM2VlYzk3OWRmMmIxYzY4YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlMDAxMzMyN2QzMmMzOWVkZTU5YmY5ZGQxNjdkY2Q1YjZjNzVlYzBlYjNmMThhNmY4YzRlNjBiZGE5MDQzNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:45b03f7b169be1444d71091494c22a25eb34476a7946f68fce5fefa7dbf36887:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5OGUxMGU0YmQzNWU4YWZjNzAwNzkyY2Q5MjlkYTg5ODUwMGJhYWJkMzE3ZThiYzljMjVlZDVlYTM5NjMwNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlMDAxMzMyN2QzMmMzOWVkZTU5YmY5ZGQxNjdkY2Q1YjZjNzVlYzBlYjNmMThhNmY4YzRlNjBiZGE5MDQzNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://crates/bosco-api/src/app.rs#L241-L250",
-          "version": "repo-lines-v1:sha256:b7957ca6c3cca60d4e57133ec5243ce4d4f055275d5f5935cc71c92da2c627b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMDY1OWJkOTY4MzVjNWQ5MjgxNTk3NmZhOTMzMDg4YjAxOGI2NGUwMTViOWY5YjM2NjNjNjU3NDY1N2U1MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMDQxNzkxN2ZkOGE2NTA5MDE1YmYxYjQ4M2QwYWMyY2M2MTRlYWJjZDk0M2Y3NDMwYTRjMGNkMjE4YjY5ZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2NDg5NTRjMGZjZTMwMzE4ZDkyMWFmMDkyYWJiNDkxMjc0Yzc2ZjdjNmE1MDcyMDZmMzJiZGIxODI3MmZlMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MDU1OWFlNGI5YzdlN2Q2ZjkzN2JmODlhOTQ5MjJlYTViNTRlZGUwMjUwYjRjYzhmNzZhMGEwZWIxMGU5ZmYifQ"
+          "resource": "repo://crates/bosco-api/src/app.rs#L280-L295",
+          "version": "repo-lines-v1:sha256:924d5f567cb70620216e694108be19f44015d181c71b2c00e6f4f024ac9442cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZDY5YzdkMTY3M2NkZDM2MjYyYWRlNDAzOGIxY2U3ZWJjMmI3MjUzMWFkYzc3OTE3MTJmMjU3MDViMjE2YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYjMyOThjZGVmODAyYjNmNjUyNzQ0ZmMxYmNhYTgxZDI0MzVmZjVhMmJiMDUwMDZjNmYxZWY4YTQxZGM3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNzkxMjMxY2JjMGQ4M2RlZmRkMDA0ZWY1MDBjOTI3ZWEzNjg2MmVlYjM0M2Q1ZTI3N2I2ZDcxMWMwMGNmNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjMDU5Y2QyYzZjNTk5NWYwMjcyZjMyYWNiYWQzZjhiNWQ5MDJhZWFmZGI4MGJkMzRjZDQ2ZjllYjExZmE1MWYifQ"
         }
       ]
     },
@@ -45,8 +45,8 @@
       "statement": "The root package requires Node.js 24 or newer, pins pnpm via packageManager, and delegates build, lint, typecheck, test, test:e2e and test:integration to Turborepo.",
       "evidence": [
         {
-          "resource": "repo://package.json#L1-L22",
-          "version": "repo-lines-v1:sha256:df36029f04183bc5b097bd36d0380d69771ed11c8b2f4e50b3c7cb268cc2135f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MzRjZjQyMzk3NDY4MjRmZTlhNjMxY2JkYzMwNzAxNDUzY2ZjYzdlYjUzZTQwZTVlY2IzYmRmYWIzY2JiYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxZTMyZWRhZDMzOGMxNTM5NzE1Y2M3OWI2MzY3MTQ5NTcyYTgwYzU3YWUzNWM5OTIxZWZiN2UxMzIyZDVhYWMifQ"
+          "resource": "repo://package.json#L1-L17",
+          "version": "repo-lines-v1:sha256:8c9f7d1508b36b2e20da544d88e1239bb34101370792c5dfef4ae3dc0335b7e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZjVhMmRmZTk1MjBmODBiZTlhNGVhNTRlOWU5NGQ4YWUzMmI0NTZiZDkwODU1NGM0OTc0MjU2OThiNjFiZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlNDM4NWVkM2ExNmMyN2QwNDFmYWExNzQ0MzUyNzM0YTQ1NjEwYTE4NDRiODljNjY5MGUyZDgwYzY1MGI0ODUifQ"
         }
       ]
     },
@@ -65,18 +65,18 @@
       "statement": "ESLint forbids explicit any and non-null assertions and ignores generated code and the openwiki directory.",
       "evidence": [
         {
-          "resource": "repo://eslint.config.mjs#L1-L38",
-          "version": "repo-lines-v1:sha256:0e88719d9b3ccba99e1468606e153d4f3f5881be28b7dca1711a65bb16400c9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMmIxNTYwOGExNTMyMWNiMDZhMTliMzUyYzZkZmNjMGIzZjU3NzZhNzk5YmUxZDE1YjIxZjBlMjE5NTM1N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://eslint.config.mjs#L1-L39",
+          "version": "repo-lines-v1:sha256:3bcb3dc8b910f8c537a729435241ce18b92bb74371b348959a9e9e0a0ee0556d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMmIxNTYwOGExNTMyMWNiMDZhMTliMzUyYzZkZmNjMGIzZjU3NzZhNzk5YmUxZDE1YjIxZjBlMjE5NTM1N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_11f08f94959544f3ac74ebc2c0f3d30d",
-      "statement": "In the Turborepo graph, build, typecheck and test depend on ^build and generate, test:e2e is uncached and depends on build and @bosco/api#build, and test:integration is uncached, depends on ^build and passes DATABASE_URL through.",
+      "statement": "In the Turborepo graph, build, typecheck and test depend on ^build and generate, test:e2e is uncached and depends on build and @bosco/api-rs#build, and test:integration is uncached, depends on ^build and passes DATABASE_URL and SQLX_OFFLINE through.",
       "evidence": [
         {
-          "resource": "repo://turbo.json#L4-L29",
-          "version": "repo-lines-v1:sha256:bd7e885c90ab0a9804d03c931e4bb8745c911cb10fcee73e800f21a54e3255e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllY2VlOTlmN2ExZTVlMGNkYzllODNiYTZlNWE4MGUwM2FiNDQ3ZWZiNjRkYmQ4ZTk0YWIwYTk0OTg5YTAyYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMDI2YjNhZjczNTcyMDQ5OTk3ZTM1ZTYwM2MyZjk2NzBjOTg1MGRmNmM3Y2JiZTc2YjkyYTc5ZWVmMTUyZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
+          "resource": "repo://turbo.json#L3-L34",
+          "version": "repo-lines-v1:sha256:cfd32861ec5410c7a4b6813b6a92c70d6dca5c1c00c63443ea3252fba0cfbeee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZTIzYjQ5ZWQ3ODBkMzgwMzk3YWVhNzllM2NkZTgwZmU5NGM4YzU3YmZmODc1MjJjODMxNjM4MDhmN2M3OTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmMzNiNWVhZmYwODE4NWQ1ZDViOWM4NmQ5NjIwMTUyM2NlYThhNjA2ZjYyMWE2ODRkODA1NmFhOGI4NmVlMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -92,21 +92,25 @@
     },
     {
       "id": "claim_21bd96e7e6324405b26b43e6ef5b2b92",
-      "statement": "@bosco/db exposes db:migrate, db:seed and test:integration scripts, which the root package delegates to.",
+      "statement": "@bosco/db exposes a db:seed script, which the root package delegates to; it has no migration script.",
       "evidence": [
         {
-          "resource": "repo://packages/db/package.json#L18-L27",
-          "version": "repo-lines-v1:sha256:d67da0ac617bcef7e3e73977c31ac8d08d46681fc9ef8d608872cab3a0a5f604:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODMzZDU5NDljMDNhNDBjYTk1MjQ5MTYxMGE2NjU5NjQ0YjNhYTQ2NjM2MmY3OTkwMjBkYmYxOTgxNTQ3ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1MWY0MjdjOWJlYTNhN2ZlNWJiM2QxNzc2NmUyNjBkY2I1ZDc0N2MzYWU0YTNmZWEwYzNmZjBjZjJlZGVmNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4OThhNmQyODY5OTdhMjFhODE0ODlhNjFmYjU5NDA5YjlkMWVkM2QxMzNmZWI3N2E1NTI5ZTQ0ZTNhYTk5MGQifQ"
+          "resource": "repo://package.json#L18-L18",
+          "version": "repo-lines-v1:sha256:7231b67a1ab208ef574d53752490222d9f1056b7e89f9af920193e031bcabe6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIzMWI2N2ExYWIyMDhlZjU3NGQ1Mzc1MjQ5MDIyMmQ5ZjEwNTZiN2U4OWY5YWY5MjAxOTNlMDMxYmNhYmU2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIzMWI2N2ExYWIyMDhlZjU3NGQ1Mzc1MjQ5MDIyMmQ5ZjEwNTZiN2U4OWY5YWY5MjAxOTNlMDMxYmNhYmU2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU4YTI1ZDcxYjcxNzgxYjY0Y2I4ODI2M2U1NzU2NjA5NjU4MThiNjVmNWY1NzYwMzAyOTEyYzY0MjI3ZjEzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjVlN2UzYmNhYWVjYzEyYTlkMGRlOGUwODEwZmYwZTI1ZTBiMzg2ZGU0NDViMGIwYzY3ZTM1MmI0ZmJhNmU1MCJ9"
+        },
+        {
+          "resource": "repo://packages/db/package.json#L17-L24",
+          "version": "repo-lines-v1:sha256:2de888840a2e8b4382aedc482a44a2ce559ad7e06a0109ec818d8adcca03f008:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY0ZDhjMDczNDI5ODkzMTAxNTc2ZDg4ZDk5MTI3ZTg5ZDY4OTFkM2IxN2U4OWRmMDJlYzlhZTcwNzA1ZDhiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk1OGU4ZTZiNGUzMjkyNWIzMDc0YzI0NmZjOTU3ZGNiYWJlNDRjZDllOTEyM2VlODNlOTBkYzA3YmMyMmJjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzg5OGE2ZDI4Njk5N2EyMWE4MTQ4OWE2MWZiNTk0MDliOWQxZWQzZDEzM2ZlYjc3YTU1MjllNDRlM2FhOTkwZCJ9"
         }
       ]
     },
     {
       "id": "claim_dd912cad11ef4eb58f1eaab6233cf229",
-      "statement": "The root crypto:rotate-master-key script builds the API and its dependencies, then runs the master key rotation command.",
+      "statement": "The root crypto:rotate-master-key script runs the bosco-api rotate-master-key command through cargo.",
       "evidence": [
         {
-          "resource": "repo://package.json#L20-L20",
-          "version": "repo-lines-v1:sha256:e3a7aed8b8886e78605b70b522d716f2bcfa0a063086413f01b153ef1b565192:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNhN2FlZDhiODg4NmU3ODYwNWI3MGI1MjJkNzE2ZjJiY2ZhMGEwNjMwODY0MTNmMDFiMTUzZWYxYjU2NTE5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNhN2FlZDhiODg4NmU3ODYwNWI3MGI1MjJkNzE2ZjJiY2ZhMGEwNjMwODY0MTNmMDFiMTUzZWYxYjU2NTE5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzIyNzQ5YzA2YjgzYzRlZWFjOGRhNTA4MzE3ZmIzNjczYWY5OTdjNmEyNjcyNWJlMTAzODU2ODkxOTFjY2NkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTRlNTM2MDU3NDlmZDFlMTAxNGYxZjRmZjQzNzQzOTQzY2ZhOWUwYmEzNjQ2OGU3NGNlYjU4NDQ4MjI2MWE5MiJ9"
+          "resource": "repo://package.json#L19-L19",
+          "version": "repo-lines-v1:sha256:c1ac5210ae630620b2a6e616e5c5700625d930d643d2aaac1fc6527a79c58265:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFhYzUyMTBhZTYzMDYyMGIyYTZlNjE2ZTVjNTcwMDYyNWQ5MzBkNjQzZDJhYWFjMWZjNjUyN2E3OWM1ODI2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFhYzUyMTBhZTYzMDYyMGIyYTZlNjE2ZTVjNTcwMDYyNWQ5MzBkNjQzZDJhYWFjMWZjNjUyN2E3OWM1ODI2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmNlM2U0NzIxM2NhNDY0YjEyNDljYzA4NGZmZTQ5NGFiYTc5Y2VkZGYxOGQ0MWJjNTZlZDY4YzliMDhlMGU3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY1ZDM4NWU2NGVlNDcyODkzMzg2NTBkMTBhNTJmMWViYzUzYzM5ZDRhYzgwYTYzNzkwN2VlOTg5OTVlMTAzMCJ9"
         }
       ]
     },
@@ -115,18 +119,28 @@
       "statement": "The Docker image's entrypoint is the Rust bosco-api binary on a distroless runtime with no shell; with no arguments it serves, and rotate-master-key and healthcheck are its other commands.",
       "evidence": [
         {
-          "resource": "repo://Dockerfile#L43-L57",
-          "version": "repo-lines-v1:sha256:9b46ead87810c4653868368593dae983882f5914f3b1780bd153003a032a301b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZjBlYWNiMjEwYzJjNWYzNmE5YmVlMDcwZDI5MTMwZTVjN2JmNzEwMWM5MTExYTY3YjYxMWQ0ZDcwMDM1MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODVkODIwOWZmMmJmYzExYTM3ZTRlODFkNTU2MTQ2ZTNkZTYyNzI4ZjkzZGQ4MWE5NGQ2NjkyYTEwOWMwYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5YTdiMmZjMWY4NTZmZWZmNWQ5Mzc5YjA5YmMyOTBjMDk0YzYyZjI2NzY1YzdiODc1NGI0NWFkZTMwZTUxNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://Dockerfile#L43-L56",
+          "version": "repo-lines-v1:sha256:506d476a5b3bd9fac5fdc0e50d02f02eef40ef8f15be9599125a2cbedc3654b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDQ1MjQ3ZTUyNzgyMTE3N2E4ZmQ3YjA4ODRlMDJjNmQ5NTIyZWY3MDAzMmE2MWExM2IzZmY3YWEyYzg2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODVkODIwOWZmMmJmYzExYTM3ZTRlODFkNTU2MTQ2ZTNkZTYyNzI4ZjkzZGQ4MWE5NGQ2NjkyYTEwOWMwYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyY2M1MDk4ZDUyNzZhNGYzYWMzMzk3NjA5MTRlZTFhZmU3OWJmZjM2MzZmOWRiMGRiNTU2ZGY5MGY4ODA2MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://crates/bosco-api/src/main.rs#L56-L66",
           "version": "repo-lines-v1:sha256:f85d6730e9167502efaa81b2e444d6a91f069281d88d3fec9d62ec16a9595e05:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYzkzNmQ2OGQ0YTNlMzIyMzBkNGZiYWI1ODVmZTI0MTA5ODAwNzQzM2Y0YTI5NjliNmEyNWE0YTlhMjdkMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2NzE1YjYzMGNiYWZjZDUyMWQ2Zjk3Y2U2M2UyYWE4OGE2Yjg4N2UxMzhmOTZlYTBkYjVjNThmMGVkZDg2NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiMjc5OWFkMDlkZWVkYWI3OGM5OGRmZDUyN2NmOWM5NDNkMTYwZGE1OTgxYjM5MTM5NmVkNGE3Mjc0MjM3ZTkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_2a9204313cfa4fe7a0ace8af9403385c",
+      "statement": "apps/api (@bosco/api) holds only the OpenAPI contract and the black-box test suite run against the Rust server; its integration script runs scripts/blackbox.mjs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/api/package.json#L1-L13",
+          "version": "repo-lines-v1:sha256:434b85706b221eb97e161df18773cff5d3410e1dd17681fa42cadfe1c6f43678:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MWVjNDQ4OTg2YTQ1ZDZhOGNhODkyYjRlZDMyYzlhNWY4MzlkYTEyMWE1NGVkMDBkOWRjMTM5ZDNlM2I4MDUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T12:51:12.137Z"
+    "at": "2026-12-05T14:41:10.814Z"
   }
 }

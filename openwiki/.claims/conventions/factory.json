@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:60792e83aa04b02aecd314f9eba0f4fbc9316519d5dd040a301aed30d0e791e6",
+  "pageVersion": "sha256:8f58ad086378aba6590391ef9eeb26a8165326977b329fdf8074099acaa3bb3a",
   "claims": [
     {
       "id": "claim_13ace083706944d5ad4545ec77965c1c",
@@ -32,7 +32,7 @@
         },
         {
           "resource": "repo://.claude/rules/testing.md",
-          "version": "repo-file-v1:sha256:6c4498991ac2e1876211ed1cde45d784c2aa5f50fd7461773fe74c50e596a78f"
+          "version": "repo-file-v1:sha256:edfc5555a4486fcc8dbb72c02c30cc586d9bdbdd6d4762ce778a9218e2692898"
         }
       ]
     },
@@ -71,8 +71,8 @@
       "statement": "The reviewer routing table maps changed paths to reviewer subagents, and docs-only changes need no reviewer.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L171-L181",
-          "version": "repo-lines-v1:sha256:6a1df54b1611869af245a32c4d6ddd589b07ba8476fa3e746ac1b9e958897b6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMmE4ZGE1MDZiNThiMzhkMDhkM2ZkMWVhNDBkZThiYmUxNDQ5OWIxYjJhZjc1ODJhYWFlNDI4NzkzNjEzMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NjFhNjk4NmNiN2RlYWU3MjEyNGZmMTBiZDc2N2VkNjE3NDUxMmUwMTk5OTYzZWVjNWY0ZmY5MzZhOTJiYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4N2E3Y2M3NjgwNTMzYjg4NzNkYmM5MWZjOTk3MzVkZjA0ZmZjMDQyNDYyZmRkZWJmZWEwMmY1MzViZjBmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhNTljMTc5Mjc1YzM4MTEzNTczYWM3ZWUwNWE1ODZkMTZhZjBmNzhiOTI1NTZjMjc1MTI4MDEwMDljYzA4OTEifQ"
+          "resource": "repo://.claude/factory/project.md#L178-L189",
+          "version": "repo-lines-v1:sha256:c33187263eaaff4abdd952957b3e3100397851cca004b7531e984965f90df321:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMmE4ZGE1MDZiNThiMzhkMDhkM2ZkMWVhNDBkZThiYmUxNDQ5OWIxYjJhZjc1ODJhYWFlNDI4NzkzNjEzMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NjFhNjk4NmNiN2RlYWU3MjEyNGZmMTBiZDc2N2VkNjE3NDUxMmUwMTk5OTYzZWVjNWY0ZmY5MzZhOTJiYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4N2E3Y2M3NjgwNTMzYjg4NzNkYmM5MWZjOTk3MzVkZjA0ZmZjMDQyNDYyZmRkZWJmZWEwMmY1MzViZjBmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhNTljMTc5Mjc1YzM4MTEzNTczYWM3ZWUwNWE1ODZkMTZhZjBmNzhiOTI1NTZjMjc1MTI4MDEwMDljYzA4OTEifQ"
         }
       ]
     },
@@ -91,8 +91,8 @@
       "statement": "The behaviour baseline is the committed sorted OpenAPI document, the schema dump of a database built from empty with every registered module set up, and the GDPR export of seed person 4, checked in CI and compared between refs.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L352-L370",
-          "version": "repo-lines-v1:sha256:e9f9d5af5c0217db388b1db14539489a01b56756b520c0d57659d74a4054e37b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZjVkMjdlMjBlY2JjNmJiYTkyMGQ2NTFhZjI5NTY4YjZiZDc2OGNiODIyZmQ0OTQ3ZmI5M2Y5ZGM0YWY3M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhOWU2NmZhODRjYzFlODY3NjllMjUwYWU0OGUxOTA1YjA2ODRjMGI1Mzc1NmQ4MzZjYTBhZDA1M2RhNzMwNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNTk4NDAzYTE2MDk0ZDBhYzYxOGQ4MTdiZTVlZmFiOGNhMGI3MzNmNjc4YjFlYWZhM2I5NDdmZTI3YWU5Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMzY3OWIzZDhlNjg1YmU0ZTYyYjg1YjM5NDNkZTViZmVlZGI1MWQyMmNiZjg4NDc2ZWUzZjhkMzVjODUwZWYifQ"
+          "resource": "repo://.claude/factory/project.md#L360-L377",
+          "version": "repo-lines-v1:sha256:0201c3ae4f3cdd29e343fe3f1aa9fa8ab3ca57fab208803ceca9bf28f8e5c8ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZjVkMjdlMjBlY2JjNmJiYTkyMGQ2NTFhZjI5NTY4YjZiZDc2OGNiODIyZmQ0OTQ3ZmI5M2Y5ZGM0YWY3M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjM2NGQ4NjE2NzhlMTk3OTE1MTExMmI3ZTQxYzMxNjMzYTlmNGY4YjcxZjllYjAwNjQwY2I2OTNjYjE5ODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNTk4NDAzYTE2MDk0ZDBhYzYxOGQ4MTdiZTVlZmFiOGNhMGI3MzNmNjc4YjFlYWZhM2I5NDdmZTI3YWU5Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3MzA4Y2E0MDk2M2FlYjBlNWQ3YmU4MTVlMWYxN2VlZjY2MTNkZWE5NDIxZTlkODBiZWVjNDMwNTQyOGFjZGIifQ"
         }
       ]
     },
@@ -101,7 +101,7 @@
       "statement": "No automated PR reviewer is configured: the Claude review workflow was removed, and the bot-review-responder step reports no automated reviewer until a new bot is set up.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L228-L235",
+          "resource": "repo://.claude/factory/project.md#L236-L243",
           "version": "repo-lines-v1:sha256:989edaa196adaba705b81d6d9cfa44a48402b79f127ef7bd48db1977669582a2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODM4MWI2YWI2ZjY3MTMzOGNjNzk3NWUyZGU4YzUzMjkzODZjY2Y2MDhkZTY0NDc4ZWVlNjM2NWRhZjdmNWQzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFiM2YzOWQ1NjEyYzBkZDAwMTkxOTViZjEyZjYxMDIzM2U0MTg3N2U3MWRlNWMzZTM0MzQyZGY3ZWEwNDNhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdkZDc0NDY5ODk3ZTYxN2Q5YTJlZjFhNjU5MjFlMTY1YjIzZWMyMmZkNGVjYjcxODViMTkxOThkNDExYWVlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdlNDFmMGMwMWYwNzkzMDYzMTQwNmEwZWQ3MjI4YTI3YmNkYTA5YmRiZjY4Zjg2ODU4ZjU2YWRmMWU4OWM4OSJ9"
         }
       ]
@@ -109,6 +109,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T14:41:10.814Z"
   }
 }

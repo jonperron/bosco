@@ -2,90 +2,69 @@
 type: architecture
 title: Module framework
 description: How a module declares itself (manifest), gets its own Postgres role and schema, is enabled by BOSCO_MODULES, mounts its routes under /api/modules/<name>, and reaches core data only through the core contract API.
-tags: [architecture, modules, postgres, rights, nestjs]
+tags: [architecture, modules, postgres, rights, rust]
 sources:
-  - resource: repo://packages/module-sdk/src/index.ts
-  - resource: repo://apps/api/src/gdpr/person-erase.service.ts
-  - resource: repo://packages/db/src/modules.ts
-  - resource: repo://apps/api/src/modules/modules.module.ts
-  - resource: repo://apps/api/src/modules/core-contract.ts
-  - resource: repo://apps/api/src/modules/registry.ts
-  - resource: repo://apps/api/src/modules/module-jobs.ts
-  - resource: repo://apps/api/src/people/people.service.ts
-  - resource: repo://apps/api/src/crypto/manager-keys.service.ts
-  - resource: repo://modules/fixture/src/index.ts
+  - resource: repo://crates/bosco-api/src/modules.rs
+  - resource: repo://crates/bosco-contract/src/jobs.rs
+  - resource: repo://crates/bosco-contract/src/module/contract.rs
+  - resource: repo://crates/bosco-contract/src/module/mod.rs
+  - resource: repo://crates/bosco-db/src/jobs.rs
+  - resource: repo://crates/bosco-db/src/modules.rs
+  - resource: repo://crates/bosco-db/src/person_erase.rs
+  - resource: repo://crates/bosco-db/tests/modules.rs
+  - resource: repo://modules/fixture/src/lib.rs
   - resource: repo://docs/modules.en.md
-  - resource: repo://packages/module-sdk/test/module-boundaries.test.ts
-  - id: openwiki-source-3a661c1b416d46c7fba40545
-    resource: repo://apps/api/test/modules/modules.integration.test.ts
-  - id: openwiki-source-5cae2828e1450cea4316aeb1
-    resource: repo://crates/bosco-api/src/modules.rs
-  - id: openwiki-source-d29350fed702c7e19fe63010
-    resource: repo://crates/bosco-contract/src/jobs.rs
-  - id: openwiki-source-fc25ff3832f916fdb1fd8e6e
-    resource: repo://crates/bosco-contract/src/module/contract.rs
-  - id: openwiki-source-397d02c4d5d9766626c0898a
-    resource: repo://crates/bosco-contract/src/module/mod.rs
-  - id: openwiki-source-0b2fbb001bfce963be344f52
-    resource: repo://docs/install.en.md
-  - id: openwiki-source-14582e74b0accd3b7ff1070c
-    resource: repo://packages/db/test/modules.integration.test.ts
-generated: { by: "claude-code", at: "2026-12-05T12:51:12.137Z" }
+  - resource: repo://docs/install.en.md
+  - id: openwiki-source-05f7d82bfd93bf38e9a13c4c
+    resource: repo://crates/bosco-api/Cargo.toml
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T12:51:12.137Z
+    at: 2026-12-05T14:41:10.814Z
+generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 ---
 
 # Module framework
 
-Lot 7 of the socle v0. A module is a workspace under `modules/<name>/` that
-the API compiles in and mounts when `BOSCO_MODULES` names it. The principle:
-a module never reads another module's tables, nor the core's; it reaches core
-data only through the core contract API.
+Lot 7 of the socle v0. A module is a Rust crate under `modules/<name>/`
+(`bosco-module-<name>`) that the server compiles in and mounts when
+`BOSCO_MODULES` names it. The principle: a module never reads another
+module's tables, nor the core's; it reaches core data only through the core
+contract API. The TypeScript module SDK and the Nest module runtime are gone;
+the sections from "Rust module contract" on give the crate-level detail.
 
-## Manifest (`@bosco/module-sdk`)
+## Manifest and contract (`bosco-contract`)
 
-A module exports a `ModuleManifest`: `name` (lowercase words joined by
-single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
-`crypto`), `controllers`, optional `providers`, optional `events` and `jobs`
-(below), optional `gdpr` (a `Type<GdprHooks>`, below), and the absolute path of its Drizzle `migrationsFolder`. Its services inject two tokens of the SDK:
+A module implements the `Module` trait (`crates/bosco-contract/src/module/`):
+a `ModuleManifest` (name: lowercase words joined by single hyphens, at most
+40 characters; version; rights `people:read`, `crypto`, `events:subscribe`,
+`jobs`, `public`; migrations embedded at build time; declared events and
+jobs; `purge` flag), its routes, optional GDPR hooks and the event and job
+handlers. Its routes get two things from the core:
 
-- `CORE_CONTRACT`: request-scoped `CoreContract` for the signed-in manager:
-  `people.list()`, `managerId()`, `people.find(id)` (id and display name plus `managedSince`, the start of the
-  calling manager's current attachment, through the same `@bosco/db` access
-  functions as the core's routes), `encrypt` and
-  `decrypt` (through `ManagerKeysService`, always for the session's manager,
-  purpose prefixed `module:<name>:` by the core; the service's 501 and 409
-  reach the module as `EncryptionNotConfiguredError` and
-  `NoManagerKeyError`; see [Encryption](encryption.md)). A call whose right
-  the manifest omits throws.
-- `MODULE_DATABASE`: a Drizzle client connected as the module's own role.
-
-- `oneOnOne` (right `crypto`): `encrypt({personId, plaintext, purpose})` is
-  null unless the manager manages the person, and the core binds the person
-  id into the ciphertext; `decrypt({personId, authorManagerId, ciphertext,
-  purpose})` is null unless `canReadArchivedOneOnOne` allows (author always;
-  with `ONE_ON_ONE_SHARING` on, also the current manager for previous
-  managers' notes), the core picks the author's key and audits it (actor,
-  person, purpose `one-on-one:author:<authorId>:<purpose>`). Plain
-  `encrypt`/`decrypt` refuse purposes starting with `one-on-one:`. The
-  200-character purpose cap counts the `one-on-one:<personId>:` prefix, so
-  a 1:1 purpose is at most 152 characters.
+- `CoreContract`, bound to the signed-in manager: people and teams
+  (`people:read`), `encrypt` and `decrypt` (`crypto`, always for the
+  session's manager, purpose prefixed `module:<name>:` by the core; see
+  [Encryption](encryption.md)), the 1:1 API (`encrypt` is refused unless the
+  manager manages the person, the person id is bound into the ciphertext;
+  `decrypt` follows the archived 1:1 sharing rule, picks the author's key and
+  audits it), and `enqueue`. A call whose right the manifest omits fails.
+- `ModuleDatabase`: a pool connected as the module's own role.
 
 ## Events and jobs (`bosco_jobs`)
 
 - `events` maps a core event name to a handler (right `events:subscribe`);
   `jobs` maps a job name (lowercase words joined by hyphens) to a handler
-  (right `jobs`). Both are checked at startup. Handlers get the module's
-  database and a `CoreContract` bound to one manager, never a queue handle.
+  (right `jobs`). Both are checked at startup. Handlers (`handle_event`,
+  `run_job` on the `Module` trait) get the module's database and a
+  `CoreContract` bound to one manager, never a queue handle.
 - Core event v0: `person.handed-over` `{personId, previousManagerId,
   newManagerId}`, ids only, queued inside the handover transaction, so a
   rolled back handover queues nothing (`bosco-contract` `module_jobs`, see
   [people in Rust](rust-contract-people.md)). Handlers get the previous
   manager's contract, which no longer finds the person.
-- `enqueue(name, data?)`: JSON object up to 64 KiB (`data` is optional in the
-  Nest API; the Rust `CoreContract::enqueue` requires it, a `Map<String,
-  Value>`), stored unchanged in plain text in `bosco_jobs.job`. Modules must
+- `CoreContract::enqueue(name, data)`: checks the `jobs` right and that the
+  manifest declares `name`, then stores `data` (a JSON object, a
+  `Map<String, Value>`, up to 64 KiB) unchanged in plain text in `bosco_jobs.job`. Modules must
   pass ids or ciphertext only: the core does not check it. The handler gets the contract
   of the manager who queued it; module-written data never chooses the
   manager. A job whose manager is no longer a manager fails at once.
@@ -99,11 +78,6 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   handler's own error text is not stored or logged, only a generic message
   (a database error keeps its SQLSTATE); the final failure is logged as an
   error.
-- Legacy Nest stack (kept for rollback, not the runtime since R7): it ran
-  the same contract on pg-boss (schema `pgboss`, created at startup; Nest's
-  `NOTIFY` carried the queue name). An install upgraded to the Rust image
-  keeps that schema, unused, and pg-boss jobs still pending at the switch
-  are not copied to `bosco_jobs` (`docs/install.en.md`).
 - A disabled module has no worker and no new events; its queued jobs stay
   (pending jobs are never pruned) and run when it is enabled again.
 - GDPR: `bosco_jobs.job` rows carry the manager id and module data; the
@@ -116,146 +90,80 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
 - A module note write racing an erasure can leave an orphan note: module
   writes do not take the people lock. A write by the erasing manager during
   an erasure can survive it, and free text naming a person is not erased
-  (accepted limits for Nest, 1 Dec 2026; the Rust module creates take the
-  people lock, see step 4b part 2 below).
+  (accepted limits, 1 Dec 2026; career's creates take the people lock, see
+  step 4b part 2 below).
 
-## GDPR hook
+## Isolation in Postgres (`bosco_db::modules`)
 
-Optional manifest field `gdpr: Type<GdprHooks>`. `GdprHooks.export(personId,
-core)` is a module provider (injects `MODULE_DATABASE`, never
-`CORE_CONTRACT`), runs outside a request, and gets a `CoreContract` bound to
-the exporting manager. The person export calls it for every enabled module
-with a hook and puts the result under `modules.<name>`; see
-[GDPR](gdpr.md). The hook must leave out entirely (no ciphertext, count or
-metadata) what `core.decrypt` refuses with `NotDecryptableError`,
-`NoManagerKeyError` or `EncryptionNotConfiguredError`; other errors fail the
-export. No export timeout yet.
+At startup, after the core migrations, `bosco_core::set_up_modules` sets up
+each enabled module, and each registered module that is disabled but was set
+up once (so its erase hook never meets an old schema), under the advisory
+lock `bosco.modules`. For each it creates the role `bosco_m_<db tag>_<name>`
+if missing (`LOGIN NOINHERIT`, no superuser, createdb, createrole,
+replication or bypassrls; the tag is a hash of the database name, as roles
+are cluster-wide), sets its password to an HMAC of the app user's password,
+sets its `search_path` to `module_<name>`, creates that schema and grants the
+role `USAGE` and `CREATE` on it only, then applies the module's pending
+migrations as the role, journaled in `module_<name>.__bosco_migrations`. It
+never drops anything.
 
-Optional manifest field `gdprErase?: GdprErase`, with `type GdprErase =
-(personId: string, db: ModuleDatabase) => Promise<void>`. A plain function,
-not a provider, because a disabled module has no Nest container. It gets a
-client connected as the module's own role, no contract, and decrypts
-nothing. A module holding data about people must declare it. It must be
-idempotent, and a thrown error stops the erasure before the core deletes
-anything (keep personal data out of its message). The core runs it for
-every module compiled into the image, enabled or not, with statements and
-lock waits bounded at 5 s; see [GDPR](gdpr.md#erasure-of-one-person).
-
-Optional manifest field `gdprNoteHandover?: GdprNoteHandover`, with
-`subjects(authorManagerId, db)` and `reencrypt(authorManagerId, db, reseal)`:
-plain functions run as the module's own role, for enabled and disabled
-modules, before any erase hook. A module storing 1:1 notes must declare it.
-`reencrypt` re-seals every field of each note the manager wrote and stores it
-at once (new ciphertexts, new owner as author, still archived), idempotently.
-`reseal` returns null for a dropped field (it no longer opens): the module clears
-it or deletes its record. The core drives it and refuses the erasure when a subject has no current
-manager or the new owner no key (409 `notes_owner_no_key`: they create it, then retry); see [GDPR](gdpr.md#erasure-of-one-person).
-
-Optional manifest field `purge?: ModulePurge`, with `type ModulePurge =
-(olderThan: Date, db: ModuleDatabase) => Promise<number>`: deletes the
-module's rows older than `olderThan` and answers the count. Like `gdprErase`
-it is a plain function run as the module's own role. The daily purge runs it
-only for a module named in `MODULE_RETENTION_DAYS`; the API refuses to start
-if a named module has no hook. `example-notes` and `career` declare none (1:1
-notes and career paths are not time-bounded); `tasks` purges done tasks. See
-[GDPR](gdpr.md#retention-daily-purge).
-
-## Isolation in Postgres (`@bosco/db`, `setUpModules`)
-
-At startup, after the core migrations, `startEnabledModules` (API, formerly `migrateEnabledModules`) calls
-`setUpModules` under the advisory lock `bosco.modules`. A registered module
-that is disabled but was set up once (role and schema exist) also gets its
-role refreshed and its pending migrations applied, with no routes and no
-workers, so its `gdprErase` hook never meets an old schema; a failing
-migration of such a module stops startup. For each enabled module it:
-
-1. creates the role `bosco_m_<db tag>_<name>` if missing: `LOGIN NOINHERIT`,
-   no superuser, createdb, createrole, replication or bypassrls. The tag is
-   a hash of the database name, as roles are cluster-wide;
-2. sets its password to an HMAC of the app user's password, sent as a SCRAM
-   verifier so the plain password never appears in a server log;
-3. sets its `search_path` to `module_<name>` (hyphens become underscores),
-   creates that schema (owned by the app user) and grants the role `USAGE`
-   and `CREATE` on it, nothing else;
-4. applies the module's pending migrations as the module role, journaled in
-   `module_<name>.__bosco_migrations` (Drizzle's own migrator needs `CREATE`
-   on the database, which the role does not have).
-
-The module role holds no grant on `core` or `drizzle`: Postgres answers
-`42501` to any read of them (tested in
-`packages/db/test/modules.integration.test.ts` and
-`apps/api/test/modules/modules.integration.test.ts`). The app user needs
+The module role holds no grant on `core` or `bosco_jobs`: Postgres answers
+`42501` (tested in `crates/bosco-db/tests/modules.rs`). The app user needs
 `CREATEROLE` and `CREATE` on the database; the compose Postgres user is a
 superuser.
 
-## Activation and routes (API)
+## Activation and routes
 
-`BOSCO_MODULES` is a comma list parsed by `validateEnv`; `createApp`
-resolves it against `REGISTERED_MODULES` (`src/modules/registry.ts`, static
-so no module code is loaded from outside the build; holds `career` and
-`example-notes`). The source registry is the Rust one
-(`crates/bosco-api/src/modules.rs`); a new module also mounts its document
-in `openapi::document`. It refuses
-to start on an unknown name. Each enabled module
-becomes its own Nest module, mounted by `RouterModule` under
-`/api/modules/<name>/`, with `ManagerRoute()` (session + manager guards)
-applied to every controller. A disabled module is not mounted: its routes
-answer 404 and its schema and rows stay. `GET /api/modules` (manager
-session) answers `{enabled: string[]}`, so the web app shows a module's UI
-only when it runs. The OpenAPI contract is generated by Rust
-with every registered module enabled, so it does not depend on the env.
+`REGISTERED_MODULES` (`crates/bosco-api/src/modules.rs`) is static, so no
+module code is loaded from outside the build; it holds `career`,
+`example-notes` and `tasks`. `BOSCO_MODULES` is a comma list resolved against it, in its
+order; an unknown name stops startup. Each enabled module's router is nested
+under `/api/modules/<name>` behind the session and manager checks. A module
+with the `public` right also exposes `public_routes`, a separate router
+mounted at `/api/public/modules/<name>` (see below), never on this one. A disabled
+module is not mounted: its routes answer 404 and its schema and rows stay.
+`GET /api/modules` (manager session) answers `{enabled: string[]}`, so the
+web app shows a module's UI only when it runs. The OpenAPI contract is
+generated with every registered module enabled, so it does not depend on the
+env.
+
+## GDPR hooks
+
+A module may export what it holds about a person, erase it, hand over notes
+a departing manager wrote, and purge on a retention schedule
+(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks). The erasure runs every registered module's hook,
+enabled or not. Details in [GDPR core in Rust](rust-contract-gdpr.md) and
+[GDPR and audit](gdpr.md).
 
 ## Threat model (user decision, 2026-11-30)
 
-Modules are trusted, reviewed first-party code compiled into the image, and
-run in the same Node process as the API. The per-module role guards against
-a module's mistakes, not against a hostile module. Inside the process a
-module can still reach the core `DATABASE`, `ModuleJobs` and any provider
-through `ModuleRef`: only the static import test stops it, and this is
-accepted. On a shared Postgres
-cluster, run `REVOKE CONNECT ON DATABASE <db> FROM PUBLIC`. `DATABASE_URL`
-must carry the app user's password when modules are enabled (`moduleRole`
-throws otherwise). Writing a module: see `docs/modules.en.md` (tables are
-plain `pgTable`, never `pgSchema`; catch `EncryptionNotConfiguredError` and
-`NoManagerKeyError`).
-
-## Boundaries in code
-
-`packages/module-sdk/test/module-boundaries.test.ts` scans every
-`modules/*` workspace and fails on a dependency or import of any `@bosco/*`
-package other than `@bosco/module-sdk`, or a relative import leaving the
-module's folder.
+Modules are trusted, reviewed first-party code compiled into the image, in
+the server's process. The per-module role guards against a module's
+mistakes, not against a hostile module; crate dependency bans (`deny.toml`)
+keep a module crate off the database crate and other modules. On a shared
+Postgres cluster, run `REVOKE CONNECT ON DATABASE <db> FROM PUBLIC`.
+`DATABASE_URL` must carry the app user's password when modules are enabled.
+Writing a module: see `docs/modules.en.md`.
 
 ## Test fixture module
 
-`modules/fixture` (`@bosco/module-fixture`, private) is not a product module:
-it proves the framework in the API tests. Its manifest asks `people:read`,
-`events:subscribe` and `jobs`: its controller reads people through the
-contract and rows of its own table, created by its own migration, it
-handles the `person.handed-over` event and runs a `record` job. It also
-asks the `crypto` right, keeps an encrypted note table and has a GDPR hook. It is a dev dependency of
-`apps/api` and is never registered in `REGISTERED_MODULES`; the tests pass it
-in through `createApp`'s `registeredModules` option.
-
-Rust (lot R5, step 5): the crate `bosco-module-fixture` (`modules/fixture/Cargo.toml`,
-`src/*.rs`) ports it: same manifest, routes (`people`, `people/{id}`, `jobs/{personId}`,
-`notes/{personId}`, `items`, plus a fallback that proves a module's own fallback sits behind the
-core's checks), export and erase hooks; its event and job handlers (`handle_event`, `run_job`) are ported too. `bosco-api` takes it as a dev-dependency only, so it is not in
-`REGISTERED_MODULES`; deny.toml lets only `bosco-api` depend on it. Its `MIGRATIONS` constant also
-serves the erase-probe module of `crates/bosco-api/tests/person_erase/`. The test binary
-`crates/bosco-api/tests/module_contract/` ports the framework scenarios of Nest's `modules`,
-`module-jobs`, `person-export` and `retention` integration tests: the contract rights matrix
-(actor x route, rows named), 401 without a session, a non-uuid id as no one, its own table kept
-across a disable, an unknown `BOSCO_MODULES` name refused, the OpenAPI nesting, a job queued for
-the queuing manager whatever its data claims, `bosco_jobs` tables out of the module role's reach, the
-export omitting what the manager cannot open and failing on an unknown format, and the retention
-purge running a module's purge hook (see [GDPR core in Rust](rust-contract-gdpr.md)).
+`modules/fixture` (`bosco-module-fixture`) is not a product module: it proves
+the framework in the tests. Its manifest asks `people:read`,
+`events:subscribe`, `jobs` and `crypto`; it reads people through the
+contract and rows of its own table, handles the `person.handed-over` event,
+runs a `record` job, keeps an encrypted note table and has export and erase
+hooks. `bosco-api` takes it as a dev-dependency only, so it is never in
+`REGISTERED_MODULES`. `crates/bosco-api/tests/module_contract/` runs the
+framework scenarios with it: the contract rights matrix, an unknown
+`BOSCO_MODULES` name refused, the OpenAPI nesting, a job queued for the
+queuing manager whatever its data claims, `bosco_jobs` out of the module
+role's reach, the export and the retention purge hook.
 
 ## Example module `example-notes`
 
 `modules/example-notes`, enabled with `BOSCO_MODULES=example-notes`, is the
 worked example of `docs/modules.en.md`: encrypted 1:1 notes through
-`core.oneOnOne`, a table of ciphertext with `archivedAt`, routes `GET` and
+the contract's 1:1 API, a table of ciphertext with `archivedAt`, routes `GET` and
 `POST /api/modules/example-notes/people/{personId}/notes`, and a
 `person.handed-over` handler that archives the previous manager's notes.
 Archived notes are read-only. The author always lists their own notes, even
@@ -266,37 +174,36 @@ if its author is the person's current manager and `created_at >= managedSince`
 (from `people.find`); otherwise it reads as archived, whether or not the
 handler ran (disabled module, handover window, A to B to A return). The web app shows a
 fr/en 1:1 notes panel on each managed person when the module runs.
-It has a `gdpr` export hook (notes about the person that the exporting
-manager can open through `core.oneOnOne.decrypt`; undecryptable ones
-omitted) and a `gdprErase` hook (notes about the person) and a
-`gdprNoteHandover` hook (notes the person wrote as a manager move to the
+It has an export hook (notes about the person that the exporting
+manager can open through the contract's 1:1 decrypt; undecryptable ones
+omitted), an erase hook (notes about the person) and a note handover hook (notes the person wrote as a manager move to the
 current manager of whoever they are about, still archived).
 
 ## Rust module contract (lot R5, step 1)
 
 The Rust side of this framework lives in `bosco-contract` (`crates/bosco-contract/src/module/`) and replaces `@bosco/module-sdk` as modules are ported. `example-notes` is ported (step 2), and so is career (step 4, flipped in step 4c).
 
-- `Module` trait: `manifest()` (`ModuleManifest`: name, version, rights, migrations (`ModuleMigrations`: the Drizzle journal and SQL files embedded at build time with `include_str!`), declared events and jobs, `purge` flag; `schema()` gives `module_<name>`, `check()` runs Nest's manifest checks), `routes(db)` (an axum `Router` mounted under `/api/modules/<name>`), `export`, `erase` (on a transaction as the module role, which the core opens), `note_handover_subjects` and `note_handover_reencrypt` (Nest's `gdprNoteHandover`: the module lists and stores, the core's `ResealOneOnOne` opens and seals, see [GDPR core in Rust](rust-contract-gdpr.md)) and `purge` hooks. Every hook defaults to "none declared". Event and job handlers (`handle_event`, `run_job`) run on the core's `bosco_jobs` runner since R6.
+- `Module` trait: `manifest()` (`ModuleManifest`: name, version, rights, migrations (`ModuleMigrations`: the migration journal and SQL files embedded at build time with `include_str!`), declared events and jobs, `purge` flag; `schema()` gives `module_<name>`, `check()` runs Nest's manifest checks), `routes(db)` (an axum `Router` mounted under `/api/modules/<name>`), `export`, `erase` (on a transaction as the module role, which the core opens), `note_handover_subjects` and `note_handover_reencrypt` (Nest's `gdprNoteHandover`: the module lists and stores, the core's `ResealOneOnOne` opens and seals, see [GDPR core in Rust](rust-contract-gdpr.md)) and `purge` hooks. Every hook defaults to "none declared". Event and job handlers (`handle_event`, `run_job`) run on the core's `bosco_jobs` runner since R6.
 - `CoreContract`: what a module handler gets, as an axum extractor the core inserts after its session and manager checks. Mirrors Nest's `CoreContract`: people and teams (`people:read`), `encrypt`/`decrypt` bound to `module:<name>:<purpose>`, the 1:1 calls under `one_on_one_purpose` (built from the stored row through `OneOnOneNote`, which is also how `ArchivedOneOnOne` is now built), audit entries before any plaintext, and `enqueue` of a declared job (a `bosco_jobs.job` row, on the core pool). The raw `ManagerKeys::encrypt_for`/`decrypt_for` now take a `CoreGrant`, so a module crate cannot call them. `crates/bosco-core/tests/module_contract_keys.rs` opens ciphertexts made by Nest's `buildCoreContract` and the other way round.
 - `ModuleDatabase`: a lazy pool connected as the module's own role (`bosco_core::module_database`); `crates/bosco-api/tests/module_contract/contract.rs` proves that role gets 42501 on reading or writing a core table, also after `reset role`. `connect_lazy_bounded` (core-only) adds a per-statement `statement_timeout` on every connection, for the retention purge.
-- `bosco-api` (`src/modules.rs`): `REGISTERED_MODULES`, `resolve_enabled_modules` and `assert_module_retention` with Nest's semantics and messages, `bosco_core::set_up_modules` at startup, `GET /api/modules`. `REGISTERED_MODULES` is the source registry; a unit test checks that `apps/api/src/modules/registry.ts` is a subset of it (Rust-only modules allowed).
+- `bosco-api` (`src/modules.rs`): `REGISTERED_MODULES`, `resolve_enabled_modules` and `assert_module_retention` with Nest's semantics and messages, `bosco_core::set_up_modules` at startup, `GET /api/modules`. `REGISTERED_MODULES` is the only registry.
 - `deny.toml`: each module crate `bosco-module-<name>` joins the bans with `wrappers = ["bosco-api"]`, so no module crate depends on another.
 - HTTP edge (`bosco_contract::http`): the body parser (`JsonFields`, Express and `forbidNonWhitelisted` semantics), `path_uuid` (`ParseUUIDPipe`) and `HttpError` (Nest's error bodies), shared by the core routes and the module routes. `ContractError` and `ModuleError` implement `IntoResponse`: a plain 500 that names nothing, except Nest's fixed 503s (audit log unavailable, master key busy or mismatched), so a handler can return them with `?` without leaking their text.
 
 ## `example-notes` in Rust (lot R5, step 2)
 
-The crate `bosco-module-example-notes` sits next to the TypeScript, in `modules/example-notes/Cargo.toml` and `src/*.rs`, and depends on `bosco-contract` only among the bosco crates.
+The crate `bosco-module-example-notes` lives in `modules/example-notes/Cargo.toml` and `src/*.rs`, and depends on `bosco-contract` only among the bosco crates.
 
 - Routes: `GET` and `POST /api/modules/example-notes/people/{personId}/notes`, same statuses, bodies, messages and OpenAPI as Nest (`NotesApi`, nested by `bosco-api`'s document; the diff is the version line only). Archived is derived from the core's attachment, as in Nest.
-- Storage: its own `note` table through the module role (unqualified, the role's search path); the migrations stay the Drizzle ones, applied by Nest or by `bosco_core::set_up_modules`.
+- Storage: its own `note` table through the module role (unqualified, the role's search path); its SQL migrations (first written for Drizzle) are applied by `bosco_core::set_up_modules`.
 - Encryption: `one_on_one_encrypt`/`one_on_one_decrypt` with the purpose `note:<id>` (Nest's `purposeOf`). `crates/bosco-api/tests/example_notes/notes.rs` opens in TypeScript a note Rust sealed, and lists in Rust a note sealed as the TypeScript module does.
-- GDPR: the export hook (the notes the exporting manager can open; the Rust export route now adds each enabled Rust module's section, and in mixed running none for the modules Nest still serves, career until its port) and the erase hook (notes about the person or written by them). No purge hook, as in Nest.
+- GDPR: the export hook (the notes the exporting manager can open; the Rust export route now adds each enabled Rust module's section) and the erase hook (notes about the person or written by them). No purge hook, as in Nest.
 - `person.handed-over`: declared in the manifest; the handover route writes it into `bosco_jobs` and the Rust `JobRunner` runs `handle_event` (`ArchiveOnHandover`) once `serve` starts the runner (R6 step 3).
 - Note handover (step 3): an erased manager's notes move to each person's current manager, sealed again by the core, archived; a note that no longer opens goes with its row.
 
 ## Career in Rust, first part (lot R5, step 4a)
 
-The crate `bosco-module-career` sits next to the TypeScript, in `modules/career/Cargo.toml` and `src/*.rs`, and depends on `bosco-contract` only among the bosco crates. It ports the 1:1s, the career profile and the objectives; career paths, training plan, plan builder and growth follow in step 4b. It was not registered in step 4a: Nest served it until step 4c.
+The crate `bosco-module-career` lives in `modules/career/Cargo.toml` and `src/*.rs`, and depends on `bosco-contract` only among the bosco crates. It ports the 1:1s, the career profile and the objectives; career paths, training plan, plan builder and growth follow in step 4b. It was not registered in step 4a: Nest served it until step 4c.
 
 - Routes: the 13 career paths of the 1:1s, `people/{personId}/profile` and the objectives, same statuses, coded bodies, class-validator messages and OpenAPI as Nest (`CareerApi`; the contract test diffs them against `apps/api/openapi.json`, the version line only). Two Nest quirks are kept on purpose and listed in the PR.
 - Encryption: every 1:1 field and item goes through the contract's 1:1 API under Nest's `PURPOSES` (`one_on_one.private_notes:<id>`, `one_on_one.shared_summary:<id>`, `one_on_one_agenda_item.text:<id>:<item>`, `one_on_one_action_item.text:<id>:<item>`), opened from the stored row (`ArchivedOneOnOne` is never built from public fields). A ciphertext moved to another field, row or person does not open (409 `one_on_one_unreadable`).
