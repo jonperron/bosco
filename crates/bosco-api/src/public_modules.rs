@@ -19,6 +19,7 @@ use bosco_contract::{Module, ModuleDatabase, ModuleRight};
 
 use crate::error::ApiError;
 use crate::session::{AuthMode, LimitKey, WriteLimiter, assert_from_the_app, is_safe};
+use crate::trusted_proxies::TrustedProxies;
 
 /// A client as the write limit counts it: its IPv4 address, or the /64 of its IPv6 address (one
 /// host holds a whole /64, so rotating the interface id must not reset its window).
@@ -50,10 +51,15 @@ impl LimitKey for ClientKey {
 
 /// Mounts the public routes of every enabled module whose manifest has the `public` right; the
 /// others get nothing mounted, so their paths answer the core's 404.
-pub fn router(mode: &AuthMode, hosted: &[(&'static dyn Module, ModuleDatabase)]) -> Router {
+pub fn router(
+    mode: &AuthMode,
+    trusted: &TrustedProxies,
+    hosted: &[(&'static dyn Module, ModuleDatabase)],
+) -> Router {
     // One window per client across every public module: a flood on one form counts for all.
     let guarded = Guarded {
         mode: mode.clone(),
+        trusted: trusted.clone(),
         limiter: Arc::new(WriteLimiter::default()),
     };
     let mut router = Router::new();
@@ -72,23 +78,18 @@ pub fn router(mode: &AuthMode, hosted: &[(&'static dyn Module, ModuleDatabase)])
     router
 }
 
-/// The client behind `peer`. From a loopback peer (a TLS proxy on the same host, which must
+/// The client behind `peer`. From a peer inside `TRUSTED_PROXIES` (a TLS proxy, which must
 /// append or overwrite `X-Forwarded-For`, as nginx's `$proxy_add_x_forwarded_for` and Caddy do),
 /// the right-most hop is the address that proxy saw; anything to its left is the client's own
-/// claim. From any other peer the header is the client's claim, ignored. A missing or malformed
-/// hop falls back to the peer.
-/// shortcut: a proxy reaching the API over a Docker network is not loopback (the compose `bosco`
-/// service sees Docker's bridge gateway), so its clients share one window; a trusted-proxy
-/// setting or host networking would cover it.
-fn client_ip(peer: Option<IpAddr>, headers: &HeaderMap) -> Option<IpAddr> {
+/// claim. From any other peer, loopback included, the header is the client's claim, ignored. A
+/// missing or malformed hop falls back to the peer.
+fn client_ip(
+    peer: Option<IpAddr>,
+    headers: &HeaderMap,
+    trusted: &TrustedProxies,
+) -> Option<IpAddr> {
     let peer = peer?;
-    let loopback = match peer {
-        IpAddr::V4(v4) => v4.is_loopback(),
-        IpAddr::V6(v6) => {
-            v6.is_loopback() || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback())
-        }
-    };
-    if !loopback {
+    if !trusted.contains(peer) {
         return Some(peer);
     }
     let forwarded = headers
@@ -104,13 +105,18 @@ fn client_ip(peer: Option<IpAddr>, headers: &HeaderMap) -> Option<IpAddr> {
 #[derive(Clone)]
 struct Guarded {
     mode: AuthMode,
+    trusted: TrustedProxies,
     limiter: Arc<WriteLimiter<ClientKey>>,
 }
 
 /// Refuses what the app itself would not send, counts writes per client and strips credentials:
 /// a public handler never sees a session.
 async fn guard(
-    State(Guarded { mode, limiter }): State<Guarded>,
+    State(Guarded {
+        mode,
+        trusted,
+        limiter,
+    }): State<Guarded>,
     mut request: Request,
     next: Next,
 ) -> Response {
@@ -122,7 +128,7 @@ async fn guard(
             .extensions()
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ConnectInfo(addr)| addr.ip());
-        let client = client_ip(peer, request.headers());
+        let client = client_ip(peer, request.headers(), &trusted);
         if let Some(retry_after) = limiter.hit(ClientKey::of(client), Instant::now()) {
             return ApiError::TooManyWrites { retry_after }.into_response();
         }
@@ -166,43 +172,46 @@ mod tests {
         );
     }
 
-    fn client(peer: Option<&str>, forwarded: &[&str]) -> Option<IpAddr> {
+    fn client(trusted: &str, peer: Option<&str>, forwarded: &[&str]) -> Option<IpAddr> {
         let mut headers = HeaderMap::new();
         for line in forwarded {
             headers.append("x-forwarded-for", line.parse().unwrap());
         }
-        client_ip(peer.map(|ip| ip.parse().unwrap()), &headers)
+        let trusted = TrustedProxies::parse(trusted).unwrap();
+        client_ip(peer.map(|ip| ip.parse().unwrap()), &headers, &trusted)
     }
 
     #[test]
-    fn trusts_the_right_most_forwarded_hop_from_a_loopback_peer_only() {
+    fn trusts_the_right_most_forwarded_hop_from_a_trusted_peer_only() {
         let ip = |text: &str| Some(text.parse::<IpAddr>().unwrap());
-        for peer in ["127.0.0.1", "127.8.9.1", "::1", "::ffff:127.0.0.1"] {
+        let trusted = "172.17.0.1/32, fd00::/8";
+        for peer in ["172.17.0.1", "::ffff:172.17.0.1", "fd00::2"] {
             assert_eq!(
-                client(Some(peer), &["198.51.100.1, 192.0.2.20"]),
+                client(trusted, Some(peer), &["198.51.100.1, 192.0.2.20"]),
                 ip("192.0.2.20"),
-                "loopback {peer}"
+                "trusted {peer}"
             );
         }
         assert_eq!(
-            client(Some("127.0.0.1"), &["198.51.100.1", " 2001:db8::5 "]),
+            client(
+                trusted,
+                Some("172.17.0.1"),
+                &["198.51.100.1", " 2001:db8::5 "]
+            ),
             ip("2001:db8::5"),
             "last hop of the last line, trimmed"
         );
+        for peer in ["203.0.113.5", "::ffff:203.0.113.5", "127.0.0.1", "::1"] {
+            assert_eq!(
+                client(trusted, Some(peer), &["192.0.2.20"]),
+                ip(peer),
+                "{peer} is outside the ranges: the header is ignored"
+            );
+        }
         assert_eq!(
-            client(Some("203.0.113.5"), &["192.0.2.20"]),
-            ip("203.0.113.5"),
-            "another peer: the header is ignored"
-        );
-        assert_eq!(
-            client(Some("::ffff:203.0.113.5"), &["192.0.2.20"]),
-            ip("::ffff:203.0.113.5"),
-            "an IPv4-mapped peer that is not loopback: the header is ignored"
-        );
-        assert_eq!(
-            client(Some("172.17.0.1"), &["192.0.2.20"]),
-            ip("172.17.0.1"),
-            "Docker's bridge gateway is not loopback"
+            client("", Some("127.0.0.1"), &["192.0.2.20"]),
+            ip("127.0.0.1"),
+            "TRUSTED_PROXIES unset: loopback is not trusted either"
         );
         for malformed in [
             "",
@@ -212,12 +221,20 @@ mod tests {
             "unknown",
         ] {
             assert_eq!(
-                client(Some("127.0.0.1"), &[malformed]),
-                ip("127.0.0.1"),
+                client(trusted, Some("172.17.0.1"), &[malformed]),
+                ip("172.17.0.1"),
                 "malformed {malformed:?}: the peer"
             );
         }
-        assert_eq!(client(Some("::1"), &[]), ip("::1"), "no header: the peer");
-        assert_eq!(client(None, &["192.0.2.20"]), None, "no peer: no client");
+        assert_eq!(
+            client(trusted, Some("fd00::2"), &[]),
+            ip("fd00::2"),
+            "no header: the peer"
+        );
+        assert_eq!(
+            client(trusted, None, &["192.0.2.20"]),
+            None,
+            "no peer: no client"
+        );
     }
 }

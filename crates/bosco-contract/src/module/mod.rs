@@ -241,8 +241,8 @@ pub trait Module: Send + Sync + 'static {
     /// so two concurrent requests cannot both use it; an anonymous form stores its answer with no
     /// link back to the token's row. A POST must come from the app's own origin (its `/s` page,
     /// which reads the token from the link's fragment), as for sessions; it counts against the
-    /// client IP: the TCP peer, or the right-most `X-Forwarded-For` hop when the peer is loopback
-    /// (the documented reverse proxy).
+    /// client IP: the TCP peer, or the right-most `X-Forwarded-For` hop when the peer is inside
+    /// `TRUSTED_PROXIES` (the reverse proxy; unset, no peer is trusted).
     fn public_routes(&self, _db: ModuleDatabase) -> Router {
         Router::new()
     }

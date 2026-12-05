@@ -24,6 +24,7 @@ use crate::health::{HealthState, get_health};
 use crate::modules::{self, EnabledModules};
 use crate::openapi;
 use crate::session::{self, AuthState};
+use crate::trusted_proxies::TrustedProxies;
 use crate::{manager_keys, people, people_import, teams};
 use bosco_contract::{ManagerKeys, ModuleServices, PgPool};
 
@@ -72,6 +73,8 @@ pub struct AppOptions {
     /// The master key `bosco_core::load_master_key` returned at startup; `None` without a key
     /// file (key creation answers 501).
     pub master_key: Option<MasterKey>,
+    /// `TRUSTED_PROXIES`: whose `X-Forwarded-For` the public routes' write limit believes.
+    pub trusted_proxies: TrustedProxies,
 }
 
 /// Resolves the web distribution: the explicit `WEB_DIST` (relative to the working directory)
@@ -154,6 +157,7 @@ pub fn build_app_with_services(options: AppOptions) -> (Router, Option<CoreServi
                 auth.clone(),
                 Arc::clone(&module_services),
                 options.modules,
+                &options.trusted_proxies,
             ))
             .merge(teams::router(auth));
         core = Some(CoreServices {

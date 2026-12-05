@@ -29,6 +29,7 @@ use axum::routing::{get, post};
 use bosco_api::app::{AppOptions, build_app};
 use bosco_api::modules::EnabledModules;
 use bosco_api::session::{AuthMode, AuthState, WRITE_LIMIT, WriteLimiter};
+use bosco_api::trusted_proxies::TrustedProxies;
 use bosco_contract::http::HttpError;
 use bosco_contract::local_manager_identity;
 use bosco_contract::{
@@ -169,6 +170,14 @@ impl Install {
         build_app(self.options(enabled))
     }
 
+    /// The enabled app with `TRUSTED_PROXIES` set to `trusted`.
+    fn app_trusting(&self, trusted: &str) -> Router {
+        build_app(AppOptions {
+            trusted_proxies: TrustedProxies::parse(trusted).unwrap(),
+            ..self.options(true)
+        })
+    }
+
     fn options(&self, enabled: bool) -> AppOptions {
         AppOptions {
             version: "0.0.0-test",
@@ -190,6 +199,7 @@ impl Install {
             },
             currency: "EUR".to_owned(),
             master_key: None,
+            trusted_proxies: Default::default(),
         }
     }
 
@@ -602,44 +612,45 @@ async fn forwarded_write(app: &Router, peer: &str, forwarded: &[&str]) -> Status
 }
 
 #[tokio::test]
-async fn behind_a_loopback_proxy_the_forwarded_client_is_counted() {
+async fn behind_a_trusted_proxy_the_forwarded_client_is_counted() {
     with_install(|install| async move {
-        let app = install.app(true);
-        // The proxy on loopback appends the client it saw as the right-most hop.
+        // The compose proxy reaches the API from Docker's bridge gateway.
+        let app = install.app_trusting("172.17.0.1/32, fd00::/8");
+        // The trusted proxy appends the client it saw as the right-most hop.
         for _ in 0..WRITE_LIMIT {
             let status =
-                forwarded_write(&app, "127.0.0.1:50000", &["198.51.100.1, 192.0.2.20"]).await;
+                forwarded_write(&app, "172.17.0.1:50000", &["198.51.100.1, 192.0.2.20"]).await;
             assert_eq!(status, StatusCode::NOT_FOUND, "under the limit");
         }
         assert_eq!(
-            forwarded_write(&app, "127.0.0.1:50001", &["192.0.2.20"]).await,
+            forwarded_write(&app, "172.17.0.1:50001", &["192.0.2.20"]).await,
             StatusCode::TOO_MANY_REQUESTS,
             "same forwarded client, whatever it claims to the left"
         );
         assert_eq!(
-            forwarded_write(&app, "127.0.0.1:50002", &["192.0.2.20", "192.0.2.21"]).await,
+            forwarded_write(&app, "172.17.0.1:50002", &["192.0.2.20", "192.0.2.21"]).await,
             StatusCode::NOT_FOUND,
             "another forwarded client has its own window (right-most hop of the last line)"
         );
         assert_eq!(
-            forwarded_write(&app, "[::1]:50003", &["[2001:db8:5::1]"]).await,
+            forwarded_write(&app, "[fd00::2]:50003", &["[2001:db8:5::1]"]).await,
             StatusCode::NOT_FOUND,
             "a malformed hop falls back to the peer, which has its own window"
         );
         for _ in 1..WRITE_LIMIT {
-            forwarded_write(&app, "[::1]:50003", &["2001:db8:5::1, garbage"]).await;
+            forwarded_write(&app, "[fd00::2]:50003", &["2001:db8:5::1, garbage"]).await;
         }
         assert_eq!(
-            forwarded_write(&app, "[::1]:50004", &[]).await,
+            forwarded_write(&app, "[fd00::2]:50004", &[]).await,
             StatusCode::TOO_MANY_REQUESTS,
-            "malformed hops and no header all count as the loopback peer"
+            "malformed hops and no header all count as the proxy peer"
         );
         // IPv6 forwarded clients still count per /64.
         for _ in 0..WRITE_LIMIT {
-            forwarded_write(&app, "127.0.0.1:50005", &["2001:db8:6:7::1"]).await;
+            forwarded_write(&app, "172.17.0.1:50005", &["2001:db8:6:7::1"]).await;
         }
         assert_eq!(
-            forwarded_write(&app, "127.0.0.1:50006", &["2001:db8:6:7::2"]).await,
+            forwarded_write(&app, "172.17.0.1:50006", &["2001:db8:6:7::2"]).await,
             StatusCode::TOO_MANY_REQUESTS,
             "same forwarded /64"
         );
@@ -648,20 +659,41 @@ async fn behind_a_loopback_proxy_the_forwarded_client_is_counted() {
 }
 
 #[tokio::test]
-async fn a_forwarded_header_from_a_non_loopback_peer_is_ignored() {
+async fn without_trusted_proxies_the_header_is_ignored_even_from_loopback() {
     with_install(|install| async move {
         let app = install.app(true);
         for hop in 0..WRITE_LIMIT {
-            // A client rotating a spoofed header to dodge its own window.
             let spoofed = format!("192.0.2.{hop}");
-            let status = forwarded_write(&app, "203.0.113.5:40000", &[&spoofed]).await;
+            let status = forwarded_write(&app, "127.0.0.1:40000", &[&spoofed]).await;
             assert_eq!(status, StatusCode::NOT_FOUND, "under the limit");
         }
         assert_eq!(
-            forwarded_write(&app, "203.0.113.5:40001", &["192.0.2.250"]).await,
+            forwarded_write(&app, "127.0.0.1:40001", &["192.0.2.250"]).await,
             StatusCode::TOO_MANY_REQUESTS,
-            "the peer is counted, not the header it sent"
+            "TRUSTED_PROXIES unset: the loopback peer is counted, not its header"
         );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_forwarded_header_from_a_peer_outside_the_ranges_is_ignored() {
+    with_install(|install| async move {
+        let app = install.app_trusting("172.17.0.1/32");
+        // Loopback has no special case: outside the ranges, it is a client like any other.
+        for peer in ["203.0.113.5", "127.0.0.1"] {
+            for hop in 0..WRITE_LIMIT {
+                // A client rotating a spoofed header to dodge its own window.
+                let spoofed = format!("192.0.2.{hop}");
+                let status = forwarded_write(&app, &format!("{peer}:40000"), &[&spoofed]).await;
+                assert_eq!(status, StatusCode::NOT_FOUND, "{peer}: under the limit");
+            }
+            assert_eq!(
+                forwarded_write(&app, &format!("{peer}:40001"), &["192.0.2.250"]).await,
+                StatusCode::TOO_MANY_REQUESTS,
+                "{peer}: the peer is counted, not the header it sent"
+            );
+        }
     })
     .await;
 }

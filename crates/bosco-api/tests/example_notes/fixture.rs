@@ -259,6 +259,7 @@ impl Fixture {
             modules,
             currency: "EUR".to_owned(),
             master_key: Some(MasterKey::from_bytes(&MASTER_KEY).unwrap()),
+            trusted_proxies: Default::default(),
         })
     }
 

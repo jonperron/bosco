@@ -43,6 +43,7 @@ fn app(pool: &PgPool, master_key: Option<MasterKey>) -> Router {
         modules: EnabledModules::names_only(Vec::new()),
         currency: "EUR".to_owned(),
         master_key,
+        trusted_proxies: Default::default(),
     })
 }
 

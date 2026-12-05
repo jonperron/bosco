@@ -18,6 +18,7 @@ use utoipa::ToSchema;
 
 use crate::config::EnvValidationError;
 use crate::session::{AuthState, Manager};
+use crate::trusted_proxies::TrustedProxies;
 
 /// Every module compiled into this image; `BOSCO_MODULES` picks among them. Static on purpose:
 /// no module code is ever loaded from outside the build. Module crates join it as they are
@@ -144,12 +145,21 @@ pub struct EnabledModulesResponse {
 
 /// `GET /api/modules`, every enabled module's routes, and the public routes of those with the
 /// `public` right. A disabled module is not mounted: its routes answer 404 like any unknown path.
-pub fn router(auth: AuthState, services: Arc<ModuleServices>, modules: EnabledModules) -> Router {
+pub fn router(
+    auth: AuthState,
+    services: Arc<ModuleServices>,
+    modules: EnabledModules,
+    trusted_proxies: &TrustedProxies,
+) -> Router {
     let mut router = Router::new()
         .route("/api/modules", get(list))
         .layer(Extension(Arc::new(modules.names)))
         .with_state(auth.clone())
-        .merge(crate::public_modules::router(&auth.mode, &modules.hosted));
+        .merge(crate::public_modules::router(
+            &auth.mode,
+            trusted_proxies,
+            &modules.hosted,
+        ));
     for (module, db) in modules.hosted {
         let manifest = module.manifest();
         let services = Arc::clone(&services);
