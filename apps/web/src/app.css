@@ -178,6 +178,12 @@ h3 {
   max-width: 1440px;
 }
 
+/* A public token page (/s/<token>): no sidebar, one narrow column. */
+.public-page {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
 .app-main > header p {
   margin: 0 0 4px;
   color: var(--ink-muted);

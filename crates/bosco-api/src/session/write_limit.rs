@@ -1,6 +1,8 @@
-//! Per-account write limit: a port of `apps/api/src/auth/write-limit.ts`.
+//! Per-account write limit: a port of `apps/api/src/auth/write-limit.ts`. The same window, keyed
+//! by client IP, limits the public module routes.
 
 use std::collections::HashMap;
+use std::hash::Hash;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -17,9 +19,20 @@ struct Window {
     logged: bool,
 }
 
-#[derive(Default)]
-struct Windows {
-    by_account: HashMap<Uuid, Window>,
+/// What a limiter counts writes by.
+pub trait LimitKey: Copy + Eq + Hash {
+    /// Who reached the limit, for the warning: never personal data (an IP is).
+    fn describe(&self) -> String;
+}
+
+impl LimitKey for Uuid {
+    fn describe(&self) -> String {
+        format!("account {self}")
+    }
+}
+
+struct Windows<K> {
+    by_account: HashMap<K, Window>,
     last_sweep: Option<Instant>,
 }
 
@@ -27,15 +40,25 @@ struct Windows {
 /// one). The clock is monotonic: a wall-clock step back must not stretch a window.
 /// shortcut: in memory, one API instance per install; a multi-instance deploy needs a shared
 /// store (Postgres) so the limit holds across instances.
-#[derive(Default)]
-pub struct WriteLimiter {
-    windows: Mutex<Windows>,
+pub struct WriteLimiter<K = Uuid> {
+    windows: Mutex<Windows<K>>,
 }
 
-impl WriteLimiter {
+impl<K> Default for WriteLimiter<K> {
+    fn default() -> Self {
+        Self {
+            windows: Mutex::new(Windows {
+                by_account: HashMap::new(),
+                last_sweep: None,
+            }),
+        }
+    }
+}
+
+impl<K: LimitKey> WriteLimiter<K> {
     /// Counts one write: `None` if allowed, else the whole seconds until the account may write
     /// again.
-    pub fn hit(&self, account: Uuid, now: Instant) -> Option<u64> {
+    pub fn hit(&self, account: K, now: Instant) -> Option<u64> {
         // A panic elsewhere while holding the lock leaves counters that are still valid.
         let mut windows = self.windows.lock().unwrap_or_else(PoisonError::into_inner);
         windows.evict_idle(now);
@@ -57,7 +80,7 @@ impl WriteLimiter {
         }
         // Once per window, so an operator sees a flood without one line per refused request.
         if !window.logged {
-            tracing::warn!("Write limit reached by account {account}");
+            tracing::warn!("Write limit reached by {}", account.describe());
             window.logged = true;
         }
         let remaining = (window.start + WRITE_WINDOW).saturating_duration_since(now);
@@ -79,7 +102,7 @@ impl WriteLimiter {
     }
 }
 
-impl Windows {
+impl<K> Windows<K> {
     /// At most once per window: drops every account whose window has passed.
     fn evict_idle(&mut self, now: Instant) {
         if self

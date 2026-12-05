@@ -259,6 +259,36 @@ Behaviour:
   `{enabled: string[]}`, and shows the 1:1 notes panel (French and English)
   on each managed person only when `example-notes` runs.
 
+## Public routes (Rust modules)
+
+People have no accounts, but a module may serve them a token-scoped public
+form (a survey link, for example). The manifest declares the `public` right
+(`ModuleRight::Public`); `Module::public_routes(db)` then returns a router
+mounted under `/api/public/modules/<name>/`, with no session. A module
+without the right gets nothing mounted there. The core adds:
+
+- the app's own origin check: in Google mode a write needs `Origin` equal to
+  `PUBLIC_URL`; in local mode the loopback rule applies;
+- a write limit of 60 per minute per client IP (IPv6 by /64). The key is the
+  TCP peer: behind the documented reverse proxy every client shares one
+  window;
+- a 100 KiB body cap and `Cache-Control: no-store`;
+- `Cookie` and `Authorization` stripped from requests, `Set-Cookie` from
+  responses;
+- no `CoreContract`: a public handler reaches its own module tables only;
+- paths under `/api/public/` keep their case (tokens are case-sensitive).
+
+Token helper in `bosco-contract`: `PublicToken::generate()` (32 bytes from the
+OS RNG, base64url, 43 characters) and `PublicTokenHash::of_link` (SHA-256).
+Store the hash and look the token up by hash. An unknown, malformed, expired
+or used token answers the same 404 (`HttpError::NotFound`). Spend a
+single-use token with one conditional `UPDATE` in the same transaction as the
+answer; an anonymous form keeps no link from the answer to the token row.
+
+On the web, `/s/<token>` renders a public page outside the app shell (no
+session call, French and English). A module's form plugs into `PublicShell`,
+reading its token with `publicTokenFromPath`.
+
 ## Retries and shutdown
 
 A failed handler is retried 3 times, with exponential backoff (5 s base,

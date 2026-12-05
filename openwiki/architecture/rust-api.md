@@ -90,6 +90,7 @@ each. `serve` also runs the job runner and the daily retention purge (R6 step 3,
 | `src/people_import.rs` | `POST /api/people/import` and `POST /api/people/{id}/handover` | `src/people/people.controller.ts` |
 | `src/manager_keys.rs` | The signed-in manager's own key: whether it exists, and its one-time creation | `ManagerKeysController` |
 | `src/modules.rs` | The fixed module registry, `BOSCO_MODULES` resolution, startup checks, `GET /api/modules`, enabled modules' routes under `/api/modules/<name>` | `src/modules/registry.ts`, `modules.module.ts`, `modules.controller.ts` |
+| `src/public_modules.rs` | Token-scoped public routes of modules with the `public` right under `/api/public/modules/<name>/` (see [Module framework](modules.md)); tests in `tests/public_routes/` | none |
 | `src/serve.rs` | HTTP/1 server with the header read timeout and graceful shutdown | `app.listen` |
 | `src/openapi.rs` | utoipa document (OpenAPI 3.1), served at `/api/docs-json` when `API_DOCS_ENABLED` is on | `src/openapi.ts` |
 | `tests/openapi_contract.rs` | Compares that document with `apps/api/openapi.json` | `pnpm openapi:check` |
@@ -122,10 +123,10 @@ binary logs each one at `ERROR` and exits with status 1. Unit tests in
   method on a known path (`POST /api/health`), where axum would answer 405.
 - `/api` routes ignore case and one trailing slash like Express (`/API/Health/` reaches
   `/api/health`); the 404 body keeps the target as sent. The whole path is lowercased, so a
-  route with a case-sensitive parameter must revisit `normalize_api_uri`.
+  route with a case-sensitive parameter must revisit `normalize_api_uri`. Exception: paths under `/api/public/` keep their case (base64url tokens).
 - `src/serve.rs` replaces `axum::serve`: HTTP/1 only, a 60 s header read timeout (Node's
   `headersTimeout`) and a shutdown that waits 8 s for in-flight requests, inside Docker's
-  10 s stop grace. Not bounded yet: slow request bodies and the number of connections.
+  10 s stop grace; it serves with the TCP peer address, which every request carries (the public write limit keys on it). Not bounded yet: slow request bodies and the number of connections.
 - With `HOST` unset the wildcard is `::` with IPV6_V6ONLY off (IPv4 clients arrive as
   `::ffff:a.b.c.d`), falling back to `0.0.0.0` when IPv6 is unavailable.
 - Differences from Express static, not part of the contract: no `ETag` and no

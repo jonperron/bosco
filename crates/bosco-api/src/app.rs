@@ -191,7 +191,12 @@ fn normalize_api_uri(uri: &Uri) -> Option<Uri> {
         .strip_suffix('/')
         .filter(|rest| !rest.is_empty())
         .unwrap_or(path);
-    let normalized = trimmed.to_ascii_lowercase();
+    // Public module routes carry case-sensitive tokens (base64url): their case is kept.
+    let normalized = if trimmed.starts_with("/api/public/") {
+        trimmed.to_owned()
+    } else {
+        trimmed.to_ascii_lowercase()
+    };
     let target = match uri.query() {
         Some(query) => format!("{normalized}?{query}"),
         None => normalized,
