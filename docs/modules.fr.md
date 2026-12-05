@@ -23,8 +23,8 @@ rôles extérieurs à bosco ne puissent pas se connecter à sa base.
 
 Renseignez `BOSCO_MODULES` avec une liste de noms séparés par des virgules
 (par exemple `BOSCO_MODULES=career`). Vide ou absent : aucun module.
-Un nom inconnu arrête l'API au démarrage. L'image embarque trois modules :
-`example-notes` (l'exemple détaillé plus bas), `tasks` (`docs/tasks.fr.md`) et `career`, dont les
+Un nom inconnu arrête l'API au démarrage. L'image embarque quatre modules :
+`example-notes` (l'exemple détaillé plus bas), `tasks` (`docs/tasks.fr.md`), `budget` (`docs/budget.fr.md`) et `career`, dont les
 fonctions arrivent tranche par tranche (spécification :
 `openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md` ; plan de formation : `docs/training-plan.fr.md` ; constructeur de plan : `docs/plan-builder.fr.md`). Activer `career` lui donne le
 schéma `module_career`
@@ -70,7 +70,9 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
    `teams()`, les équipes du manager, identifiant et nom, droit
    `people:read` ; `teams_of(person)`, les équipes du manager dont la
    personne est membre actuel, vide si la personne n'est pas managée
-   actuellement, `people:read` ; `currency()`, la `BOSCO_CURRENCY` de
+   actuellement, `people:read` ; `team_headcount(team)`, les membres actuels
+   d'une équipe que vous possédez et gérez, `None` pour une équipe que vous
+   ne possédez pas, `people:read` ; `currency()`, la `BOSCO_CURRENCY` de
    l'installation, sans droit ; les appels de 1:1, plus bas) et une
    `ModuleDatabase` (un pool sqlx sous le rôle propre du module). Un appel
    dont le droit manque au manifeste rend `ContractError::MissingRight`. Un
@@ -187,7 +189,7 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
     `MODULE_RETENTION_DAYS=<module>:<jours>` ; nommer un module sans hook
     arrête l'API au démarrage. Il doit être idempotent et garder les données
     personnelles hors du message d'erreur (un échec est noté `failed=<code>`
-    dans le journal d'audit). `example-notes` et `career` n'en déclarent
+    dans le journal d'audit). `example-notes`, `career` et `budget` n'en déclarent
     aucun ; `tasks` purge les tâches faites.
 
 ## Crate, enregistrement et tests
