@@ -54,7 +54,7 @@ modules et la vérification de la clé maîtresse. Les modules n'ont aucun accè
 
 1. Manifeste. Exportez un `ModuleManifest` de `@bosco/module-sdk` : `name`
    (mots en minuscules reliés par des tirets, 40 caractères au plus),
-   `version`, `rights` (`people:read`, `people:email`, `mail`, `crypto`), `controllers`, `providers`
+   `version`, `rights` (`people:read`, `crypto`), `controllers`, `providers`
    optionnels, et le chemin absolu du dossier `migrationsFolder` de Drizzle.
    Les routes sont montées sous `/api/modules/<nom>/`, pour les managers
    connectés uniquement. Un module ne dépend d'aucun paquet `@bosco/*`

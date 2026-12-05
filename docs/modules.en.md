@@ -52,7 +52,7 @@ check. Modules get no pg-boss handle, and module roles cannot read the schema
 
 1. Manifest. Export a `ModuleManifest` from `@bosco/module-sdk`: `name`
    (lowercase words joined by hyphens, 40 characters at most), `version`,
-   `rights` (`people:read`, `people:email`, `mail`, `crypto`), `controllers`, optional `providers`,
+   `rights` (`people:read`, `crypto`), `controllers`, optional `providers`,
    and the absolute path of the Drizzle `migrationsFolder`. Routes are
    mounted under `/api/modules/<name>/`, for signed-in managers only. A
    module depends on no `@bosco/*` package other than `@bosco/module-sdk`;

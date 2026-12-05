@@ -101,7 +101,11 @@ pub enum ContractError {
     /// [`MAX_MAIL_SUBJECT_LENGTH`] characters, the body at most [`MAX_MAIL_BODY_BYTES`].
     #[error("The mail's subject or body is invalid.")]
     MailInvalid,
-    /// The mail server could not be reached or refused the mail; retry from a job.
+    /// The mail server refused the mail for good (SMTP 5xx, also a bad login or a refused
+    /// greeting, which are install faults): do not retry.
+    #[error("The mail server refused the mail.")]
+    MailRejected,
+    /// The mail server could not be reached or deferred the mail; a job retry may succeed.
     #[error("The mail could not be sent.")]
     MailFailed,
 }

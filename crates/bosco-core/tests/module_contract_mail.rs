@@ -279,7 +279,7 @@ async fn mail_refuses_bad_input_a_missing_server_and_reports_a_refusal_without_i
             services(&pool, Some(mailer(address))).contract(&WITH_RIGHTS, manager().await.unwrap());
         let result = core.send_mail(target, "Subject", "Body").await;
         match result {
-            Err(error @ ContractError::MailFailed) => {
+            Err(error @ ContractError::MailRejected) => {
                 assert!(!error.to_string().contains("example.test"), "{error}");
             }
             other => panic!("refused recipient: {other:?}"),

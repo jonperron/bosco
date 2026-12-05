@@ -29,7 +29,12 @@ pub enum MailConfigError {
 
 /// Why a mail did not go out. Carries no server text: an SMTP reply can repeat the address.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct SendFailure;
+pub(crate) enum SendFailure {
+    /// The server refused it for good (5xx): retrying sends nothing more.
+    Rejected,
+    /// Anything else (connection, TLS, timeout, 4xx): a retry may succeed.
+    Failed,
+}
 
 /// Longest whole SMTP exchange of one mail (lettre's own limit is per command), well inside
 /// a job's lease.
@@ -45,10 +50,8 @@ pub struct Mailer {
 
 impl std::fmt::Debug for Mailer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // No transport: it holds the credentials.
-        f.debug_struct("Mailer")
-            .field("from", &self.from.email.to_string())
-            .finish_non_exhaustive()
+        // Neither the transport (credentials) nor the sender (may be a personal address).
+        f.debug_struct("Mailer").finish_non_exhaustive()
     }
 }
 
@@ -73,10 +76,12 @@ impl Mailer {
     /// so credentials and mail never cross a network in clear.
     pub fn new(url: &str, from: &str) -> Result<Self, MailConfigError> {
         let parsed = Url::parse(url).map_err(|_| MailConfigError::Url)?;
-        let tls = parsed
-            .query_pairs()
-            .find(|(key, _)| key == "tls")
-            .map(|(_, value)| value.into_owned());
+        let mut tls_values = parsed.query_pairs().filter(|(key, _)| key == "tls");
+        let tls = tls_values.next().map(|(_, value)| value.into_owned());
+        // lettre reads the first one too; a second is refused rather than left ambiguous.
+        if tls_values.next().is_some() {
+            return Err(MailConfigError::Plaintext);
+        }
         match parsed.scheme() {
             "smtps" => {}
             "smtp" if tls.as_deref() == Some("required") || is_loopback(parsed.host()) => {}
@@ -103,7 +108,7 @@ impl Mailer {
     ) -> Result<(), SendFailure> {
         let to: Address = to.parse().map_err(|_| {
             tracing::warn!("Mail not sent: the stored address does not parse");
-            SendFailure
+            SendFailure::Failed
         })?;
         let message = Message::builder()
             .from(self.from.clone())
@@ -113,12 +118,12 @@ impl Mailer {
             .body(text_body.to_owned())
             .map_err(|_| {
                 tracing::warn!("Mail not sent: the message could not be built");
-                SendFailure
+                SendFailure::Failed
             })?;
         let sent = tokio::time::timeout(SEND_TIMEOUT, self.transport.send(message)).await;
         let Ok(sent) = sent else {
             tracing::warn!("Mail not sent: the SMTP exchange took over {SEND_TIMEOUT:?}");
-            return Err(SendFailure);
+            return Err(SendFailure::Failed);
         };
         sent.map(drop).map_err(|error| {
             // The reply code only: the reply text and the error can name the recipient.
@@ -131,7 +136,11 @@ impl Mailer {
                 error.is_timeout(),
                 error.is_tls()
             );
-            SendFailure
+            if error.is_permanent() {
+                SendFailure::Rejected
+            } else {
+                SendFailure::Failed
+            }
         })
     }
 }
@@ -155,6 +164,10 @@ mod tests {
         for (url, error) in [
             (
                 "smtp://user:pass@mail.example.test:25",
+                MailConfigError::Plaintext,
+            ),
+            (
+                "smtp://mail.example.test:587?tls=required&tls=opportunistic",
                 MailConfigError::Plaintext,
             ),
             (

@@ -6,6 +6,7 @@ use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
 
 use super::{ContractError, CoreContract, is_blank};
 use crate::PersonId;
+use crate::mail::SendFailure;
 use crate::module::ModuleRight;
 
 /// Longest mail subject, in characters.
@@ -74,7 +75,10 @@ impl CoreContract {
         mailer
             .send(&found.email, subject, text_body)
             .await
-            .map_err(|_| ContractError::MailFailed)?;
+            .map_err(|failure| match failure {
+                SendFailure::Rejected => ContractError::MailRejected,
+                SendFailure::Failed => ContractError::MailFailed,
+            })?;
         Ok(true)
     }
 }
