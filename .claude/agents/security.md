@@ -41,7 +41,7 @@ tools: Read, Grep, Glob, Bash
    - **GDPR** (lot 8): export covers all tables including module schemas;
      deletion is a transactional cascade; the audit log records access to
      private data.
-   - **Injection**: Drizzle parameters only; no template-built SQL, shell
+   - **Injection**: sqlx bound parameters only; no template-built SQL, shell
      or paths from user input.
 3. When the diff touches the module contract API (lot 7): check that a
    module cannot bypass the core API and read another module's tables.

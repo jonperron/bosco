@@ -1,4 +1,4 @@
-description: "Use when writing TypeScript code (NestJS backend or React frontend). Covers naming conventions, error handling, and TypeScript-specific guidelines."
+description: "Use when writing TypeScript code (React frontend, test suites and fixtures). Covers naming conventions, error handling, and TypeScript-specific guidelines."
 paths: "**/*.ts, **/*.tsx"
 ---
 # Coding style
@@ -23,8 +23,6 @@ paths: "**/*.ts, **/*.tsx"
 - 200-400 lines typical, 600 max per file
 - No circular imports between workspaces; shared types go to a shared
   package, never `apps/api ↔ apps/web` directly
-- NestJS: one module per feature folder; services carry the logic,
-  controllers only translate HTTP
 
 # Code style
 
@@ -40,15 +38,15 @@ paths: "**/*.ts, **/*.tsx"
 - No non-null `!` assertions outside tests
 - French and English user-visible strings always go through i18n resources
 
-# Backend-specific guidelines
+# Backend-specific guidelines (the backend is Rust: see [Rust style](rust-style.md))
 
 - Request DTOs are validated classes; never map a request body straight to
   an entity (mass assignment)
 - Every route enforces rights server-side (lot 5), even when the UI also
   hides the action
-- Transactions for multi-write flows; Drizzle query builder only — no
+- Transactions for multi-write flows; sqlx bound parameters only — no
   hand-built SQL strings
-- Errors propagate with context (Nest exceptions with meaningful statuses);
+- Errors propagate with context (typed errors with meaningful statuses);
   no generic `Internal server error` for expected cases
 
 # Frontend-specific guidelines

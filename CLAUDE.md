@@ -30,12 +30,13 @@ working on it, and the `.claude/rules/*.md` files before any commit.
 
 ## Tech stack
 
-- TypeScript monorepo (pnpm + Turborepo)
-- Backend: NestJS (`apps/api`), OpenAPI generated from routes, typed client
+- Monorepo: pnpm + Turborepo for the TypeScript side, a Cargo workspace for the backend
+- Backend: Rust (`crates/bosco-api`, axum), OpenAPI generated from the routes into
+  `apps/api/openapi.json`, typed client
 - Frontend: React + Vite (`apps/web`), i18n French and English
-- PostgreSQL as the only external dependency; Drizzle ORM, replayable
-  migrations
-- Tests: Vitest at every level; releases: release-please (from Conventional Commits); deploy: one Docker
+- PostgreSQL as the only external dependency; sqlx, replayable SQL migrations in
+  `crates/bosco-db/migrations`, run by the server at start
+- Tests: Vitest (frontend, black-box API suite), `cargo test` (crates); releases: release-please (from Conventional Commits); deploy: one Docker
   image, docker compose
 - CI: GitHub Actions — tests, OpenAPI contract check, i18n fr/en
 
@@ -52,12 +53,14 @@ working on it, and the `.claude/rules/*.md` files before any commit.
 
 ```
 apps/
-  api/                  # NestJS backend, OpenAPI + typed client generation
+  api/                  # test-only: openapi.json and the black-box suite run against the Rust binary
   web/                  # React + Vite frontend, fr/en i18n
-packages/               # shared packages (types, contract API, i18n resources)
-  db/                   # @bosco/db: Drizzle schema, migrations, demo seed (core schema, lot 3)
+crates/                 # Rust backend: bosco-api (axum), bosco-contract, bosco-core, bosco-db
+                        # (sqlx, SQL migrations), bosco-crypto
+packages/               # shared TypeScript packages (typed client, crypto)
+  db/                   # @bosco/db: Drizzle fixtures and demo seed, for tests and dev only
 docs/                   # guides, fr and en (lot 9)
-modules/                # module manifests, one Postgres schema per module (lot 7)
+modules/                # Rust module crates, one Postgres schema per module (lot 7)
 ```
 
 All of this is [target] structure: it exists as soon as its lot creates it.

@@ -23,11 +23,12 @@ Never write production code before a failing test exists.
 
 | Type | Tool | Location |
 |---|---|---|
-| Unit (backend) | Vitest | next to the file under test, `*.spec.ts` |
+| Unit (backend) | `cargo test` | `#[cfg(test)] mod tests` next to the code, in `crates/` |
 | Unit (frontend) | Vitest | next to the component under test |
-| API integration | Vitest + supertest against the Nest app | `apps/api/test/` |
+| API integration (black box) | Vitest against the Rust binary, `pnpm test:integration` | `apps/api/test/` |
+| Rust integration | `cargo test` on a real Postgres | `crates/*/tests/` |
 | Rights matrix (lot 5) | Vitest parameterised cases | `apps/api/test/rights/` |
-| Migration/Migrations | Vitest on a replayed compose database | `apps/api/test/db/` |
+| Migrations | `cargo test -p bosco-db` on a replayed compose database | `crates/bosco-db/tests/` |
 | GDPR lifecycle (lot 8) | Vitest integration | `apps/api/test/gdpr/` |
 
 Commands are [provisional] until lot 1 lands; use the script names that
