@@ -15,26 +15,33 @@ use uuid::Uuid;
 
 use crate::{BASE, Install, call, with_install};
 
-/// Backends of the test database waiting on a lock: only this test's requests.
-async fn lock_waits(pool: &PgPool) -> i64 {
+/// The erasure waiting on the test-owned row lock.
+const ON_ROW: &[&str] = &["transactionid", "tuple"];
+/// The enqueue waiting on the people-writes lock (the only advisory lock this test contends).
+const ON_PEOPLE_LOCK: &[&str] = &["advisory"];
+
+/// Backends of this test's throwaway database waiting on a lock of one of `events`.
+async fn lock_waits(pool: &PgPool, events: &[&str]) -> i64 {
     sqlx::query_scalar(
         "select count(*) from pg_stat_activity \
-         where datname = current_database() and wait_event_type = 'Lock'",
+         where datname = current_database() and wait_event_type = 'Lock' \
+         and wait_event = any($1)",
     )
+    .bind(events)
     .fetch_one(pool)
     .await
     .unwrap()
 }
 
-/// Until `waits` backends wait on a lock, or `task` is done (it did not wait at all).
-async fn until_waiting(pool: &PgPool, waits: i64, task: &JoinHandle<(StatusCode, Value)>) {
+/// Until a backend waits on a lock of one of `events`, or `task` is done (it did not wait).
+async fn until_waiting(pool: &PgPool, events: &[&str], task: &JoinHandle<(StatusCode, Value)>) {
     for _ in 0..1000 {
-        if task.is_finished() || lock_waits(pool).await >= waits {
+        if task.is_finished() || lock_waits(pool, events).await >= 1 {
             return;
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    panic!("no lock wait reached {waits}");
+    panic!("no lock wait on {events:?}");
 }
 
 /// Job rows queued for `id` or whose data holds it as a string value, as the erasure finds them.
@@ -89,10 +96,10 @@ async fn enqueue_during_erasure(
         format!("/api/people/{person}"),
         eraser,
     );
-    until_waiting(&install.pool, 1, &erasure).await;
+    until_waiting(&install.pool, ON_ROW, &erasure).await;
     let path = format!("{BASE}/jobs/{}", install.target);
     let enqueue = spawn_call(&app, Method::POST, path, queuer);
-    until_waiting(&install.pool, 2, &enqueue).await;
+    until_waiting(&install.pool, ON_PEOPLE_LOCK, &enqueue).await;
     held.rollback().await.unwrap();
     let (erased, body) = erasure.await.unwrap();
     assert_eq!(erased, StatusCode::NO_CONTENT, "erased: {body}");
