@@ -614,7 +614,7 @@ async fn forwarded_write(app: &Router, peer: &str, forwarded: &[&str]) -> Status
 #[tokio::test]
 async fn behind_a_trusted_proxy_the_forwarded_client_is_counted() {
     with_install(|install| async move {
-        // The compose proxy reaches the API from Docker's bridge gateway.
+        // A host proxy reaches the compose container from its network's gateway.
         let app = install.app_trusting("172.17.0.1/32, fd00::/8");
         // The trusted proxy appends the client it saw as the right-most hop.
         for _ in 0..WRITE_LIMIT {

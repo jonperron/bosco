@@ -546,6 +546,7 @@ fn trusted_proxies_default_to_none_and_an_invalid_one_stops_startup() {
     );
     let set = valid(&vars(&[("TRUSTED_PROXIES", "172.17.0.1/32, fd00::/8")]));
     assert!(set.trusted_proxies.contains("172.17.0.1".parse().unwrap()));
+    assert!(set.trusted_proxies.contains("fd00::1".parse().unwrap()));
     assert_eq!(
         single_issue(&vars(&[("TRUSTED_PROXIES", "172.17.0.1, proxy")])),
         "TRUSTED_PROXIES: \"proxy\" is not an IP address or CIDR range \
