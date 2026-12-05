@@ -112,7 +112,8 @@ test('local mode: the manager opens a survey, three people answer, results show'
 
     // Home: the open survey still missing an answer needs attention.
     await page.getByRole('navigation').getByRole('link', { name: 'Accueil' }).click();
-    await expect(page.getByText(`Questionnaire « ${title} » : 1 réponse manquante.`)).toBeVisible();
+    const missing = `Questionnaire « ${title} » : 1 réponse manquante.`;
+    await expect(page.getByText(missing)).toBeVisible();
     await page.getByRole('navigation').getByRole('link', { name: 'Questionnaires' }).click();
 
     // A reminder mails a new link to the one who has not answered; the old link stops working.
