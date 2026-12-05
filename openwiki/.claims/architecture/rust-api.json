@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:206b09ca3f215809c4d98d214efd6f9694d049723ae07ed54698d0799dedf106",
+  "pageVersion": "sha256:3ab1c3a8d8f60f3eba9079d81891641e04d2b1ad7444628c9a0e4245e68e4997",
   "claims": [
     {
       "id": "claim_d47692389a9f4cfea80f26092daf7938",
-      "statement": "The Rust config declares nineteen ENV_KEYS, the variables the socle reads from the environment.",
+      "statement": "The Rust config declares twenty-one ENV_KEYS, the variables the socle reads from the environment.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/config.rs#L15-L35",
-          "version": "repo-lines-v1:sha256:a8eca0a4eeb79d9f16df701838188a91c39a135ea5cd19d5370b6547af5c44ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNGE2Y2I1M2JiYmVjNWQ5NjQ1ZjFiZTA5Yjg1ZDAwNGQ1Y2FjZjE1NmJmNzQxNmQyNzYwYTQ2NTU4ZmY1ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlOWQ3ZWY0YzIwYjkwYjg0OTU4NDIwOWE1YzRiMTBlMmIyNDBhYTBlYmUxN2E3MTYxMmRmN2IxZmYzNmVjZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MjA3NzgzMzQxZWJlZTk0NWYyNDQ4YjRjOTc4MDdhZTIwMzM4MmM4Y2IyNzFiOWY4MGIyYjRkZDNmZGY3NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ZTg1NTA1YTllOTFmZDE2OTI4NmJmYTE3NmM1ZTEzNjQyMTE3NDQ2OGNhNWUwMTc5OTQ3ZDU2ZDE0MzY2NzkifQ"
+          "resource": "repo://crates/bosco-api/src/config.rs#L15-L38",
+          "version": "repo-lines-v1:sha256:c592cd487d0c627a03f0a4ec9d827e5ed6ac49a43965d4bed3f202fe53102d95:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlOWQ3ZWY0YzIwYjkwYjg0OTU4NDIwOWE1YzRiMTBlMmIyNDBhYTBlYmUxN2E3MTYxMmRmN2IxZmYzNmVjZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3MGM4MTUzNDM2MjBhMzVlNjcyMmU5MThiNDE0NzcwM2U2MjFhMDFmZDYwZGIwNWQ4NDc5NGVhMDJmODAzNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ZTg1NTA1YTllOTFmZDE2OTI4NmJmYTE3NmM1ZTEzNjQyMTE3NDQ2OGNhNWUwMTc5OTQ3ZDU2ZDE0MzY2NzkifQ"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "The router merges the health, auth, docs-json, GDPR, session, people, people import, manager key, modules and teams routes.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/app.rs#L108-L158",
-          "version": "repo-lines-v1:sha256:47ba82629d44ae48b2f557fb02966f1df12cd59b0f1a43d6a46edc531b99c8ba:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNjNjMDMyYjhlZThmZjI1ZDAwMTVkMjhiOWQwNjY5YmEzMjhmYjQyM2IyOWZkMWNiYWJmM2U3ODZiM2ZlYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3YjA4YTg3NjMzYWRjZDI2Nzc0MWI2YTg2MzUxODRlOGRmNjBmMDg4YjA4YTA3NTNjM2NhNzkxZmIzYTY5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNjNhMjZmNDM0OWE5NWU3ZTc3Y2M3YTI5Y2JiZjUzODdlNThjZmIxZDc3NTRkY2RlNzVmNjc2ZDY0NDk0MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjMDczN2Q1YWIwNGU1YThhMDRmMzBlYTVlMjQ5NjI0Y2JkZTkyZjU1ZGFiYmUzZWU3MTBiMTg3NDU5YTRhYzcifQ"
+          "resource": "repo://crates/bosco-api/src/app.rs#L115-L167",
+          "version": "repo-lines-v1:sha256:4f2d96ac55697aab29b4d666a78ef8d34826038b739d3df5983f72e25eab43cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNjQ1NzY5NzhkMjk4YmMxZTZhMDM4MzliZGYxYzkwN2RhNDFjNTU3ZDQxOGVkYzNkYTljYjVmMWU2YmQxZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3YjA4YTg3NjMzYWRjZDI2Nzc0MWI2YTg2MzUxODRlOGRmNjBmMDg4YjA4YTA3NTNjM2NhNzkxZmIzYTY5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjNWQ4YTdkYWI1ZTY0NmQ2ZTE2MGU5Y2NlMTRjOWVmNzZkNTJiMTY2ZDAyYzk5YmEzYjBjNjUzMGZiMDI3NjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjMDczN2Q1YWIwNGU1YThhMDRmMzBlYTVlMjQ5NjI0Y2JkZTkyZjU1ZGFiYmUzZWU3MTBiMTg3NDU5YTRhYzcifQ"
         }
       ]
     },
@@ -123,6 +123,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T17:14:03.461Z"
+    "at": "2026-12-05T21:04:20.557Z"
   }
 }

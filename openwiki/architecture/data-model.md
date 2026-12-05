@@ -9,6 +9,8 @@ sources:
   - resource: repo://crates/bosco-db/migrations/0014_drop_nest_leftovers.sql
   - resource: repo://crates/bosco-db/src/migrate.rs
   - resource: repo://crates/bosco-db/src/modules.rs
+  - id: openwiki-source-733b601dbaeaa0b853fa677d
+    resource: repo://crates/bosco-db/tests/demo_seed.rs
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
   - id: openwiki-source-5dfb476f661ea873868a4a09
@@ -23,10 +25,10 @@ sources:
     resource: repo://packages/db/src/schema.ts
   - id: openwiki-source-851a24a3325287ce3fe44e86
     resource: repo://packages/db/src/seed.ts
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T17:14:03.461Z
+    at: 2026-12-05T21:04:20.557Z
 ---
 
 # Core data model (@bosco/db)
@@ -172,8 +174,14 @@ behind: the `pgboss` schema of its job queue and Drizzle's migration journal
   reporting to no one) plays that role. The seed does not migrate: in local
   mode start the server first (it creates the local account and its person),
   then seed; in Google mode seed before any sign-in. It refuses a non-demo
-  organisation, person (other than the local account's own) or team, and any
-  account other than `local`. Known limit: module rows (tasks, career paths)
+  organisation, person (other than the local account's own) or team, any
+  account other than `local`, and a `local` account linked to no person (its
+  person is then managed by someone, so real people exist). Before any check
+  it locks the core tables (`organisation`, `person`, `team`,
+  `team_membership`, `manager_attachment`, `account`) in `SHARE ROW
+  EXCLUSIVE` mode with a 5 s `lock_timeout`, inside a serializable
+  transaction, so a running local-mode server's writes cannot slip past the
+  guard; they wait for the seed instead. Known limit: module rows (tasks, career paths)
   of a local manager who used the app without people are not checked.
   Rerunning it after use puts back demo rows deleted since; seed once,
   before use.

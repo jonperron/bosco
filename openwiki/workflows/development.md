@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/web/e2e/fixtures.ts
   - id: openwiki-source-026e6bf45864745641babf67
     resource: repo://apps/web/e2e/home.spec.ts
+  - id: openwiki-source-cfde7833608ad74d30f4caf0
+    resource: repo://apps/web/e2e/tasks.spec.ts
   - id: openwiki-source-897d42a279d6b2bbf5c1a60b
     resource: repo://apps/web/e2e/teams.spec.ts
   - id: openwiki-source-b718d27c389d0cfab47c5b2a
@@ -27,10 +29,10 @@ sources:
     resource: repo://release-please-config.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T17:14:03.461Z
+    at: 2026-12-05T21:04:20.557Z
 ---
 
 # Development workflow, CI and releases
@@ -83,7 +85,7 @@ edited inside an unrelated change.
 starts two `target/debug/bosco-api` servers on one database
 (`DATABASE_URL`, read from the root `.env` locally; the server migrates it
 at startup): local mode (the default) on `127.0.0.1:4310`
-(override with `E2E_PORT`) and Google mode, with placeholder credentials,
+(override with `E2E_PORT`), with `BOSCO_MODULES=career,tasks`, and Google mode, with placeholder credentials,
 on `localhost` at the next port. It waits for `/api/health` on both and
 drives Chromium against the app exactly as it ships: one process, real
 security headers. Every spec runs against the local-mode server except
@@ -100,7 +102,9 @@ security headers. Every spec runs against the local-mode server except
   sign-in shows a short message and cleans the address bar.
 - the career screens (`one-on-ones`, `objectives`, `training-plan`,
   `career-profile`, `plan-builder` specs) and the person export
-  (`people-export.spec.ts`) work end to end.
+  (`people-export.spec.ts`) work end to end;
+- in local mode the manager adds a task, ticks it, drags it to a time and
+  undates it (`e2e/tasks.spec.ts`).
 
 An auto fixture fails any test whose page logs a console error or throws,
 which catches a CSP that blocks the app. Install Chromium once per machine

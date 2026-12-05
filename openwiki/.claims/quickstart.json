@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:35e302ede2033da76dedc8c5831d3aeb56fb1fa1dd28c8d231f24ce2d7c1f7ec",
+  "pageVersion": "sha256:f302943986f7b6332c8fc8fcdc60f011303c4734d96fc0db892acac1b460e58e",
   "claims": [
     {
       "id": "claim_7bc7ef94c3ab4bc1ab16086649d9bb98",
-      "statement": "The server compiles in the career and example-notes modules, which BOSCO_MODULES enables.",
+      "statement": "The server compiles in the career, example-notes and tasks modules, which BOSCO_MODULES enables.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/modules.rs#L22-L29",
-          "version": "repo-lines-v1:sha256:a31a97cff829dbc07e5bb5cbec0386b9762d0e166f93d695be4d4cf35b91e069:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWNjYzY1NzMyMjFhMzFkNmVjZmVmNWRlY2ZjMzhmODU0YmNkZmIxMWQ3ZDNkZmE4YzVlYjM3YTE2OTkwZThjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
+          "resource": "repo://crates/bosco-api/src/modules.rs#L23-L30",
+          "version": "repo-lines-v1:sha256:88f2af2eea86cc8216c760762d40862d914f647d701d51f0397aab498f6c1b6e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQxZjM0ZTFkMzJhYzkyZTc4MTg2NDlkYTExZTExMThhMGQ5M2ZkOWFlZDRkMmM4ODJmZWQ4MDZmNjgzMTI1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2RmNjc5MDE4ZDhmOWVlMWRhOGMzYzI1YjRhZjEyZTA2OWNhODE1MWM0Y2YzZmU5MWEwOTgwYjllM2RjOWFhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
         }
       ]
     },
@@ -77,10 +77,38 @@
           "version": "repo-lines-v1:sha256:a1dadbf0984f03da6546576b0c7c68650d3667b3d65aaf1cdf21ea2aafaca79e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNDA4MmQ0NzlhNzgwNGFkN2NlZGE5ZTRhNTI3Nzg2MGEyMTYyNTZhYjEwMjg3NTcyOGZkZWJjYmI5ZDk3MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZGRmYTk5OGIwYjcwNWM1YTgzOWIxYTgzMTk1NmJmNmQ5ZDI1YmZlNGJjYTBiODFiZTU4MDkzNzUyZGUxOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhOTMzMTczYmFhNDc3NmFkMGRjMjQzZTQ0YmFkNjc0NjY5NWVlNGFkMTMzOWYyNTZlYmJlZTRhYjFlYWIzMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYzgxYWRmOTdkNzJhNTgyYTM2N2E0NWNiZjJmNWVjZmEwZTJjNTQ4ZDdhY2JlYjVhZjNjNTUwZjRkODdhMzQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_f4934b77dc1e4979809e7d1dbfb88706",
+      "statement": "Seeded after a local-mode start, the demo seed makes the person linked to the local account the demo manager, owning both demo teams and managing the 12 demo people.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/tests/demo_seed.rs#L27-L52",
+          "version": "repo-lines-v1:sha256:206516a664834631dba2fc9ea79d4f33629bfc08d74f6eac8a6030fee912390d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ZjcyOGUwZGYxOGJkYzUyYThhNWZmNTk3YzM2NDgxOTE3OGMwYjllMWJhMzY0OTBkYjg1ODA2NWRkNWEwODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMjU5MTBiODgxMThkYjRlYTlkN2NiYzA2YTA3YzY0YmNhMTVlODZkNWZkMmFiMmZjOTI2Y2E3OWNlNGViMzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3NzJlOTI3NWNiNmEyNGZmYTg5NTJjY2E3N2U2YTRhNWEyYWRlNjNjZWQ0MzUxYzZiYzU4NjBhYWZlNTIyZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3NzJlOTI3NWNiNmEyNGZmYTg5NTJjY2E3N2U2YTRhNWEyYWRlNjNjZWQ0MzUxYzZiYzU4NjBhYWZlNTIyZDEifQ"
+        },
+        {
+          "resource": "repo://packages/db/src/seed.ts#L136-L193",
+          "version": "repo-lines-v1:sha256:8c1e583f25458786c56b4c8d7e442e393157c59ba24d2c617674ac0d8badf5fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5ODEwNzU2YmIxZjNiNTY5N2ViNDkwOTY3YmM3NGVmMjViNzEwNzA5YWQ4ZTc5ZjQzOTg1YWViYzU4ZGI0YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5NjAzY2VlNzI2ODNlOTFjMmNjZjgyNmQxMGVlODM0N2NhOWIyNjcyMzg4ZGU3MTc4N2ViZjllODllMDY0MTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5YWQzMzFiYjI1MTY0MmY2MTc4OWY2OGM2N2YxZTEzZjZiYjMyMzAxNjA1YzMyNGIyNzgyYWU2OGI1MGI2NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwZDYxODg2YzI4NWFiYjU4ZTFiMDJjYWU0ODQwNWFjMzEzMzM1NzcyMjFlZjBhNWY1ZDQwMWM2MDEzYTM4ZjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d471afc98ca942638300067ea892e255",
+      "statement": "The demo seed refuses other people, teams or organisation, any account other than local, and a local account linked to no person, after locking the core tables.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/tests/demo_seed.rs#L55-L116",
+          "version": "repo-lines-v1:sha256:bf337ed25f52b9c25f88f70ac98310c05c71f9de1efe9fac0bffbdc46b725a21:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxOTQ4NGVlZGYzNjRmYjhjMTJmMWViOThmYmY2YTliNGY2NTBmNDI3ODc0YThkNzM1OTAxMGFhZGU0MzFiYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhMWQ5Y2QxOTBmM2I4NjU1OWM5MzM5M2JkOGI5YjIzNDA3YWY4MDFhZTA5NTk0YzBmNDc3ZTQxODIyM2VmODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://packages/db/src/seed.ts#L123-L161",
+          "version": "repo-lines-v1:sha256:4a0cc8b8901c1c06d09b84b0fcd830fa6bdd94fd73e0c83cda6c31dc8d44d920:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxOTcyYTBlMmFjMGUzNWVjNjE5NzZlYjk1MzNiYmNkNmZlNWNhOWNiYTYwNGE4Y2UxYTE2OTlkM2VlOTNjMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzNWQyNzdlYjYwMzE2ZTZiZWIyMTE0NDExNjhmODQyMDAyYTg1ODU4YTBkMGIyOGM5ZTNlYWNhZWQ5M2UxNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyOTQ0OTk1ZDY1YjFlZjAzZDZkOWM3MDVmMjQ4OTdiMWJmOTk3NDdiODcyZWFiNTI2YWUyNWM5ZDU3ZDM2ZGQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T17:14:03.461Z"
+    "at": "2026-12-05T21:04:20.557Z"
   }
 }
