@@ -5,7 +5,7 @@ description: The committed outputs that pin what the backend does (OpenAPI contr
 tags: [workflow, testing, baseline, openapi, schema, gdpr]
 sources:
   - resource: repo://apps/api/test/baseline/baseline.integration.test.ts
-  - resource: repo://apps/api/scripts/generate-openapi.mjs
+  - resource: repo://crates/bosco-api/src/bin/openapi.rs
   - resource: repo://package.json
 ---
 
@@ -17,7 +17,7 @@ change that moves them shows up as a reviewable diff.
 
 | File | What it holds | Checked by |
 | --- | --- | --- |
-| `apps/api/openapi.json` | The OpenAPI document of every route, every registered module enabled, keys sorted | `pnpm openapi:check` (CI quality job) |
+| `apps/api/openapi.json` | The OpenAPI 3.1.0 document of every route, written by Rust (`cargo run -p bosco-api --bin openapi`), every registered module enabled, keys sorted | `pnpm openapi:check` (CI quality job) |
 | `baseline/schema.sql` | `pg_dump --schema-only` of a database built from empty: core migrations, demo seed, then every registered module set up as at API start | `pnpm test:integration` (CI integration job) |
 | `baseline/gdpr-export-demo.json` | `GET /api/people/<id>/export` of seed person 4 (one closed manager attachment) in local mode | `pnpm test:integration` (CI integration job) |
 
@@ -55,7 +55,7 @@ Normalised, because they change per run or per machine:
 ## Regenerating after an intended change
 
 ```bash
-pnpm baseline:update   # builds, regenerates openapi.json, rewrites baseline/*
+pnpm baseline:update   # builds, regenerates openapi.json from Rust, rewrites baseline/*
 git diff apps/api/openapi.json baseline/
 ```
 
