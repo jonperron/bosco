@@ -15,6 +15,7 @@ use bosco_crypto::{ErrorKind, Plaintext};
 use bosco_db::DriverError;
 use bosco_db::access::{self, AccessError};
 use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
+use bosco_db::jobs::{self, JobError, JobKind, NewJob};
 use bosco_db::people_lock::PeopleLockError;
 use bosco_db::teams::{self, TeamError};
 use serde_json::{Map, Value};
@@ -22,8 +23,6 @@ use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 
 use super::{ModuleManifest, ModuleRight};
-use bosco_db::jobs::{self, JobError, JobKind, NewJob};
-
 use crate::module_jobs::{MODULE_MAX_ATTEMPTS, module_queue};
 use crate::rights::ArchivedOneOnOne;
 use crate::{KeyError, ManagerContext, ManagerKeys, PersonId, RightsError, RightsService, TeamId};
@@ -497,7 +496,8 @@ impl CoreContract {
 
     /// Queues one of the module's declared jobs for this manager, on its own connection (not
     /// transactional, as in Nest): its handler gets this manager's contract, whatever `data`
-    /// says. `data` is at most
+    /// says. Store a person's id as a bare, lowercase string value (`"personId": "<uuid>"`):
+    /// that is how their erasure finds and deletes the job. `data` is at most
     /// [`MAX_JOB_DATA_BYTES`] of JSON. Needs `jobs`.
     pub async fn enqueue(&self, name: &str, data: Map<String, Value>) -> Result<(), ContractError> {
         self.needs(ModuleRight::Jobs)?;

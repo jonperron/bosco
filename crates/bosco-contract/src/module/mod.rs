@@ -277,8 +277,10 @@ pub trait Module: Send + Sync + 'static {
 
     /// Handles a core event the manifest declares ([`ModuleManifest::events`]; Nest's
     /// `EventHandler`), with the contract of the manager the core stored with it. A failure is
-    /// retried (4 runs in all), so it must be idempotent. The default fails with
-    /// [`ModuleError::NoHandler`].
+    /// retried (4 runs in all), so it must be idempotent. The manager was checked when the run
+    /// started: a row it inserts for the manager or a person goes through the contract first
+    /// (for example [`CoreContract::hold_manager`]), since an erasure may have run meanwhile.
+    /// The default fails with [`ModuleError::NoHandler`].
     fn handle_event<'a>(
         &'a self,
         _event: &'a ModuleEvent,
@@ -290,8 +292,10 @@ pub trait Module: Send + Sync + 'static {
 
     /// Runs one of the module's declared jobs ([`ModuleManifest::jobs`]; Nest's `JobHandler`)
     /// with the contract of the manager who queued it: nothing in `data` names the manager. A
-    /// failure is retried (4 runs in all), so it must be idempotent. The default fails with
-    /// [`ModuleError::NoHandler`].
+    /// failure is retried (4 runs in all), so it must be idempotent. The manager was checked
+    /// when the run started: a row it inserts for the manager or a person goes through the
+    /// contract first (for example [`CoreContract::hold_manager`]), since an erasure may have
+    /// run meanwhile. The default fails with [`ModuleError::NoHandler`].
     fn run_job<'a>(
         &'a self,
         _name: &'a str,

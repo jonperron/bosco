@@ -42,7 +42,8 @@ impl Default for RunnerConfig {
     }
 }
 
-/// A running job runner. Dropping it without [`JobRunner::stop`] leaves the task running.
+/// A running job runner. Dropping it without [`JobRunner::stop`] stops it after the running
+/// job.
 pub struct JobRunner {
     stop: watch::Sender<bool>,
     task: JoinHandle<()>,
@@ -63,6 +64,8 @@ struct Runner {
 enum RunFailure {
     Malformed,
     ManagerGone,
+    Panicked,
+    TimedOut,
     Rights(RightsError),
     Module(ModuleError),
 }
@@ -74,6 +77,8 @@ impl RunFailure {
             Self::ManagerGone => {
                 "ManagerGone: The manager the job was queued for is no longer a manager.".to_owned()
             }
+            Self::Panicked => "HandlerPanicked: The handler panicked.".to_owned(),
+            Self::TimedOut => "HandlerTimedOut: The handler ran past its lease.".to_owned(),
             Self::Rights(error) => format!("RightsError: {error}"),
             Self::Module(ModuleError::Database(error)) => {
                 // sqlx's text can carry values; the code is enough to diagnose.
@@ -117,7 +122,7 @@ impl JobRunner {
             config,
         };
         let (stop, stopped) = watch::channel(false);
-        let task = tokio::spawn(runner.run(stopped).with_current_subscriber());
+        let task = tokio::spawn(Arc::new(runner).run(stopped).with_current_subscriber());
         Self {
             stop,
             task,
@@ -149,7 +154,7 @@ impl JobRunner {
 }
 
 impl Runner {
-    async fn run(self, mut stopped: watch::Receiver<bool>) {
+    async fn run(self: Arc<Self>, mut stopped: watch::Receiver<bool>) {
         let queues: Vec<String> = self.modules.keys().cloned().collect();
         while !*stopped.borrow() {
             if let Err(error) = jobs::expire_leases(self.services.pool()).await {
@@ -167,13 +172,15 @@ impl Runner {
             }
             tokio::select! {
                 () = tokio::time::sleep(self.config.poll_interval) => {}
-                // An error means the runner handle is gone: stop as well.
-                _ = stopped.changed() => {}
+                // An error means the runner handle was dropped: stop as well.
+                changed = stopped.changed() => if changed.is_err() {
+                    return;
+                }
             }
         }
     }
 
-    async fn run_one(&self, job: ClaimedJob) {
+    async fn run_one(self: &Arc<Self>, job: ClaimedJob) {
         let module_name = self
             .modules
             .get(&job.queue)
@@ -184,7 +191,7 @@ impl Runner {
             job.name,
             job.id
         );
-        let recorded = match self.dispatch(&job).await {
+        let recorded = match self.guarded_dispatch(&job).await {
             Ok(()) => jobs::complete(self.services.pool(), &job).await,
             Err(failure) => {
                 let described = failure.describe();
@@ -208,6 +215,22 @@ impl Runner {
                 tracing::warn!("{label}: its lease ran out first; another run owns the job now");
             }
             Err(error) => tracing::error!("{label}: could not record the run: {error}"),
+        }
+    }
+
+    /// The handler on its own task, bounded by the lease: a panic or a handler that never
+    /// returns fails the job instead of stopping this runner. Dropped (stop past its grace),
+    /// the handler is aborted with it.
+    async fn guarded_dispatch(self: &Arc<Self>, job: &ClaimedJob) -> Result<(), RunFailure> {
+        let runner = Arc::clone(self);
+        let owned = job.clone();
+        let mut handler = AbortOnDrop(tokio::spawn(
+            async move { runner.dispatch(&owned).await }.with_current_subscriber(),
+        ));
+        match tokio::time::timeout(self.config.lease, &mut handler.0).await {
+            Ok(Ok(outcome)) => outcome,
+            Ok(Err(_)) => Err(RunFailure::Panicked),
+            Err(_) => Err(RunFailure::TimedOut),
         }
     }
 
@@ -249,6 +272,15 @@ impl Runner {
             Work::Job(data) => module.run_job(&job.name, data, &core, db).await,
         }
         .map_err(RunFailure::Module)
+    }
+}
+
+/// Aborts the task when dropped.
+struct AbortOnDrop<T>(JoinHandle<T>);
+
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        self.0.abort();
     }
 }
 
