@@ -192,6 +192,9 @@ When the API answers 401, a browser where a manager signed in with Google
 browser (`bosco.silentSignInAt`); within that window it stays on the
 signed-out panel. The section (any plain `#word` hash: `#people`, `#teams`,
 `#plan-builder`, `#settings`) is restored afterwards.
+The "Sign in with Google" link keeps the page the same way: the hash is saved
+in `sessionStorage` (`bosco.returnHash`) only, never sent to the server, so a
+sign-in opened in a new tab lands on Today.
 A half-filled form is lost when the session expires.
 
 ## Upgrading

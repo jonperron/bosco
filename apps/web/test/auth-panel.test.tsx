@@ -59,6 +59,66 @@ describe('AuthPanel', () => {
     cleanup();
   });
 
+  describe('sign-in link and the page to come back to', () => {
+    // jsdom cannot navigate: stop the full-page navigation, keep the click handlers.
+    const stopNavigation = (event: Event) => event.preventDefault();
+    beforeEach(() => document.addEventListener('click', stopNavigation));
+    afterEach(() => document.removeEventListener('click', stopNavigation));
+
+    it('remembers the page the manager was on, to land there after Google', async () => {
+      const user = userEvent.setup();
+      window.history.replaceState(null, '', '/#teams');
+      render(<AuthPanel />);
+
+      await user.click(await screen.findByRole('link', { name: 'Sign in with Google' }));
+
+      expect(sessionStorage.getItem('bosco.returnHash')).toBe('#teams');
+    });
+
+    it('still signs in when storage refuses the page: it only warns', async () => {
+      const user = userEvent.setup();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('quota');
+      });
+      window.history.replaceState(null, '', '/#teams');
+      render(<AuthPanel />);
+      const link = await screen.findByRole('link', { name: 'Sign in with Google' });
+      let thrown: unknown = null;
+      const record = (event: ErrorEvent) => {
+        thrown = event.error;
+      };
+      window.addEventListener('error', record);
+
+      try {
+        await user.click(link);
+        expect(thrown).toBeNull();
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining('Browser storage unavailable'),
+          expect.any(Error),
+        );
+      } finally {
+        window.removeEventListener('error', record);
+        setItem.mockRestore();
+        warn.mockRestore();
+      }
+    });
+
+    it.each(['#//evil.example', '#people?x=1', ''])(
+      'remembers nothing for %j, not a plain page of this app, and drops a stale one',
+      async (hash) => {
+        const user = userEvent.setup();
+        sessionStorage.setItem('bosco.returnHash', '#people');
+        window.history.replaceState(null, '', `/${hash}`);
+        render(<AuthPanel />);
+
+        await user.click(await screen.findByRole('link', { name: 'Sign in with Google' }));
+
+        expect(sessionStorage.getItem('bosco.returnHash')).toBeNull();
+      },
+    );
+  });
+
   it('local mode: shows the local manager, with no sign-in link or sign-out button', async () => {
     mocks.get.mockResolvedValue({ data: localManager, response: { status: 200 } });
     render(<AuthPanel />);
