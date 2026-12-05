@@ -83,6 +83,25 @@ pub struct Env {
     pub trusted_proxies: TrustedProxies,
 }
 
+impl Env {
+    /// The install's address for links in mail, no trailing slash: `PUBLIC_URL` in Google
+    /// mode; in local mode the loopback address the server listens on (its HOST, forced to a
+    /// loopback one, and PORT).
+    pub fn app_url(&self) -> String {
+        match (self.google_auth_enabled, &self.public_url) {
+            (true, Some(public_url)) => public_url.clone(),
+            _ => {
+                let host = match self.host.as_deref() {
+                    None => "localhost".to_owned(),
+                    Some(host) if host.contains(':') => format!("[{host}]"),
+                    Some(host) => host.to_owned(),
+                };
+                format!("http://{host}:{}", self.port)
+            }
+        }
+    }
+}
+
 /// Every problem found in the environment, in the order the Nest API reports them.
 #[derive(Debug, thiserror::Error)]
 #[error("Invalid environment: {}", issues.join("; "))]

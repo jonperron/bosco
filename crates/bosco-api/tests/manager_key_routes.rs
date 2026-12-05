@@ -45,6 +45,7 @@ fn app(pool: &PgPool, master_key: Option<MasterKey>) -> Router {
         master_key,
         mailer: None,
         trusted_proxies: Default::default(),
+        public_url: "http://localhost:3000".to_owned(),
     })
 }
 

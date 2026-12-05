@@ -86,6 +86,7 @@ async fn a_module_plugs_in_through_the_contract_only() {
         let (_, db) = &install.enabled().hosted[0];
         let person = PersonId(Uuid::parse_str(id).unwrap());
         let core = services.contract(&MANIFEST, manager);
+        assert_public_url(&install.pool, &rights, token).await;
         let exported = FIXTURE.export(person, &core, db).await.unwrap();
         assert_eq!(
             exported,
@@ -177,4 +178,44 @@ async fn a_module_plugs_in_through_the_contract_only() {
         }
     })
     .await;
+}
+
+/// `public_url` answers the install's address in both modes, with no right: `PUBLIC_URL` in
+/// Google mode, the loopback address the server listens on in local mode.
+async fn assert_public_url(pool: &bosco_contract::PgPool, rights: &RightsService, token: &str) {
+    static NO_RIGHTS: ModuleManifest = ModuleManifest {
+        rights: &[],
+        ..MANIFEST
+    };
+    let google = [
+        ("GOOGLE_AUTH_ENABLED", "true"),
+        ("GOOGLE_CLIENT_ID", "client-id"),
+        ("GOOGLE_CLIENT_SECRET", "client-secret"),
+        ("GOOGLE_WORKSPACE_DOMAIN", "example.test"),
+        ("PUBLIC_URL", "https://bosco.example.test/"),
+    ];
+    let local = [("PORT", "4100")];
+    let modes: [(&[(&str, &str)], &str); 2] = [
+        (&google, "https://bosco.example.test"),
+        (&local, "http://127.0.0.1:4100"),
+    ];
+    for (settings, expected) in modes {
+        let mut map: std::collections::HashMap<String, String> = settings
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+            .collect();
+        map.insert(
+            "DATABASE_URL".into(),
+            "postgres://bosco@localhost/bosco".into(),
+        );
+        let env = bosco_api::config::validate_env(&map).unwrap();
+        let keys = Arc::new(bosco_core::manager_keys(pool.clone(), None));
+        let services = Arc::new(
+            ModuleServices::new(pool.clone(), keys, rights.clone(), "EUR".into())
+                .with_public_url(env.app_url()),
+        );
+        let manager = rights.manager_for_session(token).await.unwrap();
+        let core = services.contract(&NO_RIGHTS, manager);
+        assert_eq!(core.public_url(), expected, "public_url for {settings:?}");
+    }
 }

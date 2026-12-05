@@ -178,6 +178,7 @@ pub struct ModuleServices {
     rights: RightsService,
     currency: String,
     mailer: Option<Mailer>,
+    public_url: String,
 }
 
 impl ModuleServices {
@@ -194,7 +195,15 @@ impl ModuleServices {
             rights,
             currency,
             mailer: None,
+            // Local mode's default address; the core always sets its own.
+            public_url: "http://localhost:3000".to_owned(),
         }
+    }
+
+    /// The install's address, no trailing slash: `PUBLIC_URL` in Google mode, the loopback
+    /// address the server listens on in local mode.
+    pub fn with_public_url(self, public_url: String) -> Self {
+        Self { public_url, ..self }
     }
 
     /// The install's outbound mail (`SMTP_URL`, `SMTP_FROM`); `None` leaves `mail` failing.
@@ -310,6 +319,13 @@ impl CoreContract {
     /// The install's one currency, an ISO 4217 code (`BOSCO_CURRENCY`). No right.
     pub fn currency(&self) -> &str {
         &self.services.currency
+    }
+
+    /// The install's address for links in mail, no trailing slash: `PUBLIC_URL` in Google mode,
+    /// the loopback address the server listens on in local mode. Never a request header. No
+    /// right.
+    pub fn public_url(&self) -> &str {
+        &self.services.public_url
     }
 
     fn needs(&self, right: ModuleRight) -> Result<(), ContractError> {
