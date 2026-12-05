@@ -7,6 +7,10 @@ sources:
   - resource: repo://apps/api/test/baseline/baseline.integration.test.ts
   - resource: repo://crates/bosco-api/src/bin/openapi.rs
   - resource: repo://package.json
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-05T17:14:03.461Z
+generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
 ---
 
 # Behaviour baseline
@@ -40,8 +44,6 @@ Normalised, because they change per run or per machine:
 - module role names, which carry a hash of the database name (`bosco_m_<database>_<module>`);
 - the app user in owner lines (`<app user>`): owners stay, so a table moving between the app
   and a module role shows;
-- the `pgboss` schema, excluded: it belongs to the job library and has tables named after the
-  day;
 - timestamps written during the run (`exportedAt`, `createdAt`, `updatedAt`), replaced by
   `<timestamp of the run>`. Seed dates stay as they are.
 

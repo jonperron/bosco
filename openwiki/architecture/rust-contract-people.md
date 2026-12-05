@@ -12,16 +12,17 @@ sources:
   - resource: repo://crates/bosco-contract/src/jobs.rs
   - resource: repo://crates/bosco-contract/tests/people.rs
   - resource: repo://crates/bosco-contract/tests/teams.rs
-  - resource: repo://apps/api/src/people/people.service.ts
-  - resource: repo://apps/api/src/people/people-csv.ts
-  - resource: repo://apps/api/src/teams/teams.service.ts
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-05T17:14:03.461Z
+generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
 ---
 
 # People, teams and CSV import in Rust (bosco-contract)
 
 Lot R4 step 4 of the Rust migration, service layer only: `PeopleService` and
-`TeamsService` in `crates/bosco-contract` port `apps/api/src/people/` and
-`apps/api/src/teams/`. `bosco-api` reaches people and teams only through
+`TeamsService` in `crates/bosco-contract` port the people and teams services
+of the removed Nest API. `bosco-api` reaches people and teams only through
 these services; their routes (people CRUD, teams, import, handover) are in
 [the Rust API](rust-api.md).
 
@@ -53,10 +54,9 @@ the job queue. The route does so with `module_jobs::publish_person_handed_over`.
 `bosco-db` job queue), inside the handover's transaction: one row per
 enabled module that handles it (career, example-notes, in `BOSCO_MODULES`
 order) on queue `bosco-module.<name>`, with up to 4 runs (the first plus 3
-retries, as Nest's `retryLimit: 3`). The pg-boss insert shortcut (user
-decision 2026-12-04) is deleted. The Rust `JobRunner` (`jobs.rs`, step 2)
-runs the rows through `Module::handle_event` and `run_job`; `serve` starts it
-(step 3), and Nest's pg-boss workers never see these rows.
+retries, `MODULE_MAX_ATTEMPTS`, as Nest's `retryLimit: 3`). The Rust
+`JobRunner` (`jobs.rs`, step 2) runs the rows through `Module::handle_event`
+and `run_job`; `serve` starts it (step 3).
 `CoreContract::enqueue` writes `bosco_jobs` the same way.
 
 ## Field rules

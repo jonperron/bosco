@@ -17,10 +17,10 @@ sources:
   - resource: repo://docs/install.en.md
   - id: openwiki-source-05f7d82bfd93bf38e9a13c4c
     resource: repo://crates/bosco-api/Cargo.toml
+generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T14:41:10.814Z
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+    at: 2026-12-05T17:14:03.461Z
 ---
 
 # Module framework

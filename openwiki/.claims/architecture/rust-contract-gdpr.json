@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ddee8656b1d67bb45736ee6a2be6adf4b072f85f9109bb33bceb17f96d41886a",
+  "pageVersion": "sha256:fdb15dd1017b58fe0edd0d0b5d42ae1fb3ecadc17ec2b3bc87a48b80e184967c",
   "claims": [
     {
       "id": "claim_b9a0565e233b46eb801318d0516c5837",
@@ -39,10 +39,24 @@
           "version": "repo-lines-v1:sha256:9764aca019a0347fcf14ac9bff3b3812ad4d2717ee04aa54c141d77b83a37a2f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc5NzRkYTk4ZGQxMjg1NTFlZGRhNWQ0NDgwYWVlZGRkY2JhYzkxM2M2MzUyYTljMjcwYzYyOGVjYmZhNGFiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA3MWM2ZTkyMmQ2NGUzYzJkMTJkMWI0MDA4NGMzMWNjNGU3ODA3ZmI0MmU3ZjcyMjljYzg4NjA1ZTdmYzhiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQ4MzM1ZDVjNTE2NDQ5M2E2ZGE4NTBmYzE4ZTkwNzgyMTczYTdiODEzN2I3NzU2ZjA5OTBmYzYzMjAxZjUxYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzc5NGQwMmE4MTIxOTQ0ZDE3NmQyNjVlOWJiOWNjNTlmNmFiODkwYmNhZGY4YWVmZGViZGJiYjRmMmVhODQ0NCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_1e01e236e64e4248abbcac01cb92432e",
+      "statement": "The core's daily retention-purge task runs the retention purge, then deletes finished job rows past JOB_RETENTION_DAYS; the job runner schedules it at 03:00 UTC.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/jobs.rs#L1-L2",
+          "version": "repo-lines-v1:sha256:cfd650412559a768195a60497ae6d1c573279f1eea9069f7b97c99e2b3ee791e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U0YjQwYTRkNDE1OWMwYTI0MGMyMWYzNGU0YzU2ZGJkZDIxZDA0MmM5YzRlOWJhMzc0YWFiODdjZGQ4MjZiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjAwMzQ3YWYxNjE3NGQyZmJiYTU0NWVhMzI1NDFjMDA0ZWNjMDc3MzdlYjNhNzA4NWY5ZjgyMTA2ZTc2OGY0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZkNzY2NmJlMWQ1NjE2MDVhZjE4NjYzNWFhZjM0MTExMGM4NTUxNzFkMjM3YmVjMmQzYjllZmQ1ZjIxZDRhYyJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-core/src/retention_job.rs#L1-L4",
+          "version": "repo-lines-v1:sha256:e2d4dc002f6d6c4e79feb2542ef5b443d877ba0b4ceec9943edd73f5f906406b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI5MDgzY2E5MWUxZjdhOWU5MGNhZjJmNzFlZTBkMzRhM2YzZmE0YTJjODM0MDYxN2I4OWNhZGJlYmY2YzVlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMxNjJhMTVjZWMyNzE4ZTE5NWJiNmEzMTRjMzJjNmU1MGM2NWY5YjUwYTViNGRkNWQzYTFjZThmYmQ3YmI3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZkNzY2NmJlMWQ1NjE2MDVhZjE4NjYzNWFhZjM0MTExMGM4NTUxNzFkMjM3YmVjMmQzYjllZmQ1ZjIxZDRhYyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-04T20:09:48.950Z"
+    "at": "2026-12-05T17:14:03.461Z"
   }
 }

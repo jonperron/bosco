@@ -8,16 +8,16 @@ sources:
   - resource: repo://crates/bosco-contract/src/proofs.rs
   - resource: repo://crates/bosco-contract/src/rights.rs
   - resource: repo://crates/bosco-contract/tests/rights_matrix.rs
-  - resource: repo://apps/api/src/rights/one-on-one.ts
   - resource: repo://apps/api/test/rights/rights-matrix.integration.test.ts
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-04T20:09:48.950Z
+    at: 2026-12-05T17:14:03.461Z
+generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
 ---
 
 # Rights core in Rust (bosco-contract)
 
-`crates/bosco-contract` is the Rust port of the rights of `apps/api/src/rights/`
+`crates/bosco-contract` is the Rust port of the removed Nest API's rights
 (lot R4 step 3 of the Rust migration). It is a service layer only: no route.
 The axum extractor that yields a `ManagerContext` (`Manager`) lives in
 `bosco-api` (see [Rust API crate](rust-api.md), Sessions).
@@ -86,7 +86,8 @@ tables through `bosco-db` (`access::is_managed_by`, `access::was_manager_of`,
 ## The rights matrix
 
 `crates/bosco-contract/tests/rights_matrix.rs` ports
-`apps/api/test/rights/rights-matrix.integration.test.ts` at the service level:
+`apps/api/test/rights/rights-matrix.integration.test.ts` (now part of the
+black-box suite) at the service level:
 each row asks `RightsService` the decision its Nest route takes and is named
 `actor x route -> nest status`; every flipped row is listed in the failure,
 not only the first one.
