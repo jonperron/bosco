@@ -24,7 +24,14 @@
     "test:e2e": {
       "dependsOn": ["build", "@bosco/api-rs#build"],
       "cache": false,
-      "passThroughEnv": ["CI", "E2E_PORT", "WEB_DIST", "DATABASE_URL", "SQLX_OFFLINE"]
+      "passThroughEnv": [
+        "CI",
+        "E2E_PORT",
+        "E2E_SMTP_PORT",
+        "WEB_DIST",
+        "DATABASE_URL",
+        "SQLX_OFFLINE"
+      ]
     },
     "test:integration": {
       "dependsOn": ["^build"],

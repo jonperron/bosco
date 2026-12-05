@@ -1,0 +1,81 @@
+/* Surveys module: the screen takes the whole row, like Tasks. */
+.app-main #surveys {
+  grid-column: 1 / -1;
+}
+
+.survey-list,
+.survey-recipients,
+.survey-distribution {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.survey-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.survey-list li span,
+.survey-answered {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.survey-form,
+.survey-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.survey-form label,
+.public-page form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.survey-recipients label,
+.public-page fieldset label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.survey-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 20px;
+}
+
+.survey-team-pick,
+.survey-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.survey-counts {
+  display: flex;
+  gap: 24px;
+}
+
+.survey-counts dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.survey-distribution {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

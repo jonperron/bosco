@@ -138,6 +138,39 @@ describe('TodayCards', () => {
     expect(screen.getAllByText(/Source: your 1:1s in the career module/)).toHaveLength(2);
   });
 
+  it('adds the open surveys missing answers to "Needs your attention"', async () => {
+    answer([sam], { [sam.id]: [oneOnOne(sam.id, ago(-2))] });
+    const climate = {
+      id: 's-1',
+      title: 'Team climate',
+      state: 'open',
+      counts: { recipients: 4, sent: 4, answered: 1, missing: 3 },
+    } as never;
+    render(<TodayCards surveys={[climate]} />);
+
+    await screen.findByRole('region', { name: 'Upcoming 1:1s' });
+    const attention = screen.getByRole('region', { name: 'Needs your attention' });
+    expect(within(attention).getByText('1 item')).toBeDefined();
+    expect(within(attention).getByText('Survey "Team climate": 3 answers missing.')).toBeDefined();
+    expect(
+      within(attention)
+        .getByRole('link', { name: 'Go to Team climate in Surveys' })
+        .getAttribute('href'),
+    ).toBe('#surveys');
+    expect(within(attention).queryByText('Nothing needs your attention.')).toBeNull();
+  });
+
+  it('says so when the surveys could not be read, keeping the 1:1 items', async () => {
+    answer([sam], { [sam.id]: [oneOnOne(sam.id, ago(-2))] });
+    render(<TodayCards surveys="failed" />);
+
+    const attention = await screen.findByRole('region', { name: 'Needs your attention' });
+    expect(await within(attention).findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Your surveys could not be loaded.',
+    );
+  });
+
   it('falls back to the last 1:1s, oldest first, when none is upcoming', async () => {
     answer([sam, lee], {
       [sam.id]: [oneOnOne(sam.id, ago(2))],

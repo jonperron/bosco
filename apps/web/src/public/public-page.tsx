@@ -24,18 +24,27 @@ export function publicTokenFromHash(hash: string): string | null {
 
 /**
  * The frame of a public page: no sidebar, no session, no sign-in. A module's public form
- * (Surveys) renders inside it.
+ * (Surveys) renders inside it; `switchable` false hides the language switch once the form's own
+ * language rules the page.
  */
-export function PublicShell({ children }: { children: ReactNode }) {
+export function PublicShell({
+  children,
+  switchable = true,
+}: {
+  children: ReactNode;
+  switchable?: boolean;
+}) {
   const { t } = useTranslation();
   // "Bosco" is the brand: invariant across locales.
   return (
     <main className="app-main public-page">
       <header>
         <p className="today-date">Bosco</p>
-        <nav aria-label={t('public.language')}>
-          <LanguageSwitch />
-        </nav>
+        {switchable && (
+          <nav aria-label={t('public.language')}>
+            <LanguageSwitch />
+          </nav>
+        )}
       </header>
       {children}
     </main>
@@ -43,17 +52,15 @@ export function PublicShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * What `/s` shows until a module serves a form for it: the link leads nowhere. Surveys replaces
- * it, reading the token with `publicTokenFromHash`.
+ * What a link that leads nowhere shows: the same words for an unknown, used, expired or closed
+ * token, so the page tells nothing the API does not.
  */
-export default function PublicPage() {
+export function InvalidLink() {
   const { t } = useTranslation();
   return (
-    <PublicShell>
-      <section>
-        <h1>{t('public.invalidTitle')}</h1>
-        <p>{t('public.invalidLink')}</p>
-      </section>
-    </PublicShell>
+    <section>
+      <h1>{t('public.invalidTitle')}</h1>
+      <p>{t('public.invalidLink')}</p>
+    </section>
   );
 }

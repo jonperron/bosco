@@ -14,6 +14,8 @@ import PeoplePanel from './people/people-panel';
 import PersonPage from './people/person-page';
 import Sidebar from './sidebar';
 import { restoreReturnHash } from './silent-sign-in';
+import { SurveyAttentionCard, useSurveyAttention } from './surveys/survey-attention';
+import SurveysPanel from './surveys/surveys-panel';
 import TasksPanel from './tasks/tasks-panel';
 import TodayTasksCard from './tasks/today-tasks-card';
 import TeamsPanel from './teams/teams-panel';
@@ -55,9 +57,17 @@ const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
   person: 'people.page.title',
   teams: 'teams.title',
   tasks: 'tasks.title',
+  surveys: 'surveys.title',
   'plan-builder': 'career.plan.title',
   settings: 'nav.settings',
 };
+
+/** What a module page says while the module list is still loading. */
+const MODULE_LOADING = {
+  'plan-builder': 'career.plan.loading',
+  tasks: 'tasks.loading',
+  surveys: 'surveys.loading',
+} as const;
 
 function firstNameOf(displayName: string): string {
   return displayName.trim().split(/\s+/)[0] ?? displayName;
@@ -118,13 +128,15 @@ export default function HomePage() {
 
   const careerEnabled = signedIn && modules !== null && modules.includes('career');
   const tasksEnabled = signedIn && modules !== null && modules.includes('tasks');
+  const surveysEnabled = signedIn && modules !== null && modules.includes('surveys');
   // Signed out, every hash shows the home page with the sign-in card; the hash stays, so
   // signing in lands there. The plan builder page only exists while the career module runs:
   // it falls back to home once the module list says so, not while it is still loading.
   const shown: Page =
     !signedIn ||
     (currentPage === 'plan-builder' && modules !== null && !careerEnabled) ||
-    (currentPage === 'tasks' && modules !== null && !tasksEnabled)
+    (currentPage === 'tasks' && modules !== null && !tasksEnabled) ||
+    (currentPage === 'surveys' && modules !== null && !surveysEnabled)
       ? 'home'
       : currentPage;
 
@@ -138,6 +150,7 @@ export default function HomePage() {
   }, [shown]);
   // The account card, language and health: the settings page, or all a signed-out visitor sees.
   const settingsShown = !signedIn || shown === 'settings';
+  const surveyAttention = useSurveyAttention(shown === 'home' && surveysEnabled);
   const pageTitle = shown === 'home' ? null : t(PAGE_TITLE[shown]);
   const greets = pageTitle === null;
 
@@ -148,7 +161,8 @@ export default function HomePage() {
         account={account}
         careerEnabled={careerEnabled}
         tasksEnabled={tasksEnabled}
-        currentPage={shown === 'person' ? 'people' : shown}
+          surveysEnabled={surveysEnabled}
+          currentPage={shown === 'person' ? 'people' : shown}
       />
       <main id="home" className="app-main">
         <header>
@@ -170,10 +184,15 @@ export default function HomePage() {
           </h1>
         </header>
 
-        {shown === 'home' && careerEnabled && <TodayCards />}
-        {shown === 'home' && tasksEnabled && (
+        {shown === 'home' && careerEnabled && (
+          <TodayCards surveys={surveysEnabled ? surveyAttention : []} />
+        )}
+        {shown === 'home' && (tasksEnabled || (surveysEnabled && !careerEnabled)) && (
           <div className="app-cards">
-            <TodayTasksCard />
+            {tasksEnabled && <TodayTasksCard />}
+            {surveysEnabled && !careerEnabled && (
+              <SurveyAttentionCard attention={surveyAttention} />
+            )}
           </div>
         )}
 
@@ -189,9 +208,9 @@ export default function HomePage() {
             />
           )}
           {shown === 'tasks' && tasksEnabled && <TasksPanel />}
-          {(shown === 'plan-builder' || shown === 'tasks') && modules === null && (
-            <p role="status">{t(shown === 'tasks' ? 'tasks.loading' : 'career.plan.loading')}</p>
-          )}
+          {shown === 'surveys' && surveysEnabled && <SurveysPanel />}
+          {(shown === 'plan-builder' || shown === 'tasks' || shown === 'surveys') &&
+            modules === null && <p role="status">{t(MODULE_LOADING[shown])}</p>}
           {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
           {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}
           <div className="app-slot" hidden={!settingsShown}>

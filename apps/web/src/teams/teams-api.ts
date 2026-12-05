@@ -33,7 +33,7 @@ export async function loadTeamView(id: string): Promise<TeamView> {
   return { kind: 'loaded', team: team.team, people: people.people };
 }
 
-async function loadTeam(
+export async function loadTeam(
   id: string,
 ): Promise<{ kind: 'loaded'; team: TeamDetail } | { kind: 'failed'; problem: Problem }> {
   try {
