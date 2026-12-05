@@ -108,12 +108,24 @@ Operator procedure, with the API stopped:
 
 1. Generate the new key file: `openssl rand -base64 32 > <new>`.
 2. Stop every API instance.
-3. Run `pnpm crypto:rotate-master-key --old-key-file <old> --new-key-file
-<new> [--batch-size <n>]`. It builds the API, then runs
-   `node apps/api/dist/rotate-master-key.js`, and reads `DATABASE_URL` from
-   the root `.env`. Exit codes: 0 done, 1 failed (rerun with the same files
-   to resume), 2 bad usage. It prints counts only, never key material.
-4. Point `BOSCO_MASTER_KEY_FILE` at the new file and restart.
+3. Docker install: run the command in the image, with the new key mounted
+   next to the old one (`bosco-local` with `--profile local` in local mode):
+
+   ```sh
+   docker compose run --rm --no-deps \
+     -v /path/to/new-master-key:/run/secrets/bosco-master-key.new:ro \
+     bosco rotate-master-key --old-key-file /run/secrets/bosco-master-key \
+     --new-key-file /run/secrets/bosco-master-key.new
+   ```
+
+   Source checkout: run `pnpm crypto:rotate-master-key --old-key-file <old>
+--new-key-file <new> [--batch-size <n>]`. It reads `DATABASE_URL` from the
+   root `.env`. Exit codes: 0 done, 1 failed (rerun with the same files to
+   resume), 2 bad usage. Both print counts only, never key material.
+
+4. Docker install: point `BOSCO_MASTER_KEY_PATH` (in `.env`) at the new file
+   and run `docker compose up -d --wait`. Source checkout: point
+   `BOSCO_MASTER_KEY_FILE` at the new file and restart.
 
 Recommended default: keep the old key file until the run succeeded, and for
 as long as you keep database backups taken before the rotation: they only

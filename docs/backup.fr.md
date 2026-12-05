@@ -10,8 +10,9 @@ fichier docker compose.
 ## Ce que contient une sauvegarde
 
 Toute la base du service `postgres` de compose : le schéma `core`, le journal
-des migrations, les tâches pg-boss et chaque schéma de module (`module_*`)
-avec ses données. Le script lance `pg_dump --format=custom` dans le
+des migrations, la file de tâches (`bosco_jobs`) et chaque schéma de module
+(`module_*`) avec ses données. Une installation que Nest a déjà fait tourner
+conserve aussi son ancien schéma `pgboss`, laissé en place et inutilisé. Le script lance `pg_dump --format=custom` dans le
 conteneur, avec les valeurs `POSTGRES_*` du conteneur : aucun mot de passe
 n'apparaît sur une ligne de commande.
 

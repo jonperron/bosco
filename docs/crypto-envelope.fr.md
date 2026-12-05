@@ -121,14 +121,27 @@ Procédure d'exploitation, API arrêtée :
 
 1. Générer le nouveau fichier de clé : `openssl rand -base64 32 > <new>`.
 2. Arrêter toutes les instances de l'API.
-3. Lancer `pnpm crypto:rotate-master-key --old-key-file <old> --new-key-file
-<new> [--batch-size <n>]`. La commande construit l'API, puis exécute
-   `node apps/api/dist/rotate-master-key.js`, et lit `DATABASE_URL` dans le
-   `.env` à la racine. Codes de sortie : 0 terminé, 1 échec (relancer avec
-   les mêmes fichiers pour reprendre), 2 mauvais usage. Elle n'affiche que
-   des comptes, jamais de matériel de clé.
-4. Faire pointer `BOSCO_MASTER_KEY_FILE` vers le nouveau fichier et
-   redémarrer.
+3. Installation Docker : lancer la commande dans l'image, avec la nouvelle
+   clé montée à côté de l'ancienne (`bosco-local` avec `--profile local` en
+   mode local) :
+
+   ```sh
+   docker compose run --rm --no-deps \
+     -v /path/to/new-master-key:/run/secrets/bosco-master-key.new:ro \
+     bosco rotate-master-key --old-key-file /run/secrets/bosco-master-key \
+     --new-key-file /run/secrets/bosco-master-key.new
+   ```
+
+   Checkout des sources : lancer `pnpm crypto:rotate-master-key
+--old-key-file <old> --new-key-file <new> [--batch-size <n>]`. Elle lit
+   `DATABASE_URL` dans le `.env` à la racine. Codes de sortie : 0 terminé, 1
+   échec (relancer avec les mêmes fichiers pour reprendre), 2 mauvais usage.
+   Les deux formes n'affichent que des comptes, jamais de matériel de clé.
+
+4. Installation Docker : faire pointer `BOSCO_MASTER_KEY_PATH` (dans `.env`)
+   vers le nouveau fichier et lancer `docker compose up -d --wait`. Checkout
+   des sources : faire pointer `BOSCO_MASTER_KEY_FILE` vers le nouveau fichier
+   et redémarrer.
 
 Défaut recommandé : conserver l'ancien fichier de clé jusqu'à la réussite
 de l'exécution, et tant que vous gardez des sauvegardes de la base
