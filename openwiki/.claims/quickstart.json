@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f302943986f7b6332c8fc8fcdc60f011303c4734d96fc0db892acac1b460e58e",
+  "pageVersion": "sha256:1ed4e495884e1d9e5aa27dcaae7456028d12cc167327ebf55177274205fa719f",
   "claims": [
     {
       "id": "claim_7bc7ef94c3ab4bc1ab16086649d9bb98",
@@ -94,7 +94,7 @@
     },
     {
       "id": "claim_d471afc98ca942638300067ea892e255",
-      "statement": "The demo seed refuses other people, teams or organisation, any account other than local, and a local account linked to no person, after locking the core tables.",
+      "statement": "The demo seed refuses other people or teams, an organisation not named Demo organisation, any account other than local, and a local account linked to no person, after locking the core tables.",
       "evidence": [
         {
           "resource": "repo://crates/bosco-db/tests/demo_seed.rs#L55-L116",
@@ -109,6 +109,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T21:04:20.557Z"
+    "at": "2026-12-05T21:19:11.784Z"
   }
 }
