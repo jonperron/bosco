@@ -12,12 +12,14 @@
       "inputs": ["$TURBO_ROOT$/apps/api/openapi.json"],
       "outputs": ["src/gen/**"]
     },
-    "lint": {},
+    // cargo clippy and test check sqlx queries against the committed .sqlx/ cache when set (CI).
+    "lint": { "passThroughEnv": ["SQLX_OFFLINE"] },
     "typecheck": {
       "dependsOn": ["^build", "generate"]
     },
     "test": {
-      "dependsOn": ["^build", "generate"]
+      "dependsOn": ["^build", "generate"],
+      "passThroughEnv": ["SQLX_OFFLINE"]
     },
     "test:e2e": {
       "dependsOn": ["build", "@bosco/api-rs#build"],
