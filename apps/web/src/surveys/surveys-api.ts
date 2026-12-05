@@ -123,15 +123,10 @@ export type Answer = number | string | null;
 export type AnswerOutcome =
   { kind: 'sent' } | { kind: 'invalid' } | { kind: 'failed'; problem: SurveyProblem };
 
-type AnswersPath = ApiPaths['/api/public/modules/surveys/answers'];
-type AnswerItems = AnswersPath['post']['requestBody']['content']['application/json']['answers'];
-
 export async function sendAnswers(token: string, answers: Answer[]): Promise<AnswerOutcome> {
   try {
     const { response } = await apiClient.POST('/api/public/modules/surveys/answers', {
-      // shortcut: the OpenAPI schema types each answer as an object while the API takes a
-      // number, a string or null; drop the cast once the schema says so.
-      body: { token, answers: answers as unknown as AnswerItems },
+      body: { token, answers },
     });
     if (response.ok) return { kind: 'sent' };
     if (response.status === 404) return { kind: 'invalid' };
