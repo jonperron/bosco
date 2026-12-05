@@ -28,6 +28,8 @@ export default function PersonPage({
   // Handed over or erased from this page: only the notice and the way back stay.
   const [gone, setGone] = useState(false);
   const back = useRef<HTMLAnchorElement>(null);
+  const currentId = useRef(personId);
+  currentId.current = personId;
 
   // Only the latest load may set the list: an older answer arriving late is dropped.
   const latestLoad = useRef(0);
@@ -86,6 +88,8 @@ export default function PersonPage({
           notesEnabled={notesEnabled}
           onChanged={reload}
           onGone={async (message) => {
+            // An action started on the previous person's page may end after the page changed.
+            if (person.id !== currentId.current) return;
             setNotice(message);
             setGone(true);
             back.current?.focus(); // the person's actions are about to unmount

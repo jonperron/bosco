@@ -91,7 +91,9 @@
 
 /* On a person's page, the sections (1:1s, objectives, training, profile, notes) take the
    whole width under the person. */
-.person-detail > section {
+.person-detail > section,
+.person-detail > .training-plan,
+.person-detail > .career-profile {
   flex-basis: 100%;
 }
 

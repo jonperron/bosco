@@ -23,7 +23,8 @@ export function personPageHash(personId: string): string {
 
 /** The person a person page shows, or null for any other hash. */
 export function personIdOf(hash: string): string | null {
-  return PERSON_HASH.exec(hash)?.[1] ?? null;
+  // Lowercase, as the API writes ids: a pasted link in capitals is the same person.
+  return PERSON_HASH.exec(hash)?.[1]?.toLowerCase() ?? null;
 }
 
 /** Any hash that names no page (none, #home, #top) is the today view. */

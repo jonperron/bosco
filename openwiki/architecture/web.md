@@ -159,18 +159,19 @@ the panel says so instead of offering creation.
   (`people.problem.<problem>`): a 409 is "email in use" on create, "email
   taken, or this person signs in with it" on edit, and "the new manager
   reports to this person" on a hand-over.
-- `people-panel.tsx` has loading, error and empty states, the list (each person a link to their page, with name and email), and an
-  "Add a person" form. A failed list shows a "Try again" button that
-  loads it again; focus moves to the panel heading, as the button unmounts.
-  An edit or hand-over clears the previous status notice when it starts
-  (`onAttempt`), so a failed write never sits beside an old one. It reloads the list after every successful write
-  and announces an add or a hand-over in its status line (focus then moves
-  to the panel heading, as the handed-over row is gone; after a hand-over or erase on a person's page, only the notice and the back link stay). A person who is not (or no longer) the manager's shows a "not one of your people" message. The Today cards' person links open the person's page.
-  Each person's page (`person-page.tsx`, `person-detail.tsx`) holds the 1:1s, objectives, training plan and career profile (career module), the 1:1 notes (example-notes module), a "Back to my people" link, and an inline edit or hand-over form; focus moves
-  into the form and back to its button when it closes.
-  While a write is pending, Cancel and the page's Edit and Hand over buttons
-  are disabled; a create keeps a draft typed meanwhile. Only the latest list
-  load sets the list, so a stale answer is dropped.
+- `people-panel.tsx` lists people and creates them: loading, error and empty states, the list (each person a link to their
+  page, with name and email) and an "Add a person" form. A failed list shows a "Try again" button that loads it again; focus
+  moves to the panel heading, as the button unmounts. It reloads the list after a create and announces it in its status line.
+  Only the latest list load sets the list, so a stale answer is dropped; a create keeps a draft typed meanwhile.
+- A person's page (`person-page.tsx`, `person-detail.tsx`) holds the 1:1s, objectives, training plan and career profile
+  (career module), the 1:1 notes (example-notes module), a "Back to my people" link, and an inline edit or hand-over form.
+  `person-page.tsx` loads the list and finds the person by the `#person-<id>` hash; the id is lowercased, as the API writes
+  ids, so a link pasted in capitals opens the same page. A person who is not (or no longer) the manager's shows a "not one of
+  your people" message. The Today cards' person links open the page. `person-detail.tsx` runs the writes and
+  reloads the list after every successful write (`onChanged`). After a hand-over or erase (`onGone`) only the notice and
+  the back link stay, and focus moves to the back link; an `onGone` that ends after the page moved to another person is
+  ignored. Focus moves into the form and back to its button when it closes. While a write is pending, Cancel and the
+  Edit and Hand over buttons are disabled.
 - A person's page has an "Export data" button (`export-file.ts`, `exportPerson` in
   `people-api.ts`): it calls `GET /api/people/{id}/export` through the typed
   client and downloads the answer as
