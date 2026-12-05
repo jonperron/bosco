@@ -3,7 +3,7 @@
 //! `pnpm openapi:check`. That Nest still serves its paths identically is checked on the Nest side
 //! (`apps/api/test/openapi-nest-subset.test.ts`).
 
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
 use std::collections::BTreeSet;
 
@@ -42,5 +42,25 @@ fn the_committed_contract_is_the_rust_document() {
         lines.is_empty(),
         "apps/api/openapi.json is stale: run `cargo run -p bosco-api --bin openapi`\n{}",
         lines.join("\n")
+    );
+}
+
+/// A module joins `REGISTERED_MODULES` and `openapi::document` separately: one missing from the
+/// document would be served without reaching the contract or the web client.
+#[test]
+fn every_registered_module_is_in_the_contract() {
+    let rust = bosco_api::openapi::document().unwrap();
+    let paths = rust["paths"].as_object().unwrap();
+    let missing: Vec<&str> = bosco_api::modules::REGISTERED_MODULES
+        .iter()
+        .map(|module| module.manifest().name)
+        .filter(|name| {
+            let mount = format!("/api/modules/{name}/");
+            !paths.keys().any(|path| path.starts_with(&mount))
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "registered modules with no path in openapi::document: {missing:?}"
     );
 }
