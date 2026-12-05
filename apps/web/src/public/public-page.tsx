@@ -3,19 +3,23 @@ import { useTranslation } from 'react-i18next';
 
 import LanguageSwitch from '../language-switch';
 
-const TOKEN_PATH = /^\/s\/([A-Za-z0-9_-]{43})\/?$/;
+const TOKEN_FRAGMENT = /^#([A-Za-z0-9_-]{43})$/;
 
 /**
- * A path under `/s/`: a token link a person got by mail, served without the app shell. Looser
- * than `publicTokenFromPath` on purpose: a broken link still gets the public page, never the app.
+ * `/s`, or a path under it: a token link a person got by mail (`PUBLIC_URL/s#<token>`), served
+ * without the app shell. Old or broken `/s/...` links get the public page too, never the app.
  */
 export function isPublicPath(pathname: string): boolean {
-  return pathname.startsWith('/s/');
+  return pathname === '/s' || pathname.startsWith('/s/');
 }
 
-/** The token of a `/s/<token>` path; null when it is not one the API could have made. */
-export function publicTokenFromPath(pathname: string): string | null {
-  return TOKEN_PATH.exec(pathname)?.[1] ?? null;
+/**
+ * The token of a link's fragment (`window.location.hash`); null when it is not one the API could
+ * have made. The fragment never reaches a server or a proxy log: a form posts the token in the
+ * request body, never in a path or query string.
+ */
+export function publicTokenFromHash(hash: string): string | null {
+  return TOKEN_FRAGMENT.exec(hash)?.[1] ?? null;
 }
 
 /**
@@ -39,8 +43,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * What `/s/<token>` shows until a module serves a form for it: the link leads nowhere. Surveys
- * replaces it, reading the token with `publicTokenFromPath`.
+ * What `/s` shows until a module serves a form for it: the link leads nowhere. Surveys replaces
+ * it, reading the token with `publicTokenFromHash`.
  */
 export default function PublicPage() {
   const { t } = useTranslation();

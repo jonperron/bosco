@@ -191,7 +191,7 @@ fn normalize_api_uri(uri: &Uri) -> Option<Uri> {
         .strip_suffix('/')
         .filter(|rest| !rest.is_empty())
         .unwrap_or(path);
-    // Public module routes carry case-sensitive tokens (base64url): only their prefix,
+    // Public module routes are the module's own: only their prefix,
     // `/api/public/modules/<name>`, ignores case; the rest is kept as sent.
     let is_public = trimmed
         .get(..12)
