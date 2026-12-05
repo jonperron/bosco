@@ -55,9 +55,9 @@ enabled module that handles it (career, example-notes, in `BOSCO_MODULES`
 order) on queue `bosco-module.<name>`, with up to 4 runs (the first plus 3
 retries, as Nest's `retryLimit: 3`). The pg-boss insert shortcut (user
 decision 2026-12-04) is deleted. The Rust `JobRunner` (`jobs.rs`, step 2)
-runs the rows through `Module::handle_event` and `run_job`; `serve` does not
-start it yet (step 3), so until then Nest's workers do not see these rows
-either. `CoreContract::enqueue` writes `bosco_jobs` the same way.
+runs the rows through `Module::handle_event` and `run_job`; `serve` starts it
+(step 3), and Nest's pg-boss workers never see these rows.
+`CoreContract::enqueue` writes `bosco_jobs` the same way.
 
 ## Field rules
 

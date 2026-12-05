@@ -28,7 +28,7 @@
     },
     {
       "id": "claim_c89ab190f059422f92edba8396ae9309",
-      "statement": "The person.handed-over event handler that archives 1:1s stays on Nest's pg-boss workers until R6.",
+      "statement": "The person.handed-over event handler that archives 1:1s runs on the Rust job runner over bosco_jobs (R6).",
       "evidence": [
         {
           "resource": "repo://modules/career/src/lib.rs#L89-L90",

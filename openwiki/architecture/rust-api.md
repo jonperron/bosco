@@ -387,7 +387,7 @@ finished job rows older than `JOB_RETENTION_DAYS`; pending jobs are kept.
 specs against both APIs at once. For each project (local, google) it starts Nest, then the
 Rust API, on internal ports (`E2E_PORT`+2 to +5) over the same database and env, then a
 test-only `node:http` proxy (`apps/web/e2e/mixed-proxy.ts`) on the public port. Nest goes
-first so the pg-boss schema exists before Rust queues module events. The proxy's `API_ROUTES`
+first, as in the shipped image. The proxy's `API_ROUTES`
 table sends ported routes (health, auth, manager-key, modules and career, people with import,
 export, handover and erasure, teams) and everything outside `/api` to Rust, and the rest
 of `/api` (docs) to Nest; moving a prefix is a one-line change. CI's
