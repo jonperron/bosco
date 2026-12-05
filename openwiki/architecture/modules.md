@@ -90,10 +90,11 @@ single hyphens, at most 40 characters), `version`, `rights` (`people:read`,
   graceful stop (10 s) before the core pool closes. Modules get no pg-boss
   handle (the boundary test forbids importing it) and module roles cannot
   read `pgboss`.
-- Rust migration (lot R4, until R6): the Rust handover route inserts the
-  `person.handed-over` rows itself with pg-boss's own `send` statement, in
-  the handover's transaction (`bosco-contract` `module_jobs`, see
-  [people in Rust](rust-contract-people.md)); the Nest workers run them.
+- Rust migration (lot R6 step 2): the Rust handover route writes the
+  `person.handed-over` rows into `bosco_jobs` in the handover's transaction
+  (`bosco-contract` `module_jobs`, see
+  [people in Rust](rust-contract-people.md)); the Rust `JobRunner` runs them
+  once `serve` starts it (step 3). The pg-boss shortcut is gone.
 - A disabled module has no worker and no new events; its queued jobs stay
   (retention 10 years) and run when it is enabled again.
 - Threat model: pg-boss sends `NOTIFY` with the queue name
@@ -225,8 +226,7 @@ in through `createApp`'s `registeredModules` option.
 Rust (lot R5, step 5): the crate `bosco-module-fixture` (`modules/fixture/Cargo.toml`,
 `src/*.rs`) ports it: same manifest, routes (`people`, `people/{id}`, `jobs/{personId}`,
 `notes/{personId}`, `items`, plus a fallback that proves a module's own fallback sits behind the
-core's checks), export and erase hooks; its event and job handlers stay on Nest until R6, as for
-every module. `bosco-api` takes it as a dev-dependency only, so it is not in
+core's checks), export and erase hooks; its event and job handlers (`handle_event`, `run_job`) are ported too. `bosco-api` takes it as a dev-dependency only, so it is not in
 `REGISTERED_MODULES`; deny.toml lets only `bosco-api` depend on it. Its `MIGRATIONS` constant also
 serves the erase-probe module of `crates/bosco-api/tests/person_erase/`. The test binary
 `crates/bosco-api/tests/module_contract/` ports the framework scenarios of Nest's `modules`,
@@ -277,7 +277,7 @@ The crate `bosco-module-example-notes` sits next to the TypeScript, in `modules/
 - Storage: its own `note` table through the module role (unqualified, the role's search path); the migrations stay the Drizzle ones, applied by Nest or by `bosco_core::set_up_modules`.
 - Encryption: `one_on_one_encrypt`/`one_on_one_decrypt` with the purpose `note:<id>` (Nest's `purposeOf`). `crates/bosco-api/tests/example_notes/notes.rs` opens in TypeScript a note Rust sealed, and lists in Rust a note sealed as the TypeScript module does.
 - GDPR: the export hook (the notes the exporting manager can open; the Rust export route now adds each enabled Rust module's section, and in mixed running none for the modules Nest still serves, career until its port) and the erase hook (notes about the person or written by them). No purge hook, as in Nest.
-- `person.handed-over`: declared in the manifest; the handover route publishes it into the module's pg-boss queue and Nest's workers run `ArchiveOnHandover` until R6.
+- `person.handed-over`: declared in the manifest; the handover route writes it into `bosco_jobs` and the Rust `JobRunner` runs `handle_event` (`ArchiveOnHandover`) once `serve` starts the runner (R6 step 3).
 - Note handover (step 3): an erased manager's notes move to each person's current manager, sealed again by the core, archived; a note that no longer opens goes with its row.
 
 ## Career in Rust, first part (lot R5, step 4a)
