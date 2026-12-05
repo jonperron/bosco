@@ -69,6 +69,14 @@ async fn budget_rights_rows_owner_other_manager_anonymous() {
             ("licences", &licence, json!({"name": "hijacked"})),
             ("expenses", &expense, json!({"label": "hijacked"})),
         ];
+        let snapshot = || async {
+            let mut seen = Vec::new();
+            for path in &reads {
+                seen.push(f.get(&f.owner, path).await);
+            }
+            seen
+        };
+        let before = snapshot().await;
         // The owner runs last: their deletes leave nothing for the other rows.
         for (who, token, read, deleted) in rows {
             for path in &reads {
@@ -92,6 +100,9 @@ async fn budget_rights_rows_owner_other_manager_anonymous() {
                 assert_eq!(status.as_u16(), read, "{who} PATCH {kind}");
                 let (status, _) = f.delete(&token, kind, &row["id"]).await;
                 assert_eq!(status.as_u16(), deleted, "{who} DELETE {kind}");
+            }
+            if read != 200 {
+                assert_eq!(snapshot().await, before, "{who} changed nothing");
             }
         }
         // The other manager's renewal window never shows the owner's licences.
