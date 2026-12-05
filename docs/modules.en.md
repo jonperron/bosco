@@ -200,6 +200,24 @@ startup. Modules get no queue handle, and module roles cannot read the schema
 
 ## 1:1 notes
 
+Mail (Rust contract). Right `people:email`: `find_person_email(person)`
+returns the email of a person the manager manages now, `None` otherwise.
+Right `mail`: `send_mail(person, subject, text_body)` returns `Ok(true)`
+when sent, `Ok(false)` when the person is not currently managed (nothing
+sent). Plain text; the address comes from the core, never from the module;
+the subject is one non-blank line of at most 200 characters, the body at
+most 64 KiB. Each attempt writes one `mail` audit entry (manager, person,
+module; no body) before the send, and nothing is sent if that write fails.
+A manager is limited to 100 attempts per hour (sliding window, all modules
+together, attempts the SMTP server refused included; not configurable):
+beyond it the call returns `MailRateLimited` (HTTP 429, code
+`mail_rate_limited`, `Retry-After` in seconds), writes no audit entry and
+sends nothing. A job whose handler returns it fails for good and the mail
+is dropped: re-queue it later if you still want it.
+Call it from a module job and mark the mail sent in the job's transaction,
+since jobs retry. It needs `SMTP_URL` and `SMTP_FROM`
+(see [the install guide](install.en.md)).
+
 For a note about a person, use the one-on-one calls instead of plain `encrypt` and
 `decrypt`; plain calls refuse a purpose starting with `one-on-one:`.
 

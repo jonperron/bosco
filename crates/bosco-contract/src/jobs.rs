@@ -116,6 +116,16 @@ enum RunFailure {
 }
 
 impl RunFailure {
+    /// A retry cannot help: the manager is gone for good, or their mail cap is reached (the
+    /// backoff retries would all land inside the hour and only spend attempts).
+    fn is_final(&self) -> bool {
+        matches!(
+            self,
+            Self::ManagerGone
+                | Self::Module(ModuleError::Contract(ContractError::MailRateLimited { .. }))
+        )
+    }
+
     fn describe(&self) -> String {
         match self {
             Self::Malformed => "MalformedJob: Malformed job data.".to_owned(),
@@ -295,8 +305,7 @@ impl Runner {
             Ok(()) => jobs::complete(self.services.pool(), &job).await,
             Err(failure) => {
                 let described = failure.describe();
-                // The manager is gone for good: a retry cannot bring them back.
-                let recorded = if matches!(failure, RunFailure::ManagerGone) {
+                let recorded = if failure.is_final() {
                     jobs::fail_for_good(self.services.pool(), &job, &described).await
                 } else {
                     jobs::fail(self.services.pool(), &job, &described).await
@@ -414,7 +423,26 @@ enum Work<'a> {
 mod tests {
     use time::macros::{datetime, time};
 
-    use super::next_daily_run;
+    use super::{ContractError, RunFailure, next_daily_run};
+
+    #[test]
+    fn a_gone_manager_and_a_mail_cap_fail_the_job_for_good_other_failures_retry() {
+        let limited = ContractError::MailRateLimited {
+            retry_after_seconds: 60,
+        };
+        for (failure, expected, case) in [
+            (RunFailure::ManagerGone, true, "manager gone"),
+            (RunFailure::Module(limited.into()), true, "mail cap"),
+            (
+                RunFailure::Module(ContractError::MailFailed.into()),
+                false,
+                "mail failed",
+            ),
+            (RunFailure::TimedOut, false, "timed out"),
+        ] {
+            assert_eq!(failure.is_final(), expected, "{case}");
+        }
+    }
 
     #[test]
     fn the_next_daily_run_is_the_first_one_strictly_after_now_in_utc() {

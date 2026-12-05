@@ -16,6 +16,15 @@ axum = "0.8.9"
 base64 = "0.22"
 bosco-crypto = { path = "../bosco-crypto" }
 bosco-db = { path = "../bosco-db" }
+# MIT: the core's outbound SMTP mail, rustls (ring) with the platform's root certificates.
+lettre = { version = "0.11.25", default-features = false, features = [
+  "builder",
+  "hostname",
+  "ring",
+  "rustls-native-certs",
+  "smtp-transport",
+  "tokio1-rustls",
+] }
 getrandom = "0.4"
 regex = "1"
 # The GDPR export document is serialised here (Serialize only: a proof never deserialises).
@@ -29,6 +38,7 @@ time = "0.3"
 # sqlx's runtime).
 tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 tracing = "0.1.44"
+url = "2"
 uuid = { version = "1", features = ["serde"] }
 
 [features]

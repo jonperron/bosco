@@ -86,6 +86,11 @@ Then edit `.env`:
     time-bounded; `tasks` purges done tasks older than the retention.
   - `JOB_RETENTION_DAYS`: days the job queue keeps finished jobs, 7 by
     default, cannot be `off` (job payloads name people by id).
+  - `SMTP_URL` and `SMTP_FROM`: optional, set both or neither. The relay
+    modules send mail through (`mail` right). TLS only: `smtps://` or
+    `smtp://...?tls=required`; plain `smtp://` only to a loopback relay.
+    Percent-encode the user and password in the URL. The API refuses to
+    start if an enabled module declares `mail` and they are unset.
 
 Upgrading: an existing install starts deleting audit entries older than 365
 days at the next purge. Set `AUDIT_LOG_RETENTION_DAYS=off` to keep them.

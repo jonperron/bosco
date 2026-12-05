@@ -30,7 +30,12 @@ allow = [
 confidence-threshold = 0.93
 # libFuzzer is NCSA (permissive, Apache-2.0-compatible); only the fuzz crate uses it, never
 # shipped (crates/bosco-crypto/fuzz, checked by the CI fuzz job)
-exceptions = [{ allow = ["NCSA"], crate = "libfuzzer-sys" }]
+# quoted_printable (lettre's message builder, outbound mail) is 0BSD: public-domain
+# equivalent, Apache-2.0-compatible; allowed for that crate only.
+exceptions = [
+  { allow = ["NCSA"], crate = "libfuzzer-sys" },
+  { allow = ["0BSD"], crate = "quoted_printable" },
+]
 unused-license-exception = "allow"
 # the list is set ahead of the axum/tokio/sqlx dependencies of later lots
 unused-allowed-license = "allow"

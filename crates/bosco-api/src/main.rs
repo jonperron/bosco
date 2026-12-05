@@ -14,7 +14,8 @@ use bosco_api::config::{Env, EnvValidationError, load_env_from};
 use bosco_api::jobs::{start_job_runner, stop_on};
 use bosco_api::logging::init_logging;
 use bosco_api::modules::{
-    EnabledModules, REGISTERED_MODULES, assert_module_retention, resolve_enabled_modules,
+    EnabledModules, REGISTERED_MODULES, assert_module_mail, assert_module_retention,
+    resolve_enabled_modules,
 };
 use bosco_api::serve::{HEADER_READ_TIMEOUT, SHUTDOWN_GRACE, serve};
 use bosco_api::session::{AuthMode, AuthState, WriteLimiter};
@@ -102,6 +103,7 @@ async fn run() -> Result<(), StartupError> {
     let web_dist = resolve_web_dist(env.web_dist.as_deref()).map_err(StartupError::WebDist)?;
     let enabled = resolve_enabled_modules(REGISTERED_MODULES, &env.modules)?;
     assert_module_retention(REGISTERED_MODULES, &env.module_retention_days)?;
+    assert_module_mail(&enabled, env.mailer.is_some())?;
     let auth = connect_auth(&env).await?;
     // After the core migrations, as Nest's startEnabledModules.
     set_up_modules(&auth.pool, &env.database_url, REGISTERED_MODULES, &enabled).await?;
@@ -127,6 +129,7 @@ async fn run() -> Result<(), StartupError> {
         modules,
         currency: env.currency.clone(),
         master_key,
+        mailer: env.mailer.clone(),
         trusted_proxies: env.trusted_proxies.clone(),
     });
     let listener = listen(&env).await.map_err(|source| StartupError::Listen {

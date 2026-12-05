@@ -13,7 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 
 /// Number of files in `crates/bosco-db/migrations`.
-pub const MIGRATION_COUNT: i64 = 15;
+pub const MIGRATION_COUNT: i64 = 16;
 
 fn base_url() -> String {
     std::env::var("DATABASE_URL")
