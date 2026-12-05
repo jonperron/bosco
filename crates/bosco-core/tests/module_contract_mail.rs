@@ -310,3 +310,139 @@ async fn mail_refuses_bad_input_a_missing_server_and_reports_a_refusal_without_i
     })
     .await;
 }
+
+/// Stores `count` `mail` entries by `actor`, stamped `age` ago (a Postgres interval).
+async fn insert_mail_entries(pool: &PgPool, actor: Uuid, count: i32, age: &str) {
+    sqlx::query(
+        "insert into core.audit_log (occurred_at, actor_person_id, action, module)
+         select now() - $3::interval, $1, 'mail', 'mail-test' from generate_series(1, $2)",
+    )
+    .bind(actor)
+    .bind(count)
+    .bind(age)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// `mail` entries by `actor` in the last hour.
+async fn mails_in_the_last_hour(pool: &PgPool, actor: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "select count(*) from core.audit_log where action = 'mail' and actor_person_id = $1
+           and occurred_at > now() - interval '1 hour'",
+    )
+    .bind(actor)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn mail_is_capped_at_100_per_manager_over_a_sliding_hour() {
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        let rights = RightsService::new(pool.clone(), false);
+        let (address, mails) = start_sink(false).await;
+        let core = services(&pool, Some(mailer(address))).contract(
+            &WITH_RIGHTS,
+            fixture.manager(&rights, Actor::Current).await.unwrap(),
+        );
+        let current = fixture.person(Actor::Current).0;
+        let target = fixture.target;
+
+        // Another manager's full hour does not count; nor does an entry older than an hour.
+        insert_mail_entries(&pool, fixture.person(Actor::Other).0, 100, "10 minutes").await;
+        insert_mail_entries(&pool, current, 1, "61 minutes").await;
+        insert_mail_entries(&pool, current, 98, "30 minutes").await;
+        insert_mail_entries(&pool, current, 1, "20 minutes").await;
+
+        let result = core.send_mail(target, "Subject", "Body").await;
+        assert!(matches!(result, Ok(true)), "100th mail: {result:?}");
+        let result = core.send_mail(target, "Subject", "Body").await;
+        match result {
+            // The 30-minute-old entries leave the window first.
+            Err(ContractError::MailRateLimited {
+                retry_after_seconds,
+            }) => assert!(
+                (1700..=1800).contains(&retry_after_seconds),
+                "retry after {retry_after_seconds}"
+            ),
+            other => panic!("101st mail: {other:?}"),
+        }
+        assert_eq!(mails.lock().unwrap().len(), 1, "only the 100th mail left");
+        assert_eq!(
+            mails_in_the_last_hour(&pool, current).await,
+            100,
+            "a refused mail is not audited"
+        );
+
+        // An hour later for the 98 oldest: the window slides and slots free up.
+        sqlx::query(
+            "update core.audit_log set occurred_at = occurred_at - interval '31 minutes'
+             where actor_person_id = $1 and occurred_at < now() - interval '25 minutes'",
+        )
+        .bind(current)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let result = core.send_mail(target, "Subject", "Body").await;
+        assert!(
+            matches!(result, Ok(true)),
+            "after the window slid: {result:?}"
+        );
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn concurrent_mails_cannot_both_take_the_last_slot() {
+    const SENDERS: usize = 8;
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        let rights = RightsService::new(pool.clone(), false);
+        let (address, mails) = start_sink(false).await;
+        let core = services(&pool, Some(mailer(address))).contract(
+            &WITH_RIGHTS,
+            fixture.manager(&rights, Actor::Current).await.unwrap(),
+        );
+        let current = fixture.person(Actor::Current).0;
+        let target = fixture.target;
+        insert_mail_entries(&pool, current, 99, "5 minutes").await;
+
+        // Open the connections first, so the sends race each other rather than the pool.
+        let mut warm = tokio::task::JoinSet::new();
+        for _ in 0..SENDERS {
+            let pool = pool.clone();
+            warm.spawn(async move { sqlx::query("select pg_sleep(0.1)").execute(&pool).await });
+        }
+        while let Some(warmed) = warm.join_next().await {
+            warmed.unwrap().unwrap();
+        }
+        let mut sends = tokio::task::JoinSet::new();
+        for _ in 0..SENDERS {
+            let core = core.clone();
+            sends.spawn(async move { core.send_mail(target, "Subject", "Body").await });
+        }
+        let results = sends.join_all().await;
+        let sent = results
+            .iter()
+            .filter(|result| matches!(result, Ok(true)))
+            .count();
+        let limited = results
+            .iter()
+            .filter(|result| matches!(result, Err(ContractError::MailRateLimited { .. })))
+            .count();
+        assert_eq!(
+            (sent, limited),
+            (1, SENDERS - 1),
+            "one slot left: {results:?}"
+        );
+        assert_eq!(mails.lock().unwrap().len(), 1, "one mail left");
+        assert_eq!(
+            mails_in_the_last_hour(&pool, current).await,
+            100,
+            "audit entries"
+        );
+    })
+    .await;
+}

@@ -1,6 +1,6 @@
 //! The audit log (port of `packages/db/src/audit-log.ts`): append-only, stamped by the database.
 
-use sqlx::PgExecutor;
+use sqlx::{PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -122,4 +122,70 @@ pub async fn delete_audit_entries_before(
         .execute(executor)
         .await?;
     Ok(deleted.rows_affected())
+}
+
+/// Most `mail` entries one manager may have in the last hour ([`append_mail_entry`]).
+pub const MAIL_LIMIT_PER_HOUR: i64 = 100;
+
+/// What [`append_mail_entry`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MailSlot {
+    /// The entry is stored: the mail may go.
+    Taken,
+    /// Nothing stored: the manager already has [`MAIL_LIMIT_PER_HOUR`] entries in the last
+    /// hour. A slot frees in about `retry_after_seconds` (at least 1).
+    Full { retry_after_seconds: u64 },
+}
+
+/// Appends a `mail` entry by `manager` about `person` for `module`, unless the manager already
+/// has [`MAIL_LIMIT_PER_HOUR`] of them in the last hour. Counted from the audit log under a
+/// per-manager lock held until commit, so the cap holds across instances and two concurrent
+/// calls cannot both take the last slot.
+pub async fn append_mail_entry(
+    pool: &PgPool,
+    manager: Uuid,
+    person: Uuid,
+    module: &str,
+) -> Result<MailSlot, DriverError> {
+    let mut tx = pool.begin().await?;
+    // The lock covers a count and an insert: a short bound is plenty.
+    sqlx::query!("set local lock_timeout = '5s'")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!(
+        "select pg_advisory_xact_lock(hashtext('bosco.mail'), hashtext($1::text))",
+        manager.to_string(),
+    )
+    .execute(&mut *tx)
+    .await?;
+    // The newest entry that would be pushed out if this one were stored: it decides the wait.
+    let blocking = sqlx::query_scalar!(
+        r#"select ceil(extract(epoch from occurred_at + interval '1 hour' - now()))::bigint as "wait!"
+           from core.audit_log
+           where action = 'mail' and actor_person_id = $1
+             and occurred_at > now() - interval '1 hour'
+           order by occurred_at desc
+           offset $2::bigint - 1 limit 1"#,
+        manager,
+        MAIL_LIMIT_PER_HOUR,
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    // Dropping `tx` rolls it back.
+    if let Some(wait) = blocking {
+        let retry_after_seconds = u64::try_from(wait).unwrap_or(0).max(1);
+        return Ok(MailSlot::Full {
+            retry_after_seconds,
+        });
+    }
+    let entry = AuditEntry {
+        actor_person_id: Some(manager),
+        action: AuditAction::Mail,
+        subject_person_id: Some(person),
+        module: Some(module.to_owned()),
+        purpose: None,
+    };
+    append_audit_entry(&mut *tx, &entry).await?;
+    tx.commit().await?;
+    Ok(MailSlot::Taken)
 }

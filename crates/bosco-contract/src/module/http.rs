@@ -122,6 +122,7 @@ fn kind(error: &ContractError) -> &'static str {
         ContractError::MailInvalid => "mail_invalid",
         ContractError::MailRejected => "mail_rejected",
         ContractError::MailFailed => "mail_failed",
+        ContractError::MailRateLimited { .. } => "mail_rate_limited",
     }
 }
 
@@ -155,6 +156,19 @@ impl IntoResponse for ContractError {
                 }
                 None => contract_failure(&Self::Key(key)),
             },
+            Self::MailRateLimited {
+                retry_after_seconds,
+            } => {
+                tracing::warn!("module call refused: mail_rate_limited");
+                let message = self.to_string();
+                let body =
+                    json!({ "code": "mail_rate_limited", "message": message, "statusCode": 429 });
+                let mut response = (StatusCode::TOO_MANY_REQUESTS, Json(body)).into_response();
+                response
+                    .headers_mut()
+                    .insert(RETRY_AFTER, retry_after_seconds.into());
+                response
+            }
             other => contract_failure(&other),
         }
     }
@@ -431,5 +445,17 @@ mod tests {
         let (status, body) = answer(response).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "busy");
         assert_eq!(body["code"], "master_key_busy", "busy");
+    }
+
+    #[tokio::test]
+    async fn a_mail_rate_limit_is_a_429_with_retry_after() {
+        let error = ContractError::MailRateLimited {
+            retry_after_seconds: 42,
+        };
+        let response = error.into_response();
+        assert_eq!(response.headers()[RETRY_AFTER], "42", "retry after");
+        let (status, body) = answer(response).await;
+        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "status");
+        assert_eq!(body["code"], "mail_rate_limited", "code");
     }
 }

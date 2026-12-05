@@ -2,7 +2,8 @@
 //! manager manages now, at the address core holds; a module never passes an address.
 
 use bosco_db::access;
-use bosco_db::audit_log::{AuditAction, AuditEntry, append_audit_entry};
+pub use bosco_db::audit_log::MAIL_LIMIT_PER_HOUR;
+use bosco_db::audit_log::{MailSlot, append_mail_entry};
 
 use super::{ContractError, CoreContract, is_blank};
 use crate::PersonId;
@@ -34,7 +35,9 @@ impl CoreContract {
     /// leaves without a trace. Call it from a job (retried): mark the mail sent in the same
     /// transaction as the job's success. The attachment is checked outside the people-writes
     /// lock (an SMTP exchange is too long to hold it): a handover landing during the call can
-    /// still let this one, audited, mail out. Needs `mail`.
+    /// still let this one, audited, mail out. At most [`MAIL_LIMIT_PER_HOUR`] attempts per
+    /// manager in any hour, all modules and instances together: past it,
+    /// [`ContractError::MailRateLimited`], nothing audited or sent. Needs `mail`.
     pub async fn send_mail(
         &self,
         person: PersonId,
@@ -60,17 +63,20 @@ impl CoreContract {
         let Some(found) = access::find_managed_person(pool, manager, person.0).await? else {
             return Ok(false);
         };
-        let entry = AuditEntry {
-            actor_person_id: Some(manager),
-            action: AuditAction::Mail,
-            subject_person_id: Some(person.0),
-            module: Some(self.module.name.to_owned()),
-            purpose: None,
-        };
-        if let Err(error) = append_audit_entry(pool, &entry).await {
-            let code = error.code().unwrap_or_else(|| "unknown".to_owned());
-            tracing::error!("Audit write failed: {code}");
-            return Err(ContractError::AuditUnavailable);
+        match append_mail_entry(pool, manager, person.0, self.module.name).await {
+            Ok(MailSlot::Taken) => {}
+            Ok(MailSlot::Full {
+                retry_after_seconds,
+            }) => {
+                return Err(ContractError::MailRateLimited {
+                    retry_after_seconds,
+                });
+            }
+            Err(error) => {
+                let code = error.code().unwrap_or_else(|| "unknown".to_owned());
+                tracing::error!("Audit write failed: {code}");
+                return Err(ContractError::AuditUnavailable);
+            }
         }
         mailer
             .send(&found.email, subject, text_body)

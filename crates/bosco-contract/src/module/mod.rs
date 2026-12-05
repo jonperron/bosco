@@ -30,9 +30,9 @@ use crate::PersonId;
 use crate::people::PersonHandedOver;
 
 pub use contract::{
-    ContractError, ContractPerson, ContractTeam, CoreContract, MAX_JOB_DATA_BYTES,
-    MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH, MAX_PURPOSE_LENGTH, ManagedContractPerson,
-    ManagerHold, ModuleServices, OneOnOneNote, one_on_one_purpose,
+    ContractError, ContractPerson, ContractTeam, CoreContract, MAIL_LIMIT_PER_HOUR,
+    MAX_JOB_DATA_BYTES, MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH, MAX_PURPOSE_LENGTH,
+    ManagedContractPerson, ManagerHold, ModuleServices, OneOnOneNote, one_on_one_purpose,
 };
 pub(crate) use handover::ResealFailure;
 pub use handover::{ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne};

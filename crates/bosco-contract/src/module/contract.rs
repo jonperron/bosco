@@ -29,7 +29,7 @@ use crate::rights::ArchivedOneOnOne;
 use crate::{KeyError, ManagerContext, ManagerKeys, PersonId, RightsError, RightsService, TeamId};
 
 mod mail;
-pub use mail::{MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH};
+pub use mail::{MAIL_LIMIT_PER_HOUR, MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH};
 
 /// Longest purpose `encrypt` and `decrypt` accept, in UTF-16 code units as in Nest (the audit
 /// log keeps it past a person's erasure, so it stays short; `note:<uuid>` fits).
@@ -108,6 +108,10 @@ pub enum ContractError {
     /// The mail server could not be reached or deferred the mail; a job retry may succeed.
     #[error("The mail could not be sent.")]
     MailFailed,
+    /// Nothing sent or audited: the manager made [`MAIL_LIMIT_PER_HOUR`] mail attempts in the
+    /// last hour. HTTP 429 with `Retry-After`; a job fails without retrying.
+    #[error("Too many mails were sent in the last hour; try again later.")]
+    MailRateLimited { retry_after_seconds: u64 },
 }
 
 impl From<KeyError> for ContractError {
