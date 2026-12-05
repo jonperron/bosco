@@ -62,6 +62,8 @@ CREATE TABLE "licence" (
 --> statement-breakpoint
 CREATE INDEX "licence_team_year_idx" ON "licence" ("team_id", "year");
 --> statement-breakpoint
+CREATE INDEX "licence_team_renews_idx" ON "licence" ("team_id", "renews_on");
+--> statement-breakpoint
 CREATE TABLE "expense" (
   "id" uuid PRIMARY KEY,
   "team_id" uuid NOT NULL,
@@ -78,3 +80,12 @@ CREATE TABLE "expense" (
 );
 --> statement-breakpoint
 CREATE INDEX "expense_team_spent_idx" ON "expense" ("team_id", "spent_on");
+--> statement-breakpoint
+-- The manager's erasure deletes by manager_id.
+CREATE INDEX "allocation_manager_idx" ON "allocation" ("manager_id");
+--> statement-breakpoint
+CREATE INDEX "position_manager_idx" ON "position" ("manager_id");
+--> statement-breakpoint
+CREATE INDEX "licence_manager_idx" ON "licence" ("manager_id");
+--> statement-breakpoint
+CREATE INDEX "expense_manager_idx" ON "expense" ("manager_id");

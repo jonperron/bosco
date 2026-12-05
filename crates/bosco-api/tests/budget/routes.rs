@@ -393,6 +393,13 @@ async fn expenses_crud() {
         ] {
             let (status, _) = f.send(Method::PATCH, &f.owner, &item, broken.clone()).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "{broken}");
+            let (_, listed) = f
+                .get(&f.owner, &format!("/expenses?team={}&year=2027", f.team))
+                .await;
+            assert!(
+                listed.as_array().unwrap().contains(&changed),
+                "{broken} left the expense as it was: {listed}"
+            );
         }
         let (status, _) = f.delete(&f.owner, "expenses", &first["id"]).await;
         assert_eq!(status, StatusCode::NO_CONTENT, "deleted");
