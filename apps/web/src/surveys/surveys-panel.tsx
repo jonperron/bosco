@@ -44,6 +44,8 @@ export default function SurveysPanel() {
   const [people, setPeople] = useState<Person[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [peopleProblem, setPeopleProblem] = useState<Problem | null>(null);
+  // Saving filters the recipients against the people: never before they have loaded.
+  const [peopleReady, setPeopleReady] = useState(false);
   const [problem, setProblem] = useState<{ action: Action; problem: SurveyProblem } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -80,9 +82,11 @@ export default function SurveysPanel() {
   const latestPeople = useRef(0);
   const reloadPeople = useCallback(async () => {
     const current = ++latestPeople.current;
+    setPeopleReady(false);
     const [loadedPeople, loadedTeams] = await Promise.all([loadPeople(), loadTeams()]);
     if (current !== latestPeople.current) return;
     setPeople(loadedPeople.kind === 'loaded' ? loadedPeople.people : []);
+    setPeopleReady(loadedPeople.kind === 'loaded');
     setTeams(loadedTeams.kind === 'loaded' ? loadedTeams.teams : []);
     const failed = [loadedPeople, loadedTeams].find((each) => each.kind === 'failed');
     setPeopleProblem(failed?.kind === 'failed' ? failed.problem : null);
@@ -95,6 +99,12 @@ export default function SurveysPanel() {
     };
   }, [editing, reloadPeople]);
 
+  // The survey on screen now: an action that lands after another pick leaves that pick alone.
+  const selection = useRef(selectedId);
+  useEffect(() => {
+    selection.current = selectedId;
+  }, [selectedId]);
+
   async function run(action: Action, call: () => Promise<SurveyWrite>): Promise<SurveyWrite> {
     setBusy(true);
     const outcome = await call();
@@ -106,10 +116,11 @@ export default function SurveysPanel() {
 
   async function save(fields: SurveyFields) {
     const id = editing === 'draft' ? selectedId : null;
+    const started = selectedId;
     const outcome = await run('save', () =>
       id === null ? createSurvey(fields) : updateSurvey(id, fields),
     );
-    if (outcome.kind !== 'saved') return;
+    if (outcome.kind !== 'saved' || selection.current !== started) return;
     setEditing(null);
     const savedId = outcome.survey?.id ?? id;
     if (savedId === selectedId && savedId !== null) void reloadDetail(savedId);
@@ -120,6 +131,7 @@ export default function SurveysPanel() {
     if (selectedId === null) return;
     const id = selectedId;
     const outcome = await run(action, () => call(id));
+    if (selection.current !== id) return;
     if (action === 'delete' && outcome.kind === 'saved') setSelectedId(null);
     else void reloadDetail(id);
   }
@@ -206,7 +218,7 @@ export default function SurveysPanel() {
           loadTeamMembers={loadTeamMembers}
           onSave={(fields) => void save(fields)}
           onCancel={() => setEditing(null)}
-          busy={busy}
+          busy={busy || !peopleReady}
         />
       )}
 
