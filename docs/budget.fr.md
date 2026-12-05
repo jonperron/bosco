@@ -73,4 +73,26 @@ Budget y renvoie par un lien et n'affiche aucun montant de formation.
 - Une équipe ne change jamais de propriétaire dans le cœur : rien à passer.
 - Pas de purge, pas de jobs.
 
-La page web est documentée avec la tranche web.
+## Page
+
+Ouvrir `#budget` (entrée « Budget » de la barre latérale, seulement quand le
+module `budget` est activé ; sinon l'adresse retombe sur la vue du jour).
+Choisir une équipe (les vôtres ; sans équipe, un lien vers la page Équipes) et
+une année (de 2000 à 2100, l'année en cours par défaut).
+
+- Vue d'ensemble : une ligne pour les postes, les licences et les dépenses,
+  avec le montant alloué (à saisir puis Enregistrer), le prévu ou dépensé (un
+  bouton qui ouvre dessous les lignes qu'il additionne) et le reste, qui peut
+  être négatif. Une ligne Total la clôt ; la ligne des effectifs montre aussi
+  le nombre de membres de l'équipe et les postes ouverts.
+- Formation : aucun montant ici. Avec le module career, un lien mène à la page
+  Équipes, où le budget formation de chaque équipe est tenu ; sinon, la ligne
+  indique que career est désactivé.
+- Lignes, une section à la fois, avec liste, ajout, modification et
+  suppression : postes ouverts (intitulé, mois de début, coût annuel estimé,
+  état), licences (nom, éditeur, sièges, coût unitaire, facturation mensuelle
+  ou annuelle, date de renouvellement facultative) et dépenses (date,
+  libellé, catégorie, montant ; les catégories proposent celles déjà utilisées
+  par l'équipe). Les montants se saisissent dans la devise de l'installation.
+- Accueil : une carte « Licences à renouveler » liste les licences de toutes
+  vos équipes qui se renouvellent sous 30 jours, chacune renvoyant vers la page.

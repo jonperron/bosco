@@ -81,6 +81,13 @@ vi.mock('../src/tasks/tasks-panel', () => ({
 vi.mock('../src/surveys/surveys-panel', () => ({
   default: () => <section aria-label="surveys-panel" />,
 }));
+// And for the budget module's card and screen (budget.test.tsx).
+vi.mock('../src/budget/renewals-card', () => ({
+  default: () => <section aria-label="budget-renewals" />,
+}));
+vi.mock('../src/budget/budget-panel', () => ({
+  default: () => <section aria-label="budget-panel" />,
+}));
 // And for the teams panel (teams-panel.test.tsx).
 vi.mock('../src/teams/teams-panel', () => ({
   default: () => <section aria-label="teams-panel" />,
@@ -480,6 +487,30 @@ describe('HomePage plan builder page', () => {
     await goTo('#tasks');
     expect(screen.queryByRole('region', { name: 'tasks-panel' }) !== null).toBe(shown);
     expect(screen.queryByRole('region', { name: 'today-tasks' })).toBeNull();
+  });
+
+  it.each([
+    [['budget'], true],
+    [['tasks'], false],
+  ])('with modules %j, shows the budget card and screen: %s', async (enabled, shown) => {
+    mocks.get.mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === '/api/modules'
+          ? { data: { enabled }, error: undefined }
+          : { data: { status: 'ok', version: '0.0.1', uptimeSeconds: 12 }, error: undefined },
+      )) as never);
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/modules'));
+    if (shown) await screen.findByRole('region', { name: 'budget-renewals' });
+    expect(screen.queryByRole('region', { name: 'budget-renewals' }) !== null).toBe(shown);
+    expect(screen.queryByRole('link', { name: /^Budget$/ }) !== null).toBe(shown);
+    // Without the module, #budget falls back to the today view.
+    await goTo('#budget');
+    expect(screen.queryByRole('region', { name: 'budget-panel' }) !== null).toBe(shown);
+    expect(screen.queryByRole('region', { name: 'budget-renewals' })).toBeNull();
   });
 });
 

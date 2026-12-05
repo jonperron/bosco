@@ -47,11 +47,22 @@ when unset. `expenseCategories` = the team's distinct earlier categories.
 
 ## Training, GDPR, handover
 
-- Training stays in career; the web page will link to it, no amount in budget.
+- Training stays in career; the web page links to it, no amount in budget.
 - No export section: no row names a person. Erasing a manager deletes the rows
   they wrote; free text naming someone is not erased.
 - Teams never change owner in the core, so no handover event. No purge, no
   jobs.
+
+## Web
+
+`apps/web/src/budget/`, page `#budget`, sidebar entry and home card only when
+the module is enabled. `budget-api.ts` (typed client calls), `budget-panel.tsx`
+(team and year pickers, overview, allocation form), `row-kinds.ts` (the three
+row kinds: fields, columns, body), `row-section.tsx` (generic list and form),
+`renewals-card.tsx` (home card, licences renewing in the next 30 days),
+`budget.css`. The Training row never calls career's API: it links to `#teams`
+when career runs. Tests: `apps/web/test/budget.test.tsx`,
+`apps/web/e2e/budget.spec.ts`. An `openwiki --update` would refresh the claims.
 
 ## Tests
 

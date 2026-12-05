@@ -69,4 +69,25 @@ links to it and shows no training amount.
 - Teams never change owner in the core, so there is nothing to hand over.
 - No purge, no jobs.
 
-The web page is documented with the web slice.
+## Page
+
+Open `#budget` (sidebar entry "Budget", only when the `budget` module is
+enabled; otherwise the address falls back to the Today view). Pick a team (your
+own teams; with none, a link to the Teams page) and a year (2000 to 2100,
+current year by default).
+
+- Overview: one line per headcount, licences and expenses with the allocated
+  amount (type it and Save), the planned or spent amount (a button that opens
+  the rows it sums below) and what is left, which may be negative. A Total row
+  closes it; the headcount line also shows the team's member count and open
+  positions.
+- Training: no amount here. With the career module on, it links to the Teams
+  page, where each team's training budget is kept; otherwise it says career is
+  off.
+- Rows, one section at a time, each with list, add, edit and delete: open
+  positions (title, start month, yearly cost estimate, state), licences (name,
+  vendor, seats, unit cost, monthly or yearly billing, optional renewal date)
+  and expenses (date, label, category, amount; categories suggest the team's
+  earlier ones). Amounts are typed in the install currency.
+- Home: a "Licences to renew" card lists the licences of all your teams that
+  renew within 30 days, each linking to the page.

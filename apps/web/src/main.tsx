@@ -9,6 +9,7 @@ import './rows.css';
 import './teams/teams.css';
 import './tasks/tasks.css';
 import './surveys/surveys.css';
+import './budget/budget.css';
 import Root from './root';
 import './i18n';
 

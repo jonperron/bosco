@@ -2,13 +2,22 @@ import { useSyncExternalStore } from 'react';
 
 /** The screens of the app, one per URL hash: each is its own page, not a section of one. */
 export type Page =
-  'home' | 'people' | 'person' | 'teams' | 'tasks' | 'surveys' | 'plan-builder' | 'settings';
+  | 'home'
+  | 'people'
+  | 'person'
+  | 'teams'
+  | 'tasks'
+  | 'surveys'
+  | 'budget'
+  | 'plan-builder'
+  | 'settings';
 
 const PAGE_BY_HASH: Readonly<Record<string, Page>> = {
   '#people': 'people',
   '#teams': 'teams',
   '#tasks': 'tasks',
   '#surveys': 'surveys',
+  '#budget': 'budget',
   '#plan-builder': 'plan-builder',
   '#settings': 'settings',
   // The key screen moved into settings; old links and saved return hashes still land there.

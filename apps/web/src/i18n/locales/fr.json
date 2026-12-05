@@ -769,5 +769,139 @@
       },
       "loadFailed": "Impossible de charger le questionnaire. Réessayez."
     }
+  },
+  "budget": {
+    "title": "Budget",
+    "loading": "Chargement du budget…",
+    "retry": "Réessayer",
+    "team": "Équipe",
+    "year": "Année",
+    "noTeam": "Le budget se tient par équipe, et vous n’avez pas encore d’équipe.",
+    "createTeam": "Créer une équipe sur la page Équipes",
+    "overview": "Budget {{year}}, {{team}}",
+    "column": {
+      "line": "Ligne",
+      "allocated": "Alloué",
+      "used": "Prévu ou dépensé",
+      "left": "Reste"
+    },
+    "line": {
+      "headcount": "Effectifs",
+      "licences": "Licences",
+      "expenses": "Dépenses",
+      "total": "Total",
+      "training": "Formation"
+    },
+    "headcount": "{{members}}, {{positions}}",
+    "members_one": "{{count}} membre",
+    "members_other": "{{count}} membres",
+    "openPositions_one": "{{count}} poste ouvert",
+    "openPositions_other": "{{count}} postes ouverts",
+    "showRows": "{{amount}}, voir les lignes {{line}}",
+    "training": {
+      "link": "La formation a son propre budget dans Carrière : ouvrez une équipe sur la page Équipes",
+      "off": "Les budgets de formation sont dans le module carrière, qui n’est pas activé."
+    },
+    "allocation": {
+      "field": "Alloué, {{line}} ({{currency}})",
+      "save": "Enregistrer {{line}}",
+      "saved": "Allocation enregistrée."
+    },
+    "badAmount": "Saisissez un montant comme 1200 ou 1200,50.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "actions": "Actions",
+    "edit": "Modifier {{name}}",
+    "editShort": "Modifier",
+    "delete": "Supprimer {{name}}",
+    "deleteShort": "Supprimer",
+    "positions": {
+      "title": "Postes ouverts",
+      "add": "Ajouter un poste",
+      "new": "Nouveau poste",
+      "editTitle": "Modifier le poste",
+      "none": "Aucun poste pour {{year}} pour l’instant.",
+      "field": {
+        "title": "Intitulé",
+        "startsOn": "Mois d’arrivée",
+        "yearlyCostCents": "Coût annuel estimé ({{currency}})",
+        "state": "État"
+      },
+      "column": {
+        "title": "Intitulé",
+        "startsOn": "Arrivée",
+        "yearlyCostCents": "Coût annuel",
+        "state": "État"
+      },
+      "state": {
+        "open": "Ouvert",
+        "filled": "Pourvu",
+        "cancelled": "Annulé"
+      }
+    },
+    "licences": {
+      "title": "Licences",
+      "add": "Ajouter une licence",
+      "new": "Nouvelle licence",
+      "editTitle": "Modifier la licence",
+      "none": "Aucune licence pour {{year}} pour l’instant.",
+      "field": {
+        "name": "Nom",
+        "vendor": "Éditeur (facultatif)",
+        "seats": "Postes",
+        "unitCostCents": "Coût unitaire ({{currency}})",
+        "billing": "Facturation",
+        "renewsOn": "Renouvellement le (facultatif)"
+      },
+      "column": {
+        "name": "Nom",
+        "vendor": "Éditeur",
+        "seats": "Postes",
+        "unitCostCents": "Coût unitaire",
+        "billing": "Facturation",
+        "renewsOn": "Renouvellement",
+        "yearlyCostCents": "Coût annuel"
+      },
+      "billing": {
+        "monthly": "Mensuelle",
+        "yearly": "Annuelle"
+      }
+    },
+    "expenses": {
+      "title": "Dépenses",
+      "add": "Ajouter une dépense",
+      "new": "Nouvelle dépense",
+      "editTitle": "Modifier la dépense",
+      "none": "Aucune dépense pour {{year}} pour l’instant.",
+      "field": {
+        "spentOn": "Date",
+        "label": "Libellé",
+        "category": "Catégorie (facultative)",
+        "amountCents": "Montant ({{currency}})"
+      },
+      "column": {
+        "spentOn": "Date",
+        "label": "Libellé",
+        "category": "Catégorie",
+        "amountCents": "Montant"
+      }
+    },
+    "renewals": {
+      "title": "Licences à renouveler",
+      "all": "Budget",
+      "failed": "Impossible de charger les licences à renouveler.",
+      "none": "Aucune licence ne se renouvelle dans les {{days}} prochains jours.",
+      "item": "{{name}} ({{team}}) se renouvelle le {{date}}"
+    },
+    "problem": {
+      "invalid": "Vérifiez les champs : une valeur manque ou sort des limites.",
+      "signedOut": "Connectez-vous pour voir votre budget.",
+      "notLinked": "Votre compte n’est pas encore lié à une personne. Reconnectez-vous.",
+      "notFound": "Cette équipe ou cette ligne n’est plus la vôtre.",
+      "conflict": "Cela entre en conflit avec un autre enregistrement.",
+      "notEligible": "Cette action n’est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez."
+    }
   }
 }
