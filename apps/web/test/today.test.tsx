@@ -171,6 +171,23 @@ describe('TodayCards', () => {
     );
   });
 
+  it('keeps the survey rows when the 1:1s fail to load', async () => {
+    mocks.get.mockResolvedValue({ error: {}, response: { status: 500 } });
+    const climate = {
+      id: 's-1',
+      title: 'Team climate',
+      state: 'open',
+      counts: { recipients: 4, sent: 4, answered: 1, missing: 3 },
+    } as never;
+    render(<TodayCards surveys={[climate]} />);
+
+    const attention = screen.getByRole('region', { name: 'Needs your attention' });
+    expect(
+      await within(attention).findByText('Survey "Team climate": 3 answers missing.'),
+    ).toBeDefined();
+    expect(within(attention).getByRole('alert')).toBeDefined();
+  });
+
   it('falls back to the last 1:1s, oldest first, when none is upcoming', async () => {
     answer([sam, lee], {
       [sam.id]: [oneOnOne(sam.id, ago(2))],

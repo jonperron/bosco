@@ -101,7 +101,8 @@ export default function SurveyAnswerPage() {
   const [problem, setProblem] = useState<SurveyProblem | null>(null);
 
   useEffect(() => {
-    // Out of the address bar, the history and any bookmark or screenshot of the page.
+    // Out of the address bar, this tab's history entry, bookmarks and screenshots. The browser's
+    // global history still keeps the URL first loaded: the token works once, and only until close.
     if (window.location.hash !== '') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
@@ -128,6 +129,7 @@ export default function SurveyAnswerPage() {
   async function send(answers: Answer[]) {
     if (token === null) return;
     setSending(true);
+    setProblem(null);
     const outcome = await sendAnswers(token, answers);
     setSending(false);
     if (outcome.kind === 'sent') setSent(true);
