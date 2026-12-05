@@ -22,7 +22,7 @@ async fn start(
         .route("/ping", get(|| async { "pong" }))
         .route(
             "/peer",
-            get(|ConnectInfo(peer): ConnectInfo<SocketAddr>| async move { peer.ip().to_string() }),
+            get(|ConnectInfo(peer): ConnectInfo<SocketAddr>| async move { peer.to_string() }),
         );
     let task = tokio::spawn(async move {
         serve(
@@ -66,7 +66,9 @@ async fn a_request_carries_its_peer_address() {
     let mut answer = String::new();
     stream.read_to_string(&mut answer).await.unwrap();
     assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
-    assert!(answer.ends_with("127.0.0.1"), "{answer}");
+    // The client's own address and port: this connection's peer, not a fixed value.
+    let client = stream.local_addr().unwrap().to_string();
+    assert!(answer.ends_with(&client), "{client}: {answer}");
     stop.send(()).unwrap();
     task.await.unwrap();
 }
