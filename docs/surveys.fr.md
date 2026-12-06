@@ -27,9 +27,11 @@ que si le module est activé.
   Clore et supprimer existent aussi ; supprimer efface les réponses.
 - Détail : nombre de liens envoyés, de réponses et de réponses manquantes. Les
   résultats donnent par question la répartition des réponses, la moyenne pour
-  les échelles et les textes libres dans un ordre aléatoire. Ils n'apparaissent
-  qu'à partir de 5 réponses, et par question qu'à partir de 5 réponses à cette
-  question.
+  les échelles et les textes libres dans un ordre aléatoire. Tant que le
+  questionnaire est ouvert, seuls les nombres s'affichent, avec « Les résultats
+  s’affichent une fois le questionnaire clos, avec 5 réponses minimum. » Les
+  résultats apparaissent une fois le questionnaire clos avec au moins 5
+  réponses, et par question qu'à partir de 5 réponses à cette question.
 - « Envoyer un rappel à tous les destinataires » : envoie un nouveau lien à chaque
   destinataire, qu'il ait répondu ou non ; ceux qui ont déjà répondu peuvent
   l'ignorer. Au plus une fois toutes les 24 heures ; l'écran indique quand le
@@ -50,8 +52,8 @@ que si le module est activé.
 - Un lien inconnu, déjà utilisé, expiré ou clos affiche la même page « ce lien
   ne fonctionne pas ».
 - Une seule réponse, définitive ; on peut laisser des questions sans réponse.
-- La page précise que les résultats ne s'affichent qu'à partir de 5 personnes
-  ayant répondu.
+- La page précise que le manager ne voit que des totaux, et seulement une fois le
+  questionnaire clos avec au moins 5 réponses.
 - L'historique global du navigateur garde quand même le lien ouvert en premier :
   ouvrez-le sur votre propre appareil. Un lien ne marche qu'une fois, et
   seulement jusqu'à la clôture du questionnaire.

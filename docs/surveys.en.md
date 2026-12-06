@@ -24,8 +24,10 @@ The "Surveys" sidebar link (page `#surveys`) shows only when the module is on.
   Close and delete are available too; deleting removes the answers.
 - Detail: counts of links sent, answered and missing. Results show per
   question the distribution of answers, the mean for scales and the free
-  texts in random order. They appear only from 5 answers, and per question
-  only from 5 answers to that question.
+  texts in random order. While the survey is open, only the counts show, with
+  "Results appear once the survey is closed, with 5 answers minimum." Results
+  appear once it is closed with at least 5 answers, and per question only from
+  5 answers to that question.
 - "Send a reminder to all recipients": mails a new link to every recipient,
   answered or not; people who already answered can ignore it. At most once
   every 24 hours; the screen says when the next one is possible. The new link
@@ -43,7 +45,8 @@ The "Surveys" sidebar link (page `#surveys`) shows only when the module is on.
 - An unknown, used, expired or closed link shows the same "this link does not
   work" page.
 - One final answer; any question may be left out.
-- The page tells you that results show only once at least 5 people answered.
+- The page tells you that the manager sees only totals, and only once the
+  survey is closed with at least 5 answers.
 - The browser's own global history still keeps the link first opened, so open
   it on your own device. A link works once, and only until the survey closes.
 
