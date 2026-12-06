@@ -233,6 +233,21 @@ mail per job (queue one job per recipient) and mark it sent in the job's
 success transaction. It needs `SMTP_URL` and `SMTP_FROM`
 (see [the install guide](install.en.md)).
 
+Feed fetch (Rust contract). Right `fetch` (no configuration needed):
+`fetch_feed(url, validators)` makes one guarded HTTP GET for the module and
+returns `FetchOutcome::NotModified` (304) or `FetchOutcome::Body { bytes,
+etag, last_modified, final_url }`. Pass the `etag` and `last_modified` of the
+last fetch in `FeedValidators`; they are sent to the first URL only. The
+guard is the core's, a module never opens its own connection: http and https
+only, no credentials in the URL, every host (each redirect hop too) resolved
+and refused unless all its addresses are public, the connection pinned to
+the addresses checked (no DNS rebinding), no proxy, at most 3 redirects, 10
+seconds in all, a body of at most 2 MiB (read while it streams), no cookies
+or referer, `User-Agent: Bosco feed reader`. A failure is
+`ContractError::Fetch(FetchError)`: `InvalidUrl`, `ForbiddenAddress`,
+`TooManyRedirects`, `TooLarge`, `Timeout`, `Status(code)` or `Network`. Their
+texts are fixed and hold no URL, so a module may show them.
+
 For a note about a person, use the one-on-one calls instead of plain `encrypt` and
 `decrypt`; plain calls refuse a purpose starting with `one-on-one:`.
 

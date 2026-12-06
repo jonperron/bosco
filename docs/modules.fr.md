@@ -251,6 +251,22 @@ seul e-mail par job (un job par destinataire) et marquez-le envoyé dans la
 transaction de succès du job. Il exige `SMTP_URL` et `SMTP_FROM` (voir [le guide
 d'installation](install.fr.md)).
 
+Lecture de flux (contrat Rust). Droit `fetch` (aucune configuration) :
+`fetch_feed(url, validators)` fait un GET HTTP gardé pour le module et
+renvoie `FetchOutcome::NotModified` (304) ou `FetchOutcome::Body { bytes,
+etag, last_modified, final_url }`. Passez dans `FeedValidators` l'`etag` et
+le `last_modified` de la dernière lecture ; ils ne sont envoyés qu'à la
+première URL. La garde est celle du socle, un module n'ouvre jamais sa
+propre connexion : http et https seulement, pas d'identifiants dans l'URL,
+chaque hôte (chaque redirection aussi) résolu et refusé sauf si toutes ses
+adresses sont publiques, connexion épinglée sur les adresses vérifiées
+(pas de DNS rebinding), pas de proxy, 3 redirections au plus, 10 secondes
+au total, un corps de 2 Mio au plus (lu au fil du flux), ni cookies ni
+referer, `User-Agent: Bosco feed reader`. Un échec est
+`ContractError::Fetch(FetchError)` : `InvalidUrl`, `ForbiddenAddress`,
+`TooManyRedirects`, `TooLarge`, `Timeout`, `Status(code)` ou `Network`. Les
+textes sont fixes et ne contiennent pas l'URL : un module peut les afficher.
+
 Pour une note sur une personne, utilisez les appels de 1:1 plutôt que
 `encrypt` et `decrypt` simples ; ceux-ci refusent une finalité qui commence
 par `one-on-one:`.

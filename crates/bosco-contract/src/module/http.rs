@@ -137,6 +137,7 @@ fn kind(error: &ContractError) -> &'static str {
         ContractError::MailRejected => "mail_rejected",
         ContractError::MailFailed => "mail_failed",
         ContractError::MailRateLimited { .. } => "mail_rate_limited",
+        ContractError::Fetch(_) => "fetch",
     }
 }
 
