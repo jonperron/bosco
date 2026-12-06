@@ -903,5 +903,106 @@
       "busy": "Bosco est occupé. Réessayez dans un instant.",
       "failed": "Une erreur est survenue. Réessayez."
     }
+  },
+  "dora": {
+    "title": "DORA",
+    "loading": "Chargement des métriques DORA…",
+    "retry": "Réessayer",
+    "team": "Équipe",
+    "from": "Du",
+    "to": "Au",
+    "noTeam": "Les métriques DORA se suivent par équipe, et vous n’avez pas encore d’équipe.",
+    "createTeam": "Créer une équipe sur la page Équipes",
+    "figures": "Métriques DORA, {{team}}",
+    "showRows": "{{metric}} : {{value}}, {{rows}}. Voir les lignes",
+    "noData": "Aucune donnée",
+    "perWeek": "{{value}} par semaine",
+    "metric": {
+      "deploymentFrequency": "Fréquence de déploiement",
+      "leadTime": "Délai de livraison",
+      "changeFailureRate": "Taux d’échec des changements",
+      "reworkRate": "Taux de reprise",
+      "timeToRestore": "Délai de restauration"
+    },
+    "count": {
+      "deployments_one": "{{count}} déploiement",
+      "deployments_other": "{{count}} déploiements",
+      "changes_one": "{{count}} commit",
+      "changes_other": "{{count}} commits",
+      "incidents_one": "{{count}} incident",
+      "incidents_other": "{{count}} incidents"
+    },
+    "rows": {
+      "loading": "Chargement des lignes…",
+      "deployments": "Déploiements",
+      "incidents": "Incidents",
+      "noDeployments": "Aucun déploiement sur cette période.",
+      "noIncidents": "Aucun incident sur cette période.",
+      "truncated": "Seules les 500 lignes les plus récentes sont affichées.",
+      "moreChanges_one": "et {{count}} autre",
+      "moreChanges_other": "et {{count}} autres",
+      "open": "En cours"
+    },
+    "column": {
+      "deployedAt": "Déployé le",
+      "service": "Service",
+      "outcome": "Résultat",
+      "rework": "Reprise",
+      "changes": "Commits",
+      "run": "Exécution CI",
+      "startedAt": "Début",
+      "resolvedAt": "Résolu le",
+      "restoredIn": "Restauré en",
+      "incident": "Incident"
+    },
+    "outcome": {
+      "success": "Réussi",
+      "failure": "Échec"
+    },
+    "yes": "Oui",
+    "no": "Non",
+    "tokens": {
+      "title": "Jetons d’envoi",
+      "intro": "Votre CI envoie les déploiements en production et les incidents de cette équipe avec un jeton. Créez-en un par pipeline.",
+      "label": "Libellé",
+      "create": "Créer un jeton",
+      "loading": "Chargement des jetons…",
+      "none": "Aucun jeton pour l’instant.",
+      "createdAt": "Créé le",
+      "lastUsedAt": "Dernier usage",
+      "never": "Jamais",
+      "actions": "Actions",
+      "revoke": "Révoquer {{label}}",
+      "revokeButton": "Révoquer",
+      "revokeQuestion": "Révoquer {{label}} ? Les pipelines qui l’utilisent seront refusés.",
+      "revokeConfirm": "Révoquer le jeton",
+      "cancel": "Annuler",
+      "createdTitle": "Nouveau jeton : {{label}}",
+      "once": "Copiez le jeton maintenant : il ne sera plus affiché.",
+      "secrets": "Dans GitHub, enregistrez le jeton comme secret DORA_TOKEN et l’adresse de ce Bosco comme BOSCO_URL.",
+      "snippet": {
+        "token": "Jeton",
+        "curl": "Commande curl",
+        "githubActions": "Étape GitHub Actions"
+      },
+      "copy": {
+        "token": "Copier le jeton",
+        "curl": "Copier la commande curl",
+        "githubActions": "Copier l’étape GitHub Actions"
+      },
+      "copied": "Copié.",
+      "copyFailed": "Copie impossible : sélectionnez le texte et copiez-le.",
+      "done": "Terminé"
+    },
+    "problem": {
+      "invalid": "Vérifiez les champs : une valeur manque ou sort des limites.",
+      "signedOut": "Connectez-vous pour voir vos métriques DORA.",
+      "notLinked": "Votre compte n’est pas encore lié à une personne. Reconnectez-vous.",
+      "notFound": "Cette équipe ou ce jeton n’est plus le vôtre.",
+      "conflict": "Cela entre en conflit avec un autre enregistrement.",
+      "notEligible": "Cette action n’est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez."
+    }
   }
 }

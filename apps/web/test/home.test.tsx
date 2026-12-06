@@ -88,6 +88,10 @@ vi.mock('../src/budget/renewals-card', () => ({
 vi.mock('../src/budget/budget-panel', () => ({
   default: () => <section aria-label="budget-panel" />,
 }));
+// And for the dora module's screen (dora.test.tsx).
+vi.mock('../src/dora/dora-panel', () => ({
+  default: () => <section aria-label="dora-panel" />,
+}));
 // And for the teams panel (teams-panel.test.tsx).
 vi.mock('../src/teams/teams-panel', () => ({
   default: () => <section aria-label="teams-panel" />,
@@ -511,6 +515,27 @@ describe('HomePage plan builder page', () => {
     await goTo('#budget');
     expect(screen.queryByRole('region', { name: 'budget-panel' }) !== null).toBe(shown);
     expect(screen.queryByRole('region', { name: 'budget-renewals' })).toBeNull();
+  });
+  it.each([
+    [['dora'], true],
+    [['budget'], false],
+  ])('with modules %j, shows the DORA screen: %s', async (enabled, shown) => {
+    mocks.get.mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === '/api/modules'
+          ? { data: { enabled }, error: undefined }
+          : { data: { status: 'ok', version: '0.0.1', uptimeSeconds: 12 }, error: undefined },
+      )) as never);
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/modules'));
+    if (shown) await screen.findByRole('link', { name: /^DORA$/ });
+    expect(screen.queryByRole('link', { name: /^DORA$/ }) !== null).toBe(shown);
+    // Without the module, #dora falls back to the today view.
+    await goTo('#dora');
+    expect(screen.queryByRole('region', { name: 'dora-panel' }) !== null).toBe(shown);
   });
 });
 

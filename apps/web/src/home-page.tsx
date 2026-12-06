@@ -5,6 +5,7 @@ import { apiClient } from './api';
 import AuthPanel from './auth-panel';
 import BudgetPanel from './budget/budget-panel';
 import RenewalsCard from './budget/renewals-card';
+import DoraPanel from './dora/dora-panel';
 import type { Account } from './auth-panel';
 import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
@@ -61,6 +62,7 @@ const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
   tasks: 'tasks.title',
   surveys: 'surveys.title',
   budget: 'budget.title',
+  dora: 'dora.title',
   'plan-builder': 'career.plan.title',
   settings: 'nav.settings',
 };
@@ -71,6 +73,7 @@ const MODULE_LOADING = {
   tasks: 'tasks.loading',
   surveys: 'surveys.loading',
   budget: 'budget.loading',
+  dora: 'dora.loading',
 } as const;
 
 function firstNameOf(displayName: string): string {
@@ -134,6 +137,7 @@ export default function HomePage() {
   const tasksEnabled = signedIn && modules !== null && modules.includes('tasks');
   const surveysEnabled = signedIn && modules !== null && modules.includes('surveys');
   const budgetEnabled = signedIn && modules !== null && modules.includes('budget');
+  const doraEnabled = signedIn && modules !== null && modules.includes('dora');
   // Signed out, every hash shows the home page with the sign-in card; the hash stays, so
   // signing in lands there. The plan builder page only exists while the career module runs:
   // it falls back to home once the module list says so, not while it is still loading.
@@ -142,7 +146,8 @@ export default function HomePage() {
     (currentPage === 'plan-builder' && modules !== null && !careerEnabled) ||
     (currentPage === 'tasks' && modules !== null && !tasksEnabled) ||
     (currentPage === 'surveys' && modules !== null && !surveysEnabled) ||
-    (currentPage === 'budget' && modules !== null && !budgetEnabled)
+    (currentPage === 'budget' && modules !== null && !budgetEnabled) ||
+    (currentPage === 'dora' && modules !== null && !doraEnabled)
       ? 'home'
       : currentPage;
 
@@ -167,6 +172,7 @@ export default function HomePage() {
         account={account}
         budgetEnabled={budgetEnabled}
         careerEnabled={careerEnabled}
+        doraEnabled={doraEnabled}
         tasksEnabled={tasksEnabled}
         surveysEnabled={surveysEnabled}
         currentPage={shown === 'person' ? 'people' : shown}
@@ -219,10 +225,12 @@ export default function HomePage() {
           {shown === 'tasks' && tasksEnabled && <TasksPanel />}
           {shown === 'surveys' && surveysEnabled && <SurveysPanel />}
           {shown === 'budget' && budgetEnabled && <BudgetPanel careerEnabled={careerEnabled} />}
+          {shown === 'dora' && doraEnabled && <DoraPanel />}
           {(shown === 'plan-builder' ||
             shown === 'tasks' ||
             shown === 'surveys' ||
-            shown === 'budget') &&
+            shown === 'budget' ||
+            shown === 'dora') &&
             modules === null && <p role="status">{t(MODULE_LOADING[shown])}</p>}
           {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
           {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}

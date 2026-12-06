@@ -8,8 +8,30 @@ plus le taux de reprise. Les chiffres sont par équipe ; rien ne nomme une perso
 ## Activation
 
 Renseignez `BOSCO_MODULES=...,dora` (voir [modules](modules.fr.md)). Le module
-détient les droits `people:read` et `ingest`. La page web viendra plus tard ;
-pour l'instant le module s'utilise par son API.
+détient les droits `people:read` et `ingest`. Le module ajoute une entrée
+« DORA » à la barre latérale (`#dora`).
+
+## La page
+
+Choisissez une équipe et une période (dates Du et Au, par défaut les 28
+derniers jours, en UTC). La page affiche les cinq chiffres : fréquence de
+déploiement par semaine, délai de livraison, taux d'échec des changements,
+taux de reprise et délai de restauration. Chacun s'accompagne de son nombre
+de lignes ; sans ligne, il indique « Aucune donnée », jamais 0. Les durées
+sont en minutes, heures ou jours.
+
+Cliquez sur un chiffre pour voir d'où il vient : les déploiements (date,
+service, résultat, reprise, SHA des commits avec « et N autres », lien vers
+l'exécution de CI) ou, pour le délai de restauration, les incidents (début,
+service, résolu le, restauré en, lien). Seuls les liens https sont cliquables ; ils
+s'ouvrent dans un nouvel onglet.
+
+Le panneau des jetons crée un jeton à partir d’un libellé. Le jeton s'affiche
+une seule fois, avec des boutons pour copier le jeton, une commande curl prête
+à l'emploi (l'adresse de cette installation et le jeton) et l'étape GitHub
+Actions (secrets `DORA_TOKEN` et `BOSCO_URL`). La liste montre le libellé, la
+date de création et le dernier usage (« Jamais » sinon). La révocation demande
+d'abord une confirmation en ligne.
 
 ## Jetons
 

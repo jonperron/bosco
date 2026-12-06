@@ -40,7 +40,7 @@ verified:
 screen in one Vite app, selected by the URL hash (no router, see
 `src/current-page.ts`): Today (no hash, `#home` or any unknown hash: a
 localised date and greeting, plus the career 1:1 cards and a "Today's tasks" card (see [Tasks](../modules/tasks.md)) and a "Licences to renew" card (see [Budget](../modules/budget.md)) when those modules are
-enabled; an open survey with missing answers adds a "Needs your attention" line, in the 1:1 card when career runs, on its own card otherwise), `#people` (the list), `#person-<id>` (one person's page, People stays highlighted in the sidebar), `#teams`, `#tasks` (tasks module only; falls back to Today when it is off), `#surveys` (surveys module only; falls back to Today when it is off), `#budget` (budget module only, with a sidebar entry; falls back to Today when it is off), `#plan-builder` (career module only; falls
+enabled; an open survey with missing answers adds a "Needs your attention" line, in the 1:1 card when career runs, on its own card otherwise), `#people` (the list), `#person-<id>` (one person's page, People stays highlighted in the sidebar), `#teams`, `#tasks` (tasks module only; falls back to Today when it is off), `#surveys` (surveys module only; falls back to Today when it is off), `#budget` (budget module only, with a sidebar entry; falls back to Today when it is off), `#dora` (dora module only, with a sidebar entry "DORA"; falls back to Today when it is off; see [DORA](../modules/dora.md)), `#plan-builder` (career module only; falls
 back to Today when it is off) and `#settings` (Account panel with sign-in and
 sign-out, encryption key panel, language switch and API health).
 `#encryption-key` opens Settings. Signed out, every hash shows Today with the

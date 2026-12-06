@@ -65,8 +65,23 @@ their teams. No retention purge in v1 (`purge: false`).
 ## Not in v1
 
 Pulling from GitHub or GitLab, performance tiers, per-service breakdown,
-charts, alerts, retention purge, non-production environments. The web page is a
-later change. An `openwiki --update` would add the claims.
+charts, alerts, retention purge, non-production environments. An
+`openwiki --update` would add the claims.
+
+## Web page
+
+`#dora` in `apps/web/src/dora/`, sidebar entry "DORA" when the module is
+enabled. Team picker and From/To dates (default last 28 days UTC).
+- `dora-panel.tsx`: the page; five figures, each with its row count and "No
+  data" (never 0) when there are no rows; clicking one lists its rows.
+- `metric-rows.tsx`: deployments (date, service, outcome, rework, shas with
+  "and N more", CI run link) or, for time to restore, incidents; only https
+  links are clickable, in a new tab.
+- `tokens-panel.tsx`: create with a label, token shown once with copy buttons
+  (token, curl command, GitHub Actions step); list with last used ("Never");
+  revoke after an inline confirmation.
+- `format.ts`: durations in minutes, hours, days. `snippets.ts`: the curl and
+  Actions texts from this install's address. `dora-api.ts`: typed API calls.
 
 ## Tests
 

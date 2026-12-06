@@ -1,8 +1,10 @@
 import type { ApiPaths } from '@bosco/api-client';
 
 import { apiClient } from '../api';
-import { problemFor, write } from '../people/people-api';
-import type { Problem } from '../people/people-api';
+import { read, write } from '../people/people-api';
+import type { Loaded, Problem } from '../people/people-api';
+
+export type { Loaded };
 
 type Read<P extends keyof ApiPaths> = ApiPaths[P] extends {
   get: { responses: { 200: { content: { 'application/json': infer T } } } };
@@ -25,19 +27,6 @@ export type ExpenseFields = Write<'/api/modules/budget/expenses'>;
 /** The budget lines, in the overview's order; training stays in career. */
 export const LINES = ['headcount', 'licences', 'expenses'] as const;
 export type Line = (typeof LINES)[number];
-
-export type Loaded<T> = { kind: 'loaded'; value: T } | { kind: 'failed'; problem: Problem };
-
-async function read<T>(call: () => Promise<{ data?: T; response: Response }>): Promise<Loaded<T>> {
-  try {
-    const { data, response } = await call();
-    if (data !== undefined) return { kind: 'loaded', value: data };
-    return { kind: 'failed', problem: problemFor(response.status) };
-  } catch {
-    // The API is unreachable: a transport rejection, not an answer.
-    return { kind: 'failed', problem: 'failed' };
-  }
-}
 
 export function loadOverview(team: string, year: number): Promise<Loaded<Overview>> {
   return read(() =>

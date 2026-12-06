@@ -9,6 +9,7 @@ export type Page =
   | 'tasks'
   | 'surveys'
   | 'budget'
+  | 'dora'
   | 'plan-builder'
   | 'settings';
 
@@ -18,6 +19,7 @@ const PAGE_BY_HASH: Readonly<Record<string, Page>> = {
   '#tasks': 'tasks',
   '#surveys': 'surveys',
   '#budget': 'budget',
+  '#dora': 'dora',
   '#plan-builder': 'plan-builder',
   '#settings': 'settings',
   // The key screen moved into settings; old links and saved return hashes still land there.
