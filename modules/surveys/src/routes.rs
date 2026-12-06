@@ -541,7 +541,7 @@ async fn open(
     // Queued before the commit: a job taken early waits on the survey row, then sees it open;
     // a failure here rolls the opening back and the queued jobs find a draft.
     for (recipient, person) in recipients {
-        core.enqueue(jobs::SEND, jobs::data(id, recipient, person))
+        core.enqueue_in(&mut tx, jobs::SEND, jobs::data(id, recipient, person))
             .await
             .map_err(IntoResponse::into_response)?;
     }
@@ -643,7 +643,7 @@ async fn remind(
         .await
         .map_err(database)?;
     for (recipient, person) in everyone {
-        core.enqueue(jobs::REMIND, jobs::data(id, recipient, person))
+        core.enqueue_in(&mut tx, jobs::REMIND, jobs::data(id, recipient, person))
             .await
             .map_err(IntoResponse::into_response)?;
     }

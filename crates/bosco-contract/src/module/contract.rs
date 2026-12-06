@@ -588,9 +588,50 @@ impl CoreContract {
     /// holding the lock past 5 s answers [`ContractError::PeopleWritesBusy`]. An erased person
     /// is known by their `erase` audit entry, so only while the audit retention keeps it
     /// (`AUDIT_LOG_RETENTION_DAYS`). A module whose own transaction already holds the lock
-    /// should queue before taking it: a queued erasure would make this wait behind it until
-    /// the bound.
+    /// (after [`Self::hold_manager`]) queues with [`Self::enqueue_in`] instead: this call would
+    /// wait for the lock behind a queued people write that waits for that transaction.
     pub async fn enqueue(&self, name: &str, data: Map<String, Value>) -> Result<(), ContractError> {
+        let data = self.job_data(name, data)?;
+        let mut transaction = self.job_transaction().await?;
+        match access::hold_person_in_core(&mut transaction, self.manager_id().0).await {
+            Ok(true) => {}
+            Ok(false) => return Err(ContractError::ManagerGone),
+            Err(AccessError::PeopleLock(PeopleLockError::Busy)) => {
+                return Err(ContractError::PeopleWritesBusy);
+            }
+            Err(other) => return Err(other.into()),
+        }
+        self.insert_job(transaction, name, &data).await
+    }
+
+    /// [`Self::enqueue`] for a write whose module `transaction` holds the people-writes lock
+    /// shared ([`Self::hold_manager`]); pass the transaction that carries the write, with its
+    /// `lock_timeout` set. Not held yet, it is taken here, bounded by that `lock_timeout`
+    /// ([`ContractError::PeopleWritesBusy`]). The job is queued in its own core
+    /// transaction, which takes no lock, so it cannot wait behind a people write queued for
+    /// that `transaction`. While `transaction` is open no erasure commits, so the job commits
+    /// before an erasure deletes job rows, or is checked after it, as with `enqueue`. The job
+    /// commits before `transaction` does: if `transaction` rolls back, its handler finds the
+    /// module's rows as they were. Needs `jobs`.
+    pub async fn enqueue_in(
+        &self,
+        transaction: &mut Transaction<'_, Postgres>,
+        name: &str,
+        data: Map<String, Value>,
+    ) -> Result<(), ContractError> {
+        let data = self.job_data(name, data)?;
+        // Granted at once when `transaction` holds the lock already: advisory locks re-enter.
+        match self.hold_manager(transaction).await? {
+            ManagerHold::Held => {}
+            ManagerHold::Gone => return Err(ContractError::ManagerGone),
+            ManagerHold::Busy => return Err(ContractError::PeopleWritesBusy),
+        }
+        let core = self.job_transaction().await?;
+        self.insert_job(core, name, &data).await
+    }
+
+    /// The checks every queued job passes: the right, a declared name, bounded id-only data.
+    fn job_data(&self, name: &str, data: Map<String, Value>) -> Result<Value, ContractError> {
         self.needs(ModuleRight::Jobs)?;
         if !self.module.jobs.contains(&name) {
             return Err(ContractError::UnknownJob {
@@ -605,6 +646,11 @@ impl CoreContract {
         if !job_data::holds_ids_only(&data) {
             return Err(ContractError::JobDataNotIds);
         }
+        Ok(data)
+    }
+
+    /// A core transaction for a job insert, its lock and statement waits bounded.
+    async fn job_transaction(&self) -> Result<Transaction<'static, Postgres>, ContractError> {
         let mut transaction = self.services.pool.begin().await.map_err(JobError::from)?;
         // The statement bound sits above the lock wait, so a lock wait still answers busy.
         for bound in [
@@ -616,15 +662,17 @@ impl CoreContract {
                 .await
                 .map_err(JobError::from)?;
         }
-        match access::hold_person_in_core(&mut transaction, self.manager_id().0).await {
-            Ok(true) => {}
-            Ok(false) => return Err(ContractError::ManagerGone),
-            Err(AccessError::PeopleLock(PeopleLockError::Busy)) => {
-                return Err(ContractError::PeopleWritesBusy);
-            }
-            Err(other) => return Err(other.into()),
-        }
-        if jobs::names_erased_person(&mut *transaction, &data).await? {
+        Ok(transaction)
+    }
+
+    /// Queues the checked job on `transaction` and commits, once the people lock is held for it.
+    async fn insert_job(
+        &self,
+        mut transaction: Transaction<'static, Postgres>,
+        name: &str,
+        data: &Value,
+    ) -> Result<(), ContractError> {
+        if jobs::names_erased_person(&mut *transaction, data).await? {
             return Err(ContractError::PersonErased);
         }
         let queue = module_queue(self.module.name);
@@ -633,7 +681,7 @@ impl CoreContract {
             kind: JobKind::Job,
             name,
             manager_id: Some(self.manager_id().0),
-            data: &data,
+            data,
             max_attempts: MODULE_MAX_ATTEMPTS,
         };
         jobs::enqueue(&mut transaction, &job).await?;
