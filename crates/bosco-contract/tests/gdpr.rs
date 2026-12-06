@@ -279,7 +279,9 @@ async fn exports_run_side_by_side() {
         });
         reached.await.unwrap();
         let other = tokio::time::timeout(
-            std::time::Duration::from_secs(2),
+            // Under the 5 s lock wait an exclusive hold would run into; leaves room for
+            // the other tests of this binary, which share the export slots.
+            std::time::Duration::from_secs(4),
             service.export(&second, no_modules),
         )
         .await;

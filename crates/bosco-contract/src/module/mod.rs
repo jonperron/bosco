@@ -282,7 +282,9 @@ pub trait Module: Send + Sync + 'static {
 
     /// GDPR export (Nest's `GdprHooks.export`): what the module holds about `person` that
     /// `core`'s manager can read in clear, as JSON; `None` adds no section. Leave out entirely
-    /// what `core` refuses to decrypt: no ciphertext, no count, no metadata.
+    /// what `core` refuses to decrypt: no ciphertext, no count, no metadata. Runs under the
+    /// people-writes lock (shared) and within `MODULE_ERASE_TIMEOUT`: read only, and never call
+    /// [`CoreContract::hold_manager`] or [`CoreContract::enqueue`] here.
     fn export<'a>(
         &'a self,
         _person: PersonId,

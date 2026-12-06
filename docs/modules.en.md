@@ -131,7 +131,14 @@ startup. Modules get no queue handle, and module roles cannot read the schema
    `core.decrypt`, and leave out entirely, with no ciphertext, count or
    metadata, what it refuses with `NotDecryptable`, `NoManagerKey` or
    `EncryptionNotConfigured`. Other errors, key failures included,
-   propagate and fail the export.
+   propagate and fail the export. The export holds the people-writes lock in
+   shared mode for its whole run, so the hook is read only: never call
+   `CoreContract::hold_manager` or `enqueue` from it. An export waits for a
+   running erasure, and an erasure waits for running exports; at most two
+   exports run at once. If the lock or a slot is not granted within 5 s the
+   route answers 503 `people_writes_busy` (`Retry-After: 5`). The module step
+   is bounded to 30 s, like the erasure's: past it the export fails (500
+   `module_export_timeout`) and writes no audit entry.
 10. GDPR erase. A module that holds data about people must override
     `Module::erase(person, connection)`. It gets a transaction as the
     module's own role that the core opens and bounds, no contract, and
@@ -414,7 +421,7 @@ A disabled module has no worker and gets no new event. Its queued jobs stay
   whose data names their id; since `enqueue` accepts only ids as strings, that
   match covers every string in a job. The export does not include job rows: it covers
   only what `gdpr.export` returns.
-- A `gdpr.export` hook has no timeout yet.
+- A `gdpr.export` hook is bounded to 30 s (500 `module_export_timeout`).
 - A note write that races an erasure can leave an orphan note: module writes
   do not take the people lock. More generally, a write by the erasing manager
   during an erasure can survive it (accepted limit).
