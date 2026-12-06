@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
-import SurveyResults from './survey-results';
+import SurveyResults, { RESULTS_THRESHOLD } from './survey-results';
 import type { Survey } from './surveys-api';
 
 /** How long the API holds a survey's next reminder after one went out. */
@@ -32,7 +32,7 @@ function reminderNote(survey: Survey, t: TFunction, locale: string): string | nu
   return null;
 }
 
-/** One survey: its counts, its results from 5 answers, and what its state allows. */
+/** One survey: its counts, its results once closed with 5 answers, and what its state allows. */
 export default function SurveyDetail({
   survey,
   busy,
@@ -110,8 +110,14 @@ export default function SurveyDetail({
           {survey.state === 'open' && (
             <p id={reminderId}>{note ?? t('surveys.detail.reminderLimit')}</p>
           )}
-          <h4>{t('surveys.results.title')}</h4>
-          <SurveyResults questions={survey.questions} results={survey.results} />
+          {survey.state === 'open' ? (
+            <p>{t('surveys.results.afterClose', { count: RESULTS_THRESHOLD })}</p>
+          ) : (
+            <>
+              <h4>{t('surveys.results.title')}</h4>
+              <SurveyResults questions={survey.questions} results={survey.results} />
+            </>
+          )}
         </>
       )}
     </article>
