@@ -372,8 +372,12 @@ anonymement à un sondage.
 - Un sondage compte au plus 100 destinataires (422 `too_many_recipients`) et
   en exige au moins 3 pour s'ouvrir. Ce plafond garde un sondage dans la
   limite du noyau : 100 e-mails par manager et par heure.
-- Les résultats (répartition, moyennes, textes libres) ne s'affichent qu'à
-  partir de 5 réponses, par sondage et par question.
+- Les résultats (répartition, moyennes, textes libres) ne s'affichent
+  qu'une fois le sondage clos (à la main ou jour de clôture passé) et à
+  partir de 5 réponses, par sondage et par question. Tant qu'il est ouvert,
+  seuls les compteurs envoyés, répondus et manquants s'affichent : des
+  résultats en direct permettraient à un manager qui actualise entre deux
+  réponses de deviner la réponse d'une personne.
 - « Envoyer une relance » écrit à tous les destinataires, qu'ils aient
   répondu ou non, pour que le journal des e-mails ne révèle pas qui a
   répondu. Le message dit de l'ignorer si l'on a déjà répondu ; le lien d'un

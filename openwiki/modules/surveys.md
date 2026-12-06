@@ -52,7 +52,7 @@ Manager (`/api/modules/surveys`, session): `GET` and `POST surveys`, `GET`,
 `PUT` and `DELETE surveys/{id}`, `POST surveys/{id}/open`,
 `surveys/{id}/close`, `surveys/{id}/reminders`. A survey reads with its
 counts (`recipients`, `sent`, `answered`, `missing`), `canRemind`, the person
-ids asked, and `results` (null below 5 answers).
+ids asked, and `results` (null while the survey is open, and below 5 answers once closed).
 
 Public (`/api/public/modules/surveys`, no session, the core's per-IP write
 limit and origin check): `POST form` (`{token}`: title, language, questions,
@@ -97,8 +97,11 @@ id, no timestamp. Answering spends the token (`answered_at` set, hash
 cleared) and inserts the answer in one transaction, the recipient row locked
 so two concurrent answers cannot both pass. Results (per question: counts per
 value or option, the mean for a scale, non-empty texts) read the answers in
-random order and show only from 5 answers, and per question only from 5
-given answers (a question most people left out shows nothing). The app has
+random order and show only once the survey is closed (manual close or
+closing day passed) and has 5 answers or more, and per question only from 5
+given answers (a question most people left out shows nothing). Live results would let a
+manager refreshing between answers work out one answer, so open surveys
+show counts only; the mail's privacy sentence says totals come after close. The app has
 no way to link an answer to a person; a database reader still can, since
 the answer and its recipient row are written by one transaction.
 

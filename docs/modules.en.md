@@ -344,8 +344,11 @@ anonymously.
 - A survey has at most 100 recipients (422 `too_many_recipients`) and needs
   at least 3 to open. The cap keeps one survey within the core's 100 mails
   per manager per hour.
-- Results (distribution, means, free texts) show only from 5 answers, per
-  survey and per question.
+- Results (distribution, means, free texts) show only once the survey is
+  closed (by hand or closing day passed) and has 5 answers or more, per
+  survey and per question. While it is open only the sent, answered and
+  missing counts show: live results would let a manager who refreshes
+  between two answers work out one person's answer.
 - "Send a reminder" mails every recipient, answered or not, so the mail log
   never reveals who answered. The mail says to ignore it if you already
   answered; an answered recipient's link no longer works. One reminder per
