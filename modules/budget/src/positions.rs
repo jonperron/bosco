@@ -130,7 +130,7 @@ fn position_not_found() -> Response {
     )
 }
 
-fn row(row: &PgRow) -> Result<Position, sqlx::Error> {
+pub fn row(row: &PgRow) -> Result<Position, sqlx::Error> {
     Ok(Position {
         id: row.try_get("id")?,
         team_id: row.try_get("team_id")?,

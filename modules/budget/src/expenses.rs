@@ -126,7 +126,7 @@ fn expense_not_found() -> Response {
     )
 }
 
-fn row(row: &PgRow) -> Result<Expense, sqlx::Error> {
+pub fn row(row: &PgRow) -> Result<Expense, sqlx::Error> {
     Ok(Expense {
         id: row.try_get("id")?,
         team_id: row.try_get("team_id")?,

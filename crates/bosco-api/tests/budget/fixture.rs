@@ -75,6 +75,7 @@ pub struct Fixture {
     /// A team `owner` owns.
     pub team: String,
     pub other: String,
+    pub other_id: String,
     /// A team `other` owns.
     pub other_team: String,
 }
@@ -197,7 +198,7 @@ where
             public_url: "http://localhost:3000".to_owned(),
         });
         let (owner, owner_id) = manager(&pool, "owner").await;
-        let (other, _) = manager(&pool, "other").await;
+        let (other, other_id) = manager(&pool, "other").await;
         let fixture = Fixture {
             team: team(&app, &owner, "Platform").await,
             other_team: team(&app, &other, "Payments").await,
@@ -206,6 +207,7 @@ where
             owner,
             owner_id,
             other,
+            other_id,
         };
         let run = tokio::spawn(async move { body(fixture).await }).await;
         module.pool().close().await;
