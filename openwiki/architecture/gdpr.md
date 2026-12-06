@@ -112,10 +112,11 @@ The export holds the people-writes lock shared for its whole run (core
 snapshot, module hooks, audit row), so it never returns core rows with
 module sections already erased: it waits for a running erasure, and
 erasures and other people writes wait for exports; exports run side by
-side, at most two at once. No lock or slot within 5 s: 503
-`people_writes_busy` with `Retry-After`. The module step is bounded to 30 s
-(`MODULE_ERASE_TIMEOUT`): past it, 500 `module_export_timeout`, no audit
-row. Export hooks are read only (no `hold_manager`, no `enqueue`).
+side, at most two at once per API process (each instance runs two). No
+people lock within 5 s: 503 `people_writes_busy` with `Retry-After`; no
+slot within 5 s: 503 `exports_busy` with `Retry-After: 5`. The module step
+is bounded to 30 s (`MODULE_ERASE_TIMEOUT`): past it, a plain 500 (generic
+body; `module_export_timeout` is only logged), no audit row. Export hooks are read only (no `hold_manager`, no `enqueue`).
 
 ## Erasure of one person
 

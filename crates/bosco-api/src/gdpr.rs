@@ -100,8 +100,9 @@ async fn module_sections(
         (status = 404, description = "No such person among the people you manage."),
         (
             status = 503,
-            description = "An erasure or another people write is in progress: code \
-                people_writes_busy, retry after Retry-After seconds.",
+            description = "An erasure or another people write is in progress (code \
+                people_writes_busy), or two exports already run (code exports_busy). Retry \
+                after Retry-After seconds.",
             headers(("Retry-After" = inline(RetryAfterSeconds), description = "Seconds to wait before retrying.")),
         ),
     ),
@@ -161,6 +162,10 @@ fn gdpr_error(error: GdprError) -> ApiError {
     match error {
         GdprError::NotManaged => ApiError::from(PeopleError::NotManaged),
         GdprError::PeopleWritesBusy => ApiError::from(PeopleError::Busy),
+        GdprError::ExportsBusy => ApiError::PeopleBusy {
+            code: "exports_busy",
+            message: error.to_string(),
+        },
         GdprError::StillManages
         | GdprError::LocalSelfErasure
         | GdprError::SubjectUnmanaged
@@ -195,6 +200,16 @@ mod tests {
             gdpr_error(GdprError::PeopleWritesBusy),
             ApiError::from(PeopleError::Busy),
             "an erasure in progress: 503 people_writes_busy"
+        );
+        assert!(
+            matches!(
+                gdpr_error(GdprError::ExportsBusy),
+                ApiError::PeopleBusy {
+                    code: "exports_busy",
+                    ..
+                }
+            ),
+            "export slots full: 503 exports_busy"
         );
         for error in [
             GdprError::StillManages,
