@@ -131,7 +131,7 @@ superuser.
 ## Activation and routes
 
 `REGISTERED_MODULES` (`crates/bosco-api/src/modules.rs`) is static, so no
-module code is loaded from outside the build; it holds `budget`, `career`,
+module code is loaded from outside the build; it holds `budget`, `career`, `dora`,
 `example-notes`, `surveys` and `tasks`. `BOSCO_MODULES` is a comma list resolved against it, in its
 order; an unknown name stops startup. Each enabled module's router is nested
 under `/api/modules/<name>` behind the session and manager checks. A module
@@ -147,7 +147,7 @@ env.
 
 A module may export what it holds about a person, erase it, hand over notes
 a departing manager wrote, and purge on a retention schedule
-(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks, `surveys` closed surveys; `budget` declares none). The erasure runs every registered module's hook,
+(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks, `surveys` closed surveys; `budget` and `dora` declare none). The erasure runs every registered module's hook,
 enabled or not. Details in [GDPR core in Rust](rust-contract-gdpr.md) and
 [GDPR and audit](gdpr.md).
 
@@ -273,3 +273,7 @@ A Rust module whose manifest has `ModuleRight::Ingest` (`ingest`) serves `Module
 ## Budget
 
 `modules/budget` (`bosco-module-budget`) is in the Rust `REGISTERED_MODULES` and its document is mounted in `openapi::document`. The `deny.toml` bans guard its dependencies. It uses `CoreContract::team_headcount(team)` (right `people:read`): the open members of an owned team the manager manages now, `None` for a team they do not own. Spec: [Budget](../modules/budget.md).
+
+## DORA
+
+`modules/dora` (`bosco-module-dora`) is in the Rust `REGISTERED_MODULES` and its document is mounted in `openapi::document`. It is the first module with the `ingest` right: CI pushes with a per-team bearer token under `/api/ingest/modules/dora`. Spec: [DORA](../modules/dora.md).

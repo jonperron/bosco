@@ -23,7 +23,7 @@ outside bosco cannot connect to its database.
 Set `BOSCO_MODULES` to a comma-separated list of module names (for example
 `BOSCO_MODULES=career`). Empty or unset means no module. An unknown
 name stops the API at startup. The image ships four modules: `example-notes`
-(the worked example below), `tasks` (`docs/tasks.en.md`), `surveys` (`docs/surveys.en.md`), `budget` (`docs/budget.en.md`) and `career`, whose features arrive slice by slice (spec:
+(the worked example below), `tasks` (`docs/tasks.en.md`), `surveys` (`docs/surveys.en.md`), `budget` (`docs/budget.en.md`), `dora` (`docs/dora.en.md`) and `career`, whose features arrive slice by slice (spec:
 `openwiki/modules/career.md`; shared career paths: `docs/career-paths.en.md`; training plan: `docs/training-plan.en.md`; plan builder: `docs/plan-builder.en.md`). Enabling `career` gives it the schema
 `module_career` and its role. A disabled module is not mounted: its routes
 answer 404, and its schema and rows stay in place. If it was set up once
@@ -177,7 +177,7 @@ startup. Modules get no queue handle, and module roles cannot read the schema
     naming a module without a hook stops the API at startup. It must be
     idempotent, and keep personal data out of the error message (a failure
     is recorded as `failed=<code>` in the audit log). `example-notes` and
-    `career` and `budget` declare none; `tasks` purges done tasks.
+    `career`, `budget` and `dora` declare none; `tasks` purges done tasks.
 
 ## Crate, registration and tests
 

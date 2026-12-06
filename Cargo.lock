@@ -191,6 +191,7 @@ dependencies = [
  "bosco-core",
  "bosco-module-budget",
  "bosco-module-career",
+ "bosco-module-dora",
  "bosco-module-example-notes",
  "bosco-module-fixture",
  "bosco-module-surveys",
@@ -306,6 +307,19 @@ dependencies = [
 
 [[package]]
 name = "bosco-module-career"
+version = "0.0.1"
+dependencies = [
+ "bosco-contract",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "bosco-module-dora"
 version = "0.0.1"
 dependencies = [
  "bosco-contract",

@@ -665,6 +665,446 @@
         ],
         "type": "object"
       },
+      "DoraChangeBody": {
+        "additionalProperties": false,
+        "description": "A commit a deployment shipped.",
+        "properties": {
+          "committedAt": {
+            "description": "Not after `deployedAt`.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "sha": {
+            "description": "7 to 64 hexadecimal characters, stored in lowercase.",
+            "pattern": "^[0-9a-fA-F]{7,64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha",
+          "committedAt"
+        ],
+        "type": "object"
+      },
+      "DoraChangeView": {
+        "description": "A commit of a deployment.",
+        "properties": {
+          "committedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha",
+          "committedAt"
+        ],
+        "type": "object"
+      },
+      "DoraCreateTokenBody": {
+        "additionalProperties": false,
+        "description": "The body of `POST tokens`.",
+        "properties": {
+          "label": {
+            "description": "Where the token is used, for example the CI pipeline.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "teamId": {
+            "description": "A team you own; its deployments and incidents are what the token posts.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teamId",
+          "label"
+        ],
+        "type": "object"
+      },
+      "DoraCreatedToken": {
+        "allOf": [
+          {
+            "description": "An ingest token, without the token itself.",
+            "properties": {
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "lastUsedAt": {
+                "description": "The last push with this token; null if never used.",
+                "format": "date-time",
+                "nullable": true,
+                "type": "string"
+              },
+              "teamId": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "teamId",
+              "label",
+              "createdAt"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "token": {
+                "description": "Send it as `Authorization: Bearer <token>`; it cannot be read again.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A new ingest token: `token` is shown in this answer only."
+      },
+      "DoraDeploymentBody": {
+        "additionalProperties": false,
+        "description": "A production deployment. No field names a person: any other field is refused.",
+        "properties": {
+          "changes": {
+            "description": "The commits shipped, from 0 to 1000; a new post replaces them.",
+            "items": {
+              "$ref": "#/components/schemas/DoraChangeBody"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "deployedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "externalId": {
+            "description": "Your CI's id for the deployment; posting it again updates the row.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/DoraOutcome",
+            "description": "failure: the change needed an intervention (rollback, hotfix, failed rollout)."
+          },
+          "rework": {
+            "description": "An unplanned deployment made to fix a production incident.",
+            "type": "boolean"
+          },
+          "service": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "description": "The CI run, https only.",
+            "maxLength": 2000,
+            "nullable": true,
+            "pattern": "^https://",
+            "type": "string"
+          }
+        },
+        "required": [
+          "externalId",
+          "service",
+          "deployedAt",
+          "outcome",
+          "rework"
+        ],
+        "type": "object"
+      },
+      "DoraDeploymentView": {
+        "properties": {
+          "changeCount": {
+            "description": "Every commit of the deployment, also those past the first 100.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "changes": {
+            "description": "The first 100 commits, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/DoraChangeView"
+            },
+            "type": "array"
+          },
+          "deployedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "outcome": {
+            "pattern": "^(success|failure)$",
+            "type": "string"
+          },
+          "rework": {
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "url": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "externalId",
+          "service",
+          "deployedAt",
+          "outcome",
+          "rework",
+          "changes",
+          "changeCount"
+        ],
+        "type": "object"
+      },
+      "DoraDeploymentsResponse": {
+        "properties": {
+          "deployments": {
+            "description": "The period's deployments, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/DoraDeploymentView"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "description": "More than 500 deployments: the oldest are left out.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deployments",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "DoraIncidentBody": {
+        "additionalProperties": false,
+        "description": "An incident. No title: free text names people. Any other field is refused.",
+        "properties": {
+          "externalId": {
+            "description": "Your tracker's id for the incident; posting it again updates the row.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolvedAt": {
+            "description": "Not before `startedAt`; null while open.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "service": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "The incident in your tracker, https only.",
+            "maxLength": 2000,
+            "nullable": true,
+            "pattern": "^https://",
+            "type": "string"
+          }
+        },
+        "required": [
+          "externalId",
+          "service",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "DoraIncidentView": {
+        "properties": {
+          "externalId": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "externalId",
+          "service",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "DoraIncidentsResponse": {
+        "properties": {
+          "incidents": {
+            "description": "Incidents open at some point of the period (started before its end, not resolved\nbefore its start), newest first.",
+            "items": {
+              "$ref": "#/components/schemas/DoraIncidentView"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "description": "More than 500 incidents: the oldest are left out.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "incidents",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "DoraMetric": {
+        "description": "A metric and the number of rows it rests on; `value` is null when `rows` is 0.",
+        "properties": {
+          "rows": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "value": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
+      "DoraOutcome": {
+        "enum": [
+          "success",
+          "failure"
+        ],
+        "type": "string"
+      },
+      "DoraOverviewResponse": {
+        "description": "A team's five DORA metrics over a period.",
+        "properties": {
+          "changeFailureRate": {
+            "$ref": "#/components/schemas/DoraMetric",
+            "description": "Share of deployments with outcome failure, from 0 to 1; rows: the deployments."
+          },
+          "days": {
+            "description": "Days in the period, both ends included.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "deploymentFrequency": {
+            "$ref": "#/components/schemas/DoraMetric",
+            "description": "Deployments per week; rows: the deployments."
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "leadTime": {
+            "$ref": "#/components/schemas/DoraMetric",
+            "description": "Median seconds from commit to deployment; rows: the changes of the deployments."
+          },
+          "reworkRate": {
+            "$ref": "#/components/schemas/DoraMetric",
+            "description": "Share of deployments made to fix an incident, from 0 to 1; rows: the deployments."
+          },
+          "teamId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "timeToRestore": {
+            "$ref": "#/components/schemas/DoraMetric",
+            "description": "Median seconds from start to resolution; rows: the incidents resolved in the period."
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teamId",
+          "from",
+          "to",
+          "days",
+          "deploymentFrequency",
+          "leadTime",
+          "changeFailureRate",
+          "reworkRate",
+          "timeToRestore"
+        ],
+        "type": "object"
+      },
+      "DoraTokenView": {
+        "description": "An ingest token, without the token itself.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "description": "The last push with this token; null if never used.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "teamId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "teamId",
+          "label",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "EnabledModulesResponse": {
         "properties": {
           "enabled": {
@@ -2683,6 +3123,10 @@
       }
     },
     "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "type": "http"
+      },
       "cookie": {
         "in": "cookie",
         "name": "__Host-bosco_session",
@@ -2855,6 +3299,104 @@
         },
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/api/ingest/modules/dora/deployments": {
+      "post": {
+        "operationId": "DoraIngestController_postDeployment",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoraDeploymentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Stored, or updated if the external id was posted before."
+          },
+          "400": {
+            "description": "A field breaks its rule, or is not declared."
+          },
+          "401": {
+            "description": "Missing, unknown or revoked token."
+          },
+          "413": {
+            "description": "Body over 100 KiB."
+          },
+          "429": {
+            "description": "Too many writes from this address.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "module: dora"
+        ]
+      }
+    },
+    "/api/ingest/modules/dora/incidents": {
+      "post": {
+        "operationId": "DoraIngestController_postIncident",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoraIncidentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Stored, or updated if the external id was posted before."
+          },
+          "400": {
+            "description": "A field breaks its rule, or is not declared."
+          },
+          "401": {
+            "description": "Missing, unknown or revoked token."
+          },
+          "413": {
+            "description": "Body over 100 KiB."
+          },
+          "429": {
+            "description": "Too many writes from this address.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "module: dora"
         ]
       }
     },
@@ -7171,6 +7713,384 @@
         ],
         "tags": [
           "module: career"
+        ]
+      }
+    },
+    "/api/modules/dora/deployments": {
+      "get": {
+        "operationId": "DoraController_deployments",
+        "parameters": [
+          {
+            "description": "A team you own.",
+            "in": "query",
+            "name": "team",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (YYYY-MM-DD, UTC), included; default 27 days before `to`.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day (YYYY-MM-DD, UTC), included; default today. At most 366 days from `from`.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoraDeploymentsResponse"
+                }
+              }
+            },
+            "description": "The period's deployments with their changes."
+          },
+          "400": {
+            "description": "Give team (a UUID), and from and to as dates at most 366 days apart."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "team_not_found: not one of your teams."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: dora"
+        ]
+      }
+    },
+    "/api/modules/dora/incidents": {
+      "get": {
+        "operationId": "DoraController_incidents",
+        "parameters": [
+          {
+            "description": "A team you own.",
+            "in": "query",
+            "name": "team",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (YYYY-MM-DD, UTC), included; default 27 days before `to`.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day (YYYY-MM-DD, UTC), included; default today. At most 366 days from `from`.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoraIncidentsResponse"
+                }
+              }
+            },
+            "description": "The incidents open during the period."
+          },
+          "400": {
+            "description": "Give team (a UUID), and from and to as dates at most 366 days apart."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "team_not_found: not one of your teams."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: dora"
+        ]
+      }
+    },
+    "/api/modules/dora/overview": {
+      "get": {
+        "operationId": "DoraController_overview",
+        "parameters": [
+          {
+            "description": "A team you own.",
+            "in": "query",
+            "name": "team",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (YYYY-MM-DD, UTC), included; default 27 days before `to`.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day (YYYY-MM-DD, UTC), included; default today. At most 366 days from `from`.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoraOverviewResponse"
+                }
+              }
+            },
+            "description": "The team's metrics over the period."
+          },
+          "400": {
+            "description": "Give team (a UUID), and from and to as dates at most 366 days apart."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "team_not_found: not one of your teams."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: dora"
+        ]
+      }
+    },
+    "/api/modules/dora/tokens": {
+      "get": {
+        "operationId": "DoraController_listTokens",
+        "parameters": [
+          {
+            "description": "A team you own.",
+            "in": "query",
+            "name": "team",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DoraTokenView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The team's ingest tokens, newest first."
+          },
+          "400": {
+            "description": "Give team (a UUID)."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "team_not_found: not one of your teams."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: dora"
+        ]
+      },
+      "post": {
+        "operationId": "DoraController_createToken",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoraCreateTokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoraCreatedToken"
+                }
+              }
+            },
+            "description": "The token, shown once."
+          },
+          "400": {
+            "description": "A field breaks its rule."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "team_not_found: not one of your teams."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: dora"
+        ]
+      }
+    },
+    "/api/modules/dora/tokens/{id}": {
+      "delete": {
+        "operationId": "DoraController_revokeToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked: the token answers 401 from now on."
+          },
+          "400": {
+            "description": "Validation failed (uuid is expected)"
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "No such token on your teams."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: dora"
         ]
       }
     },
