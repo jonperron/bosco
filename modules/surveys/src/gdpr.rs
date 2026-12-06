@@ -1,5 +1,5 @@
-//! The GDPR hooks. Export: the surveys a person was asked, never whether they answered (with
-//! live results, that would link an answer to them) nor the answers, which nothing links to
+//! The GDPR hooks. Export: the surveys a person was asked, never whether they answered (that
+//! could match an answer to them) nor the answers, which nothing links to
 //! them. Erasure of a person: their recipient rows (their
 //! anonymous answers stay, no longer linked to anyone); of a manager: their surveys, with the
 //! recipients and answers.
