@@ -7,6 +7,7 @@
 //! [`one_on_one_purpose`]), byte for byte, or stored notes would no longer open.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::extract::FromRequestParts;
 use axum::http::StatusCode;
@@ -231,6 +232,12 @@ impl ModuleServices {
     /// The install's outbound mail (`SMTP_URL`, `SMTP_FROM`); `None` leaves `mail` failing.
     pub fn with_mailer(self, mailer: Option<Mailer>) -> Self {
         Self { mailer, ..self }
+    }
+
+    /// Another fetcher for `fetch`: only tests build one other than the default (the
+    /// loopback-allowing [`FeedFetcher::allowing_loopback_for_tests`], `test-support` only).
+    pub fn with_fetcher(self, fetcher: FeedFetcher) -> Self {
+        Self { fetcher, ..self }
     }
 
     /// The contract of `module` for `manager`.
@@ -608,7 +615,8 @@ impl CoreContract {
             }
             Err(other) => return Err(other.into()),
         }
-        self.insert_job(transaction, name, &data).await
+        self.insert_job(transaction, name, &data, Duration::ZERO)
+            .await
     }
 
     /// [`Self::enqueue`] for a write whose module `transaction` holds the people-writes lock
@@ -626,6 +634,20 @@ impl CoreContract {
         name: &str,
         data: Map<String, Value>,
     ) -> Result<(), ContractError> {
+        self.enqueue_in_after(transaction, name, data, Duration::ZERO)
+            .await
+    }
+
+    /// [`Self::enqueue_in`], the job due `delay` after it is queued (by the database clock),
+    /// for work that recurs (for example an hourly refresh that queues its next run). Needs
+    /// `jobs`.
+    pub async fn enqueue_in_after(
+        &self,
+        transaction: &mut Transaction<'_, Postgres>,
+        name: &str,
+        data: Map<String, Value>,
+        delay: Duration,
+    ) -> Result<(), ContractError> {
         let data = self.job_data(name, data)?;
         // The core connection first: a lock this call takes is not held through a pool wait,
         // and the manager is read on it, so the call needs one core connection only.
@@ -639,7 +661,7 @@ impl CoreContract {
             }
             Err(other) => return Err(other.into()),
         }
-        self.insert_job(core, name, &data).await
+        self.insert_job(core, name, &data, delay).await
     }
 
     /// The checks every queued job passes: the right, a declared name, bounded id-only data.
@@ -683,6 +705,7 @@ impl CoreContract {
         mut transaction: Transaction<'static, Postgres>,
         name: &str,
         data: &Value,
+        delay: Duration,
     ) -> Result<(), ContractError> {
         if jobs::names_erased_person(&mut *transaction, data).await? {
             return Err(ContractError::PersonErased);
@@ -695,6 +718,7 @@ impl CoreContract {
             manager_id: Some(self.manager_id().0),
             data,
             max_attempts: MODULE_MAX_ATTEMPTS,
+            delay,
         };
         jobs::enqueue(&mut transaction, &job).await?;
         transaction.commit().await.map_err(JobError::from)?;

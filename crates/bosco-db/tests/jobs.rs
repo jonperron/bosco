@@ -33,6 +33,7 @@ async fn enqueue_on(pool: &PgPool, queue: &str, max_attempts: i32) -> Uuid {
         manager_id: Some(Uuid::from_u128(1)),
         data: &data,
         max_attempts,
+        delay: Duration::ZERO,
     };
     let mut conn = pool.acquire().await.unwrap();
     enqueue(&mut conn, &job).await.unwrap()
@@ -85,6 +86,40 @@ async fn job_count(pool: &PgPool) -> i64 {
         .fetch_one(pool)
         .await
         .unwrap()
+}
+
+#[tokio::test]
+async fn a_delayed_job_waits_for_its_delay() {
+    with_migrated_pool(|pool, _| async move {
+        let data = json!({ "n": 1 });
+        let job = NewJob {
+            queue: QUEUE,
+            kind: JobKind::Job,
+            name: "record",
+            manager_id: Some(Uuid::from_u128(1)),
+            data: &data,
+            max_attempts: 4,
+            delay: Duration::from_secs(3600),
+        };
+        let before = db_now(&pool).await;
+        let mut conn = pool.acquire().await.unwrap();
+        let id = enqueue(&mut conn, &job).await.unwrap();
+        drop(conn);
+        let run_after: OffsetDateTime =
+            sqlx::query_scalar("select run_after from bosco_jobs.job where id = $1")
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_backoff(run_after - before, 3600, "due an hour later");
+        assert!(
+            claim(&pool, &queues(), LEASE).await.unwrap().is_none(),
+            "not claimed before it is due"
+        );
+        make_due(&pool, id).await;
+        assert_eq!(claim_one(&pool).await.id, id, "claimed once due");
+    })
+    .await;
 }
 
 #[tokio::test]
@@ -420,6 +455,7 @@ async fn an_enqueue_in_a_rolled_back_transaction_leaves_nothing() {
             manager_id: Some(Uuid::from_u128(1)),
             data: &data,
             max_attempts: 4,
+            delay: Duration::ZERO,
         };
         let mut tx = pool.begin().await.unwrap();
         enqueue(&mut tx, &job).await.unwrap();
@@ -572,6 +608,7 @@ async fn refuses_a_job_with_no_attempt_allowed() {
             manager_id: None,
             data: &data,
             max_attempts: 0,
+            delay: Duration::ZERO,
         };
         let mut conn = pool.acquire().await.unwrap();
         let Err(JobError::Query(error)) = enqueue(&mut conn, &job).await else {

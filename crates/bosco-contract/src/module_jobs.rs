@@ -70,6 +70,7 @@ pub async fn publish_person_handed_over(
             manager_id: Some(event.previous_manager_id),
             data: &data,
             max_attempts: MODULE_MAX_ATTEMPTS,
+            delay: std::time::Duration::ZERO,
         };
         jobs::enqueue(tx, &job).await?;
     }

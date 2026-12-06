@@ -649,6 +649,7 @@ async fn queue_job(pool: &PgPool, manager: Option<Uuid>, data: serde_json::Value
         manager_id: manager,
         data: &data,
         max_attempts: 4,
+        delay: std::time::Duration::ZERO,
     };
     let mut conn = pool.acquire().await.unwrap();
     enqueue(&mut conn, &job).await.unwrap()
