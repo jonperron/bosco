@@ -187,6 +187,15 @@ async fn an_author_field_or_a_broken_rule_is_refused_and_nothing_stored() {
                 with("url", json!("https://ci.example@evil.example/")),
             ),
             ("no host url", with("url", json!("https:///runs/1"))),
+            (
+                "bad port url",
+                with("url", json!("https://ci.example:abc/1")),
+            ),
+            (
+                "huge port url",
+                with("url", json!("https://ci.example:999999/1")),
+            ),
+            ("bad host url", with("url", json!("https://ci<.example/1"))),
             ("port only url", with("url", json!("https://:443/runs/1"))),
             (
                 "backslash url",

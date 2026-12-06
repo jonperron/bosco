@@ -150,6 +150,10 @@ async fn the_overview_computes_the_five_metrics_on_a_known_fixture() {
             "the period's deployments, newest first"
         );
         assert_eq!(deployments["truncated"], json!(false), "all of them");
+        // Resolved exactly when the period starts: not open at any instant of [from, to).
+        let (_, mine) = f.token(&f.owner, &f.team).await;
+        let closed = incident("i6", "2026-02-20T00:00:00Z", Some("2026-03-01T00:00:00Z"));
+        push(&f, &mine, "/incidents", closed).await;
         let (_, incidents) = f.get(&f.owner, &format!("/incidents?{period}")).await;
         let ids: Vec<&str> = incidents["incidents"]
             .as_array()

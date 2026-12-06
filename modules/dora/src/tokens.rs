@@ -75,7 +75,7 @@ pub struct DoraCreatedToken {
 #[into_params(parameter_in = Query)]
 pub struct TeamParams {
     /// A team you own.
-    #[param(format = "uuid")]
+    #[param(format = "uuid", required = true)]
     pub team: Option<String>,
 }
 

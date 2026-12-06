@@ -52,7 +52,7 @@ const CHANGES_SHOWN: i32 = 100;
 #[into_params(parameter_in = Query)]
 pub struct PeriodParams {
     /// A team you own.
-    #[param(format = "uuid")]
+    #[param(format = "uuid", required = true)]
     pub team: Option<String>,
     /// First day (YYYY-MM-DD, UTC), included; default 27 days before `to`.
     #[param(format = "date")]
@@ -364,7 +364,7 @@ async fn incidents(
     let (team, period) = owned_period(&core, &params).await?;
     let rows = sqlx::query(
         "select id, external_id, service, started_at, resolved_at, url from incident \
-         where team_id = $1 and started_at < $3 and (resolved_at is null or resolved_at >= $2) \
+         where team_id = $1 and started_at < $3 and (resolved_at is null or resolved_at > $2) \
          order by started_at desc, id limit $4",
     )
     .bind(team)

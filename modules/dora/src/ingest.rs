@@ -141,8 +141,14 @@ fn url(value: Option<&str>) -> Result<(), Response> {
     let Some(value) = value else { return Ok(()) };
     let rest = value.strip_prefix("https://").unwrap_or_default();
     let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let host = authority.split(':').next().unwrap_or_default();
+    let (host, port) = authority.split_once(':').unwrap_or((authority, "1"));
     if host.is_empty()
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        || port.is_empty()
+        || port.len() > 5
+        || !port.bytes().all(|b| b.is_ascii_digit())
         || authority.contains('@')
         || value.contains('\\')
         || value.len() > URL_MAX_LENGTH

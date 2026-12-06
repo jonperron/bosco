@@ -7724,7 +7724,7 @@
             "description": "A team you own.",
             "in": "query",
             "name": "team",
-            "required": false,
+            "required": true,
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -7793,7 +7793,7 @@
             "description": "A team you own.",
             "in": "query",
             "name": "team",
-            "required": false,
+            "required": true,
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -7862,7 +7862,7 @@
             "description": "A team you own.",
             "in": "query",
             "name": "team",
-            "required": false,
+            "required": true,
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -7931,7 +7931,7 @@
             "description": "A team you own.",
             "in": "query",
             "name": "team",
-            "required": false,
+            "required": true,
             "schema": {
               "format": "uuid",
               "type": "string"

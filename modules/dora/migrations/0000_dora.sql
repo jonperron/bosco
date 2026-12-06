@@ -17,6 +17,8 @@ CREATE TABLE "ingest_token" (
 --> statement-breakpoint
 CREATE INDEX "ingest_token_team_idx" ON "ingest_token" ("team_id");
 --> statement-breakpoint
+CREATE INDEX "ingest_token_manager_idx" ON "ingest_token" ("manager_id");
+--> statement-breakpoint
 -- A production deployment; outcome failure: the change needed an intervention.
 CREATE TABLE "deployment" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -39,6 +41,8 @@ CREATE TABLE "deployment" (
 );
 --> statement-breakpoint
 CREATE INDEX "deployment_team_deployed_idx" ON "deployment" ("team_id", "deployed_at");
+--> statement-breakpoint
+CREATE INDEX "deployment_manager_idx" ON "deployment" ("manager_id");
 --> statement-breakpoint
 -- A commit a deployment shipped; deleted with its deployment.
 CREATE TABLE "change" (
@@ -71,3 +75,5 @@ CREATE TABLE "incident" (
 CREATE INDEX "incident_team_started_idx" ON "incident" ("team_id", "started_at");
 --> statement-breakpoint
 CREATE INDEX "incident_team_resolved_idx" ON "incident" ("team_id", "resolved_at");
+--> statement-breakpoint
+CREATE INDEX "incident_manager_idx" ON "incident" ("manager_id");
