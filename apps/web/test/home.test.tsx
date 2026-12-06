@@ -536,6 +536,8 @@ describe('HomePage plan builder page', () => {
     // Without the module, #dora falls back to the today view.
     await goTo('#dora');
     expect(screen.queryByRole('region', { name: 'dora-panel' }) !== null).toBe(shown);
+    // The page title is DORA only on the DORA page; the fallback keeps the today greeting.
+    expect(screen.getByRole('heading', { level: 1 }).textContent === 'DORA').toBe(shown);
   });
 });
 

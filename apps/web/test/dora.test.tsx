@@ -145,15 +145,13 @@ describe('DoraPanel metrics', () => {
       { team: 'team-1', from: '2026-11-05', to: '2026-12-02' },
     ]);
     const figure = (name: RegExp) => within(figures).getByRole('button', { name });
-    expect(figure(/Deployment frequency/).textContent).toContain('2.5 per week');
-    expect(figure(/Deployment frequency/).textContent).toContain('10 deployments');
-    expect(figure(/Lead time/).textContent).toContain('1.5 hours');
-    expect(figure(/Lead time/).textContent).toContain('3 changes');
-    expect(figure(/Change failure rate/).textContent).toContain('25%');
+    const text = (name: RegExp) => figure(name).textContent;
+    expect(text(/Deployment frequency/)).toBe('Deployment frequency2.5 per week10 deployments');
+    expect(text(/Lead time/)).toBe('Lead time for changes1.5 hours3 changes');
+    expect(text(/Change failure rate/)).toBe('Change failure rate25%10 deployments');
     // A real zero is shown as such; only a null value is "no data".
-    expect(figure(/Rework rate/).textContent).toContain('0%');
-    expect(figure(/Time to restore/).textContent).toContain('No data');
-    expect(figure(/Time to restore/).textContent).toContain('0 incidents');
+    expect(text(/Rework rate/)).toBe('Rework rate0%10 deployments');
+    expect(text(/Time to restore/)).toBe('Time to restoreNo data0 incidents');
   });
 
   it('waits for a full date instead of loading forever', async () => {
@@ -307,6 +305,49 @@ describe('DoraPanel tokens', () => {
     );
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('group', { name: /Revoke Deploy pipeline\?/ })).toBeNull();
+  });
+
+  it('treats a token already revoked as revoked', async () => {
+    await renderPanel();
+    const list = await screen.findByRole('table', { name: 'Ingest tokens' });
+    await userEvent.click(within(list).getByRole('button', { name: 'Revoke Deploy pipeline' }));
+    mocks.del.mockResolvedValue({ response: { status: 404 } });
+    answer({ tokens: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke the token' }));
+    expect(await screen.findByText('No token yet.')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the new team token list when a create of the old team ends late', async () => {
+    const teams = [
+      { id: 'team-1', name: 'Platform' },
+      { id: 'team-2', name: 'Data' },
+    ];
+    answer({ teams });
+    const base = mocks.get.getMockImplementation();
+    mocks.get.mockImplementation((path, options) => {
+      const team = (options as { params?: { query?: { team?: string } } })?.params?.query?.team;
+      if (path === `${BASE}/tokens` && team === 'team-2') {
+        return Promise.resolve(ok([{ ...token, id: 'tok-2', teamId: 'team-2', label: 'Data CI' }]));
+      }
+      return base?.(path, options) ?? Promise.reject(new Error('no answer'));
+    });
+    let finish: (value: Answer) => void = () => undefined;
+    mocks.post.mockReturnValue(new Promise<Answer>((resolve) => (finish = resolve)));
+    render(<DoraPanel />);
+    await screen.findByRole('table', { name: 'Ingest tokens' });
+    await userEvent.type(screen.getByLabelText('Label'), 'Late');
+    await userEvent.click(screen.getByRole('button', { name: 'Create a token' }));
+    await userEvent.selectOptions(screen.getByLabelText('Team'), 'team-2');
+    expect(await screen.findByText('Data CI')).toBeDefined();
+    finish({
+      data: { id: 'tok-3', teamId: 'team-1', label: 'Late', secret: 's', createdAt: '2026-12-02' },
+      response: { status: 201, ok: true },
+    });
+    // Let a late reload of the old team land, if the panel lets it.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText('Data CI')).toBeDefined();
+    expect(screen.queryByText('Deploy pipeline')).toBeNull();
   });
 
   it('revokes a token only after confirmation', async () => {
