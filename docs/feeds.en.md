@@ -13,10 +13,15 @@ refresh) and `fetch` (the guarded outbound fetch of the core).
 
 ## Feeds
 
-- Add a feed with its address (`POST feeds {url}`). It is fetched at once, so a
-  bad address is refused on the spot with 422 and a `code`: `invalid_url`,
-  `forbidden_address`, `insecure_redirect`, `too_many_redirects`, `too_large`,
-  `timeout`, `http_status` (with `status`), `network` or `not_a_feed`.
+- Add a feed with its address (`POST feeds {url}`). A malformed address, one
+  that is not http(s), that carries credentials or that exceeds 2000
+  characters is refused with 400 (request validation, before any fetch). A
+  URL fragment (`#...`) is dropped before the address is stored, so it does
+  not make a second feed.
+- A well-formed address is then fetched at once, so a bad feed is refused on
+  the spot with 422 and a `code`: `invalid_url`, `forbidden_address`,
+  `insecure_redirect`, `too_many_redirects`, `too_large`, `timeout`,
+  `http_status` (with `status`), `network` or `not_a_feed`.
 - 409 `feed_exists` when you already follow that address; 409 `too_many_feeds`
   beyond 50 feeds.
 - `PATCH feeds/{id}` takes `title` and `paused`; resuming a feed refreshes it
