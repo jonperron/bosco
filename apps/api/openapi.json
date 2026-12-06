@@ -8464,6 +8464,17 @@
           },
           "404": {
             "description": "No such person among the people you manage."
+          },
+          "503": {
+            "description": "An erasure or another people write is in progress: code people_writes_busy, retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [

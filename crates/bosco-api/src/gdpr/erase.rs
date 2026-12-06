@@ -154,9 +154,9 @@ fn erase_error(error: GdprError) -> ApiError {
             ERASURE_INCOMPLETE,
         ),
         GdprError::PeopleWritesBusy => ApiError::from(PeopleError::Busy),
-        GdprError::NotDeparted => {
+        GdprError::NotDeparted | GdprError::ModuleExportTimeout => {
             tracing::error!(
-                "gdpr erase: unexpected retention-only error {}",
+                "gdpr erase: unexpected retention- or export-only error {}",
                 error.code()
             );
             ApiError::Internal

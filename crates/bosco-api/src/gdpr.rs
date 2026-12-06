@@ -16,6 +16,7 @@ use axum::{Json, Router};
 
 use crate::body::path_uuid;
 use crate::error::ApiError;
+use crate::session::routes::RetryAfterSeconds;
 use crate::session::{AuthState, Manager};
 use bosco_contract::people::PeopleError;
 use bosco_contract::{
@@ -97,6 +98,12 @@ async fn module_sections(
             description = "Not sent by the app itself, or the account is linked to no person."
         ),
         (status = 404, description = "No such person among the people you manage."),
+        (
+            status = 503,
+            description = "An erasure or another people write is in progress: code \
+                people_writes_busy, retry after Retry-After seconds.",
+            headers(("Retry-After" = inline(RetryAfterSeconds), description = "Seconds to wait before retrying.")),
+        ),
     ),
 )]
 pub async fn export(
@@ -153,18 +160,21 @@ pub async fn export(
 fn gdpr_error(error: GdprError) -> ApiError {
     match error {
         GdprError::NotManaged => ApiError::from(PeopleError::NotManaged),
+        GdprError::PeopleWritesBusy => ApiError::from(PeopleError::Busy),
         GdprError::StillManages
         | GdprError::LocalSelfErasure
         | GdprError::SubjectUnmanaged
         | GdprError::OwnerNoKey
         | GdprError::NoMasterKey
         | GdprError::ErasureIncomplete
-        | GdprError::PeopleWritesBusy
         | GdprError::NotDeparted => {
             tracing::error!("gdpr export: unexpected erase-only error {}", error.code());
             ApiError::Internal
         }
-        GdprError::Access(_) | GdprError::Database(_) | GdprError::Key(_) => {
+        GdprError::ModuleExportTimeout
+        | GdprError::Access(_)
+        | GdprError::Database(_)
+        | GdprError::Key(_) => {
             tracing::error!("gdpr export failed: {}", error.code());
             ApiError::Internal
         }
@@ -181,11 +191,12 @@ mod tests {
             gdpr_error(GdprError::NotManaged),
             ApiError::NotFoundWith("No such person among the people you manage.".to_owned())
         );
-        for error in [
-            GdprError::StillManages,
-            GdprError::PeopleWritesBusy,
-            GdprError::NotDeparted,
-        ] {
+        assert_eq!(
+            gdpr_error(GdprError::PeopleWritesBusy),
+            ApiError::from(PeopleError::Busy),
+            "an erasure in progress: 503 people_writes_busy"
+        );
+        for error in [GdprError::StillManages, GdprError::NotDeparted] {
             let name = format!("{error:?}");
             assert_eq!(gdpr_error(error), ApiError::Internal, "{name}");
         }
