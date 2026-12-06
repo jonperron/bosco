@@ -100,7 +100,9 @@ handlers. Its routes get two things from the core:
   transaction holding the people-writes lock shared (bounded 5 s), so a job
   enqueued during an erasure either commits first (the erasure deletes it) or
   is refused after the erasure commits. A module holding the lock in its own
-  transaction should enqueue before taking it.
+  transaction (after `hold_manager`) queues with `enqueue_in(&mut tx, name,
+  data)`: `enqueue` would retake the lock on a second connection and could
+  wait behind a queued people write.
 - A module note write racing an erasure can leave an orphan note: module
   writes do not take the people lock. A write by the erasing manager during
   an erasure can survive it, and free text naming a person is not erased

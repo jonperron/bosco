@@ -105,8 +105,10 @@ startup. Modules get no queue handle, and module roles cannot read the schema
    personal value as a number. `enqueue` refuses to queue a job for an erased manager (401
    `manager_gone`) or whose data names an erased person (404), and answers
    503 `people_writes_busy` (`Retry-After: 5`) while a people write holds the
-   lock; a module holding that lock in its own transaction should enqueue
-   before taking it. The module implements `Module::run_job`,
+   lock; a module holding that lock in its own transaction (after
+   `hold_manager`) queues with `enqueue_in(&mut transaction, name, data)`
+   instead: `enqueue` would take the lock again on a second connection and
+   could wait behind a queued people write. The module implements `Module::run_job`,
    which runs with the contract of the manager who queued the job; data the
    module writes never chooses the manager.
 7. Handlers. `handle_event` and `run_job` get `(input, core, db)`, where

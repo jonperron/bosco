@@ -113,8 +113,10 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
    manager effacé (401 `manager_gone`) ou dont les données nomment une
    personne effacée (404), et répond 503 `people_writes_busy`
    (`Retry-After: 5`) tant qu'une écriture sur les personnes tient le
-   verrou ; un module qui tient ce verrou dans sa propre transaction doit
-   mettre en file avant de le prendre. Le module implémente `Module::run_job`, qui s'exécute avec
+   verrou ; un module qui tient ce verrou dans sa propre transaction (après
+   `hold_manager`) met en file avec `enqueue_in(&mut transaction, name,
+data)` : `enqueue` reprendrait le verrou sur une seconde connexion et
+   pourrait attendre derrière une écriture sur les personnes en file. Le module implémente `Module::run_job`, qui s'exécute avec
    le contrat du manager qui a mis la tâche en file ; les données écrites par
    le module ne choisissent jamais le manager.
 7. Gestionnaires. `handle_event` et `run_job` reçoivent `(input, core, db)`,
