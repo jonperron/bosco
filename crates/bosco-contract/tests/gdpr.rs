@@ -171,3 +171,146 @@ async fn a_failing_module_export_writes_no_audit_entry() {
     })
     .await;
 }
+
+/// Holds the people-writes lock as an erasure does, until the transaction ends.
+async fn hold_erasure_lock(pool: &PgPool) -> sqlx::Transaction<'static, sqlx::Postgres> {
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx
+}
+
+/// Whether a session waits on an advisory lock in this (throwaway) database.
+async fn someone_waits_on_the_lock(pool: &PgPool) -> bool {
+    sqlx::query_scalar(
+        "select exists (select 1 from pg_locks where locktype = 'advisory' and not granted
+         and database = (select oid from pg_database where datname = current_database()))",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn an_export_waits_for_an_erasure_in_progress() {
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        let subject = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        let erasure = hold_erasure_lock(&pool).await;
+        let service = GdprService::new(pool.clone());
+        let export = tokio::spawn(async move { service.export(&subject, no_modules).await });
+        while !someone_waits_on_the_lock(&pool).await {
+            assert!(
+                !export.is_finished(),
+                "the export ran while an erasure held the people lock"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(audit(&pool).await.is_empty(), "nothing exported yet");
+        erasure.rollback().await.unwrap();
+        let exported = export.await.unwrap();
+        assert!(exported.is_ok(), "the export runs once the erasure ends");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_erasure_waits_for_an_export_in_progress() {
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        let subject = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        let (in_modules, reached) = tokio::sync::oneshot::channel();
+        let (release, released) = tokio::sync::oneshot::channel::<()>();
+        let service = GdprService::new(pool.clone());
+        let export = tokio::spawn(async move {
+            service
+                .export(&subject, |_| async move {
+                    in_modules.send(()).unwrap();
+                    released.await.unwrap();
+                    Ok(Map::new())
+                })
+                .await
+        });
+        reached.await.unwrap();
+        let mut erasure = pool.begin().await.unwrap();
+        sqlx::query("set local lock_timeout = '200ms'")
+            .execute(&mut *erasure)
+            .await
+            .unwrap();
+        let locked = sqlx::query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))")
+            .execute(&mut *erasure)
+            .await;
+        erasure.rollback().await.unwrap();
+        release.send(()).unwrap();
+        assert!(export.await.unwrap().is_ok(), "the export completes");
+        let code = locked.err().and_then(|error| {
+            error
+                .as_database_error()
+                .and_then(|db| db.code().map(|code| code.into_owned()))
+        });
+        assert_eq!(
+            code.as_deref(),
+            Some("55P03"),
+            "the erasure cannot take the people lock while an export runs"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn exports_run_side_by_side() {
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        let first = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        let second = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        let (in_modules, reached) = tokio::sync::oneshot::channel();
+        let (release, released) = tokio::sync::oneshot::channel::<()>();
+        let service = GdprService::new(pool.clone());
+        let held = service.clone();
+        let export = tokio::spawn(async move {
+            held.export(&first, |_| async move {
+                in_modules.send(()).unwrap();
+                released.await.unwrap();
+                Ok(Map::new())
+            })
+            .await
+        });
+        reached.await.unwrap();
+        let other = tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            service.export(&second, no_modules),
+        )
+        .await;
+        release.send(()).unwrap();
+        assert!(export.await.unwrap().is_ok(), "the first export completes");
+        assert!(
+            matches!(other, Ok(Ok(_))),
+            "a second export does not wait for the first"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_hung_module_export_times_out_without_an_audit_entry() {
+    with_migrated_pool(|pool| async move {
+        let fixture = build_fixture(&pool).await;
+        let subject = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+        let service = GdprService::new(pool.clone())
+            .with_module_erase_timeout(std::time::Duration::from_millis(200));
+        let exported = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            service.export(&subject, |_| std::future::pending()),
+        )
+        .await
+        .expect("the export's module step is bounded");
+        assert!(
+            matches!(exported, Err(GdprError::ModuleExportTimeout)),
+            "the module step's timeout comes out: {exported:?}"
+        );
+        assert!(audit(&pool).await.is_empty(), "no audit entry");
+    })
+    .await;
+}

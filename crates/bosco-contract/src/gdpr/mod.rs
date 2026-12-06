@@ -40,6 +40,7 @@ use bosco_db::person_export::read_person_core_export;
 use serde_json::{Map, Value};
 use sqlx::PgPool;
 use time::OffsetDateTime;
+use tokio::sync::Semaphore;
 
 use crate::keys::KeyError;
 use crate::proofs::{Managed, ManagerContext, PersonId};
@@ -156,6 +157,9 @@ pub enum GdprError {
     /// 503 `people_writes_busy`, `Retry-After: 5`.
     #[error("another people write is in progress")]
     PeopleWritesBusy,
+    /// Export only: the module step ran past [`MODULE_ERASE_TIMEOUT`], the people lock held.
+    #[error("a module export took too long")]
+    ModuleExportTimeout,
     /// Retention purge only: the person was attached or signed up again meanwhile.
     #[error("the person has not departed")]
     NotDeparted,
@@ -183,6 +187,7 @@ impl GdprError {
             Self::NoMasterKey => "no_master_key",
             Self::ErasureIncomplete => "erasure_incomplete",
             Self::PeopleWritesBusy => "people_writes_busy",
+            Self::ModuleExportTimeout => "module_export_timeout",
             Self::NotDeparted => "not_departed",
             Self::Access(AccessError::Query(error)) | Self::Database(error) => {
                 return error.code().unwrap_or_else(|| "error".to_owned());
@@ -252,8 +257,13 @@ fn local_manager_error(error: RightsError) -> GdprError {
 
 /// The bound on an erasure's whole module step: the people lock is held meanwhile, so a hung
 /// module must not block every people write. Past it the erasure is
-/// [`GdprError::ErasureIncomplete`] and the core rolls back.
+/// [`GdprError::ErasureIncomplete`] and the core rolls back. An export's module step, which
+/// holds the lock shared, has the same bound ([`GdprError::ModuleExportTimeout`]).
 pub const MODULE_ERASE_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Exports running at once, process-wide: each holds two core connections at most, well under
+/// the pool's default ten. Never closed, so `acquire` never fails.
+static EXPORTS: Semaphore = Semaphore::const_new(3);
 
 /// GDPR export and erasure of one person.
 #[derive(Debug, Clone)]
@@ -282,6 +292,13 @@ impl GdprService {
 
     /// The export of the subject: the core rows in one snapshot, then `modules`' section, then
     /// an `export` audit entry; the document is answered only once that entry is stored.
+    ///
+    /// The whole export holds the people-writes lock shared, so it never sees an erasure half
+    /// done (core rows still there, module sections already gone): it waits for a running
+    /// erasure, and an erasure waits for it. Exports do not wait for each other. A people write
+    /// holding the lock past 5 s answers [`GdprError::PeopleWritesBusy`]. The module step is
+    /// bounded by [`MODULE_ERASE_TIMEOUT`] and must not take the people lock itself: it would
+    /// queue behind a waiting erasure. At most three exports run at once; others queue.
     pub async fn export<F, Fut>(
         &self,
         subject: &GdprSubject,
@@ -292,14 +309,31 @@ impl GdprService {
         Fut: Future<Output = Result<Map<String, Value>, GdprError>>,
     {
         let (manager, person) = subject.ids();
+        // Each export holds a core connection while it takes others (the core read, the
+        // module step's contract reads): capped so exports alone cannot drain the pool.
+        let _permit = EXPORTS
+            .acquire()
+            .await
+            .map_err(|_closed| GdprError::PeopleWritesBusy)?;
+        // Its own transaction: the core snapshot must start after the lock is granted, not
+        // before the wait. On error it drops, which rolls back and releases the lock.
+        let mut hold = self.pool.begin().await?;
+        sqlx::query("set local lock_timeout = '5s'")
+            .execute(&mut *hold)
+            .await?;
+        if !access::hold_person_in_core(&mut hold, person.0).await? {
+            return Err(GdprError::NotManaged);
+        }
         let core = read_person_core_export(&self.pool, manager.0, person.0)
             .await?
             .ok_or(GdprError::NotManaged)?;
-        let modules = modules(GdprCall {
+        let call = GdprCall {
             actor: Some(manager),
             person,
-        })
-        .await?;
+        };
+        let modules = tokio::time::timeout(self.module_erase_timeout, modules(call))
+            .await
+            .map_err(|_elapsed| GdprError::ModuleExportTimeout)??;
         append_audit_entry(
             &self.pool,
             &AuditEntry {
@@ -311,6 +345,7 @@ impl GdprService {
             },
         )
         .await?;
+        hold.rollback().await?;
         Ok(PersonExport::new(OffsetDateTime::now_utc(), core, modules))
     }
 
