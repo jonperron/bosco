@@ -558,17 +558,86 @@ async fn results_show_once_the_closing_day_passes() {
                 .await;
             assert_eq!(status, StatusCode::NO_CONTENT, "{name} answered");
         }
-        let (_, read) = f.read(&f.author, &id).await;
-        assert_eq!(read["results"], Value::Null, "open: no results");
-        sqlx::query("update module_surveys.survey set closes_on = current_date - 1")
-            .execute(&f.pool)
-            .await
-            .unwrap();
+        let (status, read) = f.read(&f.author, &id).await;
+        assert_eq!(status, StatusCode::OK, "open read: {read}");
+        assert_eq!(
+            (&read["state"], &read["results"]),
+            (&json!("open"), &Value::Null),
+            "open: no results"
+        );
+        sqlx::query(
+            "update module_surveys.survey set closes_on = (now() at time zone 'UTC')::date - 1",
+        )
+        .execute(&f.pool)
+        .await
+        .unwrap();
         let (_, read) = f.read(&f.author, &id).await;
         assert_eq!(
             (&read["state"], &read["results"][0]["mean"]),
             (&json!("closed"), &json!(2.0)),
             "closed by its day: the results show"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_read_of_a_closed_survey_waits_for_an_answer_still_in_flight() {
+    with_fixture(|f| async move {
+        let mut people = Vec::new();
+        for name in ["Kim", "Sam", "Lee", "Ana", "Bob"] {
+            people.push(f.person(&f.author, name).await);
+        }
+        let ids: Vec<&str> = people.iter().map(String::as_str).collect();
+        let id = f.draft(&f.author, &ids).await;
+        f.act(&f.author, &id, "open").await;
+        f.run_jobs().await;
+        for name in ["Kim", "Sam", "Lee", "Ana"] {
+            let (status, _) = f
+                .answer(&f.last_mail_to(name).token(), json!([2, 0, ""]))
+                .await;
+            assert_eq!(status, StatusCode::NO_CONTENT, "{name} answered");
+        }
+        sqlx::query(
+            "update module_surveys.survey set closes_on = (now() at time zone 'UTC')::date - 1",
+        )
+        .execute(&f.pool)
+        .await
+        .unwrap();
+        // The fifth answer passed the closing-day check just before midnight: it holds the
+        // survey row share-locked and has not committed.
+        let mut in_flight = f.pool.begin().await.unwrap();
+        sqlx::query("select 1 from module_surveys.survey where id = $1::uuid for share")
+            .bind(&id)
+            .execute(&mut *in_flight)
+            .await
+            .unwrap();
+        sqlx::query(
+            "insert into module_surveys.answer (id, survey_id, answers) \
+             values (gen_random_uuid(), $1::uuid, '[2,0,\"\"]'::jsonb)",
+        )
+        .bind(&id)
+        .execute(&mut *in_flight)
+        .await
+        .unwrap();
+        let (app, author, uri) = (
+            f.app.clone(),
+            f.author.clone(),
+            format!("{SURVEYS_PATH}/{id}"),
+        );
+        let read = tokio::spawn(async move { call(&app, Method::GET, &uri, &author, None).await });
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        assert!(
+            !read.is_finished(),
+            "the read waits: it cannot show 4 answers then 5"
+        );
+        in_flight.commit().await.unwrap();
+        let (status, body) = read.await.unwrap();
+        assert_eq!(status, StatusCode::OK, "read: {body}");
+        assert_eq!(
+            body["results"][0]["mean"],
+            json!(2.0),
+            "5 answers: results show"
         );
     })
     .await;

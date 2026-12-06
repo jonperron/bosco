@@ -264,20 +264,33 @@ async fn lock_in(
 }
 
 /// The survey with its recipients and results (once closed with 5 answers), read after a
-/// commit, in one snapshot: the counts and the results agree.
+/// commit. A closed survey is locked first: an answer that passed the closing-day check holds
+/// the row share-locked, so the read waits for it and no answer lands after the first read.
 async fn detail(db: &PgPool, author: Uuid, id: Uuid) -> Result<SurveyResponse, Response> {
     let mut tx = db.begin().await.map_err(database)?;
-    sqlx::query("set transaction isolation level repeatable read, read only")
+    sqlx::query("set local lock_timeout = '5s'")
         .execute(&mut *tx)
         .await
         .map_err(database)?;
-    let row = store::find(&mut *tx, author, id)
+    let mut row = store::find(&mut *tx, author, id)
         .await
         .map_err(database)?
         .ok_or_else(survey_not_found)?;
+    let closed = row.state == "closed";
+    if closed {
+        // Closed never reopens, and the lock keeps new answers out: the reads below agree.
+        store::lock(&mut tx, author, id)
+            .await
+            .map_err(database)?
+            .ok_or_else(survey_not_found)?;
+        row = store::find(&mut *tx, author, id)
+            .await
+            .map_err(database)?
+            .ok_or_else(survey_not_found)?;
+    }
     let people = store::recipients(&mut *tx, id).await.map_err(database)?;
     // Closed only: live results would show one answer as the change between two reads.
-    let answers = if row.state == "closed" {
+    let answers = if closed {
         store::answers(&mut *tx, id).await.map_err(database)?
     } else {
         Vec::new()
