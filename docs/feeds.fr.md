@@ -14,11 +14,15 @@ sortante gardée du cœur).
 
 ## Flux
 
-- Ajoutez un flux par son adresse (`POST feeds {url}`). Il est récupéré tout de
-  suite : une mauvaise adresse est refusée sur place, en 422 avec un `code` :
-  `invalid_url`, `forbidden_address`, `insecure_redirect`,
-  `too_many_redirects`, `too_large`, `timeout`, `http_status` (avec `status`),
-  `network` ou `not_a_feed`.
+- Ajoutez un flux par son adresse (`POST feeds {url}`). Une adresse mal
+  formée, non http(s), contenant des identifiants ou de plus de 2000
+  caractères est refusée en 400 (validation de la requête, avant toute
+  récupération). Un fragment d'URL (`#...`) est retiré avant l'enregistrement
+  de l'adresse : il ne crée donc pas un second flux.
+- Une adresse bien formée est ensuite récupérée tout de suite : un mauvais
+  flux est refusé sur place, en 422 avec un `code` : `invalid_url`,
+  `forbidden_address`, `insecure_redirect`, `too_many_redirects`, `too_large`,
+  `timeout`, `http_status` (avec `status`), `network` ou `not_a_feed`.
 - 409 `feed_exists` si vous suivez déjà cette adresse ; 409 `too_many_feeds`
   au-delà de 50 flux.
 - `PATCH feeds/{id}` accepte `title` et `paused` ; reprendre un flux

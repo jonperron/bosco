@@ -9,19 +9,21 @@ use bosco_contract::axum::response::{IntoResponse, Response};
 use bosco_contract::axum::routing::{get, patch, post};
 use bosco_contract::axum::{Json, Router};
 use bosco_contract::http::{HttpError, JSON_BODY_LIMIT, JsonFields, path_uuid};
-use bosco_contract::{
-    CoreContract, FeedValidators, JsTime, ManagerHold, ModuleDatabase, ModuleError,
-};
+use bosco_contract::{CoreContract, FeedValidators, JsTime, ModuleDatabase};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::postgres::PgRow;
-use sqlx::{PgExecutor, Postgres, Row, Transaction};
+use sqlx::{PgExecutor, Row};
 use utoipa::{OpenApi, ToSchema};
 use uuid::Uuid;
 
 use crate::items;
 use crate::jobs::{self, REFRESH, REFRESH_EVERY};
 use crate::parse::TITLE_MAX;
+use crate::reply::{
+    FeedBody, FeedChangeBody, RetryAfter, begin_write, coded, contract, database, feed_not_found,
+    invalid,
+};
 use crate::store::{self, FeedFailure, Fetched};
 
 /// The module's part of the OpenAPI document, nested under `/api/modules/feeds` by `bosco-api`.
@@ -110,99 +112,13 @@ async fn feed_view(
     view(&row).map_err(database)
 }
 
-pub fn coded(status: StatusCode, code: &str, message: &str) -> Response {
-    let body = json!({ "statusCode": status.as_u16(), "code": code, "message": message });
-    (status, Json(body)).into_response()
-}
-
-pub fn feed_not_found() -> Response {
-    coded(
-        StatusCode::NOT_FOUND,
-        "feed_not_found",
-        "No such feed of yours.",
-    )
-}
-
-pub fn database(error: sqlx::Error) -> Response {
-    ModuleError::from(error).into_response()
-}
-
-pub fn invalid(message: &str) -> Response {
-    HttpError::InvalidBody(vec![message.to_owned()]).into_response()
-}
-
-pub fn contract(error: impl IntoResponse) -> Response {
-    error.into_response()
-}
-
-/// A write transaction no erasure can outlive (the core's people lock, held shared): 401 once
-/// the manager is erased, 503 while a people write holds the lock.
-async fn begin_write(
-    core: &CoreContract,
-    db: &ModuleDatabase,
-) -> Result<Transaction<'static, Postgres>, Response> {
-    let mut tx = jobs::begin(db).await.map_err(database)?;
-    match core.hold_manager(&mut tx).await.map_err(contract)? {
-        ManagerHold::Held => Ok(tx),
-        ManagerHold::Gone => Err(coded(
-            StatusCode::UNAUTHORIZED,
-            "manager_gone",
-            "Your account no longer exists.",
-        )),
-        ManagerHold::Busy => {
-            let body = json!({
-                "statusCode": 503,
-                "code": "people_writes_busy",
-                "message": "Another people write is in progress; try again shortly.",
-            });
-            Err((
-                StatusCode::SERVICE_UNAVAILABLE,
-                [(RETRY_AFTER, "5")],
-                Json(body),
-            )
-                .into_response())
-        }
-    }
-}
-
-/// The `Retry-After` header: whole seconds, a plain `integer`, as the other modules declare it.
-pub struct RetryAfter;
-
-impl utoipa::PartialSchema for RetryAfter {
-    fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::Schema> {
-        utoipa::openapi::ObjectBuilder::new()
-            .schema_type(utoipa::openapi::Type::Integer)
-            .into()
-    }
-}
-
-impl ToSchema for RetryAfter {}
-
-/// The body of `POST feeds`.
-#[derive(ToSchema)]
-#[allow(dead_code)] // the schema only; the route reads [`JsonFields`]
-pub struct FeedBody {
-    /// An http or https address of an RSS, Atom or JSON feed, at most 2000 characters.
-    #[schema(max_length = 2000)]
-    url: String,
-}
-
-/// The body of `PATCH feeds/{id}`; give either field or both.
-#[derive(ToSchema)]
-#[schema(rename_all = "camelCase")]
-#[allow(dead_code)] // the schema only; the route reads [`JsonFields`]
-pub struct FeedChangeBody {
-    #[schema(min_length = 1, max_length = 200)]
-    title: Option<String>,
-    /// false resumes a paused feed and refreshes it at once.
-    paused: Option<bool>,
-}
-
 /// The URL as stored: trimmed, parsed and written back by the URL parser.
 fn feed_url(value: Option<&Value>) -> Result<String, Response> {
     let message = "url must be an http or https address of at most 2000 characters";
     let text = value.and_then(Value::as_str).map(str::trim).unwrap_or("");
-    let url = url::Url::parse(text).map_err(|_| invalid(message))?;
+    let mut url = url::Url::parse(text).map_err(|_| invalid(message))?;
+    // A fragment is never sent, so it must not make a second feed of the same address.
+    url.set_fragment(None);
     let fits = matches!(url.scheme(), "http" | "https")
         && url.host_str().is_some()
         && url.username().is_empty()
@@ -366,8 +282,12 @@ async fn create(
     });
     let id = Uuid::new_v4();
     let mut tx = begin_write(&core, &db).await?;
-    // Again under the write: shortcut: two adds racing past the count can reach 51 feeds; a
-    // lock per manager would close it if that ever matters.
+    // Again under the write, and under a lock per manager so two adds cannot share a slot.
+    sqlx::query("select pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(manager)
+        .execute(&mut *tx)
+        .await
+        .map_err(database)?;
     check_room(&mut *tx, manager, &url).await?;
     let inserted =
         sqlx::query("insert into feed (id, manager_id, url, title) values ($1, $2, $3, $4)")
@@ -621,6 +541,11 @@ mod tests {
             assert!(feed_url(Some(&broken)).is_err(), "{broken}");
         }
         assert!(feed_url(None).is_err(), "missing");
+        assert_eq!(
+            feed_url(Some(&json!("https://example.test/feed#top"))).unwrap(),
+            "https://example.test/feed",
+            "the fragment is dropped"
+        );
     }
 
     #[test]

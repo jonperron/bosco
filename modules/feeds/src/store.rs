@@ -96,9 +96,15 @@ pub async fn fetch(
         } => match parse::parse(&bytes, &final_url) {
             Ok(feed) => Ok(Fetched::Feed {
                 feed,
-                validators: FeedValidators {
-                    etag,
-                    last_modified,
+                // The validators belong to the final address; the next fetch asks the original
+                // one, so after a redirect keep none rather than send the wrong ones.
+                validators: if final_url == url {
+                    FeedValidators {
+                        etag,
+                        last_modified,
+                    }
+                } else {
+                    FeedValidators::default()
                 },
             }),
             Err(parse::NotAFeed) => Err(FeedFailure {

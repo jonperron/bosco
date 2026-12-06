@@ -75,10 +75,22 @@ fn item(entry: &Entry, base: Option<&Url>) -> Option<ParsedItem> {
     if guid.is_empty() {
         return None;
     }
+    // The article is the `alternate` link (Atom's default relation); `self` points at the feed.
+    let alternate =
+        |link: &&feed_rs::model::Link| link.rel.as_deref().is_none_or(|rel| rel == "alternate");
     let link = entry
         .links
         .iter()
-        .find_map(|link| web_link(&link.href, base));
+        .filter(alternate)
+        .find_map(|link| web_link(&link.href, base))
+        .or_else(|| {
+            let other = |link: &&feed_rs::model::Link| link.rel.as_deref() != Some("self");
+            entry
+                .links
+                .iter()
+                .filter(other)
+                .find_map(|link| web_link(&link.href, base))
+        });
     let summary = entry
         .summary
         .as_ref()
@@ -259,6 +271,19 @@ mod tests {
         );
         assert!(first.published_at.is_some(), "published");
         assert_eq!(feed.items[2].link, None, "a javascript: link is dropped");
+    }
+
+    #[test]
+    fn an_atom_entry_links_to_its_alternate_not_to_self() {
+        let atom = r#"<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title>
+<entry><id>urn:1</id><title>T</title><updated>2026-12-01T00:00:00Z</updated>
+<link rel="self" href="https://example.test/api/1"/>
+<link rel="alternate" href="https://example.test/posts/1"/></entry></feed>"#;
+        let feed = parse(atom.as_bytes(), "https://example.test/").unwrap();
+        assert_eq!(
+            feed.items[0].link.as_deref(),
+            Some("https://example.test/posts/1")
+        );
     }
 
     #[test]

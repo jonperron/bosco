@@ -1833,25 +1833,39 @@
       },
       "MarkReadBody": {
         "description": "Give `ids` or `feed`, not both.",
-        "properties": {
-          "feed": {
-            "description": "Every unread item of this feed of yours.",
-            "format": "uuid",
-            "nullable": true,
-            "type": "string"
-          },
-          "ids": {
-            "description": "1 to 500 items of yours; others are skipped.",
-            "items": {
-              "type": "string"
+        "oneOf": [
+          {
+            "properties": {
+              "ids": {
+                "description": "1 to 500 items of yours; others are skipped.",
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "minItems": 1,
+                "type": "array"
+              }
             },
-            "maxItems": 500,
-            "minItems": 1,
-            "nullable": true,
-            "type": "array"
+            "required": [
+              "ids"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "feed": {
+                "description": "Every unread item of this feed of yours.",
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "feed"
+            ],
+            "type": "object"
           }
-        },
-        "type": "object"
+        ]
       },
       "MarkReadResponse": {
         "properties": {
@@ -8799,6 +8813,17 @@
           },
           "429": {
             "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying.",
