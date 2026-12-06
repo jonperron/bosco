@@ -82,7 +82,7 @@ curl -X POST "$BOSCO_URL/api/ingest/modules/dora/deployments" \
   run: |
     curl --fail -X POST "$BOSCO_URL/api/ingest/modules/dora/deployments" \
       -H "Authorization: Bearer $DORA_TOKEN" -H "Content-Type: application/json" \
-      -d "{\"externalId\":\"${{ github.run_id }}\",\"service\":\"web\",
+      -d "{\"externalId\":\"${{ github.run_id }}-${{ github.run_attempt }}\",\"service\":\"web\",
            \"deployedAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",
            \"outcome\":\"success\",\"rework\":false,
            \"url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\",

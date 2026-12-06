@@ -50,7 +50,7 @@ test('local mode: a token, a deployment posted by CI, the figure counts it', asy
   const frequency = figures.getByRole('button', { name: /^Fréquence de déploiement/ });
   await expect(frequency).toContainText('1 déploiement');
   await expect(figures.getByRole('button', { name: /^Délai de livraison/ })).toContainText(
-    /2\sheures/,
+    /(^|\D)2\sheures/,
   );
 
   await frequency.click();

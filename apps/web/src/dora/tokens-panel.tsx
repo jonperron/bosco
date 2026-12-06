@@ -22,13 +22,17 @@ export default function TokensPanel({ teamId }: { teamId: string }) {
 
   // Only the latest load may land: a late answer for another team is dropped.
   const latestLoad = useRef(0);
+  // The team on screen: a create or revoke of another team must not reload over it.
+  const shownTeam = useRef(teamId);
   const reload = useCallback(async () => {
+    if (shownTeam.current !== teamId) return;
     const current = ++latestLoad.current;
     const loaded = await loadTokens(teamId);
     if (current === latestLoad.current) setTokens(loaded);
   }, [teamId]);
 
   useEffect(() => {
+    shownTeam.current = teamId;
     setTokens(null);
     setCreated(null);
     setRevoking(null);
@@ -36,7 +40,7 @@ export default function TokensPanel({ teamId }: { teamId: string }) {
     return () => {
       latestLoad.current += 1;
     };
-  }, [reload]);
+  }, [reload, teamId]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -199,7 +203,8 @@ function RevokeConfirm({ token, onCancel, onRevoked }: RevokeConfirmProps) {
   async function confirm() {
     setSending(true);
     const failed = await revokeToken(token.id);
-    if (failed === null) {
+    // Already revoked (a lost answer, or another tab): the goal is met, the list catches up.
+    if (failed === null || failed === 'notFound') {
       onRevoked();
       return;
     }
