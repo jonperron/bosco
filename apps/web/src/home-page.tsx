@@ -161,8 +161,8 @@ export default function HomePage() {
         account={account}
         careerEnabled={careerEnabled}
         tasksEnabled={tasksEnabled}
-          surveysEnabled={surveysEnabled}
-          currentPage={shown === 'person' ? 'people' : shown}
+        surveysEnabled={surveysEnabled}
+        currentPage={shown === 'person' ? 'people' : shown}
       />
       <main id="home" className="app-main">
         <header>
