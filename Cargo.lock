@@ -230,6 +230,7 @@ dependencies = [
  "getrandom 0.4.3",
  "lettre",
  "regex",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2 0.11.3",

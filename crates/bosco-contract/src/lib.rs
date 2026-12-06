@@ -91,6 +91,7 @@
 //! }
 //! ```
 
+mod fetch;
 mod gdpr;
 mod keys;
 mod mail;
@@ -114,6 +115,10 @@ pub use module::{
 pub use bosco_crypto::{CryptoError, Plaintext};
 pub use bosco_db::accounts::OidcIdentity;
 pub use bosco_db::modules::ModuleMigrations;
+pub use fetch::{
+    FEED_FETCH_TIMEOUT, FeedFetcher, FeedValidators, FetchError, FetchOutcome, MAX_FEED_BYTES,
+    MAX_FEED_REDIRECTS,
+};
 pub use gdpr::{
     ErasureModules, ErasureStep, ExportedAccount, ExportedAttachment, ExportedAuditEntry,
     ExportedMembership, ExportedPerson, ExportedTeam, GdprCall, GdprError, GdprService,

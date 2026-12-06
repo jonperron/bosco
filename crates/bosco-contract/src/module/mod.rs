@@ -60,6 +60,9 @@ pub enum ModuleRight {
     /// `ingest`: serve [`Module::ingest_routes`] to machine clients (CI pipelines), without a
     /// session, behind a bearer token the module checks.
     Ingest,
+    /// `fetch`: fetch a feed over HTTP through the core's guarded fetcher
+    /// ([`CoreContract::fetch_feed`]). Needs no configuration.
+    Fetch,
 }
 
 impl ModuleRight {
@@ -74,6 +77,7 @@ impl ModuleRight {
             Self::Mail => "mail",
             Self::Public => "public",
             Self::Ingest => "ingest",
+            Self::Fetch => "fetch",
         }
     }
 }

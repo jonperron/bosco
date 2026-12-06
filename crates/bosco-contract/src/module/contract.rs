@@ -23,10 +23,12 @@ use time::OffsetDateTime;
 
 use super::{ModuleManifest, ModuleRight};
 use crate::Mailer;
+use crate::fetch::{FeedFetcher, FetchError};
 use crate::module_jobs::{MODULE_MAX_ATTEMPTS, module_queue};
 use crate::rights::ArchivedOneOnOne;
 use crate::{KeyError, ManagerContext, ManagerKeys, PersonId, RightsError, RightsService, TeamId};
 
+mod fetch;
 mod job_data;
 mod mail;
 pub use mail::{MAIL_LIMIT_PER_HOUR, MAX_MAIL_BODY_BYTES, MAX_MAIL_SUBJECT_LENGTH};
@@ -127,6 +129,9 @@ pub enum ContractError {
     /// without spending an attempt.
     #[error("Too many mails were sent in the last hour; try again later.")]
     MailRateLimited { retry_after_seconds: u64 },
+    /// The feed fetch failed; the inner error is a fixed text a module may show.
+    #[error(transparent)]
+    Fetch(#[from] FetchError),
 }
 
 impl From<KeyError> for ContractError {
@@ -194,6 +199,7 @@ pub struct ModuleServices {
     currency: String,
     mailer: Option<Mailer>,
     public_url: String,
+    fetcher: FeedFetcher,
 }
 
 impl ModuleServices {
@@ -212,6 +218,7 @@ impl ModuleServices {
             mailer: None,
             // Local mode's default address; the core always sets its own.
             public_url: "http://localhost:3000".to_owned(),
+            fetcher: FeedFetcher::new(),
         }
     }
 
