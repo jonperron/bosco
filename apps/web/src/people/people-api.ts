@@ -45,6 +45,22 @@ export async function loadPeople(): Promise<PeopleList> {
   }
 }
 
+export type Loaded<T> = { kind: 'loaded'; value: T } | { kind: 'failed'; problem: Problem };
+
+/** Runs one read and maps its answer. */
+export async function read<T>(
+  call: () => Promise<{ data?: T; response: Response }>,
+): Promise<Loaded<T>> {
+  try {
+    const { data, response } = await call();
+    if (data !== undefined) return { kind: 'loaded', value: data };
+    return { kind: 'failed', problem: problemFor(response.status) };
+  } catch {
+    // The API is unreachable: a transport rejection, not an answer.
+    return { kind: 'failed', problem: 'failed' };
+  }
+}
+
 /** Runs one write and maps its answer: null when it succeeded. */
 export async function write(call: () => Promise<{ response: Response }>): Promise<Problem | null> {
   try {

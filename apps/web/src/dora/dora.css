@@ -1,0 +1,69 @@
+.dora-pickers,
+.dora-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+}
+
+.dora-pickers label,
+.dora-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dora-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dora-figures button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+
+.dora-figure-value {
+  font-size: 1.5em;
+  font-weight: bold;
+}
+
+.dora-figure-rows {
+  font-size: 0.875em;
+}
+
+.dora-rows {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dora-rows th,
+.dora-rows td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.dora-sha {
+  margin-right: 6px;
+}
+
+.dora-snippet {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  margin-bottom: 8px;
+}
+
+.dora-snippet textarea {
+  flex: 1;
+  font-family: monospace;
+}

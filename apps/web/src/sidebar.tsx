@@ -29,6 +29,8 @@ interface SidebarProps {
   account: Account | null;
   /** The budget module runs: its Budget screen is listed. */
   budgetEnabled?: boolean;
+  /** The dora module runs: its DORA screen is listed. */
+  doraEnabled?: boolean;
   /** The career module runs: its Career & training screens are listed. */
   careerEnabled?: boolean;
   /** The page on screen: its link is marked current. */
@@ -49,6 +51,7 @@ export default function Sidebar({
   account,
   budgetEnabled = false,
   careerEnabled = false,
+  doraEnabled = false,
   currentPage = 'home',
   tasksEnabled = false,
   surveysEnabled = false,
@@ -122,6 +125,16 @@ export default function Sidebar({
                     <path d="M2 10h20M6 15h4" />
                   </Icon>
                   {t('budget.title')}
+                </a>
+              </li>
+            )}
+            {doraEnabled && (
+              <li>
+                <a href="#dora" {...current('dora', currentPage)}>
+                  <Icon size={18}>
+                    <path d="M3 12h4l3-8 4 16 3-8h4" />
+                  </Icon>
+                  {t('dora.title')}
                 </a>
               </li>
             )}

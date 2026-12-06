@@ -7,8 +7,26 @@ to restore, plus the rework rate. Figures are per team; nothing names a person.
 ## Enabling
 
 Set `BOSCO_MODULES=...,dora` (see [modules](modules.en.md)). The module holds the
-rights `people:read` and `ingest`. The web page is a later change; for now the
-module is used through its API.
+rights `people:read` and `ingest`. The module adds a "DORA" entry to the sidebar (`#dora`).
+
+## The page
+
+Pick a team and a period (From and To dates, by default the last 28 days,
+UTC). The page shows the five figures: deployment frequency per week, lead
+time for changes, change failure rate, rework rate and time to restore. Each
+comes with its row count; with no rows it reads "No data", never 0. Durations
+are shown in minutes, hours or days.
+
+Click a figure to list what it comes from: the deployments (date, service,
+outcome, rework, commit shas with "and N more", CI run link) or, for time to
+restore, the incidents (start, service, resolved, restored in, link). Only
+https links are clickable; they open in a new tab.
+
+The tokens panel creates a token from a label. The token is shown once, with
+copy buttons for the token, a ready curl command (this install's address and
+the token) and the GitHub Actions step (secrets `DORA_TOKEN` and `BOSCO_URL`).
+The list shows label, creation date and last use ("Never" if unused). Revoking
+asks for an inline confirmation first.
 
 ## Tokens
 
