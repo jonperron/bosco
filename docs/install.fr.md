@@ -89,8 +89,9 @@ Puis éditez `.env` :
   - `MODULE_RETENTION_DAYS` : `<module>:<jours>,...`, aucune par défaut.
     Lance le hook `purge` du module (voir [le guide des
     modules](modules.fr.md)). L'API refuse de démarrer si un module nommé n'a
-    pas de hook ; `example-notes` et `career` n'en ont pas, car leurs notes
-    de 1:1 et parcours de carrière ne sont pas bornés dans le temps ;
+    pas de hook ; `example-notes`, `career` et `budget` n'en ont pas, car leurs
+    notes de 1:1, parcours de carrière et plans budgétaires ne sont pas bornés
+    dans le temps ;
     `tasks` purge les tâches faites plus anciennes que la rétention.
   - `JOB_RETENTION_DAYS` : jours de conservation des jobs terminés dans la
     file, 7 par défaut, ne peut pas être `off` (les données des jobs
@@ -221,7 +222,7 @@ de l'image interroge cette route. En mode local,
 ## Activer des modules
 
 Renseignez `BOSCO_MODULES=example-notes` dans `.env` (liste séparée par des
-virgules ; l'image embarque `example-notes`, `career` et `tasks`), puis relancez le
+virgules ; l'image embarque `example-notes`, `career`, `tasks` et `budget`), puis relancez le
 même `up` sans `--build` : `docker compose up -d --wait` (ajoutez
 `bosco-local` en mode local). Compose recrée le conteneur de l'application
 avec la nouvelle valeur, et au démarrage elle crée le rôle et le schéma
@@ -278,7 +279,7 @@ démarrer.
   `PUBLIC_URL must use https (plain http only on localhost)`,
   `GOOGLE_CLIENT_ID is set but GOOGLE_AUTH_ENABLED is not true: enable it or remove GOOGLE_CLIENT_ID`
   (variables Google restées dans `.env` en mode local) ou
-  `BOSCO_MODULES names unknown modules: nope (registered: career, example-notes, tasks)`.
+  `BOSCO_MODULES names unknown modules: nope (registered: budget, career, example-notes, tasks)`.
   Corrigez `.env` et relancez le même `up`.
 - Fichier de clé maître absent : `up` échoue lui-même avec
   `bind source path does not exist: .../master-key`. Compose ne monte

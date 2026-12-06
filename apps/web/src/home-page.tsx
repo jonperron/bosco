@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { apiClient } from './api';
 import AuthPanel from './auth-panel';
+import BudgetPanel from './budget/budget-panel';
+import RenewalsCard from './budget/renewals-card';
 import type { Account } from './auth-panel';
 import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
@@ -55,9 +57,17 @@ const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
   person: 'people.page.title',
   teams: 'teams.title',
   tasks: 'tasks.title',
+  budget: 'budget.title',
   'plan-builder': 'career.plan.title',
   settings: 'nav.settings',
 };
+
+/** What a module page says while the enabled modules are still loading. */
+const MODULE_LOADING = {
+  tasks: 'tasks.loading',
+  budget: 'budget.loading',
+  'plan-builder': 'career.plan.loading',
+} as const;
 
 function firstNameOf(displayName: string): string {
   return displayName.trim().split(/\s+/)[0] ?? displayName;
@@ -118,13 +128,15 @@ export default function HomePage() {
 
   const careerEnabled = signedIn && modules !== null && modules.includes('career');
   const tasksEnabled = signedIn && modules !== null && modules.includes('tasks');
+  const budgetEnabled = signedIn && modules !== null && modules.includes('budget');
   // Signed out, every hash shows the home page with the sign-in card; the hash stays, so
   // signing in lands there. The plan builder page only exists while the career module runs:
   // it falls back to home once the module list says so, not while it is still loading.
   const shown: Page =
     !signedIn ||
     (currentPage === 'plan-builder' && modules !== null && !careerEnabled) ||
-    (currentPage === 'tasks' && modules !== null && !tasksEnabled)
+    (currentPage === 'tasks' && modules !== null && !tasksEnabled) ||
+    (currentPage === 'budget' && modules !== null && !budgetEnabled)
       ? 'home'
       : currentPage;
 
@@ -146,6 +158,7 @@ export default function HomePage() {
     <div className="app-shell">
       <Sidebar
         account={account}
+        budgetEnabled={budgetEnabled}
         careerEnabled={careerEnabled}
         tasksEnabled={tasksEnabled}
         currentPage={shown === 'person' ? 'people' : shown}
@@ -171,9 +184,10 @@ export default function HomePage() {
         </header>
 
         {shown === 'home' && careerEnabled && <TodayCards />}
-        {shown === 'home' && tasksEnabled && (
+        {shown === 'home' && (tasksEnabled || budgetEnabled) && (
           <div className="app-cards">
-            <TodayTasksCard />
+            {tasksEnabled && <TodayTasksCard />}
+            {budgetEnabled && <RenewalsCard />}
           </div>
         )}
 
@@ -189,9 +203,9 @@ export default function HomePage() {
             />
           )}
           {shown === 'tasks' && tasksEnabled && <TasksPanel />}
-          {(shown === 'plan-builder' || shown === 'tasks') && modules === null && (
-            <p role="status">{t(shown === 'tasks' ? 'tasks.loading' : 'career.plan.loading')}</p>
-          )}
+          {shown === 'budget' && budgetEnabled && <BudgetPanel careerEnabled={careerEnabled} />}
+          {(shown === 'plan-builder' || shown === 'tasks' || shown === 'budget') &&
+            modules === null && <p role="status">{t(MODULE_LOADING[shown])}</p>}
           {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
           {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}
           <div className="app-slot" hidden={!settingsShown}>

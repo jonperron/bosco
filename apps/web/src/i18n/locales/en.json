@@ -648,5 +648,139 @@
       "delete": "Delete"
     },
     "peopleFailed": "We could not load the people you manage: {{reason}}"
+  },
+  "budget": {
+    "title": "Budget",
+    "loading": "Loading the budget…",
+    "retry": "Try again",
+    "team": "Team",
+    "year": "Year",
+    "noTeam": "The budget is kept per team, and you have no team yet.",
+    "createTeam": "Create a team on the Teams page",
+    "overview": "Budget {{year}}, {{team}}",
+    "column": {
+      "line": "Line",
+      "allocated": "Allocated",
+      "used": "Planned or spent",
+      "left": "Left"
+    },
+    "line": {
+      "headcount": "Headcount",
+      "licences": "Licences",
+      "expenses": "Expenses",
+      "total": "Total",
+      "training": "Training"
+    },
+    "headcount": "{{members}}, {{positions}}",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "openPositions_one": "{{count}} open position",
+    "openPositions_other": "{{count}} open positions",
+    "showRows": "{{amount}}, show the {{line}} rows",
+    "training": {
+      "link": "Training has its own budget in Career: open a team on the Teams page",
+      "off": "Training budgets live in the career module, which is not turned on."
+    },
+    "allocation": {
+      "field": "Allocated, {{line}} ({{currency}})",
+      "save": "Save {{line}}",
+      "saved": "Allocation saved."
+    },
+    "badAmount": "Enter an amount such as 1200 or 1200.50.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "actions": "Actions",
+    "edit": "Edit {{name}}",
+    "editShort": "Edit",
+    "delete": "Delete {{name}}",
+    "deleteShort": "Delete",
+    "positions": {
+      "title": "Open positions",
+      "add": "Add a position",
+      "new": "New position",
+      "editTitle": "Edit position",
+      "none": "No position for {{year}} yet.",
+      "field": {
+        "title": "Title",
+        "startsOn": "Start month",
+        "yearlyCostCents": "Yearly cost estimate ({{currency}})",
+        "state": "State"
+      },
+      "column": {
+        "title": "Title",
+        "startsOn": "Starts",
+        "yearlyCostCents": "Yearly cost",
+        "state": "State"
+      },
+      "state": {
+        "open": "Open",
+        "filled": "Filled",
+        "cancelled": "Cancelled"
+      }
+    },
+    "licences": {
+      "title": "Licences",
+      "add": "Add a licence",
+      "new": "New licence",
+      "editTitle": "Edit licence",
+      "none": "No licence for {{year}} yet.",
+      "field": {
+        "name": "Name",
+        "vendor": "Vendor (optional)",
+        "seats": "Seats",
+        "unitCostCents": "Unit cost ({{currency}})",
+        "billing": "Billing",
+        "renewsOn": "Renews on (optional)"
+      },
+      "column": {
+        "name": "Name",
+        "vendor": "Vendor",
+        "seats": "Seats",
+        "unitCostCents": "Unit cost",
+        "billing": "Billing",
+        "renewsOn": "Renews on",
+        "yearlyCostCents": "Yearly cost"
+      },
+      "billing": {
+        "monthly": "Monthly",
+        "yearly": "Yearly"
+      }
+    },
+    "expenses": {
+      "title": "Expenses",
+      "add": "Add an expense",
+      "new": "New expense",
+      "editTitle": "Edit expense",
+      "none": "No expense for {{year}} yet.",
+      "field": {
+        "spentOn": "Date",
+        "label": "Label",
+        "category": "Category (optional)",
+        "amountCents": "Amount ({{currency}})"
+      },
+      "column": {
+        "spentOn": "Date",
+        "label": "Label",
+        "category": "Category",
+        "amountCents": "Amount"
+      }
+    },
+    "renewals": {
+      "title": "Licences to renew",
+      "all": "Budget",
+      "failed": "We could not load the licences to renew.",
+      "none": "No licence renews in the next {{days}} days.",
+      "item": "{{name}} ({{team}}) renews on {{date}}"
+    },
+    "problem": {
+      "invalid": "Check the fields: a value is missing or out of range.",
+      "signedOut": "Sign in to see your budget.",
+      "notLinked": "Your account is not linked to a person yet. Please sign in again.",
+      "notFound": "This team or this row is not yours any more.",
+      "conflict": "This conflicts with another record.",
+      "notEligible": "This action is not allowed.",
+      "busy": "Bosco is busy. Please try again in a moment.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }
