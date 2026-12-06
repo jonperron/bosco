@@ -150,8 +150,9 @@ impl Mail {
             Language::En => (
                 if reminder { "Reminder: " } else { "Survey: " },
                 "Your manager asks for your answers to the survey",
-                "Your answers are anonymous: your manager sees only totals, and only once the \
-                 survey is closed and at least 5 people have answered.",
+                "Your answers are anonymous: your manager sees aggregate results (and the free-text \
+                 answers, with no name), only once the survey is closed and at least 5 people \
+                 have answered.",
                 "Answer here (this link is yours alone, do not share it; it works once, and only \
                  the newest link Bosco sent you works):",
                 "Answers are taken until",
@@ -165,8 +166,9 @@ impl Mail {
                     "Questionnaire : "
                 },
                 "Votre manager vous demande de répondre au questionnaire",
-                "Vos réponses sont anonymes : votre manager ne voit que des totaux, et seulement \
-                 après la clôture du questionnaire, si 5 personnes au moins ont répondu.",
+                "Vos réponses sont anonymes : votre manager voit des résultats agrégés (et les \
+                 réponses libres, sans nom), seulement après la clôture du questionnaire, si 5 \
+                 personnes au moins ont répondu.",
                 "Répondez ici (ce lien est personnel, ne le partagez pas ; il sert une fois, et \
                  seul le dernier lien envoyé par Bosco fonctionne) :",
                 "Réponses acceptées jusqu'au",
