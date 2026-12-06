@@ -2,7 +2,8 @@
 //! commits, no job names them. Each erasure is held after its job delete (on the person row its
 //! core step deletes next, by a test-owned row lock), so the enqueue comes in the window where
 //! the jobs are already deleted but the erasure has not committed. No sleeps decide the order:
-//! the test waits until each request waits on a lock.
+//! the test waits until each request waits on a lock. The `enqueue_in` tests queue from a module
+//! write that holds the people lock: an erasure waits for that write, and the same refusals hold.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -37,7 +38,7 @@ async fn lock_waits(pool: &PgPool, events: &[&str]) -> i64 {
 }
 
 /// Until a backend waits on a lock of one of `events`, or `task` is done (it did not wait).
-async fn until_waiting(pool: &PgPool, events: &[&str], task: &JoinHandle<(StatusCode, Value)>) {
+async fn until_waiting<T>(pool: &PgPool, events: &[&str], task: &JoinHandle<T>) {
     for _ in 0..1000 {
         if task.is_finished() || lock_waits(pool, events).await >= 1 {
             return;
@@ -208,16 +209,29 @@ async fn contract_for(install: &Install, token: &str) -> CoreContract {
     Arc::new(services).contract(&MANIFEST, manager)
 }
 
+/// A module transaction with its lock wait bounded, as a module write opens it.
+async fn module_write(install: &Install) -> Transaction<'static, Postgres> {
+    let mut write = install.module_pool().begin().await.unwrap();
+    sqlx::query("set local lock_timeout = '5s'")
+        .execute(&mut *write)
+        .await
+        .unwrap();
+    write
+}
+
+/// Job data naming `person`, as the fixture's `record` job stores it.
+fn naming(person: &str) -> Map<String, Value> {
+    let mut data = Map::new();
+    data.insert("personId".into(), Value::String(person.to_owned()));
+    data
+}
+
 #[tokio::test]
 async fn a_job_queued_in_a_write_holding_the_lock_does_not_wait_behind_a_people_write() {
     with_install(|install| async move {
         let core = contract_for(&install, &install.current).await;
         // A module write, as a surveys `open`: the people lock held shared on its transaction.
-        let mut write = install.module_pool().begin().await.unwrap();
-        sqlx::query("set local lock_timeout = '5s'")
-            .execute(&mut *write)
-            .await
-            .unwrap();
+        let mut write = module_write(&install).await;
         let held = core.hold_manager(&mut write).await.unwrap();
         assert!(matches!(held, ManagerHold::Held), "lock held");
         // A people write queues for the lock in exclusive mode behind that write.
@@ -246,10 +260,10 @@ async fn a_job_queued_in_a_write_holding_the_lock_does_not_wait_behind_a_people_
             matches!(undeclared, Err(ContractError::UnknownJob { .. })),
             "declared jobs only"
         );
-        let mut data = Map::new();
-        data.insert("personId".into(), Value::String(install.target.clone()));
         let started = Instant::now();
-        let queued = core.enqueue_in(&mut write, "record", data).await;
+        let queued = core
+            .enqueue_in(&mut write, "record", naming(&install.target))
+            .await;
         assert!(queued.is_ok(), "queued: {queued:?}");
         assert!(
             // Under the 5 s lock bound with margin for a loaded runner.
@@ -262,6 +276,142 @@ async fn a_job_queued_in_a_write_holding_the_lock_does_not_wait_behind_a_people_
             jobs_naming(&install.pool, &install.target).await,
             2,
             "the handover event and the job name Target"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_erasure_waits_for_the_write_that_queued_a_job_and_then_deletes_it() {
+    with_install(|install| async move {
+        let core = contract_for(&install, &install.current).await;
+        // The lock is taken by `enqueue_in` itself: no `hold_manager` before it.
+        let mut write = module_write(&install).await;
+        let queued = core
+            .enqueue_in(&mut write, "record", naming(&install.target))
+            .await;
+        assert!(queued.is_ok(), "queued: {queued:?}");
+        let app = install.app(true);
+        let erase = format!("/api/people/{}", install.target);
+        let erasure = spawn_call(&app, Method::DELETE, erase, &install.current);
+        until_waiting(&install.pool, ON_PEOPLE_LOCK, &erasure).await;
+        assert!(
+            !erasure.is_finished(),
+            "the erasure waits for the open write"
+        );
+        assert_eq!(
+            jobs_naming(&install.pool, &install.target).await,
+            2,
+            "the handover event and the job still name Target"
+        );
+        write.commit().await.unwrap();
+        let (erased, body) = erasure.await.unwrap();
+        assert_eq!(
+            erased,
+            StatusCode::NO_CONTENT,
+            "erased after the write: {body}"
+        );
+        assert_eq!(
+            jobs_naming(&install.pool, &install.target).await,
+            0,
+            "the erasure deleted the job"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_job_queued_in_a_write_naming_a_person_erased_before_is_refused() {
+    with_install(|install| async move {
+        let core = contract_for(&install, &install.current).await;
+        let app = install.app(true);
+        let erase = format!("/api/people/{}", install.target);
+        let (status, _) = call(&app, Method::DELETE, &erase, &install.current, None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "Target erased");
+        let mut write = module_write(&install).await;
+        let queued = core
+            .enqueue_in(&mut write, "record", naming(&install.target))
+            .await;
+        write.rollback().await.unwrap();
+        assert!(
+            matches!(queued, Err(ContractError::PersonErased)),
+            "names erased Target: {queued:?}"
+        );
+        assert_eq!(
+            jobs_naming(&install.pool, &install.target).await,
+            0,
+            "no job names Target"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_job_queued_in_a_write_for_an_erased_manager_is_refused() {
+    with_install(|install| async move {
+        // Built while Current is a manager, as for a request routed before the erasure.
+        let core = contract_for(&install, &install.current).await;
+        // n+2 erases Current, which needs Current to manage no one: hand Target back first.
+        let app = install.app(true);
+        let handover = format!("/api/people/{}/handover", install.target);
+        let body = serde_json::json!({ "toManagerEmail": "previous@example.test" });
+        let (status, _) = call(&app, Method::POST, &handover, &install.current, Some(body)).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "handed back to previous");
+        let erase = format!("/api/people/{}", install.current_id);
+        let (status, _) = call(&app, Method::DELETE, &erase, &install.n_plus_2, None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "Current erased");
+        let mut write = module_write(&install).await;
+        let queued = core
+            .enqueue_in(&mut write, "record", naming(&install.target))
+            .await;
+        write.rollback().await.unwrap();
+        assert!(
+            matches!(queued, Err(ContractError::ManagerGone)),
+            "Current is gone: {queued:?}"
+        );
+        assert_eq!(
+            jobs_naming(&install.pool, &install.current_id).await,
+            0,
+            "no job queued for Current"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_job_queued_in_a_write_during_its_persons_erasure_is_checked_after_it() {
+    with_install(|install| async move {
+        let core = contract_for(&install, &install.current).await;
+        let app = install.app(true);
+        // The erasure is held after its job delete, holding the people lock exclusive.
+        let held = hold_person_row(&install.pool, &install.target).await;
+        let erase = format!("/api/people/{}", install.target);
+        let erasure = spawn_call(&app, Method::DELETE, erase, &install.current);
+        until_waiting(&install.pool, ON_ROW, &erasure).await;
+        let mut write = module_write(&install).await;
+        let target = install.target.clone();
+        let enqueue = tokio::spawn(async move {
+            let queued = core.enqueue_in(&mut write, "record", naming(&target)).await;
+            write.rollback().await.unwrap();
+            queued
+        });
+        until_waiting(&install.pool, ON_PEOPLE_LOCK, &enqueue).await;
+        // Released before asserting, so a failure does not leave the erasure blocked.
+        let waited = !enqueue.is_finished();
+        held.rollback().await.unwrap();
+        assert!(waited, "enqueue_in waits for the erasure");
+        let (erased, body) = erasure.await.unwrap();
+        assert_eq!(erased, StatusCode::NO_CONTENT, "erased: {body}");
+        let queued = enqueue.await.unwrap();
+        assert!(
+            matches!(queued, Err(ContractError::PersonErased)),
+            "checked after the erasure: {queued:?}"
+        );
+        // A queued job commits in its own core transaction: the write's rollback keeps it.
+        assert_eq!(
+            jobs_naming(&install.pool, &install.target).await,
+            0,
+            "no job names Target"
         );
     })
     .await;
