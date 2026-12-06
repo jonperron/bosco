@@ -256,15 +256,19 @@ Lecture de flux (contrat Rust). Droit `fetch` (aucune configuration) :
 renvoie `FetchOutcome::NotModified` (304) ou `FetchOutcome::Body { bytes,
 etag, last_modified, final_url }`. Passez dans `FeedValidators` l'`etag` et
 le `last_modified` de la dernière lecture ; ils ne sont envoyés qu'à la
-première URL. La garde est celle du socle, un module n'ouvre jamais sa
-propre connexion : http et https seulement, pas d'identifiants dans l'URL,
+première URL. La garde s'applique à `CoreContract::fetch_feed` ; les modules sont du code
+Rust de confiance, dans le processus et sans bac à sable : ils pourraient
+ouvrir des sockets eux-mêmes et doivent passer par `fetch_feed` pour toute
+URL fournie par un utilisateur. Elle n'autorise que http et https, pas d'identifiants dans l'URL,
 chaque hôte (chaque redirection aussi) résolu et refusé sauf si toutes ses
-adresses sont publiques, connexion épinglée sur les adresses vérifiées
-(pas de DNS rebinding), pas de proxy, 3 redirections au plus, 10 secondes
+adresses sont publiques (adresse de métadonnées cloud et 168.63.129.16 d'Azure
+comprises), connexion épinglée sur les adresses vérifiées
+(pas de DNS rebinding), pas de proxy, 3 redirections au plus (https vers http refusé), 16 résolutions de nom au
+plus à la fois pour toute l'installation, 10 secondes
 au total, un corps de 2 Mio au plus (lu au fil du flux), ni cookies ni
 referer, `User-Agent: Bosco feed reader`. Un échec est
 `ContractError::Fetch(FetchError)` : `InvalidUrl`, `ForbiddenAddress`,
-`TooManyRedirects`, `TooLarge`, `Timeout`, `Status(code)` ou `Network`. Les
+`TooManyRedirects`, `InsecureRedirect`, `TooLarge`, `Timeout`, `Status(code)` ou `Network`. Les
 textes sont fixes et ne contiennent pas l'URL : un module peut les afficher.
 
 Pour une note sur une personne, utilisez les appels de 1:1 plutôt que

@@ -141,6 +141,15 @@ async fn fetches_a_feed_with_its_validators_and_only_the_feed_reader_headers() {
 // nothing itself).
 #[tokio::test]
 async fn fetches_by_host_name_through_the_pinned_addresses() {
+    let resolved: Vec<SocketAddr> = tokio::net::lookup_host("localhost:0")
+        .await
+        .unwrap()
+        .collect();
+    // The server listens on 127.0.0.1 only; the fetcher refuses a name it cannot reach that way.
+    if !resolved.iter().any(|address| address.ip().is_ipv4()) {
+        eprintln!("skipped: localhost resolves to IPv6 only here ({resolved:?})");
+        return;
+    }
     let (address, _) = start_server().await;
     let url = format!("http://localhost:{}/feed", address.port());
     let outcome = fetcher().fetch(&url, &FeedValidators::default()).await;

@@ -8,7 +8,7 @@
 
 mod address;
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,6 +17,7 @@ use reqwest::header::{
     ETAG, HeaderValue, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION,
 };
 use reqwest::{Client, StatusCode, redirect};
+use tokio::sync::Semaphore;
 use url::{Host, Url};
 
 /// Whole fetch, redirects and body included.
@@ -27,6 +28,10 @@ pub const MAX_FEED_BYTES: usize = 2 * 1024 * 1024;
 
 /// Most redirects one fetch follows.
 pub const MAX_FEED_REDIRECTS: usize = 3;
+
+/// Most name lookups in flight at once, per fetcher (the core builds one, in `ModuleServices`).
+/// When that many stall, name-based fetches time out until the resolver gives up.
+const MAX_LOOKUPS: usize = 16;
 
 /// The only identifying header sent.
 const USER_AGENT: &str = "Bosco feed reader";
@@ -64,6 +69,9 @@ pub enum FetchError {
     /// The host, or a redirect's, resolves to an address that is not public.
     #[error("The feed address points to a private or reserved network address.")]
     ForbiddenAddress,
+    /// An https URL redirects to http: the feed would then travel without TLS.
+    #[error("The feed redirects from https to http.")]
+    InsecureRedirect,
     /// More than [`MAX_FEED_REDIRECTS`] redirects.
     #[error("The feed redirects too many times.")]
     TooManyRedirects,
@@ -87,6 +95,8 @@ pub struct FeedFetcher {
     timeout: Duration,
     /// Test servers listen on loopback; only the test-support constructor sets it.
     allow_loopback: bool,
+    /// Bounds the name lookups in flight, a stalled one included (see `resolve`).
+    lookups: Arc<Semaphore>,
 }
 
 impl FeedFetcher {
@@ -95,6 +105,7 @@ impl FeedFetcher {
         Self {
             timeout: FEED_FETCH_TIMEOUT,
             allow_loopback: false,
+            lookups: Arc::new(Semaphore::new(MAX_LOOKUPS)),
         }
     }
 
@@ -106,6 +117,7 @@ impl FeedFetcher {
         Self {
             timeout,
             allow_loopback: true,
+            lookups: Arc::new(Semaphore::new(MAX_LOOKUPS)),
         }
     }
 
@@ -151,7 +163,7 @@ impl FeedFetcher {
                     .get(LOCATION)
                     .and_then(|value| value.to_str().ok())
                     .ok_or(FetchError::Status(status.as_u16()))?;
-                url = url.join(location).map_err(|_| FetchError::InvalidUrl)?;
+                url = next_hop(&url, location)?;
                 continue;
             }
             if !status.is_success() {
@@ -190,21 +202,35 @@ impl FeedFetcher {
                 builder
             }
             Host::Domain(domain) => {
-                // shortcut: getaddrinfo on tokio's blocking pool outlives the fetch timeout when
-                // the resolver stalls; cap concurrent fetches if the feeds module ever runs many
-                // at once.
-                let addresses: Vec<SocketAddr> = tokio::net::lookup_host((domain, port))
-                    .await
-                    .map_err(|_| FetchError::Network)?
-                    .collect();
-                if addresses.is_empty() {
-                    return Err(FetchError::Network);
-                }
+                let addresses = self.resolve(domain.to_owned(), port).await?;
                 self.check(&addresses)?;
                 builder.resolve_to_addrs(domain, &addresses)
             }
         };
         builder.build().map_err(|_| FetchError::Network)
+    }
+
+    /// Resolves `domain` with the system resolver on a blocking thread. That thread outlives
+    /// the fetch's timeout when the resolver stalls, so it keeps its permit until it ends: at
+    /// most [`MAX_LOOKUPS`] blocking threads ever wait on lookups.
+    async fn resolve(&self, domain: String, port: u16) -> Result<Vec<SocketAddr>, FetchError> {
+        let permit = Arc::clone(&self.lookups)
+            .acquire_owned()
+            .await
+            .map_err(|_| FetchError::Network)?;
+        let addresses = tokio::task::spawn_blocking(move || {
+            let addresses = (domain.as_str(), port).to_socket_addrs();
+            drop(permit);
+            addresses
+        })
+        .await
+        .map_err(|_| FetchError::Network)?
+        .map_err(|_| FetchError::Network)?
+        .collect::<Vec<_>>();
+        if addresses.is_empty() {
+            return Err(FetchError::Network);
+        }
+        Ok(addresses)
     }
 
     /// Refuses the whole host when any of its addresses is not public: a name that also points
@@ -228,6 +254,15 @@ impl Resolve for NoResolution {
     fn resolve(&self, _name: Name) -> Resolving {
         Box::pin(async { Err("no resolution outside the checked addresses".into()) })
     }
+}
+
+/// Where a redirect leads: `location` against `current`, never from https down to http.
+fn next_hop(current: &Url, location: &str) -> Result<Url, FetchError> {
+    let next = current.join(location).map_err(|_| FetchError::InvalidUrl)?;
+    if current.scheme() == "https" && next.scheme() == "http" {
+        return Err(FetchError::InsecureRedirect);
+    }
+    Ok(next)
 }
 
 fn header_value(raw: &str) -> Option<HeaderValue> {
@@ -300,6 +335,32 @@ mod tests {
         ] {
             assert_eq!(fetcher.fetch(url, &none).await, Err(expected), "{url}");
         }
+    }
+
+    #[test]
+    fn a_redirect_never_drops_from_https_to_http() {
+        let https = Url::parse("https://example.com/feed").unwrap();
+        let http = Url::parse("http://example.com/feed").unwrap();
+        assert_eq!(
+            next_hop(&https, "http://example.com/rss"),
+            Err(FetchError::InsecureRedirect),
+            "https to http"
+        );
+        assert_eq!(
+            next_hop(&https, "/rss").unwrap().as_str(),
+            "https://example.com/rss",
+            "relative stays https"
+        );
+        assert_eq!(
+            next_hop(&http, "https://example.com/rss").unwrap().as_str(),
+            "https://example.com/rss",
+            "http to https"
+        );
+        assert_eq!(
+            next_hop(&http, "http://[::1").err(),
+            Some(FetchError::InvalidUrl),
+            "unparsable location"
+        );
     }
 
     #[test]
