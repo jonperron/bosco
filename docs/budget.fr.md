@@ -67,7 +67,11 @@ Budget y renvoie par un lien et n'affiche aucun montant de formation.
 
 ## Passation et RGPD
 
-- Aucune ligne ne nomme une personne : l'export n'a pas de section budget.
+- Quand un manager exporte ses propres données, l'export contient une section
+  `modules.budget` avec les lignes qu'il a écrites : `allocations`
+  (`teamId`, `year`, `line`, `allocatedCents`), `positions`, `licences` et
+  `expenses`, dans la forme des routes de liste. L'export de toute autre
+  personne (un report, un autre manager) n'a pas de section budget.
 - Effacer un manager supprime les lignes qu'il a écrites. Un texte libre qui
   nomme quelqu'un n'est pas effacé.
 - Une équipe ne change jamais de propriétaire dans le cœur : rien à passer.
