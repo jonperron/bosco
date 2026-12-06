@@ -146,9 +146,7 @@ fn url(value: Option<&str>) -> Result<(), Response> {
         || !host
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
-        || port.is_empty()
-        || port.len() > 5
-        || !port.bytes().all(|b| b.is_ascii_digit())
+        || port.parse::<u16>().is_err()
         || authority.contains('@')
         || value.contains('\\')
         || value.len() > URL_MAX_LENGTH

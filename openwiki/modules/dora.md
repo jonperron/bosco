@@ -37,7 +37,7 @@ User guide: `docs/dora.en.md` and `docs/dora.fr.md`. Enabled with
   and its changes. Production only. Body cap 100 KiB, per-IP write limit with
   `Retry-After`.
 - Deployment: `externalId` 1-200, `service` 1-100, `deployedAt`, `outcome`
-  success|failure, `rework`, optional https `url` (host, no userinfo, at most
+  success|failure, `rework`, optional https `url` (host of letters, digits, dots, dashes, optional port of 1-5 digits, no userinfo, at most
   2000 printable ASCII), optional `changes` (0-1000, `sha` 7-64 hex,
   `committedAt` at most `deployedAt`). Incident: `externalId`, `service`,
   `startedAt`, optional `resolvedAt` (not before `startedAt`), optional `url`.

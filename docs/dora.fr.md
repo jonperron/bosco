@@ -33,7 +33,7 @@ uniquement. Les deux routes répondent 204.
 
 - `POST deployments` : `externalId` (1 à 200), `service` (1 à 100), `deployedAt`
   (RFC 3339), `outcome` (`success` ou `failure`), `rework` (booléen), `url`
-  optionnelle (https avec un hôte, sans identifiants, 2000 caractères ASCII
+  optionnelle (https avec un hôte de lettres, chiffres, points et tirets, port optionnel de 1 à 5 chiffres, sans identifiants, 2000 caractères ASCII
   imprimables au plus), `changes` optionnel (0 à 1000 `{sha, committedAt}` :
   `sha` de 7 à 64 caractères hexadécimaux, `committedAt` pas après `deployedAt`).
 - `POST incidents` : `externalId`, `service`, `startedAt`, `resolvedAt`
