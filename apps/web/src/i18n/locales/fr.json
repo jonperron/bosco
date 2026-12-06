@@ -1006,5 +1006,97 @@
       "busy": "Bosco est occupé. Réessayez dans un instant.",
       "failed": "Une erreur est survenue. Réessayez."
     }
+  },
+  "feeds": {
+    "title": "Veille",
+    "loading": "Chargement de votre veille…",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "added": "Flux ajouté.",
+    "paused": "En pause",
+    "neverFetched": "Jamais récupéré",
+    "lastFetched": "Récupéré le {{date}}",
+    "unread_one": "{{count}} non lu",
+    "unread_other": "{{count}} non lus",
+    "lastError": "Dernière récupération en échec : {{reason}}",
+    "pause": "Mettre {{title}} en pause",
+    "pauseShort": "Mettre en pause",
+    "resume": "Reprendre {{title}}",
+    "resumeShort": "Reprendre",
+    "reading": {
+      "title": "À lire",
+      "filter": "Flux",
+      "all": "Tous les flux",
+      "option_one": "{{title}} ({{count}})",
+      "option_other": "{{title}} ({{count}})",
+      "allRead": "Tout marquer comme lu",
+      "feedRead": "Marquer tout {{title}} comme lu",
+      "loading": "Chargement des articles…",
+      "none": "Rien de nouveau à lire.",
+      "noFeed": "Suivez un flux ci-dessous pour lire ses nouveaux articles ici.",
+      "markRead": "Marquer {{title}} comme lu",
+      "markReadShort": "Marquer comme lu"
+    },
+    "manage": {
+      "title": "Vos flux",
+      "none": "Vous ne suivez encore aucun flux."
+    },
+    "add": {
+      "title": "Suivre un flux",
+      "url": "Adresse du flux (RSS, Atom ou JSON)",
+      "button": "Suivre",
+      "adding": "Récupération…"
+    },
+    "rename": {
+      "button": "Renommer {{title}}",
+      "short": "Renommer",
+      "form": "Renommer {{title}}",
+      "label": "Titre"
+    },
+    "refresh": {
+      "button": "Actualiser {{title}} maintenant",
+      "short": "Actualiser",
+      "queued": "Actualisation demandée : les nouveaux articles arrivent dans quelques instants."
+    },
+    "delete": {
+      "button": "Supprimer {{title}}",
+      "short": "Supprimer",
+      "confirmTitle": "Supprimer {{title}} ?",
+      "warning": "Ne plus suivre {{title}} et supprimer ses articles ? C’est définitif.",
+      "confirm": "Supprimer le flux",
+      "done": "Flux supprimé."
+    },
+    "card": {
+      "title": "À traiter : veille",
+      "failed": "Votre veille n’a pas pu être chargée.",
+      "none": "Rien de nouveau dans votre veille.",
+      "unread_one": "{{count}} article non lu dans votre veille",
+      "unread_other": "{{count}} articles non lus dans votre veille"
+    },
+    "problem": {
+      "invalid": "Vérifiez l’adresse : elle doit commencer par http:// ou https://.",
+      "signedOut": "Connectez-vous pour voir votre veille.",
+      "notLinked": "Votre compte n’est encore lié à aucune personne. Reconnectez-vous.",
+      "notFound": "Ce flux ne fait plus partie des vôtres.",
+      "conflict": "Ceci entre en conflit avec une autre modification. Réessayez.",
+      "notEligible": "Cette action n’est pas autorisée.",
+      "busy": "Bosco est occupé. Réessayez dans un instant.",
+      "failed": "Une erreur est survenue. Réessayez.",
+      "tooMany": "Trop de modifications en peu de temps. Patientez {{seconds}} secondes.",
+      "invalid_url": "Cette adresse web n’est pas valide.",
+      "forbidden_address": "Cette adresse mène à un réseau privé ou local, que Bosco ne consulte pas.",
+      "insecure_redirect": "Le site a redirigé de https vers http, ce que Bosco refuse.",
+      "too_many_redirects": "Le site a redirigé trop de fois.",
+      "too_large": "Le flux est trop volumineux.",
+      "timeout": "Le site a mis trop de temps à répondre.",
+      "http_status": "Le site a répondu par une erreur (HTTP {{status}}).",
+      "network": "Le site est injoignable.",
+      "not_a_feed": "Aucun flux RSS, Atom ou JSON trouvé à cette adresse.",
+      "feed_exists": "Vous suivez déjà ce flux.",
+      "too_many_feeds": "Vous suivez le nombre maximal de flux. Supprimez-en un d’abord.",
+      "refresh_too_soon": "Ce flux a été actualisé il y a moins d’une minute. Réessayez dans {{seconds}} secondes.",
+      "feed_paused": "Ce flux est en pause : reprenez-le pour l’actualiser."
+    }
   }
 }

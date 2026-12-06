@@ -55,3 +55,22 @@ Each refresh deletes read items older than 90 days.
 title}]}`, without items. Erasing a manager deletes their feeds and items.
 - Nothing about the people you manage, so no handover.
 - Storage is plain text: the content is public.
+
+## Page
+
+Open `#feeds` (the "Feeds" sidebar entry, only when the `feeds` module is
+enabled; otherwise the address falls back to the day view).
+
+- To read: unread items, newest first, with a feed filter. Mark one item read,
+  or all of a feed (all the items shown when no feed is picked). An item's link
+  opens the source site in a new tab, and only http(s) links are shown. The
+  summary is plain text.
+- Your feeds: follow a feed by its address (the API fetches it once; each
+  error code has its own message: invalid address, private or local address
+  refused, https to http redirect, too many redirects, too large, timeout,
+  HTTP error with its status, unreachable, not a feed, already followed,
+  maximum reached). Rename, pause or resume, refresh now (at most once a minute
+  per feed), and delete after a confirmation. Each feed shows its last fetch
+  error.
+- Home: a "Needs your attention: feeds" card shows the unread count and links
+  to the page.

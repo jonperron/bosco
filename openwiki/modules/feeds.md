@@ -58,6 +58,17 @@ than 90 days.
   title}]}`, no items. Erasing a manager deletes their feeds and items.
 - Nothing about the people managed; no handover.
 
+## Web page
+
+`apps/web/src/feeds/`, route `#feeds`, sidebar entry "Veille"/"Feeds" only
+when the module is enabled (the e2e sets `BOSCO_MODULES` with feeds). "To
+read": unread items newest first, feed filter, mark one or all of a feed
+(all shown when none picked); links open in a new tab, http(s) only; summary
+as plain text. "Your feeds": follow by address (one translated message per
+422/409 `code`), rename, pause/resume, refresh now, delete after a
+confirmation, last fetch error per feed. Home card "Needs your attention:
+feeds" with the unread count. Tests: `apps/web/test/feeds.test.tsx`.
+
 ## Tests
 
 `crates/bosco-api/tests/feeds`: routes, rights, refresh, GDPR, against a real

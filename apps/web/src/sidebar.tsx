@@ -31,6 +31,8 @@ interface SidebarProps {
   budgetEnabled?: boolean;
   /** The dora module runs: its DORA screen is listed. */
   doraEnabled?: boolean;
+  /** The feeds module runs: its Feeds screen is listed. */
+  feedsEnabled?: boolean;
   /** The career module runs: its Career & training screens are listed. */
   careerEnabled?: boolean;
   /** The page on screen: its link is marked current. */
@@ -52,6 +54,7 @@ export default function Sidebar({
   budgetEnabled = false,
   careerEnabled = false,
   doraEnabled = false,
+  feedsEnabled = false,
   currentPage = 'home',
   tasksEnabled = false,
   surveysEnabled = false,
@@ -135,6 +138,17 @@ export default function Sidebar({
                     <path d="M3 12h4l3-8 4 16 3-8h4" />
                   </Icon>
                   {t('dora.title')}
+                </a>
+              </li>
+            )}
+            {feedsEnabled && (
+              <li>
+                <a href="#feeds" {...current('feeds', currentPage)}>
+                  <Icon size={18}>
+                    <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" />
+                    <circle cx="5" cy="19" r="1" />
+                  </Icon>
+                  {t('feeds.title')}
                 </a>
               </li>
             )}

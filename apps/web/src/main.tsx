@@ -11,6 +11,7 @@ import './tasks/tasks.css';
 import './surveys/surveys.css';
 import './budget/budget.css';
 import './dora/dora.css';
+import './feeds/feeds.css';
 import Root from './root';
 import './i18n';
 

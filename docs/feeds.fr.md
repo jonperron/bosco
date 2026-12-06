@@ -59,3 +59,24 @@ jours.
   ses articles.
 - Rien sur les personnes que vous gérez, donc pas de transfert.
 - Stockage en clair : le contenu est public.
+
+## Page
+
+Ouvrir `#feeds` (entrée « Veille » de la barre latérale, seulement quand le
+module `feeds` est activé ; sinon l'adresse retombe sur la vue du jour).
+
+- À lire : les articles non lus, du plus récent au plus ancien, avec un filtre
+  par flux. Marquer un article lu, ou tous ceux d'un flux (tous les articles
+  affichés quand aucun flux n'est choisi). Le lien d'un article ouvre le site
+  source dans un nouvel onglet, et seuls les liens http(s) sont proposés. Le
+  résumé est affiché en texte brut.
+- Vos flux : suivre un flux par son adresse (l'API le récupère une fois ;
+  chaque code d'erreur a son message : adresse invalide, adresse privée ou
+  locale refusée, redirection de https vers http, trop de redirections, trop
+  volumineux, délai dépassé, erreur HTTP avec son statut, injoignable, pas un
+  flux, déjà suivi, maximum atteint). Renommer, mettre en pause ou reprendre,
+  actualiser maintenant (au plus une fois par minute et par flux), et
+  supprimer après confirmation. Chaque flux affiche sa dernière erreur de
+  récupération.
+- Accueil : une carte « À traiter : veille » montre le nombre d'articles non
+  lus et renvoie vers la page.

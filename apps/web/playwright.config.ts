@@ -30,7 +30,7 @@ const smtpPort = Number(process.env['E2E_SMTP_PORT'] ?? 2525);
 const local = {
   PORT: String(port),
   DATABASE_URL: databaseUrl,
-  BOSCO_MODULES: 'career,tasks,surveys,budget,dora',
+  BOSCO_MODULES: 'career,tasks,surveys,budget,dora,feeds',
   BOSCO_MASTER_KEY_FILE: masterKeyFile,
   SMTP_URL: `smtp://127.0.0.1:${smtpPort}`,
   SMTP_FROM: 'Bosco <bosco@example.com>',

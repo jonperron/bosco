@@ -1006,5 +1006,97 @@
       "busy": "Bosco is busy. Please try again in a moment.",
       "failed": "Something went wrong. Please try again."
     }
+  },
+  "feeds": {
+    "title": "Feeds",
+    "loading": "Loading your feeds…",
+    "retry": "Try again",
+    "save": "Save",
+    "cancel": "Cancel",
+    "added": "Feed added.",
+    "paused": "Paused",
+    "neverFetched": "Never fetched",
+    "lastFetched": "Fetched {{date}}",
+    "unread_one": "{{count}} unread",
+    "unread_other": "{{count}} unread",
+    "lastError": "Last fetch failed: {{reason}}",
+    "pause": "Pause {{title}}",
+    "pauseShort": "Pause",
+    "resume": "Resume {{title}}",
+    "resumeShort": "Resume",
+    "reading": {
+      "title": "To read",
+      "filter": "Feed",
+      "all": "All feeds",
+      "option_one": "{{title}} ({{count}})",
+      "option_other": "{{title}} ({{count}})",
+      "allRead": "Mark all read",
+      "feedRead": "Mark all of {{title}} read",
+      "loading": "Loading the items…",
+      "none": "Nothing new to read.",
+      "noFeed": "Follow a feed below to read its new items here.",
+      "markRead": "Mark {{title}} read",
+      "markReadShort": "Mark read"
+    },
+    "manage": {
+      "title": "Your feeds",
+      "none": "You follow no feed yet."
+    },
+    "add": {
+      "title": "Follow a feed",
+      "url": "Feed address (RSS, Atom or JSON)",
+      "button": "Follow",
+      "adding": "Fetching…"
+    },
+    "rename": {
+      "button": "Rename {{title}}",
+      "short": "Rename",
+      "form": "Rename {{title}}",
+      "label": "Title"
+    },
+    "refresh": {
+      "button": "Refresh {{title}} now",
+      "short": "Refresh now",
+      "queued": "Refresh queued: new items show within moments."
+    },
+    "delete": {
+      "button": "Delete {{title}}",
+      "short": "Delete",
+      "confirmTitle": "Delete {{title}}?",
+      "warning": "Stop following {{title}} and delete its items? This cannot be undone.",
+      "confirm": "Delete the feed",
+      "done": "Feed deleted."
+    },
+    "card": {
+      "title": "Needs your attention: feeds",
+      "failed": "Your feeds could not be loaded.",
+      "none": "Nothing new in your feeds.",
+      "unread_one": "{{count}} unread item in your feeds",
+      "unread_other": "{{count}} unread items in your feeds"
+    },
+    "problem": {
+      "invalid": "Check the address: it must start with http:// or https://.",
+      "signedOut": "Sign in to see your feeds.",
+      "notLinked": "Your account is not linked to a person yet. Please sign in again.",
+      "notFound": "This feed is not among yours any more.",
+      "conflict": "This conflicts with another change. Please try again.",
+      "notEligible": "This action is not allowed.",
+      "busy": "Bosco is busy. Please try again in a moment.",
+      "failed": "Something went wrong. Please try again.",
+      "tooMany": "Too many changes in a short time. Please wait {{seconds}} seconds.",
+      "invalid_url": "This is not a valid web address.",
+      "forbidden_address": "This address points to a private or local network, which Bosco does not fetch.",
+      "insecure_redirect": "The site redirected from https to http, which Bosco refuses.",
+      "too_many_redirects": "The site redirected too many times.",
+      "too_large": "The feed is too large.",
+      "timeout": "The site took too long to answer.",
+      "http_status": "The site answered with an error (HTTP {{status}}).",
+      "network": "The site could not be reached.",
+      "not_a_feed": "No RSS, Atom or JSON feed was found at this address.",
+      "feed_exists": "You already follow this feed.",
+      "too_many_feeds": "You follow the most feeds allowed. Delete one first.",
+      "refresh_too_soon": "This feed was refreshed less than a minute ago. Try again in {{seconds}} seconds.",
+      "feed_paused": "This feed is paused: resume it to refresh it."
+    }
   }
 }
