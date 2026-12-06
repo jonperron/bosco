@@ -37,7 +37,7 @@ pub use contract::{
 };
 pub(crate) use handover::ResealFailure;
 pub use handover::{ResealError, ResealOneOnOne, Resealed, SealedField, SealedOneOnOne};
-pub use public_token::{PublicToken, PublicTokenError, PublicTokenHash};
+pub use public_token::{IngestBearer, PublicToken, PublicTokenError, PublicTokenHash};
 
 /// What a module may ask of the core; the contract refuses any call its manifest omits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +57,9 @@ pub enum ModuleRight {
     Mail,
     /// `public`: serve [`Module::public_routes`] without a session (token-scoped forms).
     Public,
+    /// `ingest`: serve [`Module::ingest_routes`] to machine clients (CI pipelines), without a
+    /// session, behind a bearer token the module checks.
+    Ingest,
 }
 
 impl ModuleRight {
@@ -70,6 +73,7 @@ impl ModuleRight {
             Self::PeopleEmail => "people:email",
             Self::Mail => "mail",
             Self::Public => "public",
+            Self::Ingest => "ingest",
         }
     }
 }
@@ -251,6 +255,28 @@ pub trait Module: Send + Sync + 'static {
     /// client IP: the TCP peer, or the right-most `X-Forwarded-For` hop when the peer is inside
     /// `TRUSTED_PROXIES` (the reverse proxy; unset, no peer is trusted).
     fn public_routes(&self, _db: ModuleDatabase) -> Router {
+        Router::new()
+    }
+
+    /// Routes a machine client (a CI pipeline) calls, with no session, relative to
+    /// `/api/ingest/modules/<name>`; the core mounts them only when the manifest has
+    /// [`ModuleRight::Ingest`]. As for [`public_routes`](Self::public_routes): no
+    /// [`CoreContract`] (the handler reads and writes its own tables only), a write limit per
+    /// client IP (its own window, apart from the public routes'), a body cap,
+    /// `Cache-Control: no-store`, and cookies stripped both ways. Unlike them, no origin check
+    /// (a machine sends none; local mode keeps the loopback rule). Deny by default: the core
+    /// answers [`http::HttpError::Unauthorized`] to a request without a well-formed
+    /// `Authorization: Bearer <token>` ([`PublicTokenHash::of_bearer`]) before any module code,
+    /// strips the raw header, and hands the handler the token's hash as an
+    /// `axum::Extension<`[`IngestBearer`]`>`. The module looks that hash up among the
+    /// [`PublicToken`]s it issued on its session routes (the plaintext shown once, never
+    /// stored; each row tied to its manager, erased with them, revocable at once), kept apart
+    /// from any link tokens it also issues, and answers an unknown or revoked token the same
+    /// [`http::HttpError::Unauthorized`]. Only writes count against the limit: keep a GET's
+    /// token lookup cheap and free of side effects. List the routes in the OpenAPI
+    /// document under their mount point (`bosco-api`'s `openapi::document`), so CI authors read
+    /// them there.
+    fn ingest_routes(&self, _db: ModuleDatabase) -> Router {
         Router::new()
     }
 

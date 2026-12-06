@@ -7,6 +7,8 @@
 //! An unknown, malformed, expired or already used token must all answer the same
 //! [`HttpError::NotFound`](super::http::HttpError::NotFound): a caller cannot tell them apart.
 
+use axum::http::HeaderMap;
+use axum::http::header::AUTHORIZATION;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use sha2::{Digest, Sha256};
@@ -47,10 +49,34 @@ impl PublicTokenHash {
         Some(Self::of_bytes(&bytes))
     }
 
+    /// The hash of the bearer token in `headers` (`Authorization: Bearer <token>`, for an
+    /// ingest route, [`super::Module::ingest_routes`]); `None` for a missing header, several
+    /// `Authorization` headers, another scheme or a token this helper did not make: answer it
+    /// the same 401 as an unknown or revoked token. The scheme ignores case (RFC 7235); exactly one
+    /// space before the token (stricter than RFC 6750's `1*SP`: one spelling per token).
+    pub fn of_bearer(headers: &HeaderMap) -> Option<Self> {
+        let mut values = headers.get_all(AUTHORIZATION).iter();
+        let value = values.next()?.to_str().ok()?;
+        if values.next().is_some() {
+            return None;
+        }
+        let (scheme, token) = value.split_once(' ')?;
+        if !scheme.eq_ignore_ascii_case("bearer") {
+            return None;
+        }
+        Self::of_link(token)
+    }
+
     fn of_bytes(bytes: &[u8]) -> Self {
         Self(Sha256::digest(bytes).into())
     }
 }
+
+/// What the core hands an ingest handler ([`super::Module::ingest_routes`]) as an
+/// `axum::Extension`: the hash of the request's bearer token. Its own type, so a handler cannot
+/// take a link token's hash for a CI credential by accident; look it up among ingest tokens only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IngestBearer(pub PublicTokenHash);
 
 /// A fresh token: `link` goes into the URL once (it is never stored), `hash` into the module's
 /// table. No `Debug`, so the link cannot end up in a log by accident.
@@ -126,5 +152,46 @@ mod tests {
             PublicTokenHash::of_link(valid),
             "case matters: a lowercased link is another token"
         );
+    }
+
+    #[test]
+    fn reads_a_bearer_token_and_refuses_anything_else() {
+        let valid = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+        let headers = |values: &[&str]| {
+            let mut headers = HeaderMap::new();
+            for value in values {
+                headers.append(AUTHORIZATION, value.parse().unwrap());
+            }
+            headers
+        };
+        let expected = PublicTokenHash::of_link(valid);
+        assert!(expected.is_some(), "the valid link parses");
+        for value in [format!("Bearer {valid}"), format!("bearer {valid}")] {
+            assert_eq!(
+                PublicTokenHash::of_bearer(&headers(&[&value])),
+                expected,
+                "{value}"
+            );
+        }
+        for (case, values) in [
+            ("missing", vec![]),
+            ("no scheme", vec![valid.to_owned()]),
+            ("basic", vec![format!("Basic {valid}")]),
+            ("two spaces", vec![format!("Bearer  {valid}")]),
+            ("trailing space", vec![format!("Bearer {valid} ")]),
+            ("short", vec![format!("Bearer {}", &valid[..42])]),
+            ("empty token", vec!["Bearer ".to_owned()]),
+            (
+                "two headers",
+                vec![format!("Bearer {valid}"), format!("Bearer {valid}")],
+            ),
+        ] {
+            let values: Vec<&str> = values.iter().map(String::as_str).collect();
+            assert_eq!(
+                PublicTokenHash::of_bearer(&headers(&values)),
+                None,
+                "{case}"
+            );
+        }
     }
 }

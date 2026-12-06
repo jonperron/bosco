@@ -14,7 +14,7 @@ use axum::Json;
 use axum::body::Bytes;
 use axum::extract::{FromRequest, Request};
 use axum::http::StatusCode;
-use axum::http::header::{CONTENT_TYPE, RETRY_AFTER};
+use axum::http::header::{CONTENT_TYPE, HeaderValue, RETRY_AFTER, WWW_AUTHENTICATE};
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
@@ -40,6 +40,9 @@ pub enum HttpError {
     MalformedJson,
     /// A body above the parser's bound (Nest's body-parser filter).
     PayloadTooLarge,
+    /// Nest's bare `UnauthorizedException`, with `WWW-Authenticate: Bearer` (RFC 6750): an
+    /// ingest route's missing, malformed, unknown or revoked bearer token.
+    Unauthorized,
     /// Nest's bare `NotFoundException`.
     NotFound,
     /// Nest's `ConflictException(message)`.
@@ -70,6 +73,13 @@ impl IntoResponse for HttpError {
                 Json(json!({ "code": "payload_too_large", "statusCode": 413 })),
             )
                 .into_response(),
+            Self::Unauthorized => {
+                let mut response = nest_body(StatusCode::UNAUTHORIZED, "Unauthorized", None);
+                response
+                    .headers_mut()
+                    .insert(WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+                response
+            }
             Self::NotFound => nest_body(StatusCode::NOT_FOUND, "Not Found", None),
             Self::Conflict(message) => nest_body(StatusCode::CONFLICT, message, Some("Conflict")),
             Self::NotImplemented(message) => nest_body(
@@ -495,5 +505,18 @@ mod tests {
         let (status, body) = answer(response).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "busy");
         assert_eq!(body["code"], "people_writes_busy", "busy");
+    }
+
+    #[tokio::test]
+    async fn unauthorized_asks_for_a_bearer_token() {
+        let response = HttpError::Unauthorized.into_response();
+        assert_eq!(response.headers()[WWW_AUTHENTICATE], "Bearer", "challenge");
+        let (status, body) = answer(response).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "status");
+        assert_eq!(
+            body,
+            json!({"message": "Unauthorized", "statusCode": 401}),
+            "Nest's bare body"
+        );
     }
 }

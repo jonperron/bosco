@@ -203,12 +203,12 @@ fn normalize_api_uri(uri: &Uri) -> Option<Uri> {
         .strip_suffix('/')
         .filter(|rest| !rest.is_empty())
         .unwrap_or(path);
-    // Public module routes are the module's own: only their prefix,
-    // `/api/public/modules/<name>`, ignores case; the rest is kept as sent.
-    let is_public = trimmed
-        .get(..12)
-        .is_some_and(|start| start.eq_ignore_ascii_case("/api/public/"));
-    let normalized = if is_public {
+    // Public and ingest module routes are the module's own: only their prefix,
+    // `/api/{public,ingest}/modules/<name>`, ignores case; the rest is kept as sent.
+    let is_module_own = trimmed.get(..12).is_some_and(|start| {
+        start.eq_ignore_ascii_case("/api/public/") || start.eq_ignore_ascii_case("/api/ingest/")
+    });
+    let normalized = if is_module_own {
         let mut segments = trimmed.splitn(6, '/');
         let prefix: Vec<String> = segments
             .by_ref()

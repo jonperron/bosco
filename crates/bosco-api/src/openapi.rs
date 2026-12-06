@@ -70,7 +70,8 @@ impl Modify for NestContract {
 
 /// The document served at `/api/docs-json` when `API_DOCS_ENABLED` is on.
 pub fn document() -> Result<Value, serde_json::Error> {
-    // Each registered module's routes, under its mount point.
+    // Each registered module's routes, under its mount point: `/api/modules/<name>`, and
+    // `/api/public/modules/<name>` or `/api/ingest/modules/<name>` for its public or ingest part.
     document_with(vec![
         (
             "/api/modules/career",

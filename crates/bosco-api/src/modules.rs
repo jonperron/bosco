@@ -173,8 +173,9 @@ pub struct EnabledModulesResponse {
     pub enabled: Vec<String>,
 }
 
-/// `GET /api/modules`, every enabled module's routes, and the public routes of those with the
-/// `public` right. A disabled module is not mounted: its routes answer 404 like any unknown path.
+/// `GET /api/modules`, every enabled module's routes, and the public (ingest) routes of those
+/// with the `public` (`ingest`) right. A disabled module is not mounted: its routes answer 404
+/// like any unknown path.
 pub fn router(
     auth: AuthState,
     services: Arc<ModuleServices>,
@@ -186,6 +187,11 @@ pub fn router(
         .layer(Extension(Arc::new(modules.names)))
         .with_state(auth.clone())
         .merge(crate::public_modules::router(
+            &auth.mode,
+            trusted_proxies,
+            &modules.hosted,
+        ))
+        .merge(crate::public_modules::ingest_router(
             &auth.mode,
             trusted_proxies,
             &modules.hosted,
