@@ -306,6 +306,12 @@ async fn reminders_go_to_everyone_alike_at_most_once_a_day_and_spend_no_used_lin
             (StatusCode::CONFLICT, &json!("nobody_to_remind")),
             "everyone answered"
         );
+        let (status, closed) = f.act(&f.author, &id, "close").await;
+        assert_eq!(
+            (status, &closed["results"]),
+            (StatusCode::OK, &Value::Null),
+            "closed with three answers: still no results"
+        );
     })
     .await;
 }
