@@ -9,6 +9,8 @@ import DoraPanel from './dora/dora-panel';
 import type { Account } from './auth-panel';
 import PlanBuilderPanel from './career/plan-builder-panel';
 import ManagerKeyPanel from './crypto/manager-key-panel';
+import FeedsPanel from './feeds/feeds-panel';
+import UnreadCard from './feeds/unread-card';
 import { pageOf, personIdOf, useCurrentHash } from './current-page';
 import type { Page } from './current-page';
 import { loadEnabledModules } from './modules-api';
@@ -63,6 +65,7 @@ const PAGE_TITLE: Readonly<Record<Exclude<Page, 'home'>, string>> = {
   surveys: 'surveys.title',
   budget: 'budget.title',
   dora: 'dora.title',
+  feeds: 'feeds.title',
   'plan-builder': 'career.plan.title',
   settings: 'nav.settings',
 };
@@ -74,6 +77,7 @@ const MODULE_LOADING = {
   surveys: 'surveys.loading',
   budget: 'budget.loading',
   dora: 'dora.loading',
+  feeds: 'feeds.loading',
 } as const;
 
 function firstNameOf(displayName: string): string {
@@ -138,6 +142,7 @@ export default function HomePage() {
   const surveysEnabled = signedIn && modules !== null && modules.includes('surveys');
   const budgetEnabled = signedIn && modules !== null && modules.includes('budget');
   const doraEnabled = signedIn && modules !== null && modules.includes('dora');
+  const feedsEnabled = signedIn && modules !== null && modules.includes('feeds');
   // Signed out, every hash shows the home page with the sign-in card; the hash stays, so
   // signing in lands there. The plan builder page only exists while the career module runs:
   // it falls back to home once the module list says so, not while it is still loading.
@@ -147,7 +152,8 @@ export default function HomePage() {
     (currentPage === 'tasks' && modules !== null && !tasksEnabled) ||
     (currentPage === 'surveys' && modules !== null && !surveysEnabled) ||
     (currentPage === 'budget' && modules !== null && !budgetEnabled) ||
-    (currentPage === 'dora' && modules !== null && !doraEnabled)
+    (currentPage === 'dora' && modules !== null && !doraEnabled) ||
+    (currentPage === 'feeds' && modules !== null && !feedsEnabled)
       ? 'home'
       : currentPage;
 
@@ -173,6 +179,7 @@ export default function HomePage() {
         budgetEnabled={budgetEnabled}
         careerEnabled={careerEnabled}
         doraEnabled={doraEnabled}
+        feedsEnabled={feedsEnabled}
         tasksEnabled={tasksEnabled}
         surveysEnabled={surveysEnabled}
         currentPage={shown === 'person' ? 'people' : shown}
@@ -201,13 +208,14 @@ export default function HomePage() {
           <TodayCards surveys={surveysEnabled ? surveyAttention : []} />
         )}
         {shown === 'home' &&
-          (tasksEnabled || (surveysEnabled && !careerEnabled) || budgetEnabled) && (
+          (tasksEnabled || (surveysEnabled && !careerEnabled) || budgetEnabled || feedsEnabled) && (
             <div className="app-cards">
               {tasksEnabled && <TodayTasksCard />}
               {surveysEnabled && !careerEnabled && (
                 <SurveyAttentionCard attention={surveyAttention} />
               )}
               {budgetEnabled && <RenewalsCard />}
+              {feedsEnabled && <UnreadCard />}
             </div>
           )}
 
@@ -226,11 +234,13 @@ export default function HomePage() {
           {shown === 'surveys' && surveysEnabled && <SurveysPanel />}
           {shown === 'budget' && budgetEnabled && <BudgetPanel careerEnabled={careerEnabled} />}
           {shown === 'dora' && doraEnabled && <DoraPanel />}
+          {shown === 'feeds' && feedsEnabled && <FeedsPanel />}
           {(shown === 'plan-builder' ||
             shown === 'tasks' ||
             shown === 'surveys' ||
             shown === 'budget' ||
-            shown === 'dora') &&
+            shown === 'dora' ||
+            shown === 'feeds') &&
             modules === null && <p role="status">{t(MODULE_LOADING[shown])}</p>}
           {shown === 'plan-builder' && careerEnabled && <PlanBuilderPanel />}
           {shown === 'teams' && <TeamsPanel careerEnabled={careerEnabled} />}

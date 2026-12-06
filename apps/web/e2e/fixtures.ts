@@ -16,7 +16,11 @@ export const test = base.extend<{ pageProblems: void }>({
         // A person on no career path: the placement answers 404 placement_not_found by design.
         const notPlaced =
           message.location().url.endsWith('/placement') && message.text().includes('404');
-        if (message.type() === 'error' && !signedOutCheck && !notPlaced) {
+        // feeds.spec.ts follows a loopback feed: the SSRF guard answers 422 by design.
+        const refusedFeed =
+          message.location().url.endsWith('/api/modules/feeds/feeds') &&
+          message.text().includes('422');
+        if (message.type() === 'error' && !signedOutCheck && !notPlaced && !refusedFeed) {
           problems.push(`console: ${message.text()}`);
         }
       });

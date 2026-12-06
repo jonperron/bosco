@@ -1,0 +1,55 @@
+/* Feeds module: the screen takes the whole row, like Surveys. */
+.app-main #feeds {
+  grid-column: 1 / -1;
+}
+
+.feed-items,
+.feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.feed-items li,
+.feed-list li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.feed-items h4 {
+  margin: 0 0 4px;
+}
+
+.feed-meta,
+.feed-url {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.feed-url {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.feed-summary {
+  white-space: pre-line;
+}
+
+.feed-filter,
+.feed-add,
+.feed-rename,
+.feed-actions,
+.feed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.feed-add input {
+  flex: 1 1 20em;
+}
+
+.feed-reading {
+  margin-bottom: 24px;
+}

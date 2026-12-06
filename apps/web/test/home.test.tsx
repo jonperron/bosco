@@ -92,6 +92,13 @@ vi.mock('../src/budget/budget-panel', () => ({
 vi.mock('../src/dora/dora-panel', () => ({
   default: () => <section aria-label="dora-panel" />,
 }));
+// And for the feeds module's card and screen (feeds.test.tsx).
+vi.mock('../src/feeds/unread-card', () => ({
+  default: () => <section aria-label="feeds-unread" />,
+}));
+vi.mock('../src/feeds/feeds-panel', () => ({
+  default: () => <section aria-label="feeds-panel" />,
+}));
 // And for the teams panel (teams-panel.test.tsx).
 vi.mock('../src/teams/teams-panel', () => ({
   default: () => <section aria-label="teams-panel" />,
@@ -538,6 +545,30 @@ describe('HomePage plan builder page', () => {
     expect(screen.queryByRole('region', { name: 'dora-panel' }) !== null).toBe(shown);
     // The page title is DORA only on the DORA page; the fallback keeps the today greeting.
     expect(screen.getByRole('heading', { level: 1 }).textContent === 'DORA').toBe(shown);
+  });
+
+  it.each([
+    [['feeds'], true],
+    [['budget'], false],
+  ])('with modules %j, shows the feeds card and screen: %s', async (enabled, shown) => {
+    mocks.get.mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === '/api/modules'
+          ? { data: { enabled }, error: undefined }
+          : { data: { status: 'ok', version: '0.0.1', uptimeSeconds: 12 }, error: undefined },
+      )) as never);
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    await user.click(screen.getByRole('button', { name: 'mock sign-in' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/modules'));
+    if (shown) await screen.findByRole('region', { name: 'feeds-unread' });
+    expect(screen.queryByRole('region', { name: 'feeds-unread' }) !== null).toBe(shown);
+    expect(screen.queryByRole('link', { name: /^(Veille|Feeds)$/ }) !== null).toBe(shown);
+    // Without the module, #feeds falls back to the today view.
+    await goTo('#feeds');
+    expect(screen.queryByRole('region', { name: 'feeds-panel' }) !== null).toBe(shown);
+    expect(screen.queryByRole('region', { name: 'feeds-unread' })).toBeNull();
   });
 });
 
