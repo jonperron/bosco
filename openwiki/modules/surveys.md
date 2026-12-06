@@ -130,15 +130,18 @@ erasure, purge.
   draft form (title, language, optional last day, 1-20 questions, recipients
   one by one or a team's members; the picker says 3 to 100 and refuses to save
   above 100), open (3+ recipients, else the refusal is shown), close, delete,
-  detail with counts and results (from 5 answers, per question from 5 answers
-  to it), and "Send a reminder to all recipients" (a new link to every
+  detail with counts (links sent, answered, missing) and, once the survey is
+  closed with 5+ answers, results (per question from 5 answers to it); while
+  open it shows "Results appear once the survey is closed, with 5 answers
+  minimum.", and "Send a reminder to all recipients" (a new link to every
   recipient, answered or not; the screen says when the next one is possible).
 - Answer page `/s#<token>`, outside the app and with no sign-in: the token is
   read from the fragment, removed from the address bar at once and sent only
   in POST bodies; the page speaks the survey's language; every unknown, used,
   expired or closed link shows the same "this link does not work" page. The
   browser's global history still keeps the first-opened link. It also tells
-  respondents results show only once at least 5 people answered.
+  respondents the manager sees only totals, and only once the survey is closed
+  with at least 5 answers.
 - The silent Google re-sign-in never runs on `/s` and never stores a link
   token as the return section. The e2e local server enables surveys with
   `SMTP_URL` to a loopback sink (`E2E_SMTP_PORT`, default 2525).
