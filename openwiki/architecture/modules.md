@@ -103,7 +103,8 @@ handlers. Its routes get two things from the core:
   enqueued during an erasure either commits first (the erasure deletes it) or
   is refused after the erasure commits. A module holding the lock in its own
   transaction (after `hold_manager`) queues with `enqueue_in(&mut tx, name,
-  data)`: `enqueue` would retake the lock on a second connection and could
+  data)` (or `enqueue_in_after(&mut tx, name, data, delay)`, due after a delay by
+  the database clock; `enqueue_in` is the zero-delay case): `enqueue` would retake the lock on a second connection and could
   wait behind a queued people write.
 - A module note write racing an erasure can leave an orphan note: module
   writes do not take the people lock. A write by the erasing manager during
@@ -134,7 +135,7 @@ superuser.
 
 `REGISTERED_MODULES` (`crates/bosco-api/src/modules.rs`) is static, so no
 module code is loaded from outside the build; it holds `budget`, `career`, `dora`,
-`example-notes`, `surveys` and `tasks`. `BOSCO_MODULES` is a comma list resolved against it, in its
+`example-notes`, `feeds`, `surveys` and `tasks`. `BOSCO_MODULES` is a comma list resolved against it, in its
 order; an unknown name stops startup. Each enabled module's router is nested
 under `/api/modules/<name>` behind the session and manager checks. A module
 with the `public` right also exposes `public_routes`, a separate router
@@ -149,7 +150,7 @@ env.
 
 A module may export what it holds about a person, erase it, hand over notes
 a departing manager wrote, and purge on a retention schedule
-(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks, `surveys` closed surveys; `budget` and `dora` declare none). The erasure runs every registered module's hook,
+(`MODULE_RETENTION_DAYS`; `tasks` purges done tasks, `surveys` closed surveys, `feeds` read items; `budget` and `dora` declare none). The erasure runs every registered module's hook,
 enabled or not. Details in [GDPR core in Rust](rust-contract-gdpr.md) and
 [GDPR and audit](gdpr.md).
 
@@ -279,3 +280,7 @@ A Rust module whose manifest has `ModuleRight::Ingest` (`ingest`) serves `Module
 ## DORA
 
 `modules/dora` (`bosco-module-dora`) is in the Rust `REGISTERED_MODULES` and its document is mounted in `openapi::document`. It is the first module with the `ingest` right: CI pushes with a per-team bearer token under `/api/ingest/modules/dora`. Spec: [DORA](../modules/dora.md).
+
+## Feeds
+
+`modules/feeds` (`bosco-module-feeds`) is in the Rust `REGISTERED_MODULES` and its document is mounted in `openapi::document`. Rights `jobs` and `fetch`; its hourly refresh chain uses `CoreContract::enqueue_in_after`. Tests inject the loopback fetcher with `ModuleServices::with_fetcher` and `bosco_api::app::build_app_with_fetcher` (test-only). Dependency `feed-rs` (MIT); the `deny.toml` bans guard it. Spec: [Feeds](../modules/feeds.md).

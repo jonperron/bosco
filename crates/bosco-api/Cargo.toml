@@ -20,6 +20,7 @@ bosco-module-surveys = { version = "0.0.1", path = "../../modules/surveys" }
 bosco-module-tasks = { version = "0.0.1", path = "../../modules/tasks" }
 bosco-module-budget = { version = "0.0.1", path = "../../modules/budget" }
 bosco-module-dora = { version = "0.0.1", path = "../../modules/dora" }
+bosco-module-feeds = { version = "0.0.1", path = "../../modules/feeds" }
 httpdate = "1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["server", "server-graceful", "service", "tokio"] }
@@ -46,6 +47,8 @@ uuid = "1"
 test-issuer = []
 
 [dev-dependencies]
+# The feeds tests fetch from a loopback server (FeedFetcher::allowing_loopback_for_tests).
+bosco-contract = { version = "0.0.1", path = "../bosco-contract", features = ["test-support"] }
 # Test-only module (Nest's modules/fixture): the tests mount it; never registered.
 bosco-module-fixture = { version = "0.0.1", path = "../../modules/fixture" }
 # The integration tests create and drop their throwaway database themselves.

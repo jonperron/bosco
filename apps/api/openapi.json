@@ -1373,6 +1373,91 @@
         ],
         "type": "object"
       },
+      "FeedBody": {
+        "description": "The body of `POST feeds`.",
+        "properties": {
+          "url": {
+            "description": "An http or https address of an RSS, Atom or JSON feed, at most 2000 characters.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "FeedChangeBody": {
+        "description": "The body of `PATCH feeds/{id}`; give either field or both.",
+        "properties": {
+          "paused": {
+            "description": "false resumes a paused feed and refreshes it at once.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FeedResponse": {
+        "description": "A feed you follow.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastError": {
+            "description": "Why the last fetch failed, a fixed code; null when it worked.",
+            "nullable": true,
+            "pattern": "^(invalid_url|forbidden_address|insecure_redirect|too_many_redirects|too_large|timeout|http_status|network|not_a_feed)$",
+            "type": "string"
+          },
+          "lastErrorStatus": {
+            "description": "The HTTP status of an `http_status` error.",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "lastFetchedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "paused": {
+            "description": "Paused feeds are not refreshed: by you, or after 24 failed fetches in a row.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "From the feed when added; you may change it (1 to 200 characters).",
+            "type": "string"
+          },
+          "unreadCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "title",
+          "paused",
+          "unreadCount",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "GapResponse": {
         "properties": {
           "currentLevelId": {
@@ -1524,6 +1609,52 @@
           "on",
           "title",
           "year"
+        ],
+        "type": "object"
+      },
+      "ItemResponse": {
+        "description": "A copy of a feed entry. Plain text: show it as text, never as HTML.",
+        "properties": {
+          "feedId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "feedTitle": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "link": {
+            "description": "An absolute http or https address of the entry on its site.",
+            "nullable": true,
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "readAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "description": "At most 2000 characters, HTML removed.",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "feedId",
+          "feedTitle",
+          "title",
+          "summary"
         ],
         "type": "object"
       },
@@ -1697,6 +1828,42 @@
         "required": [
           "hasKey",
           "encryptionAvailable"
+        ],
+        "type": "object"
+      },
+      "MarkReadBody": {
+        "description": "Give `ids` or `feed`, not both.",
+        "properties": {
+          "feed": {
+            "description": "Every unread item of this feed of yours.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "ids": {
+            "description": "1 to 500 items of yours; others are skipped.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MarkReadResponse": {
+        "properties": {
+          "marked": {
+            "description": "Items that were unread and are now read.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "marked"
         ],
         "type": "object"
       },
@@ -8223,6 +8390,432 @@
         ],
         "tags": [
           "module: example-notes"
+        ]
+      }
+    },
+    "/api/modules/feeds/feeds": {
+      "get": {
+        "operationId": "FeedsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeedResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Your feeds, by title."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: feeds"
+        ]
+      },
+      "post": {
+        "operationId": "FeedsController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            },
+            "description": "Fetched once and followed; refreshed every hour."
+          },
+          "400": {
+            "description": "url is not an http or https address."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "409": {
+            "description": "feed_exists: you follow it already; too_many_feeds: you follow 50."
+          },
+          "422": {
+            "description": "The fetch failed or found no feed: code is one of invalid_url, forbidden_address, insecure_redirect, too_many_redirects, too_large, timeout, http_status (with status), network, not_a_feed."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: feeds"
+        ]
+      }
+    },
+    "/api/modules/feeds/feeds/{id}": {
+      "delete": {
+        "operationId": "FeedsController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unfollowed, with its items."
+          },
+          "400": {
+            "description": "The id is not a UUID."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "feed_not_found: no such feed of yours."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: feeds"
+        ]
+      },
+      "patch": {
+        "operationId": "FeedsController_change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            },
+            "description": "The changed feed."
+          },
+          "400": {
+            "description": "A field breaks its rule."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "feed_not_found: no such feed of yours."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: feeds"
+        ]
+      }
+    },
+    "/api/modules/feeds/feeds/{id}/refresh": {
+      "post": {
+        "operationId": "FeedsController_refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            },
+            "description": "Queued; the feed refreshes within moments."
+          },
+          "400": {
+            "description": "The id is not a UUID."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "feed_not_found: no such feed of yours."
+          },
+          "409": {
+            "description": "feed_paused: resume it instead."
+          },
+          "429": {
+            "description": "refresh_too_soon: once a minute per feed; or too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another people write is in progress; retry.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: feeds"
+        ]
+      }
+    },
+    "/api/modules/feeds/items": {
+      "get": {
+        "operationId": "FeedsController_items",
+        "parameters": [
+          {
+            "description": "One of your feeds; all of them when absent.",
+            "in": "query",
+            "name": "feed",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: unread items only.",
+            "in": "query",
+            "name": "unread",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ItemResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Up to 500 items, newest first (undated by arrival)."
+          },
+          "400": {
+            "description": "feed is not a UUID, or unread not true or false."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "feed_not_found: no such feed of yours."
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: feeds"
+        ]
+      }
+    },
+    "/api/modules/feeds/items/read": {
+      "post": {
+        "operationId": "FeedsController_markRead",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkReadResponse"
+                }
+              }
+            },
+            "description": "Marked read."
+          },
+          "400": {
+            "description": "Give ids (1 to 500 UUIDs) or feed (a UUID), not both."
+          },
+          "401": {
+            "description": "No valid session."
+          },
+          "403": {
+            "description": "Not sent by the app itself, or the account is linked to no person."
+          },
+          "404": {
+            "description": "feed_not_found: no such feed of yours."
+          },
+          "429": {
+            "description": "Too many writes from your account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "module: feeds"
         ]
       }
     },

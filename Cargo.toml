@@ -7,6 +7,7 @@ members = [
   "modules/career",
   "modules/dora",
   "modules/example-notes",
+  "modules/feeds",
   "modules/fixture",
   "modules/surveys",
   "modules/tasks",
