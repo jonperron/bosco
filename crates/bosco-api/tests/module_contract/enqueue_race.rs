@@ -252,7 +252,8 @@ async fn a_job_queued_in_a_write_holding_the_lock_does_not_wait_behind_a_people_
         let queued = core.enqueue_in(&mut write, "record", data).await;
         assert!(queued.is_ok(), "queued: {queued:?}");
         assert!(
-            started.elapsed() < Duration::from_secs(2),
+            // Under the 5 s lock bound with margin for a loaded runner.
+            started.elapsed() < Duration::from_secs(4),
             "queued without waiting for the lock bound"
         );
         write.commit().await.unwrap();

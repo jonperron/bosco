@@ -620,13 +620,18 @@ impl CoreContract {
         data: Map<String, Value>,
     ) -> Result<(), ContractError> {
         let data = self.job_data(name, data)?;
+        // The core connection first: a lock this call takes is not held through a pool wait,
+        // and the manager is read on it, so the call needs one core connection only.
+        let mut core = self.job_transaction().await?;
         // Granted at once when `transaction` holds the lock already: advisory locks re-enter.
-        match self.hold_manager(transaction).await? {
-            ManagerHold::Held => {}
-            ManagerHold::Gone => return Err(ContractError::ManagerGone),
-            ManagerHold::Busy => return Err(ContractError::PeopleWritesBusy),
+        match access::hold_person(transaction, &mut *core, self.manager_id().0).await {
+            Ok(true) => {}
+            Ok(false) => return Err(ContractError::ManagerGone),
+            Err(AccessError::PeopleLock(PeopleLockError::Busy)) => {
+                return Err(ContractError::PeopleWritesBusy);
+            }
+            Err(other) => return Err(other.into()),
         }
-        let core = self.job_transaction().await?;
         self.insert_job(core, name, &data).await
     }
 
