@@ -18,8 +18,8 @@ use bosco_contract::jobs::{JobRunner, RunnerConfig};
 use bosco_contract::module_jobs::publish_person_handed_over;
 use bosco_contract::people::PersonHandedOver;
 use bosco_contract::{
-    CoreContract, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest, ModuleRight,
-    ModuleServices, PgPool, RightsService,
+    ContractError, CoreContract, Module, ModuleDatabase, ModuleError, ModuleFuture, ModuleManifest,
+    ModuleRight, ModuleServices, PgPool, RightsService,
 };
 use bosco_core::MasterKey;
 use bosco_module_fixture::{FIXTURE_FAILURES, FIXTURE_RUNS, FixtureRun};
@@ -699,6 +699,92 @@ async fn a_dropped_runner_stops_instead_of_spinning() {
             job_state(&install.pool, "job").await,
             ("pending".to_owned(), 0, None),
             "nothing runs once the handle is gone"
+        );
+    })
+    .await;
+}
+
+/// A module whose `record` hits the mail cap on its first [`CAPPED_RUNS_LIMITED`] runs, a slot
+/// freeing a second later each time, then succeeds; it notes when each run started.
+struct Capped;
+
+const CAPPED_RUNS_LIMITED: usize = 5;
+
+static CAPPED_STARTS: Mutex<Vec<Instant>> = Mutex::new(Vec::new());
+
+impl Module for Capped {
+    fn manifest(&self) -> &'static ModuleManifest {
+        &MISBEHAVING
+    }
+
+    fn run_job<'a>(
+        &'a self,
+        _name: &'a str,
+        _data: &'a Map<String, Value>,
+        _core: &'a CoreContract,
+        _db: &'a ModuleDatabase,
+    ) -> ModuleFuture<'a, Result<(), ModuleError>> {
+        Box::pin(async move {
+            let run = {
+                let mut starts = CAPPED_STARTS.lock().unwrap();
+                starts.push(Instant::now());
+                starts.len()
+            };
+            if run <= CAPPED_RUNS_LIMITED {
+                // What `send_mail` answers past the cap, propagated as a module would.
+                Err(ContractError::MailRateLimited {
+                    retry_after_seconds: 1,
+                })?;
+            }
+            Ok(())
+        })
+    }
+}
+
+static CAPPED: Capped = Capped;
+
+#[tokio::test]
+async fn a_job_past_the_mail_cap_waits_for_a_free_slot_without_spending_attempts() {
+    let _serial = SERIAL.lock().await;
+    with_install(|install| async move {
+        drop_events(&install.pool).await;
+        queue_record(&install, &install.current, NO_CLAIM).await;
+        CAPPED_STARTS.lock().unwrap().clear();
+        let db = install.enabled().hosted[0].1.clone();
+        let logs = Logs::default();
+        let runner = start_with(&install.pool, &[(&CAPPED, db)], config(), &logs);
+        drained(&install.pool).await;
+        runner.stop().await;
+
+        // Five capped runs, more than the four attempts a job has: none of them spent one.
+        let (state, attempts, _) = job_state(&install.pool, "job").await;
+        assert_eq!(
+            (state.as_str(), attempts),
+            ("done", 1),
+            "ran once a slot freed"
+        );
+        let starts = CAPPED_STARTS.lock().unwrap().clone();
+        assert_eq!(starts.len(), CAPPED_RUNS_LIMITED + 1, "runs");
+        for (index, pair) in starts.windows(2).enumerate() {
+            let waited = pair[1] - pair[0];
+            assert!(
+                waited >= Duration::from_millis(900),
+                "run {} waited for the slot: {waited:?}",
+                index + 2
+            );
+        }
+        let lines = logs.lines();
+        let deferred = lines
+            .iter()
+            .filter(|line| line.contains("INFO") && line.contains("mail cap reached; deferred"))
+            .count();
+        assert_eq!(
+            deferred, CAPPED_RUNS_LIMITED,
+            "one line per capped run: {lines:#?}"
+        );
+        assert!(
+            lines.iter().all(|line| !line.contains("failed")),
+            "no capped run counted as a failure: {lines:#?}"
         );
     })
     .await;

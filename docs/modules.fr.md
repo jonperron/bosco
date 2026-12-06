@@ -238,10 +238,12 @@ tentatives par heure (fenêtre glissante, tous modules confondus, y compris
 les tentatives refusées par le serveur SMTP ; non configurable) : au-delà,
 l'appel renvoie `MailRateLimited` (HTTP 429, code `mail_rate_limited`,
 `Retry-After` en secondes), sans entrée d'audit ni envoi. Un job dont le
-gestionnaire le renvoie échoue définitivement et l'e-mail est abandonné :
-remettez-le en file plus tard si besoin. Appelez-le depuis un job du
-module et marquez l'e-mail envoyé dans la transaction du job, car les jobs
-sont rejoués. Il exige `SMTP_URL` et `SMTP_FROM` (voir [le guide
+gestionnaire le renvoie n'échoue pas : il repasse en attente jusqu'à ce
+que la fenêtre libère une place (`retry_after_seconds`, de 1 s à 1 h), sa
+tentative est rendue, et c'est journalisé en INFO. L'e-mail n'est jamais
+abandonné pour cette raison, et le job repart du début. Envoyez donc un
+seul e-mail par job (un job par destinataire) et marquez-le envoyé dans la
+transaction de succès du job. Il exige `SMTP_URL` et `SMTP_FROM` (voir [le guide
 d'installation](install.fr.md)).
 
 Pour une note sur une personne, utilisez les appels de 1:1 plutôt que
@@ -388,7 +390,9 @@ message d'erreur : le texte de l'erreur de votre gestionnaire n'est pas
 conservé, seul le message générique « The module's handler failed. » l'est
 (une erreur de base de données ne garde que son code SQLSTATE) ;
 diagnostiquez donc par les journaux propres à votre module, s'il en a ;
-l'échec final est journalisé comme erreur. Une tâche dont le manager n'est
+l'échec final est journalisé comme erreur. Une tâche au-delà du plafond
+d'e-mails (`MailRateLimited`) n'est pas un échec : elle attend une place
+libre sans consommer de tentative. Une tâche dont le manager n'est
 plus manager (effacé) échoue aussitôt, sans nouvelle tentative.
 
 Un exécuteur par instance interroge la file toutes les 2 s et lance une

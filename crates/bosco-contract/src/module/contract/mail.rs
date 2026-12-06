@@ -32,12 +32,15 @@ impl CoreContract {
     /// Mails `person` a plain-text message at the address core holds, if the manager manages
     /// them now: `Ok(true)` once the server took it, `Ok(false)` (nothing sent) otherwise.
     /// Each attempt is audited first (manager, person, module; no body), so a mail never
-    /// leaves without a trace. Call it from a job (retried): mark the mail sent in the same
-    /// transaction as the job's success. The attachment is checked outside the people-writes
-    /// lock (an SMTP exchange is too long to hold it): a handover landing during the call can
-    /// still let this one, audited, mail out. At most [`MAIL_LIMIT_PER_HOUR`] attempts per
-    /// manager in any hour, all modules and instances together: past it,
-    /// [`ContractError::MailRateLimited`], nothing audited or sent. Needs `mail`.
+    /// leaves without a trace. Call it from a job (retried), one mail per job (queue one job
+    /// per recipient), and mark the mail sent in the same transaction as the job's success: a
+    /// job is rerun from the start, so a second mail in it would send the first one again.
+    /// The attachment is checked outside the people-writes lock (an SMTP exchange is too long
+    /// to hold it): a handover landing during the call can still let this one, audited, mail
+    /// out. At most [`MAIL_LIMIT_PER_HOUR`] attempts per manager in any hour, all modules and
+    /// instances together: past it, [`ContractError::MailRateLimited`], nothing audited or
+    /// sent; return it from the job (`?`) and the runner runs the job again once a slot frees,
+    /// without spending an attempt. Needs `mail`.
     pub async fn send_mail(
         &self,
         person: PersonId,

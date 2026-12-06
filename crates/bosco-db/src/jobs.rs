@@ -221,6 +221,34 @@ pub async fn fail_for_good(
     record_failure(executor, job, error, false).await
 }
 
+/// Puts the claimed job back in the queue for `wait` and gives its attempt back: for a run
+/// refused before it could do its work (the manager's mail cap), which must neither spend the
+/// job's retries nor drop it. Answers when it runs again. The next claim reuses this attempt's
+/// number, so the caller must not settle `job` afterwards. `error` is stored as in [`fail`].
+pub async fn defer(
+    executor: impl PgExecutor<'_>,
+    job: &ClaimedJob,
+    wait: Duration,
+    error: &str,
+) -> Result<OffsetDateTime, JobError> {
+    let run_after = sqlx::query_scalar!(
+        "update bosco_jobs.job
+         set state = 'pending', attempts = attempts - 1, locked_until = null,
+             run_after = clock_timestamp() + make_interval(secs => $3),
+             last_error = left($4, 1000)
+         where id = $1 and state = 'active' and attempts = $2
+         returning run_after",
+        job.id,
+        job.attempt,
+        wait.as_secs_f64(),
+        error,
+    )
+    .fetch_optional(executor)
+    .await?
+    .ok_or(JobError::LeaseLost)?;
+    Ok(run_after)
+}
+
 async fn record_failure(
     executor: impl PgExecutor<'_>,
     job: &ClaimedJob,

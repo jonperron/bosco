@@ -221,10 +221,12 @@ A manager is limited to 100 attempts per hour (sliding window, all modules
 together, attempts the SMTP server refused included; not configurable):
 beyond it the call returns `MailRateLimited` (HTTP 429, code
 `mail_rate_limited`, `Retry-After` in seconds), writes no audit entry and
-sends nothing. A job whose handler returns it fails for good and the mail
-is dropped: re-queue it later if you still want it.
-Call it from a module job and mark the mail sent in the job's transaction,
-since jobs retry. It needs `SMTP_URL` and `SMTP_FROM`
+sends nothing. A job whose handler returns it is not failed: it goes back to
+pending until the window frees a slot (`retry_after_seconds`, 1 s to 1 h),
+its attempt is given back, and it is logged at INFO. Such a job never
+drops its mail for that reason, and reruns from the start. So send one
+mail per job (queue one job per recipient) and mark it sent in the job's
+success transaction. It needs `SMTP_URL` and `SMTP_FROM`
 (see [the install guide](install.en.md)).
 
 For a note about a person, use the one-on-one calls instead of plain `encrypt` and
@@ -357,7 +359,9 @@ backoff (5 s base, doubling, 300 s cap). Each failure is stored and logged
 as an error name and message: your handler's own error text is not kept,
 only the generic "The module's handler failed." (a database error keeps its
 SQLSTATE code only), so diagnose through your module's own logs, if any; the
-final failure is logged as an error. A job whose manager is no longer a
+final failure is logged as an error. A job past the mail cap
+(`MailRateLimited`) is not a failure: it waits for a free slot and uses no
+attempt. A job whose manager is no longer a
 manager (erased) fails at once, with no retry.
 
 One runner per instance polls the queue every 2 s and runs one job at a

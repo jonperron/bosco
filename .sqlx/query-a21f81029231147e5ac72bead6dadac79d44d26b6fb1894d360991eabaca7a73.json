@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update bosco_jobs.job\n         set state = 'pending', attempts = attempts - 1, locked_until = null,\n             run_after = clock_timestamp() + make_interval(secs => $3),\n             last_error = left($4, 1000)\n         where id = $1 and state = 'active' and attempts = $2\n         returning run_after",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "run_after",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bosco_jobs.job",
+            "name": "run_after"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Float8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a21f81029231147e5ac72bead6dadac79d44d26b6fb1894d360991eabaca7a73"
+}
