@@ -1812,7 +1812,7 @@
             "type": "string"
           },
           "results": {
-            "description": "Per question, in order; null in the list and below 5 answers.",
+            "description": "Per question, in order; null in the list, until the survey is closed, and below 5\nanswers.",
             "items": {
               "$ref": "#/components/schemas/QuestionResult"
             },
@@ -6147,7 +6147,7 @@
                 }
               }
             },
-            "description": "The survey, its counts, and its results once 5 answers exist."
+            "description": "The survey, its counts, and its results once closed with 5 answers or more."
           },
           "401": {
             "description": "No valid session."

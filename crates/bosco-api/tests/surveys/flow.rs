@@ -1,5 +1,5 @@
 //! A survey's life: draft, open (the links go out by mail), answers through the public routes,
-//! counts and results from 5 answers, reminders, closing.
+//! live counts, and results once closed with 5 answers, reminders, closing.
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -101,14 +101,12 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
         assert_eq!(status, StatusCode::NO_CONTENT, "Bob answered");
         let (_, read) = f.read(&f.author, &id).await;
         assert_eq!(
-            read["results"],
-            json!([
-                {"answered": 5, "counts": [1, 1, 1, 1, 1], "mean": 3.0, "texts": []},
-                {"answered": 5, "counts": [2, 3], "mean": null, "texts": []},
-                {"answered": 2, "counts": [], "mean": null, "texts": []},
-            ]),
-            "five answers: the aggregates, but not of a question two people answered (a blank \
-             text is no answer)"
+            (&read["counts"], &read["results"]),
+            (
+                &json!({"recipients": 5, "sent": 5, "answered": 5, "missing": 0}),
+                &Value::Null
+            ),
+            "five answers on an open survey: live counts only, no results"
         );
         // Nothing says who answered, not even in storage: an answer row has no recipient and
         // no time.
@@ -126,6 +124,16 @@ async fn a_survey_goes_from_draft_to_mailed_links_answers_and_results() {
             (status, &closed["state"]),
             (StatusCode::OK, &json!("closed")),
             "closed"
+        );
+        assert_eq!(
+            closed["results"],
+            json!([
+                {"answered": 5, "counts": [1, 1, 1, 1, 1], "mean": 3.0, "texts": []},
+                {"answered": 5, "counts": [2, 3], "mean": null, "texts": []},
+                {"answered": 2, "counts": [], "mean": null, "texts": []},
+            ]),
+            "closed with five answers: the aggregates, but not of a question two people \
+             answered (a blank text is no answer)"
         );
         let (status, _) = f.act(&f.author, &id, "close").await;
         assert_eq!(status, StatusCode::CONFLICT, "closed once");
@@ -522,6 +530,39 @@ async fn an_answer_or_a_deletion_behind_a_held_survey_row_answers_503_not_a_hang
             status,
             StatusCode::NO_CONTENT,
             "answered once the row is free"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn results_show_once_the_closing_day_passes() {
+    with_fixture(|f| async move {
+        let mut people = Vec::new();
+        for name in ["Kim", "Sam", "Lee", "Ana", "Bob"] {
+            people.push(f.person(&f.author, name).await);
+        }
+        let ids: Vec<&str> = people.iter().map(String::as_str).collect();
+        let id = f.draft(&f.author, &ids).await;
+        f.act(&f.author, &id, "open").await;
+        f.run_jobs().await;
+        for name in ["Kim", "Sam", "Lee", "Ana", "Bob"] {
+            let (status, _) = f
+                .answer(&f.last_mail_to(name).token(), json!([2, 0, ""]))
+                .await;
+            assert_eq!(status, StatusCode::NO_CONTENT, "{name} answered");
+        }
+        let (_, read) = f.read(&f.author, &id).await;
+        assert_eq!(read["results"], Value::Null, "open: no results");
+        sqlx::query("update module_surveys.survey set closes_on = current_date - 1")
+            .execute(&f.pool)
+            .await
+            .unwrap();
+        let (_, read) = f.read(&f.author, &id).await;
+        assert_eq!(
+            (&read["state"], &read["results"][0]["mean"]),
+            (&json!("closed"), &json!(2.0)),
+            "closed by its day: the results show"
         );
     })
     .await;

@@ -80,7 +80,8 @@ pub struct SurveyResponse {
     /// The people asked (the read of one survey only; empty in the list).
     #[schema(value_type = Vec<String>)]
     person_ids: Vec<String>,
-    /// Per question, in order; null in the list and below 5 answers.
+    /// Per question, in order; null in the list, until the survey is closed, and below 5
+    /// answers.
     results: Option<Vec<QuestionResult>>,
 }
 
@@ -262,8 +263,8 @@ async fn lock_in(
     })
 }
 
-/// The survey with its recipients and results (once 5 answers exist), read after a commit, in
-/// one snapshot: the counts and the results agree.
+/// The survey with its recipients and results (once closed with 5 answers), read after a
+/// commit, in one snapshot: the counts and the results agree.
 async fn detail(db: &PgPool, author: Uuid, id: Uuid) -> Result<SurveyResponse, Response> {
     let mut tx = db.begin().await.map_err(database)?;
     sqlx::query("set transaction isolation level repeatable read, read only")
@@ -275,7 +276,12 @@ async fn detail(db: &PgPool, author: Uuid, id: Uuid) -> Result<SurveyResponse, R
         .map_err(database)?
         .ok_or_else(survey_not_found)?;
     let people = store::recipients(&mut *tx, id).await.map_err(database)?;
-    let answers = store::answers(&mut *tx, id).await.map_err(database)?;
+    // Closed only: live results would show one answer as the change between two reads.
+    let answers = if row.state == "closed" {
+        store::answers(&mut *tx, id).await.map_err(database)?
+    } else {
+        Vec::new()
+    };
     tx.commit().await.map_err(database)?;
     let results = results(&row.questions, &answers);
     Ok(view(row, people, results))
@@ -359,8 +365,8 @@ async fn create(
     security(("cookie" = [])),
     params(("id" = String, Path)),
     responses(
-        (status = 200, description = "The survey, its counts, and its results once 5 answers \
-            exist.", body = SurveyResponse),
+        (status = 200, description = "The survey, its counts, and its results once \
+            closed with 5 answers or more.", body = SurveyResponse),
         (status = 401, description = "No valid session."),
         (status = 403, description = "Not sent by the app itself, or the account is linked \
             to no person."),
