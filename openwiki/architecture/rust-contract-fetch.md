@@ -12,13 +12,14 @@ sources:
 ---
 # Feed fetch in Rust (bosco-contract)
 
-A module never opens its own outbound connection. The right `fetch` (manifest name `fetch`, no configuration, startup refuses nothing) gives `CoreContract::fetch_feed(url, &FeedValidators) -> Result<FetchOutcome, ContractError>`, so the SSRF guard lives in one place.
+The guard applies to `CoreContract::fetch_feed`. Modules are trusted in-process Rust code, not sandboxed, so they could open sockets themselves; they must use `fetch_feed` for any user-supplied URL. The right `fetch` (manifest name `fetch`, no configuration, startup refuses nothing) gives `CoreContract::fetch_feed(url, &FeedValidators) -> Result<FetchOutcome, ContractError>`, so the SSRF guard lives in one place.
 
 ## The guard
 
 - http and https only; a URL with credentials is refused.
-- Every hop's host is resolved and refused unless all its addresses are public (`fetch/address.rs`); the request then connects to exactly the addresses checked, so DNS rebinding cannot swap them.
-- No proxy. Redirects are followed by hand, at most `MAX_FEED_REDIRECTS` (3), each hop checked again.
+- Every hop's host is resolved and refused unless all its addresses are public (`fetch/address.rs`; the cloud metadata address and Azure's 168.63.129.16 are refused too); the request then connects to exactly the addresses checked, so DNS rebinding cannot swap them.
+- No proxy. Redirects are followed by hand, at most `MAX_FEED_REDIRECTS` (3), each hop checked again; a redirect from https to http is refused (`InsecureRedirect`).
+- At most `MAX_LOOKUPS` (16) name lookups run at once install-wide, so a stalled resolver cannot fill the blocking pool.
 - `FEED_FETCH_TIMEOUT` (10 s) for the whole fetch; the body is capped at `MAX_FEED_BYTES` (2 MiB) while it streams.
 - `User-Agent: Bosco feed reader`; no cookies, no referer, nothing about the install or the manager.
 - The validators go to the first URL only.
@@ -29,7 +30,7 @@ A module never opens its own outbound connection. The right `fetch` (manifest na
 
 ## Errors
 
-`ContractError::Fetch(FetchError)` with `InvalidUrl`, `ForbiddenAddress`, `TooManyRedirects`, `TooLarge`, `Timeout`, `Status(u16)`, `Network`. The texts are fixed and hold no URL, address or server text, so a module may show them.
+`ContractError::Fetch(FetchError)` with `InvalidUrl`, `ForbiddenAddress`, `TooManyRedirects`, `InsecureRedirect`, `TooLarge`, `Timeout`, `Status(u16)`, `Network`. The texts are fixed and hold no URL, address or server text, so a module may show them.
 
 ## Tests
 
