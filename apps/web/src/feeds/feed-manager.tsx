@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +13,9 @@ interface FeedManagerProps {
   onChanged: () => void;
 }
 
+/** How long after a refresh is queued the page looks again for what it fetched. */
+export const REFRESH_FOLLOW_UP_MS = 5000;
+
 /** The feeds a manager follows: add by address, rename, pause, refresh and delete. */
 export default function FeedManager({ feeds, onChanged }: FeedManagerProps) {
   const { t } = useTranslation();
@@ -23,6 +26,13 @@ export default function FeedManager({ feeds, onChanged }: FeedManagerProps) {
   const [failure, setFailure] = useState<FeedFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const urlInput = useRef<HTMLInputElement>(null);
+  // shortcut: one follow-up reload after a refresh; a slower fetch shows at the next reload.
+  const followUp = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(followUp.current), []);
+  function reloadLater() {
+    window.clearTimeout(followUp.current);
+    followUp.current = window.setTimeout(onChanged, REFRESH_FOLLOW_UP_MS);
+  }
 
   async function run(send: () => Promise<FeedFailure | null>, done?: string): Promise<boolean> {
     setBusy(true);
@@ -71,6 +81,7 @@ export default function FeedManager({ feeds, onChanged }: FeedManagerProps) {
               busy={busy}
               run={run}
               onDeleted={() => urlInput.current?.focus()}
+              onRefreshed={reloadLater}
             />
           ))}
         </ul>
@@ -85,10 +96,12 @@ interface FeedRowProps {
   run: (send: () => Promise<FeedFailure | null>, done?: string) => Promise<boolean>;
   /** The row is gone: focus moves out of it. */
   onDeleted: () => void;
+  /** A refresh was queued: its fetch lands a moment later. */
+  onRefreshed: () => void;
 }
 
 /** One feed: its state, its last error, and its actions. */
-function FeedRow({ feed, busy, run, onDeleted }: FeedRowProps) {
+function FeedRow({ feed, busy, run, onDeleted, onRefreshed }: FeedRowProps) {
   const { t } = useTranslation();
   const formatDate = useFormatDate();
   const titleId = useId();
@@ -101,6 +114,10 @@ function FeedRow({ feed, busy, run, onDeleted }: FeedRowProps) {
   async function rename(event: FormEvent) {
     event.preventDefault();
     if (await run(() => changeFeed(feed.id, { title: title.trim() }))) backTo(renameButton);
+  }
+
+  async function refresh() {
+    if (await run(() => refreshFeed(feed.id), t('feeds.refresh.queued'))) onRefreshed();
   }
 
   async function remove() {
@@ -210,7 +227,7 @@ function FeedRow({ feed, busy, run, onDeleted }: FeedRowProps) {
               type="button"
               disabled={busy}
               aria-label={t('feeds.refresh.button', { title: feed.title })}
-              onClick={() => void run(() => refreshFeed(feed.id), t('feeds.refresh.queued'))}
+              onClick={() => void refresh()}
             >
               {t('feeds.refresh.short')}
             </button>
