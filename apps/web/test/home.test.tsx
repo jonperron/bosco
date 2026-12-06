@@ -568,6 +568,10 @@ describe('HomePage plan builder page', () => {
     // Without the module, #feeds falls back to the today view.
     await goTo('#feeds');
     expect(screen.queryByRole('region', { name: 'feeds-panel' }) !== null).toBe(shown);
+    // Not a blank page either: the today view greets the manager instead of the feeds title.
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(
+      shown ? /^Veille$/ : /, Alex$/,
+    );
     expect(screen.queryByRole('region', { name: 'feeds-unread' })).toBeNull();
   });
 });

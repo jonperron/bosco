@@ -35,7 +35,6 @@ export default function FeedsPanel() {
   const latestItems = useRef(0);
   const reloadItems = useCallback(async (feed: string | null) => {
     const current = ++latestItems.current;
-    setItems(null);
     const loaded = await loadUnreadItems(feed);
     if (current === latestItems.current) setItems(loaded);
   }, []);
@@ -47,7 +46,9 @@ export default function FeedsPanel() {
     };
   }, [reloadFeeds]);
 
+  // A new pick blanks the list; a reload after a write keeps it on screen until it lands.
   useEffect(() => {
+    setItems(null);
     void reloadItems(filter);
     return () => {
       latestItems.current += 1;
@@ -60,10 +61,16 @@ export default function FeedsPanel() {
     if (!feeds.value.some((feed) => feed.id === filter)) setFilter(null);
   }, [feeds, filter]);
 
+  // The filter on screen when a reload runs, not when the write that asked for it started.
+  // Synced after each commit: read it only after an await or a timer, as reloadAll is.
+  const filterNow = useRef(filter);
+  useEffect(() => {
+    filterNow.current = filter;
+  }, [filter]);
   const reloadAll = useCallback(() => {
     void reloadFeeds();
-    void reloadItems(filter);
-  }, [filter, reloadFeeds, reloadItems]);
+    void reloadItems(filterNow.current);
+  }, [reloadFeeds, reloadItems]);
 
   async function mark(target: { ids: string[] } | { feed: string }) {
     setBusy(true);
@@ -138,7 +145,13 @@ export default function FeedsPanel() {
             {items?.kind === 'failed' && (
               <>
                 <p role="alert">{feedProblemText(t, items.failure)}</p>
-                <button type="button" onClick={() => void reloadItems(filter)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setItems(null);
+                    void reloadItems(filter);
+                  }}
+                >
                   {t('feeds.retry')}
                 </button>
               </>

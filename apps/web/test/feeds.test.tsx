@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Feed, Item } from '../src/feeds/feeds-api';
+import { REFRESH_FOLLOW_UP_MS } from '../src/feeds/feed-manager';
 import FeedsPanel from '../src/feeds/feeds-panel';
 import UnreadCard from '../src/feeds/unread-card';
 import { i18n } from '../src/i18n';
@@ -138,15 +139,19 @@ describe('FeedsPanel reading view', () => {
   });
 
   it('filters by feed, marks one item read, then all of the feed', async () => {
-    const feeds = [feed({}), feed({ id: 'f-2', title: 'Changelog', unreadCount: 1 })];
-    const items = [item({}), item({ id: 'i-2', feedId: 'f-2', title: 'v2 is out' })];
+    const feeds = [feed({}), feed({ id: 'f-2', title: 'Changelog', unreadCount: 2 })];
+    const items = [
+      item({}),
+      item({ id: 'i-2', feedId: 'f-2', title: 'v2 is out' }),
+      item({ id: 'i-3', feedId: 'f-2', title: 'v2.1 is out' }),
+    ];
     answer(feeds, items);
     mocks.post.mockResolvedValue(ok({ marked: 1 }));
     const user = userEvent.setup({ delay: null });
     render(<FeedsPanel />);
     await screen.findByRole('article', { name: 'v2 is out' });
 
-    await user.selectOptions(screen.getByLabelText('Feed'), 'Changelog (1)');
+    await user.selectOptions(screen.getByLabelText('Feed'), 'Changelog (2)');
     await waitFor(() =>
       expect(screen.queryByRole('article', { name: 'Release notes' })).toBeNull(),
     );
@@ -154,11 +159,43 @@ describe('FeedsPanel reading view', () => {
       params: { query: { feed: 'f-2', unread: true } },
     });
 
+    // Marked read, the item leaves the list once it reloads.
+    answer(
+      feeds,
+      items.filter((each) => each.id !== 'i-2'),
+    );
     await user.click(screen.getByRole('button', { name: 'Mark v2 is out read' }));
     expect(bodyOf(mocks.post, `${BASE}/items/read`)).toEqual({ ids: ['i-2'] });
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'v2 is out' })).toBeNull());
+    expect(screen.getByRole('article', { name: 'v2.1 is out' })).toBeDefined();
 
     await user.click(await screen.findByRole('button', { name: 'Mark all of Changelog read' }));
     expect(bodyOf(mocks.post, `${BASE}/items/read`)).toEqual({ feed: 'f-2' });
+  });
+
+  it('keeps the feed picked during a feed write: its late reload follows the new pick', async () => {
+    const feeds = [feed({}), feed({ id: 'f-2', title: 'Changelog', unreadCount: 1 })];
+    answer(feeds, [item({}), item({ id: 'i-2', feedId: 'f-2', title: 'v2 is out' })]);
+    let finish: (answer: Answer) => void = () => undefined;
+    mocks.patch.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup({ delay: null });
+    render(<FeedsPanel />);
+    await screen.findByRole('article', { name: 'Release notes' });
+
+    await user.click(screen.getByRole('button', { name: 'Pause Example blog' }));
+    await user.selectOptions(screen.getByLabelText('Feed'), 'Changelog (1)');
+    await waitFor(() =>
+      expect(screen.queryByRole('article', { name: 'Release notes' })).toBeNull(),
+    );
+    finish(ok(feed({ paused: true })));
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mocks.get).toHaveBeenLastCalledWith(`${BASE}/items`, {
+        params: { query: { feed: 'f-2', unread: true } },
+      }),
+    );
+    expect(await screen.findByRole('article', { name: 'v2 is out' })).toBeDefined();
+    expect(screen.queryByRole('article', { name: 'Release notes' })).toBeNull();
   });
 
   it('marks every shown item read when no feed is picked', async () => {
@@ -281,6 +318,27 @@ describe('FeedsPanel feed management', () => {
       params: { path: { id: 'f-1' } },
     });
     expect((await screen.findByRole('status')).textContent).toMatch(/Refresh queued/);
+  });
+
+  it('looks again for the fetched items a moment after a refresh is queued', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      answer([feed({})], []);
+      mocks.post.mockResolvedValue(ok(feed({}), 202));
+      const user = userEvent.setup({ delay: null, advanceTimers: vi.advanceTimersByTime });
+      render(<FeedsPanel />);
+      await user.click(await screen.findByRole('button', { name: 'Refresh Example blog now' }));
+      await screen.findByText(/Refresh queued/);
+      const before = mocks.get.mock.calls.filter(([path]) => path === `${BASE}/items`).length;
+
+      answer([feed({ unreadCount: 1 })], [item({})]);
+      await vi.advanceTimersByTimeAsync(REFRESH_FOLLOW_UP_MS);
+      expect(await screen.findByRole('article', { name: 'Release notes' })).toBeDefined();
+      const after = mocks.get.mock.calls.filter(([path]) => path === `${BASE}/items`).length;
+      expect(after).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says how long to wait when a refresh comes too soon', async () => {
