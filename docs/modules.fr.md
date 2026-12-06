@@ -23,8 +23,8 @@ rôles extérieurs à bosco ne puissent pas se connecter à sa base.
 
 Renseignez `BOSCO_MODULES` avec une liste de noms séparés par des virgules
 (par exemple `BOSCO_MODULES=career`). Vide ou absent : aucun module.
-Un nom inconnu arrête l'API au démarrage. L'image embarque quatre modules :
-`example-notes` (l'exemple détaillé plus bas), `tasks` (`docs/tasks.fr.md`), `surveys` (`docs/surveys.fr.md`), `budget` (`docs/budget.fr.md`), `dora` (`docs/dora.fr.md`) et `career`, dont les
+Un nom inconnu arrête l'API au démarrage. L'image embarque sept modules :
+`example-notes` (l'exemple détaillé plus bas), `tasks` (`docs/tasks.fr.md`), `surveys` (`docs/surveys.fr.md`), `budget` (`docs/budget.fr.md`), `dora` (`docs/dora.fr.md`), `feeds` (`docs/feeds.fr.md`) et `career`, dont les
 fonctions arrivent tranche par tranche (spécification :
 `openwiki/modules/career.md` ; parcours partagés : `docs/career-paths.fr.md` ; plan de formation : `docs/training-plan.fr.md` ; constructeur de plan : `docs/plan-builder.fr.md`). Activer `career` lui donne le
 schéma `module_career`
@@ -116,7 +116,8 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
    (`Retry-After: 5`) tant qu'une écriture sur les personnes tient le
    verrou ; un module qui tient ce verrou dans sa propre transaction (après
    `hold_manager`) met en file avec `enqueue_in(&mut transaction, name,
-data)` : `enqueue` reprendrait le verrou sur une seconde connexion et
+data)` (ou `enqueue_in_after(&mut transaction, name, data, delay)`, la tâche due
+   après un délai, horloge de la base, pour un travail récurrent) : `enqueue` reprendrait le verrou sur une seconde connexion et
    pourrait attendre derrière une écriture sur les personnes en file. Le module implémente `Module::run_job`, qui s'exécute avec
    le contrat du manager qui a mis la tâche en file ; les données écrites par
    le module ne choisissent jamais le manager.
@@ -217,7 +218,7 @@ data)` : `enqueue` reprendrait le verrou sur une seconde connexion et
     arrête l'API au démarrage. Il doit être idempotent et garder les données
     personnelles hors du message d'erreur (un échec est noté `failed=<code>`
     dans le journal d'audit). `example-notes`, `career`, `budget` et `dora` n'en déclarent
-    aucun ; `tasks` purge les tâches faites.
+    aucun ; `tasks` purge les tâches faites ; `feeds` purge les articles lus.
 
 ## Crate, enregistrement et tests
 

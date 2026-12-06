@@ -30,6 +30,7 @@ pub static REGISTERED_MODULES: &[&dyn Module] = &[
     &bosco_module_tasks::TASKS,
     &bosco_module_budget::BUDGET,
     &bosco_module_dora::DORA,
+    &bosco_module_feeds::FEEDS,
 ];
 
 /// The modules `BOSCO_MODULES` enables, in its order.

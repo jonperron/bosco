@@ -22,8 +22,8 @@ outside bosco cannot connect to its database.
 
 Set `BOSCO_MODULES` to a comma-separated list of module names (for example
 `BOSCO_MODULES=career`). Empty or unset means no module. An unknown
-name stops the API at startup. The image ships four modules: `example-notes`
-(the worked example below), `tasks` (`docs/tasks.en.md`), `surveys` (`docs/surveys.en.md`), `budget` (`docs/budget.en.md`), `dora` (`docs/dora.en.md`) and `career`, whose features arrive slice by slice (spec:
+name stops the API at startup. The image ships seven modules: `example-notes`
+(the worked example below), `tasks` (`docs/tasks.en.md`), `surveys` (`docs/surveys.en.md`), `budget` (`docs/budget.en.md`), `dora` (`docs/dora.en.md`), `feeds` (`docs/feeds.en.md`) and `career`, whose features arrive slice by slice (spec:
 `openwiki/modules/career.md`; shared career paths: `docs/career-paths.en.md`; training plan: `docs/training-plan.en.md`; plan builder: `docs/plan-builder.en.md`). Enabling `career` gives it the schema
 `module_career` and its role. A disabled module is not mounted: its routes
 answer 404, and its schema and rows stay in place. If it was set up once
@@ -107,7 +107,8 @@ startup. Modules get no queue handle, and module roles cannot read the schema
    503 `people_writes_busy` (`Retry-After: 5`) while a people write holds the
    lock; a module holding that lock in its own transaction (after
    `hold_manager`) queues with `enqueue_in(&mut transaction, name, data)`
-   instead: `enqueue` would take the lock again on a second connection and
+   (or `enqueue_in_after(&mut transaction, name, data, delay)`, the job due after
+   a delay by the database clock, for work that recurs) instead: `enqueue` would take the lock again on a second connection and
    could wait behind a queued people write. The module implements `Module::run_job`,
    which runs with the contract of the manager who queued the job; data the
    module writes never chooses the manager.
@@ -196,7 +197,7 @@ startup. Modules get no queue handle, and module roles cannot read the schema
     naming a module without a hook stops the API at startup. It must be
     idempotent, and keep personal data out of the error message (a failure
     is recorded as `failed=<code>` in the audit log). `example-notes` and
-    `career`, `budget` and `dora` declare none; `tasks` purges done tasks.
+    `career`, `budget` and `dora` declare none; `tasks` purges done tasks; `feeds` purges read items.
 
 ## Crate, registration and tests
 

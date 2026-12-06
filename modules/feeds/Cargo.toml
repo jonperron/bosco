@@ -1,0 +1,25 @@
+[package]
+name = "bosco-module-feeds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Personal RSS / Atom / JSON feeds (veille), fetched by the core and parsed here. Depends on
+# bosco-contract only among the bosco crates (cargo-deny bans the others); only bosco-api may
+# depend on it.
+[dependencies]
+bosco-contract = { path = "../../crates/bosco-contract" }
+# MIT; RSS 0.9 to 2.0, Atom and JSON Feed.
+feed-rs = "3.1.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "time", "uuid"] }
+time = "0.3"
+url = "2"
+utoipa = "6.0.0"
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true
