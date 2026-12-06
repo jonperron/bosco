@@ -26,7 +26,7 @@ use crate::openapi;
 use crate::session::{self, AuthState};
 use crate::trusted_proxies::TrustedProxies;
 use crate::{manager_keys, people, people_import, teams};
-use bosco_contract::{Mailer, ManagerKeys, ModuleServices, PgPool};
+use bosco_contract::{FeedFetcher, Mailer, ManagerKeys, ModuleServices, PgPool};
 
 /// Helmet's headers as the Nest API configures them: its default CSP without
 /// `upgrade-insecure-requests` (it would break the SPA's own scripts on a plain-HTTP LAN
@@ -107,8 +107,18 @@ pub fn build_app(options: AppOptions) -> Router {
     build_app_with_services(options).0
 }
 
+/// [`build_app`] with another feed fetcher for the modules: for tests, whose feeds are served
+/// on loopback (`FeedFetcher::allowing_loopback_for_tests`, bosco-contract's `test-support`).
+pub fn build_app_with_fetcher(options: AppOptions, fetcher: FeedFetcher) -> Router {
+    build(options, Some(fetcher)).0
+}
+
 /// [`build_app`], also answering the services the job runner needs; `None` without a database.
 pub fn build_app_with_services(options: AppOptions) -> (Router, Option<CoreServices>) {
+    build(options, None)
+}
+
+fn build(options: AppOptions, fetcher: Option<FeedFetcher>) -> (Router, Option<CoreServices>) {
     let mut core = None;
     let health = HealthState {
         version: options.version,
@@ -126,16 +136,18 @@ pub fn build_app_with_services(options: AppOptions) -> (Router, Option<CoreServi
             auth.pool.clone(),
             options.master_key,
         ));
-        let module_services = Arc::new(
-            ModuleServices::new(
-                auth.pool.clone(),
-                Arc::clone(&keys),
-                auth.rights.clone(),
-                options.currency,
-            )
-            .with_mailer(options.mailer)
-            .with_public_url(options.public_url),
-        );
+        let services = ModuleServices::new(
+            auth.pool.clone(),
+            Arc::clone(&keys),
+            auth.rights.clone(),
+            options.currency,
+        )
+        .with_mailer(options.mailer)
+        .with_public_url(options.public_url);
+        let module_services = Arc::new(match fetcher {
+            Some(fetcher) => services.with_fetcher(fetcher),
+            None => services,
+        });
         router = router
             .merge(gdpr::router(
                 auth.clone(),

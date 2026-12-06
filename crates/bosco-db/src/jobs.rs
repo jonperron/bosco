@@ -73,6 +73,8 @@ pub struct NewJob<'a> {
     pub data: &'a serde_json::Value,
     /// Runs allowed in all, the first included (4 for module work, 1 for a daily task).
     pub max_attempts: i32,
+    /// How long after the insert the job becomes due; zero runs it as soon as a worker is free.
+    pub delay: Duration,
 }
 
 /// A job a worker holds until its lease runs out.
@@ -127,14 +129,15 @@ pub async fn names_erased_person(
 /// transaction. Answers the job's id.
 pub async fn enqueue(conn: &mut PgConnection, job: &NewJob<'_>) -> Result<Uuid, JobError> {
     let id = sqlx::query_scalar!(
-        "insert into bosco_jobs.job (queue, kind, name, manager_id, data, max_attempts)
-         values ($1, $2, $3, $4, $5, $6) returning id",
+        "insert into bosco_jobs.job (queue, kind, name, manager_id, data, max_attempts, run_after)
+         values ($1, $2, $3, $4, $5, $6, now() + make_interval(secs => $7)) returning id",
         job.queue,
         job.kind.as_str(),
         job.name,
         job.manager_id,
         job.data,
         job.max_attempts,
+        job.delay.as_secs_f64(),
     )
     .fetch_one(conn)
     .await?;
@@ -374,6 +377,7 @@ pub async fn tick_schedule(
         manager_id: None,
         data: &serde_json::json!({}),
         max_attempts: 1,
+        delay: Duration::ZERO,
     };
     enqueue(&mut tx, &job).await?;
     tx.commit().await?;
