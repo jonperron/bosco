@@ -268,10 +268,15 @@ async fn lock_in(
 /// the row share-locked, so the read waits for it and no answer lands after the first read.
 async fn detail(db: &PgPool, author: Uuid, id: Uuid) -> Result<SurveyResponse, Response> {
     let mut tx = db.begin().await.map_err(database)?;
-    sqlx::query("set local lock_timeout = '5s'")
-        .execute(&mut *tx)
-        .await
-        .map_err(database)?;
+    for bound in [
+        "set local lock_timeout = '5s'",
+        "set local statement_timeout = '10s'",
+    ] {
+        sqlx::query(bound)
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+    }
     let mut row = store::find(&mut *tx, author, id)
         .await
         .map_err(database)?
