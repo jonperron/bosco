@@ -63,7 +63,11 @@ links to it and shows no training amount.
 
 ## Handover and GDPR
 
-- No row names a person, so the export has no budget section.
+- When a manager exports their own data, the export has a `modules.budget`
+  section with the rows they wrote: `allocations` (`teamId`, `year`, `line`,
+  `allocatedCents`), `positions`, `licences` and `expenses`, in the shape of
+  the list routes. Exporting anyone else (a report, another manager) yields no
+  budget section.
 - Erasing a manager deletes the rows they wrote. Free text that names someone
   is not erased.
 - Teams never change owner in the core, so there is nothing to hand over.

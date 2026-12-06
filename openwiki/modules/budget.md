@@ -48,8 +48,10 @@ when unset. `expenseCategories` = the team's distinct earlier categories.
 ## Training, GDPR, handover
 
 - Training stays in career; the web page links to it, no amount in budget.
-- No export section: no row names a person. Erasing a manager deletes the rows
-  they wrote; free text naming someone is not erased.
+- Export: only when a manager exports themselves, a `modules.budget` section
+  `{allocations, positions, licences, expenses}` with the rows they wrote
+  (list-route shapes); no section for anyone else. Erasing a manager deletes
+  the rows they wrote; free text naming someone is not erased.
 - Teams never change owner in the core, so no handover event. No purge, no
   jobs.
 
