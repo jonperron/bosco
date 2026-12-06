@@ -261,9 +261,9 @@ fn local_manager_error(error: RightsError) -> GdprError {
 /// holds the lock shared, has the same bound ([`GdprError::ModuleExportTimeout`]).
 pub const MODULE_ERASE_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Exports running at once, process-wide: each holds two core connections at most, well under
-/// the pool's default ten. Never closed, so `acquire` never fails.
-static EXPORTS: Semaphore = Semaphore::const_new(3);
+/// Exports running at once, process-wide: each holds a core connection while it takes others
+/// (the core read, its modules' contract reads), so they leave most of the pool's default ten.
+static EXPORTS: Semaphore = Semaphore::const_new(2);
 
 /// GDPR export and erasure of one person.
 #[derive(Debug, Clone)]
@@ -295,10 +295,11 @@ impl GdprService {
     ///
     /// The whole export holds the people-writes lock shared, so it never sees an erasure half
     /// done (core rows still there, module sections already gone): it waits for a running
-    /// erasure, and an erasure waits for it. Exports do not wait for each other. A people write
+    /// erasure, and an erasure waits for it. The lock does not make exports wait for each other. A people write
     /// holding the lock past 5 s answers [`GdprError::PeopleWritesBusy`]. The module step is
     /// bounded by [`MODULE_ERASE_TIMEOUT`] and must not take the people lock itself: it would
-    /// queue behind a waiting erasure. At most three exports run at once; others queue.
+    /// queue behind a waiting erasure. At most two exports run at once; another waits up to 5 s
+    /// for one to end, then answers [`GdprError::PeopleWritesBusy`].
     pub async fn export<F, Fut>(
         &self,
         subject: &GdprSubject,
@@ -311,10 +312,12 @@ impl GdprService {
         let (manager, person) = subject.ids();
         // Each export holds a core connection while it takes others (the core read, the
         // module step's contract reads): capped so exports alone cannot drain the pool.
-        let _permit = EXPORTS
-            .acquire()
+        // Busy past the people lock's own 5 s bound; `EXPORTS` is never closed.
+        let _permit = tokio::time::timeout(Duration::from_secs(5), EXPORTS.acquire())
             .await
-            .map_err(|_closed| GdprError::PeopleWritesBusy)?;
+            .ok()
+            .and_then(Result::ok)
+            .ok_or(GdprError::PeopleWritesBusy)?;
         // Its own transaction: the core snapshot must start after the lock is granted, not
         // before the wait. On error it drops, which rolls back and releases the lock.
         let mut hold = self.pool.begin().await?;

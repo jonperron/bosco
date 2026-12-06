@@ -196,7 +196,11 @@ mod tests {
             ApiError::from(PeopleError::Busy),
             "an erasure in progress: 503 people_writes_busy"
         );
-        for error in [GdprError::StillManages, GdprError::NotDeparted] {
+        for error in [
+            GdprError::StillManages,
+            GdprError::NotDeparted,
+            GdprError::ModuleExportTimeout,
+        ] {
             let name = format!("{error:?}");
             assert_eq!(gdpr_error(error), ApiError::Internal, "{name}");
         }

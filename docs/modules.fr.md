@@ -141,7 +141,16 @@ data)` : `enqueue` reprendrait le verrou sur une seconde connexion et
    Déchiffrez par `core.decrypt` et omettez entièrement, sans chiffré, compte
    ni métadonnée, ce qu'il refuse avec `NotDecryptable`, `NoManagerKey` ou
    `EncryptionNotConfigured`. Les autres erreurs, défaillances de clé
-   comprises, remontent et font échouer l'export.
+   comprises, remontent et font échouer l'export. L'export tient le verrou
+   des écritures sur les personnes en mode partagé pendant toute son
+   exécution : le hook est en lecture seule, n'appelez jamais
+   `CoreContract::hold_manager` ni `enqueue` depuis lui. Un export attend un
+   effacement en cours, et un effacement attend les exports en cours ; deux
+   exports au plus tournent en même temps. Si le verrou ou une place n'est
+   pas obtenu sous 5 s, la route répond 503 `people_writes_busy`
+   (`Retry-After: 5`). L'étape module est bornée à 30 s, comme celle de
+   l'effacement : au-delà, l'export échoue (500 `module_export_timeout`) et
+   n'écrit aucune entrée d'audit.
 10. Effacement RGPD. Un module qui détient des données sur des personnes doit
     surcharger `Module::erase(person, connection)`. Il reçoit une
     transaction sous le rôle propre du module, que le socle ouvre et borne,
@@ -472,7 +481,7 @@ s'exécutent quand le module est réactivé.
   identifiant ; comme `enqueue` n'accepte que des identifiants comme chaînes,
   cette recherche couvre toute chaîne d'une tâche. L'export n'inclut pas ces lignes : il ne couvre que ce que
   rend `gdpr.export`.
-- Un hook `gdpr.export` n'a pas encore de délai maximal.
+- Un hook `gdpr.export` est borné à 30 s (500 `module_export_timeout`).
 - Une écriture de note concurrente d'un effacement peut laisser une note
   orpheline : les écritures des modules ne prennent pas le verrou des
   personnes. Plus généralement, une écriture du manager qui efface, pendant

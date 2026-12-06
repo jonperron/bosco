@@ -106,7 +106,16 @@ returns a `personId` (see [Web application](web.md)).
 
 Each export appends an audit row `export` (actor the manager, subject the
 person) before the file is sent. Not done yet: job rows in the
-export, export hook timeouts.
+export.
+
+The export holds the people-writes lock shared for its whole run (core
+snapshot, module hooks, audit row), so it never returns core rows with
+module sections already erased: it waits for a running erasure, and
+erasures and other people writes wait for exports; exports run side by
+side, at most two at once. No lock or slot within 5 s: 503
+`people_writes_busy` with `Retry-After`. The module step is bounded to 30 s
+(`MODULE_ERASE_TIMEOUT`): past it, 500 `module_export_timeout`, no audit
+row. Export hooks are read only (no `hold_manager`, no `enqueue`).
 
 ## Erasure of one person
 
