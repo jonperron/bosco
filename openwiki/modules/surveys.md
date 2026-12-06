@@ -63,7 +63,7 @@ nothing.
 
 ## Links, mail and reminders
 
-- Opening queues one `send` job per recipient, inside the opening
+- Opening queues one `send` job per recipient (`enqueue_in`, so no second lock wait), inside the opening
   transaction; a job takes the survey row first (`for share`, before its
   recipient row, as every route; 5 s lock and 10 s statement bounds), so one
   taken early waits for the commit, then

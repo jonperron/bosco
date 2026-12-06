@@ -85,16 +85,16 @@ pub struct PersonChanges {
 
 /// Holds off every people writer, erasure included, until `connection`'s transaction ends
 /// (the people-writes lock, shared), then answers whether the person still exists, read on
-/// `pool`. A write that records the person's id there cannot land after their erasure: either
+/// `check` (another connection or transaction). A write that records the person's id there cannot land after their erasure: either
 /// it commits first and the erasure clears it, or it sees the person gone.
 pub async fn hold_person(
     connection: &mut Transaction<'_, Postgres>,
-    pool: &PgPool,
+    check: impl PgExecutor<'_>,
     person_id: Uuid,
 ) -> Result<bool, AccessError> {
     // A transaction, not a bare connection: outside one the lock would end with the statement.
     share_people_lock(&mut *connection).await?;
-    person_exists(pool, person_id).await
+    person_exists(check, person_id).await
 }
 
 /// [`hold_person`] for a transaction on the core pool: the person is read on that transaction,

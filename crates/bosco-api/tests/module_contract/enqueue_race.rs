@@ -4,11 +4,14 @@
 //! the jobs are already deleted but the erasure has not committed. No sleeps decide the order:
 //! the test waits until each request waits on a lock.
 
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::http::{Method, StatusCode};
-use serde_json::Value;
+use bosco_contract::{ContractError, CoreContract, ManagerHold, ModuleServices, RightsService};
+use bosco_module_fixture::MANIFEST;
+use serde_json::{Map, Value};
 use sqlx::{PgPool, Postgres, Transaction};
 use tokio::task::JoinHandle;
 use uuid::Uuid;
@@ -192,6 +195,74 @@ async fn a_job_queued_while_a_people_write_holds_the_lock_past_its_bound_is_busy
         assert_eq!(body["code"], "people_writes_busy", "busy code");
         let naming = jobs_naming(&install.pool, &install.target).await;
         assert_eq!(naming, 1, "only the handover event names Target");
+    })
+    .await;
+}
+
+/// The fixture's contract for `token`'s manager, as the core hands it to a route.
+async fn contract_for(install: &Install, token: &str) -> CoreContract {
+    let rights = RightsService::new(install.pool.clone(), false);
+    let manager = rights.manager_for_session(token).await.unwrap();
+    let keys = Arc::new(bosco_core::manager_keys(install.pool.clone(), None));
+    let services = ModuleServices::new(install.pool.clone(), keys, rights, "EUR".into());
+    Arc::new(services).contract(&MANIFEST, manager)
+}
+
+#[tokio::test]
+async fn a_job_queued_in_a_write_holding_the_lock_does_not_wait_behind_a_people_write() {
+    with_install(|install| async move {
+        let core = contract_for(&install, &install.current).await;
+        // A module write, as a surveys `open`: the people lock held shared on its transaction.
+        let mut write = install.module_pool().begin().await.unwrap();
+        sqlx::query("set local lock_timeout = '5s'")
+            .execute(&mut *write)
+            .await
+            .unwrap();
+        let held = core.hold_manager(&mut write).await.unwrap();
+        assert!(matches!(held, ManagerHold::Held), "lock held");
+        // A people write queues for the lock in exclusive mode behind that write.
+        let pool = install.pool.clone();
+        let people_write = tokio::spawn(async move {
+            let mut tx = pool.begin().await.unwrap();
+            sqlx::query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))")
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            tx.commit().await.unwrap();
+        });
+        for _ in 0..1000 {
+            if lock_waits(&install.pool, ON_PEOPLE_LOCK).await >= 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(
+            lock_waits(&install.pool, ON_PEOPLE_LOCK).await,
+            1,
+            "the people write waits on the lock"
+        );
+        let undeclared = core.enqueue_in(&mut write, "pong", Map::new()).await;
+        assert!(
+            matches!(undeclared, Err(ContractError::UnknownJob { .. })),
+            "declared jobs only"
+        );
+        let mut data = Map::new();
+        data.insert("personId".into(), Value::String(install.target.clone()));
+        let started = Instant::now();
+        let queued = core.enqueue_in(&mut write, "record", data).await;
+        assert!(queued.is_ok(), "queued: {queued:?}");
+        assert!(
+            // Under the 5 s lock bound with margin for a loaded runner.
+            started.elapsed() < Duration::from_secs(4),
+            "queued without waiting for the lock bound"
+        );
+        write.commit().await.unwrap();
+        people_write.await.unwrap();
+        assert_eq!(
+            jobs_naming(&install.pool, &install.target).await,
+            2,
+            "the handover event and the job name Target"
+        );
     })
     .await;
 }
