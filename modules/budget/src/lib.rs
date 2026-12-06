@@ -1,11 +1,12 @@
 //! The budget module: the yearly budget of each team a manager owns, in three lines (headcount,
-//! licences, expenses), each allocated and then planned or spent. Team figures, not personal
-//! data: no salary per person, nothing in the GDPR export. Stored in plaintext in the module's
-//! schema. It reaches the core through its [`CoreContract`] only, and its rows through its own
-//! [`ModuleDatabase`].
+//! licences, expenses), each allocated and then planned or spent. Team figures: no salary per
+//! person. The rows are the writing manager's data: the GDPR export holds them when that
+//! manager exports themselves. Stored in plaintext in the module's schema. It reaches the core
+//! through its [`CoreContract`] only, and its rows through its own [`ModuleDatabase`].
 
 mod common;
 mod expenses;
+mod gdpr;
 mod licences;
 mod positions;
 mod routes;
@@ -52,14 +53,14 @@ impl Module for Budget {
         routes::router(db)
     }
 
-    /// Nothing: no row names a person.
+    /// The rows the manager wrote, when they export themselves; nothing for anyone else.
     fn export<'a>(
         &'a self,
-        _person: PersonId,
-        _core: &'a CoreContract,
-        _db: &'a ModuleDatabase,
+        person: PersonId,
+        core: &'a CoreContract,
+        db: &'a ModuleDatabase,
     ) -> ModuleFuture<'a, Result<Option<Value>, ModuleError>> {
-        Box::pin(async { Ok(None) })
+        Box::pin(gdpr::export(person, core, db))
     }
 
     /// Erasing a manager deletes every row they wrote: their teams go with them in the core,

@@ -238,7 +238,7 @@ macro_rules! columns {
     };
 }
 
-fn row(row: &PgRow) -> Result<Licence, sqlx::Error> {
+pub fn row(row: &PgRow) -> Result<Licence, sqlx::Error> {
     Ok(Licence {
         id: row.try_get("id")?,
         team_id: row.try_get("team_id")?,
