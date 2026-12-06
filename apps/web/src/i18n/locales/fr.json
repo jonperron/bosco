@@ -652,7 +652,7 @@
   "surveys": {
     "title": "Questionnaires",
     "new": "Nouveau questionnaire",
-    "anonymity": "Les réponses sont anonymes : vous voyez combien de personnes ont répondu, jamais qui, et les résultats seulement à partir de 5 réponses.",
+    "anonymity": "Les réponses sont anonymes : vous voyez combien de personnes ont répondu, jamais qui, et les résultats seulement une fois le questionnaire clos avec au moins 5 réponses.",
     "loading": "Chargement de vos questionnaires…",
     "loadingOne": "Chargement du questionnaire…",
     "retry": "Réessayer",
@@ -718,6 +718,7 @@
     "results": {
       "title": "Résultats",
       "tooFew": "Les résultats s’affichent dès que {{count}} personnes ont répondu.",
+      "afterClose": "Les résultats s’affichent une fois le questionnaire clos, avec {{count}} réponses minimum.",
       "tooFewForQuestion": "Moins de 5 personnes ont répondu à cette question : aucun résultat affiché.",
       "answered_one": "{{count}} réponse",
       "answered_other": "{{count}} réponses",
@@ -755,7 +756,7 @@
     },
     "answer": {
       "loading": "Chargement du questionnaire…",
-      "anonymous": "Vos réponses sont anonymes : votre manager ne voit que des totaux, et seulement une fois que 5 personnes au moins ont répondu. Vous pouvez passer n’importe quelle question.",
+      "anonymous": "Vos réponses sont anonymes : votre manager ne voit que des totaux, et seulement une fois le questionnaire clos avec au moins 5 réponses. Vous pouvez passer n’importe quelle question.",
       "closesOn": "Réponses acceptées jusqu’au {{day}}.",
       "scaleHint": "1 : pas du tout, 5 : tout à fait.",
       "send": "Envoyer mes réponses",

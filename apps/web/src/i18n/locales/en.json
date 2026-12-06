@@ -652,7 +652,7 @@
   "surveys": {
     "title": "Surveys",
     "new": "New survey",
-    "anonymity": "Answers are anonymous: you see how many people answered, never who, and results only from 5 answers.",
+    "anonymity": "Answers are anonymous: you see how many people answered, never who, and results only once the survey is closed with at least 5 answers.",
     "loading": "Loading your surveys…",
     "loadingOne": "Loading the survey…",
     "retry": "Try again",
@@ -718,6 +718,7 @@
     "results": {
       "title": "Results",
       "tooFew": "Results show once {{count}} people have answered.",
+      "afterClose": "Results appear once the survey is closed, with {{count}} answers minimum.",
       "tooFewForQuestion": "Fewer than 5 people answered this question: no result shown.",
       "answered_one": "{{count}} answer",
       "answered_other": "{{count}} answers",
@@ -755,7 +756,7 @@
     },
     "answer": {
       "loading": "Loading the survey…",
-      "anonymous": "Your answers are anonymous: your manager sees only totals, and only once at least 5 people have answered. You can leave any question out.",
+      "anonymous": "Your answers are anonymous: your manager sees only totals, and only once the survey is closed with at least 5 answers. You can leave any question out.",
       "closesOn": "Answers are taken until {{day}}.",
       "scaleHint": "1: not at all, 5: completely.",
       "send": "Send my answers",

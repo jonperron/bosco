@@ -279,7 +279,7 @@ describe('SurveysPanel', () => {
     );
   });
 
-  it('shows counts only, no results below 5 answers, and the 24-hour reminder limit', async () => {
+  it('shows counts only while open, results after closing, and the 24-hour limit', async () => {
     const remindedAt = '2026-12-04T09:00:00Z';
     const open = survey({
       state: 'open',
@@ -294,7 +294,10 @@ describe('SurveysPanel', () => {
     const detail = await screen.findByRole('article', { name: 'Team climate' });
     const counts = detail.querySelector('dl');
     expect(counts?.textContent).toBe('Links sent4Answered2Missing2');
-    expect(within(detail).getByText('Results show once 5 people have answered.')).toBeDefined();
+    expect(
+      within(detail).getByText('Results appear once the survey is closed, with 5 answers minimum.'),
+    ).toBeDefined();
+    expect(within(detail).queryByRole('heading', { name: 'Results' })).toBeNull();
     const remind = within(detail).getByRole('button', {
       name: 'Send a reminder to all recipients',
     });
@@ -358,6 +361,19 @@ describe('SurveysPanel', () => {
     expect(
       within(detail).queryByRole('button', { name: 'Send a reminder to all recipients' }),
     ).toBeNull();
+  });
+
+  it('shows no result for a survey closed with fewer than 5 answers', async () => {
+    answer([
+      survey({ state: 'closed', counts: { recipients: 4, sent: 4, answered: 4, missing: 0 } }),
+    ]);
+    const user = userEvent.setup({ delay: null });
+    render(<SurveysPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Team climate' }));
+    const detail = await screen.findByRole('article', { name: 'Team climate' });
+    expect(within(detail).getByText('Results show once 5 people have answered.')).toBeDefined();
+    expect(within(detail).queryByText(/once the survey is closed/)).toBeNull();
   });
 });
 

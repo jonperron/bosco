@@ -118,8 +118,8 @@ test('local mode: the manager opens a survey, five people answer, results show',
 
     // A reminder mails a new link to every recipient; an older link stops working.
     await screen.getByRole('button', { name: title }).click();
-    await expect(detail.getByText('Résultats', { exact: true })).toBeVisible();
-    await expect(detail.getByText(/dès que 5 personnes ont répondu/)).toBeVisible();
+    await expect(detail.getByText(/une fois le questionnaire clos/)).toBeVisible();
+    await expect(detail.getByText('Résultats', { exact: true })).toHaveCount(0);
     const remind = detail.getByRole('button', {
       name: 'Envoyer un rappel à tous les destinataires',
     });
@@ -134,10 +134,13 @@ test('local mode: the manager opens a survey, five people answer, results show',
       await answer(browser, origin, reminded[index] ?? '', value);
     }
 
+    // Five answers, still open: counts only; closing shows the results.
     await screen.getByRole('button', { name: title }).click();
-    await expect(detail.getByText('Moyenne : 4 sur 5')).toBeVisible();
     await expect(remind).toBeDisabled();
     await expect(detail.getByText(/le prochain est possible/)).toBeVisible();
+    await expect(detail.getByText('Moyenne : 4 sur 5')).toHaveCount(0);
+    await detail.getByRole('button', { name: 'Clore le questionnaire' }).click();
+    await expect(detail.getByText('Moyenne : 4 sur 5')).toBeVisible();
   } finally {
     await sink.close();
   }
