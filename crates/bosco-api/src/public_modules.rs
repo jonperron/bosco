@@ -3,7 +3,12 @@
 //! for sessions: CSRF in Google mode, the loopback rule in local mode), a write limit per client
 //! IP, a body cap, `Cache-Control: no-store`, and strips cookies both ways; it inserts no
 //! `CoreContract`, so a public handler reaches its own tables only.
-
+//!
+//! Ingest routes (the `ingest` right, under `/api/ingest/modules/<name>`) get the same guard
+//! for a machine client: no origin check (a CI pipeline sends none; in local mode the loopback
+//! rule still applies), a well-formed `Authorization: Bearer` token required (401 otherwise),
+//! handed to the handler as its `IngestBearer` extension with the raw header stripped, and a
+//! write limit of their own.
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Instant;
@@ -14,8 +19,8 @@ use axum::http::HeaderMap;
 use axum::http::header::{AUTHORIZATION, CACHE_CONTROL, COOKIE, HeaderValue, SET_COOKIE};
 use axum::middleware::{Next, from_fn_with_state, map_response};
 use axum::response::{IntoResponse, Response};
-use bosco_contract::http::JSON_BODY_LIMIT;
-use bosco_contract::{Module, ModuleDatabase, ModuleRight};
+use bosco_contract::http::{HttpError, JSON_BODY_LIMIT};
+use bosco_contract::{IngestBearer, Module, ModuleDatabase, ModuleRight, PublicTokenHash};
 
 use crate::error::ApiError;
 use crate::session::{AuthMode, LimitKey, WriteLimiter, assert_from_the_app, is_safe};
@@ -56,24 +61,51 @@ pub fn router(
     trusted: &TrustedProxies,
     hosted: &[(&'static dyn Module, ModuleDatabase)],
 ) -> Router {
-    // One window per client across every public module: a flood on one form counts for all.
-    let guarded = Guarded {
-        mode: mode.clone(),
-        trusted: trusted.clone(),
-        limiter: Arc::new(WriteLimiter::default()),
-    };
+    let guarded = Guarded::new(mode, Client::App, trusted);
+    mount(
+        hosted,
+        ModuleRight::Public,
+        "public",
+        guarded,
+        |module, db| module.public_routes(db),
+    )
+}
+
+/// Mounts the ingest routes of every enabled module whose manifest has the `ingest` right, the
+/// same way, for machine clients.
+pub fn ingest_router(
+    mode: &AuthMode,
+    trusted: &TrustedProxies,
+    hosted: &[(&'static dyn Module, ModuleDatabase)],
+) -> Router {
+    let guarded = Guarded::new(mode, Client::Machine, trusted);
+    mount(
+        hosted,
+        ModuleRight::Ingest,
+        "ingest",
+        guarded,
+        |module, db| module.ingest_routes(db),
+    )
+}
+
+fn mount(
+    hosted: &[(&'static dyn Module, ModuleDatabase)],
+    right: ModuleRight,
+    prefix: &str,
+    guarded: Guarded,
+    routes_of: impl Fn(&dyn Module, ModuleDatabase) -> Router,
+) -> Router {
     let mut router = Router::new();
     for (module, db) in hosted {
         let manifest = module.manifest();
-        if !manifest.rights.contains(&ModuleRight::Public) {
+        if !manifest.rights.contains(&right) {
             continue;
         }
-        let routes = module
-            .public_routes(db.clone())
+        let routes = routes_of(*module, db.clone())
             .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
             .layer(from_fn_with_state(guarded.clone(), guard))
             .layer(map_response(harden_response));
-        router = router.nest(&format!("/api/public/modules/{}", manifest.name), routes);
+        router = router.nest(&format!("/api/{prefix}/modules/{}", manifest.name), routes);
     }
     router
 }
@@ -102,34 +134,70 @@ fn client_ip(
     Some(forwarded.unwrap_or(peer))
 }
 
+/// Who calls a set of routes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Client {
+    /// The app's own pages: the origin check applies and `Authorization` is stripped.
+    App,
+    /// A machine (CI): no origin to check (in local mode, still the loopback rule), and a
+    /// well-formed bearer token is required; the handler gets its [`IngestBearer`].
+    Machine,
+}
+
 #[derive(Clone)]
 struct Guarded {
     mode: AuthMode,
+    client: Client,
     trusted: TrustedProxies,
     limiter: Arc<WriteLimiter<ClientKey>>,
 }
 
-/// Refuses what the app itself would not send, counts writes per client and strips credentials:
-/// a public handler never sees a session.
+impl Guarded {
+    /// One window per client across every module of a kind, so a flood on one counts for all;
+    /// each kind has its own limiter, so a CI flood does not block survey answers.
+    fn new(mode: &AuthMode, client: Client, trusted: &TrustedProxies) -> Self {
+        Self {
+            mode: mode.clone(),
+            client,
+            trusted: trusted.clone(),
+            limiter: Arc::new(WriteLimiter::default()),
+        }
+    }
+}
+
+/// Refuses what the app itself would not send (an ingest call without a well-formed bearer
+/// token: deny by default, before any module code), counts writes per client and strips
+/// credentials: a public or ingest handler never sees a session or a raw token.
 async fn guard(
     State(Guarded {
         mode,
+        client,
         trusted,
         limiter,
     }): State<Guarded>,
     mut request: Request,
     next: Next,
 ) -> Response {
-    if let Err(refused) = assert_from_the_app(&mode, request.method(), request.headers()) {
+    // A machine sends no origin; in local mode it still passes the loopback rule (DNS rebinding).
+    let from_the_app = client == Client::App || matches!(mode, AuthMode::Local { .. });
+    if from_the_app
+        && let Err(refused) = assert_from_the_app(&mode, request.method(), request.headers())
+    {
         return refused.into_response();
+    }
+    if client == Client::Machine {
+        let Some(hash) = PublicTokenHash::of_bearer(request.headers()) else {
+            return HttpError::Unauthorized.into_response();
+        };
+        request.extensions_mut().insert(IngestBearer(hash));
     }
     if !is_safe(request.method()) {
         let peer = request
             .extensions()
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ConnectInfo(addr)| addr.ip());
-        let client = client_ip(peer, request.headers(), &trusted);
-        if let Some(retry_after) = limiter.hit(ClientKey::of(client), Instant::now()) {
+        let caller_ip = client_ip(peer, request.headers(), &trusted);
+        if let Some(retry_after) = limiter.hit(ClientKey::of(caller_ip), Instant::now()) {
             return ApiError::TooManyWrites { retry_after }.into_response();
         }
     }
@@ -138,8 +206,8 @@ async fn guard(
     next.run(request).await
 }
 
-/// A token page or answer is never stored by a browser or a shared cache, and sets no cookie
-/// (a public handler must not touch the app's session).
+/// A token page, answer or ingest reply is never stored by a browser or a shared cache, and
+/// sets no cookie (a public or ingest handler must not touch the app's session).
 async fn harden_response(mut response: Response) -> Response {
     let headers = response.headers_mut();
     headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));

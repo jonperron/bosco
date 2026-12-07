@@ -57,7 +57,8 @@ file, et les rôles de module ne peuvent pas lire le schéma `bosco_jobs`.
    un `static ModuleManifest` et un type qui implémente le trait `Module`,
    tous deux de `bosco-contract` : `name` (mots en minuscules reliés par des
    tirets, 40 caractères au plus), `version`, `rights` (`ModuleRight` :
-   `people:read`, `crypto`, `events:subscribe`, `jobs`), `events`, `jobs`,
+   `people:read`, `crypto`, `events:subscribe`, `jobs`, `public`, `ingest`),
+   `events`, `jobs`,
    `purge`, et ses `migrations` embarquées. Les routes (`Module::routes`, un
    `Router` axum) sont montées sous `/api/modules/<nom>/`, pour les managers
    connectés uniquement. Une crate de module ne dépend d'aucune crate bosco
@@ -367,6 +368,24 @@ jamais envoyé à un serveur. Côté web, `/s` affiche une page publique hors de
 l'application (aucun appel de session, français et anglais). Le formulaire
 d'un module se branche sur `PublicShell` et lit son jeton avec
 `publicTokenFromHash(location.hash)`.
+
+## Routes d'ingestion (modules Rust)
+
+Un module peut aussi recevoir des données d'un client machine, un pipeline
+CI par exemple. Le manifeste déclare le droit `ingest`
+(`ModuleRight::Ingest`) ; `Module::ingest_routes(db)` renvoie alors un
+routeur monté sous `/api/ingest/modules/<nom>/`, sans session. Il se
+comporte comme les routes publiques (limite d'écritures par IP propre,
+plafond de 100 Kio, `no-store`, cookies retirés, pas de `CoreContract`,
+chemin conservé tel quel), avec deux différences : pas de contrôle d'origine
+(le mode local garde la règle de la boucle locale), et un jeton porteur est
+exigé. Le cœur répond 401 (`WWW-Authenticate: Bearer`) avant tout code du
+module, sauf si la requête porte exactement un
+`Authorization: Bearer <jeton de 43 caractères>` ; il retire cet en-tête et
+donne au handler une extension `IngestBearer(PublicTokenHash)` (aussi
+`PublicTokenHash::of_bearer(&HeaderMap)`). Le module cherche l'empreinte
+parmi les jetons qu'il a émis, séparés des jetons de lien, et répond le même
+401 à un jeton inconnu ou révoqué.
 
 ## Sondages
 

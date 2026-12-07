@@ -54,7 +54,7 @@ startup. Modules get no queue handle, and module roles cannot read the schema
    `static ModuleManifest` and a type implementing the `Module` trait, both
    from `bosco-contract`: `name` (lowercase words joined by hyphens, 40
    characters at most), `version`, `rights` (`ModuleRight`: `people:read`,
-   `crypto`, `events:subscribe`, `jobs`), `events`, `jobs`, `purge`, and
+   `crypto`, `events:subscribe`, `jobs`, `public`, `ingest`), `events`, `jobs`, `purge`, and
    its embedded `migrations`. Routes (`Module::routes`, an axum `Router`)
    are mounted under `/api/modules/<name>/`, for signed-in managers only. A
    module crate depends on no bosco crate other than `bosco-contract`;
@@ -339,6 +339,23 @@ A public link is `PUBLIC_URL/s#<token>`: the token sits in the fragment,
 which is never sent to a server. On the web, `/s` renders a public page outside the app shell (no
 session call, French and English). A module's form plugs into `PublicShell`,
 reading its token with `publicTokenFromHash(location.hash)`.
+
+## Ingest routes (Rust modules)
+
+A module may also take data from a machine client, a CI pipeline for
+example. The manifest declares the `ingest` right (`ModuleRight::Ingest`);
+`Module::ingest_routes(db)` then returns a router mounted under
+`/api/ingest/modules/<name>/`, with no session. It behaves like the public
+routes (per-IP write limit of its own, 100 KiB cap, `no-store`, cookies
+stripped, no `CoreContract`, path kept as sent), with two differences: no
+origin check (local mode keeps the loopback rule), and a bearer token is
+required. The core answers 401 (`WWW-Authenticate: Bearer`) before any
+module code unless the request carries exactly one
+`Authorization: Bearer <43-character token>`; it strips that header and
+gives the handler an `IngestBearer(PublicTokenHash)` extension (also
+`PublicTokenHash::of_bearer(&HeaderMap)`). The module looks the hash up
+among the tokens it issued, kept apart from link tokens, and answers an
+unknown or revoked one with the same 401.
 
 ## Surveys
 
