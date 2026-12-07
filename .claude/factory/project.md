@@ -269,6 +269,13 @@ PR that raises a floor does it alone, on final numbers measured after rebase.
   SUCCESS, SKIPPED or NEUTRAL, no unanswered review thread, the branch
   contains `origin/<base>`, `mergeStateStatus` not DIRTY or BLOCKED —
   merge without asking again, and say so in the report.
+- Who merges (user reminder, 2026-12-07): every orchestrator merges the
+  PRs it opened or drove — the main session its own, and an agent working
+  in `pr` mode (`issue-driver`, `pr-consolidator`, `pr-rebaser`,
+  `bot-review-responder`) the PR it was given. Do not hand a ready PR back
+  to the caller or the user; only an auto-merge exception below goes to
+  the user. Never merge a PR another orchestrator owns. Stacked PRs merge
+  in order, the child retargeted to `main` before its parent merges.
 - The merge command always runs on its own, never chained after a wait
   script; fetch again right before it.
 - Auto-merge exceptions (2026-11-21). Do NOT merge, and report to the user,
