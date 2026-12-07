@@ -12,7 +12,20 @@ sources:
     resource: repo://crates/bosco-api/src/modules.rs
   - id: budget-source-tests
     resource: repo://crates/bosco-api/tests/budget
-generated: { by: "claude-code", at: "2026-12-05T00:00:00.000Z" }
+  - id: openwiki-source-8b70b94edbd3de33f0a1cee6
+    resource: repo://modules/budget/migrations/0000_budget.sql
+  - id: openwiki-source-03a8ad74ab42c3f4a6e837c7
+    resource: repo://modules/budget/src/common.rs
+  - id: openwiki-source-44294a394cd737426e32a184
+    resource: repo://modules/budget/src/gdpr.rs
+  - id: openwiki-source-a67c72ad5a57d4d96def41f9
+    resource: repo://modules/budget/src/licences.rs
+  - id: openwiki-source-fe256c6d7fe731bc98376e05
+    resource: repo://modules/budget/src/positions.rs
+generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # Budget module
@@ -64,7 +77,7 @@ row kinds: fields, columns, body), `row-section.tsx` (generic list and form),
 `renewals-card.tsx` (home card, licences renewing in the next 30 days),
 `budget.css`. The Training row never calls career's API: it links to `#teams`
 when career runs. Tests: `apps/web/test/budget.test.tsx`,
-`apps/web/e2e/budget.spec.ts`. An `openwiki --update` would refresh the claims.
+`apps/web/e2e/budget.spec.ts`.
 
 ## Tests
 

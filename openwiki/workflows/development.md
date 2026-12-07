@@ -29,10 +29,10 @@ sources:
     resource: repo://release-please-config.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
+generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T21:04:20.557Z
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # Development workflow, CI and releases
@@ -85,7 +85,7 @@ edited inside an unrelated change.
 starts two `target/debug/bosco-api` servers on one database
 (`DATABASE_URL`, read from the root `.env` locally; the server migrates it
 at startup): local mode (the default) on `127.0.0.1:4310`
-(override with `E2E_PORT`), with `BOSCO_MODULES=career,tasks`, and Google mode, with placeholder credentials,
+(override with `E2E_PORT`), with `BOSCO_MODULES=career,tasks,surveys,budget` (and `SMTP_URL` to a loopback sink on `E2E_SMTP_PORT`, default 2525), and Google mode, with placeholder credentials,
 on `localhost` at the next port. It waits for `/api/health` on both and
 drives Chromium against the app exactly as it ships: one process, real
 security headers. Every spec runs against the local-mode server except

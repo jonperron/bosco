@@ -17,10 +17,12 @@ sources:
   - resource: repo://docs/install.en.md
   - id: openwiki-source-05f7d82bfd93bf38e9a13c4c
     resource: repo://crates/bosco-api/Cargo.toml
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+  - id: openwiki-source-3c5f11abbee68857d5238a6d
+    resource: repo://crates/bosco-api/src/public_modules.rs
+generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T21:04:20.557Z
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # Module framework
@@ -36,8 +38,8 @@ the sections from "Rust module contract" on give the crate-level detail.
 
 A module implements the `Module` trait (`crates/bosco-contract/src/module/`):
 a `ModuleManifest` (name: lowercase words joined by single hyphens, at most
-40 characters; version; rights `people:read`, `crypto`, `events:subscribe`,
-`jobs`, `public`, `ingest`; migrations embedded at build time; declared events and
+40 characters; version; rights `people:read`, `people:email`, `crypto`,
+`events:subscribe`, `jobs`, `mail`, `public`, `ingest`, `fetch`; migrations embedded at build time; declared events and
 jobs; `purge` flag), its routes, optional GDPR hooks and the event and job
 handlers. Its routes get two things from the core:
 

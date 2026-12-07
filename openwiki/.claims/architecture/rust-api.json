@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3ab1c3a8d8f60f3eba9079d81891641e04d2b1ad7444628c9a0e4245e68e4997",
+  "pageVersion": "sha256:7219b28fe8bd67d077d7d33f6f735de37816501a67f66deb89c24848b2fb9545",
   "claims": [
     {
       "id": "claim_d47692389a9f4cfea80f26092daf7938",
@@ -37,8 +37,8 @@
       "statement": "The router merges the health, auth, docs-json, GDPR, session, people, people import, manager key, modules and teams routes.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/app.rs#L115-L167",
-          "version": "repo-lines-v1:sha256:4f2d96ac55697aab29b4d666a78ef8d34826038b739d3df5983f72e25eab43cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNjQ1NzY5NzhkMjk4YmMxZTZhMDM4MzliZGYxYzkwN2RhNDFjNTU3ZDQxOGVkYzNkYTljYjVmMWU2YmQxZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3YjA4YTg3NjMzYWRjZDI2Nzc0MWI2YTg2MzUxODRlOGRmNjBmMDg4YjA4YTA3NTNjM2NhNzkxZmIzYTY5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjNWQ4YTdkYWI1ZTY0NmQ2ZTE2MGU5Y2NlMTRjOWVmNzZkNTJiMTY2ZDAyYzk5YmEzYjBjNjUzMGZiMDI3NjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjMDczN2Q1YWIwNGU1YThhMDRmMzBlYTVlMjQ5NjI0Y2JkZTkyZjU1ZGFiYmUzZWU3MTBiMTg3NDU5YTRhYzcifQ"
+          "resource": "repo://crates/bosco-api/src/app.rs#L115-L172",
+          "version": "repo-lines-v1:sha256:52f71920f36076a0abd2bbcc0800b92723fee8764725639ea646fab6e5cb5da2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNjNjMDMyYjhlZThmZjI1ZDAwMTVkMjhiOWQwNjY5YmEzMjhmYjQyM2IyOWZkMWNiYWJmM2U3ODZiM2ZlYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMGQ1MTY3YjFmMDhjMGM2MjI5NDFmYmE3ODE3MGNiYzMzYTE2MDhhYTAzMTU1Yzc3MGYwZmI1N2IzMGM4NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNjNhMjZmNDM0OWE5NWU3ZTc3Y2M3YTI5Y2JiZjUzODdlNThjZmIxZDc3NTRkY2RlNzVmNjc2ZDY0NDk0MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2NzY3MTRiNWJlYjk0NmY5MjVlMWY4ZjI3ZjE0Y2M0NmJjY2UxNTE0MjRiMGUyZDFlNmQ5NjFmNGFlZTIyNDYifQ"
         }
       ]
     },
@@ -119,10 +119,20 @@
           "version": "repo-lines-v1:sha256:a1dadbf0984f03da6546576b0c7c68650d3667b3d65aaf1cdf21ea2aafaca79e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNDA4MmQ0NzlhNzgwNGFkN2NlZGE5ZTRhNTI3Nzg2MGEyMTYyNTZhYjEwMjg3NTcyOGZkZWJjYmI5ZDk3MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZGRmYTk5OGIwYjcwNWM1YTgzOWIxYTgzMTk1NmJmNmQ5ZDI1YmZlNGJjYTBiODFiZTU4MDkzNzUyZGUxOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhOTMzMTczYmFhNDc3NmFkMGRjMjQzZTQ0YmFkNjc0NjY5NWVlNGFkMTMzOWYyNTZlYmJlZTRhYjFlYWIzMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYzgxYWRmOTdkNzJhNTgyYTM2N2E0NWNiZjJmNWVjZmEwZTJjNTQ4ZDdhY2JlYjVhZjNjNTUwZjRkODdhMzQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_34814c697db143fda8a87c9bd771fac8",
+      "statement": "The modules router also merges the public routes of modules with the public right and the ingest routes of modules with the ingest right.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/modules.rs#L186-L198",
+          "version": "repo-lines-v1:sha256:49da5463b25cbea5de2ab65654382ddb6bab07cb59b94218b34f73caf5b424c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmOWRlOTY4ZDJlOWQwM2IwYzdlNjEzMGFmM2QwZjQ5YjhmNGZkNjM0OGEyNTNiY2JkNDk4MTE1MmI4Y2RjZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YzAxYjExZWE5YjEzZmM4MmRhYzgwYjkzYzUwMjM4OWZkY2EwNmEzNDJlZmM2YTdlMjRhZWU5YjM1MWQxMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNWVmMGNjMGUxNmRkNWI0YWU4YzVlNWU4MDUyNDEwMjhlYTFlZTI4ZWIyOWU2NTQ2NDczYjJmN2MxZjAwZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiZTUxYjk3YjZjZjIxZjIwMzlkOGVkMWYzZjcyOWQ2NzdlMTAwZjRmZGU5MDMzN2ZjMjliOWQ0NGZhOWI2OTEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T21:04:20.557Z"
+    "at": "2026-12-07T19:16:14.203Z"
   }
 }

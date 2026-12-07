@@ -18,10 +18,10 @@ sources:
   - resource: repo://crates/bosco-core/src/retention_job.rs
   - id: openwiki-source-9e53fca8166cc9b8c3d4894a
     resource: repo://crates/bosco-api/src/jobs.rs
+generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T17:14:03.461Z
-generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # GDPR core in Rust (bosco-contract)
@@ -62,6 +62,16 @@ same camelCase keys in the same order, uuids as lowercase strings, times as
 `Date.toISOString()` (UTC, milliseconds, `Z`; Postgres' microseconds are
 dropped as Nest's `Date` drops them).
 
+Concurrency: the whole export first takes one of two export slots per process
+(`EXPORTS` semaphore, 5 s wait, then `ExportsBusy`), then, on its own
+transaction, `bosco-db`'s `access::hold_export_people`: shared per-person
+erasure locks on the person, the exporting manager and every manager in the
+person's attachment history, in id order. If the person is gone once the
+locks are held, the export answers not found with no audit entry. The module
+step is bounded by `MODULE_ERASE_TIMEOUT` (30 s, `ModuleExportTimeout`).
+Export hooks only read: they must not call `hold_manager` or `enqueue`. See
+[GDPR and audit](gdpr.md) for the effect on other writes.
+
 `tests/gdpr_baseline.rs` seeds a throwaway database with the demo seed,
 exports seed person 4 as the seeded manager, passes the baseline's `modules`
 through the module seam, and compares the whole document with
@@ -86,7 +96,8 @@ Both are alphabetical today (`career`, `example-notes`).
    closed with `LocalSelfErasure`; lock and query failures keep their variants.
    On a cold cache, reading it runs the idempotent local account upsert,
    before the people lock.
-2. `bosco-db`'s `begin_person_erasure` takes the people lock and checks:
+2. `bosco-db`'s `begin_person_erasure` takes the erased person's erasure
+   lock exclusive, then the people lock (5 s each), and checks:
    `NotManaged`, then `StillManages`.
 3. The module step runs under the lock. Its error drops the checked erasure:
    the core rolls back, the people lock goes, the error comes out unchanged.

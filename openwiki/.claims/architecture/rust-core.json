@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f3bc640922f76e92dd64cb87f151709caf82da45bd515c556cc8240770633534",
+  "pageVersion": "sha256:a8728c6e77614d1c5c605ac3a27819c5dacb40300542e60a874a33d478d44f1f",
   "claims": [
     {
       "id": "claim_a9375446082e48b6b8843d4c622451d3",
-      "statement": "deny.toml lets only bosco-contract and bosco-core depend on bosco-db, only bosco-api depend on bosco-core, only bosco-contract, bosco-core and the fuzz harness depend on bosco-crypto, and only bosco-api depend on the career, example-notes, fixture and tasks module crates.",
+      "statement": "deny.toml lets only bosco-contract and bosco-core depend on bosco-db, only bosco-api depend on bosco-core, only bosco-contract, bosco-core and the fuzz harness depend on bosco-crypto, and only bosco-api depend on the career, example-notes, fixture, surveys, tasks and budget module crates.",
       "evidence": [
         {
-          "resource": "repo://deny.toml#L51-L69",
-          "version": "repo-lines-v1:sha256:b8184c628df45eb4e67408ab48dc57c5a2ef9eae2cc60bc54f6ae8beb50bfebc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NDQ3ZGIzMmQwNjkyNGM3ZmY1MjA4ODhkY2IyNjVjZWMzZTY3ODkyNjIwM2U2YjE5NjQwYmM5MDdmMGIxYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTliOTBiZjg5MmQ3YmI5ODQ1ZmFhY2IxYTNlNDk0OGM5YTBlZGZlOTBjZDFiYzU5NDgyMWNiZWEwNTUxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllOTM1OGVmMWQ1NDNiNDE3YTAzMWYyMWIwMTE1Njc0MzE3OGU5NjYwYjY4MjQ3OTJhNjYyOGM5ZGQ3OTUyMWEifQ"
+          "resource": "repo://deny.toml#L59-L70",
+          "version": "repo-lines-v1:sha256:33b913bec49e6f8cc9611e897a2d5ffebfeabc5eb61a0bbc8485fef415d2cbce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYzYxOGNkMTY5YTU4N2ZkZjhhZmQ2M2M3NTU0NWVmZjUwN2NkMmNiZjE1ZDk2NTJlNmU5NzM2M2E1YWJmYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0OGFkOTU5NGY0YjNkYmVkNjE4ZjViNTQwMGRmYjQ5YzFlNjQyM2FlNmMwNmYwYjYwOWY0YTNhZGE1NDJjNjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwMGIwYjJhZDViNDU3YzQ2ZmU0OTBkYTY0ODQ4MDA1MDY4OTNjNDk5NDY4ZDdlMTk0NTAxNGNjNzRhY2U4MDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ZDQ3ODg0NDRlZjBhZjNjZTE5YjAzNWZkNTVkMTUwOTZhMzYyZjE4ZDFiMjc1NDVkOWEyNGE1MzY5NDgyMzQifQ"
         }
       ]
     },
@@ -59,6 +59,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T21:04:20.557Z"
+    "at": "2026-12-07T19:16:14.203Z"
   }
 }

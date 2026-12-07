@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1aa3963f350aac0c54c9ca6f78603ad471042f82d0dc80078a030759629df4b4",
+  "pageVersion": "sha256:49a433b9c6d127ae1b51827f0e700afb94bb0d5ffe609e04c055577b972cc718",
   "claims": [
     {
       "id": "claim_562011bdbc94408698d5e8eb586cbccd",
@@ -51,10 +51,62 @@
           "version": "repo-lines-v1:sha256:4de09b4d6afa9b6666f624485a4c9895d64ef47b91936a9938deba4466b1c83c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MzQyMzQ0MDE0OWM0MzcwMDczYjFlNTcwZDgxYTc5YWIwY2Q4ZWE1M2E4NWFlYTQ4NTU3ZTYyMGU1MmE0NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhY2FkMTA1MjE0ODgyZjI3NDJlMTZjNGQ2ZDY3NjExZmY0ZGYxZGE4OThjMTc3Yjk2ZDE0NGUxYmU4NjI1NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlNjU2MWMwNGFiYjdiNmE5Y2ZlNDdhMjIzNDkyNzU5NzA0NTM4ZWZkMTE2Nzc2MDczMjRmMjlhYWI4YmIwM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwOTQ5NmY3YzE2Nzc4NzljNjkzZjdhMzYxZDE2YjU2OGY3YTY2YjZlMDViMDdlZjhlZGNjODk3NDc3ZjM2MTgifQ"
         }
       ]
+    },
+    {
+      "id": "claim_321428adec7b4efc8b2026f5bdeb4841",
+      "statement": "A GDPR export holds shared per-person erasure locks, in sorted id order and in their own advisory key space, on the exported person, the exporting manager and every manager in the person's attachment history.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/src/access.rs#L115-L136",
+          "version": "repo-lines-v1:sha256:98d873ad4a12e50db65453f5cffc09da9458b59b5933059bd39479fcc2274692:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YjNjYjYxOGFiOTg4OTE2OGE1YmY2MTUzZTJhY2Y4YzNiNDY3YTRiMTUwZGVmY2VhYjVlNjZiNzI0YWNmMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4YTU0OTQyNmQ4OWE2Yzk1NTM4N2ZlNGNhOWQyNzM5Nzg4NDIxYjVlMjk3MDU2MWEyZGIzYzhmZGRiY2MxOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNmU0YjgxZjFmYTBlMzQ5NzcxMTYwMjQ3ZGVkYjYyN2U2ODdiNWU5MGEwYmFkZjgyMGJlYTIyYjYzM2ZkMDUifQ"
+        },
+        {
+          "resource": "repo://crates/bosco-db/src/people_lock.rs#L85-L107",
+          "version": "repo-lines-v1:sha256:20b25f948f60096d47b607a9738c7be8710dc28cbc318ab31ff39ce6e308519c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NmE2YzQxYTNkZWYwZGE4MTFiZDdiZTU3YmFiOGMxMmY4M2NhNDc1OWMzZDE5YTNiMzQ4ZDcwM2M1N2MxNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1ZjZmNDY2ZTU5Y2ZjMzA3MDNjNDVmNzJhZjY1ZGU1NGFjMzYzZDM1NGNjMWEzMzMwMzUwYWNkNDUyNDM0YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0ODcyZGE0ZmYxZDk4MjZiYjU2MjY2MTVhYjI5NDMxYjM2NmE5MDI1OGNlMzEzNWQ4YjM5MjhiNzIyMTRjNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_953cb9360a74463da939266563b4e7f5",
+      "statement": "Every erasure path takes the erased person's exclusive erasure lock first and the install-wide people-writes lock second, each bounded by a 5 second lock_timeout.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-db/src/people_lock.rs#L59-L83",
+          "version": "repo-lines-v1:sha256:8126fb47d953317d12f61b684384624f2a1a4f912f6eeebe249cd5272bddd2f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0YTkzN2FiMDRhYjIzNTE3NTQzY2NhODZiMWE1M2VkMTQ5ZGM0N2Y3OWJlNzYyMzVmYzRlMDY5M2MwNjE2YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1ZjZmNDY2ZTU5Y2ZjMzA3MDNjNDVmNzJhZjY1ZGU1NGFjMzYzZDM1NGNjMWEzMzMwMzUwYWNkNDUyNDM0YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2ZjJiODYzZDkyZmQzZGJjZTkwNjJhYmY5NjI1NWE1MjRjNGRiZDEwODYxMzI3MGVhOTM5OTQwMjI4NzllMzUifQ"
+        },
+        {
+          "resource": "repo://crates/bosco-db/src/person_erase.rs#L97-L107",
+          "version": "repo-lines-v1:sha256:ebf61c063a59e61ff226e7ce2009f57268406f030bb55beee3e0c447da110cfb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYTUxNWIxYjY5NTJmYmRmZmY4YTZiYzRhZDZmMWJjYjBjODI4OGI2YjIzNTcxNGRlZmUxN2U0MjAxNThlY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZGM1MDUxYTM3ZTczZWI4YmViNTlhOWNhY2MzYjRiYTNjZTFiYWJmYWRkNjQ5YWNjZTE0MGEzZjgyMWU1ODQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhMmM4OWZhNWUxZjQ3MmUzODRkYjhjYThlNDI3ZjUwNmYzMTg4MzJhZTM0NjFhMGExMjQ5MTU5YTY2M2UyNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0MzJmNDk3ZmRhNzYwNDgwYTZhOTM3MGJjOTExZTI3YmJlNTU0MDUyNGI4ZDc0MzBiODgwNmQ5ZjVlZDQ4YmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b7257dc973e4daca99c2ce55a623a76",
+      "statement": "At most two GDPR exports run at once per API process; another waits up to 5 seconds for a slot and then fails with ExportsBusy (503 exports_busy).",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/mod.rs#L271-L274",
+          "version": "repo-lines-v1:sha256:7e8e03817bc553058b1075cd3be3b59f5c6a4aa2e2687494c3a45300c50a6f4b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRlNTQwYjU0N2ZhZjU0MGNiZDJhZDU5NjIwYzVjNTE2NzQ2ZTIyMDJjYWQ3ZjMwYmE4ZWQ0OWRhZWJmMjFiMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ1Y2Q0MzBmNTg1MjA3MDQ4OTRhMzIyMjBjYmYyNjg2ZTBiMGM4MDVmOTFjMjMwOWE0NDBiODhkYWUxYTYxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM4MWVlMzE2NTkzNzZiYWRhNjU3ZjI1ODZjZjI0NGNjNTI4ZmE1MTRiYmVmNmU3N2Y4YjViYTNhY2JjNDg3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTI1MGFiZTQ5M2ZhZjFhZmRkM2M0NzhlMDcyNWJhY2YzMzA1NjU1OWNlYmRjZjIyZDRlOGY0OGMwMDU1NGZhZCJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/mod.rs#L322-L330",
+          "version": "repo-lines-v1:sha256:f6dae0358830de74f916611f18587a093ca9acccfa52020babcc27f1ccfec4a1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmFhNjAxNTc1ZTYzN2FiOTY5ZTBlMWRkZWUwOWRhYWNhNzg2YWJiZTBiZjMzNDM2NzZiMDk4ODRmNDUwNDA2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwYmVmNjA0MWMzNzE0YzcwZmEyNWZhMzk4ZmQzNjVkMjUyNzI3ZTczYmEzOTc4NTliYzE2OGQzNzQ3NzgxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjY1ZGZhYzkzMzk1MTNmNTBkMjdlZmU0NTEwZTM2ODMxNWNkMzZlNGExNGMxMzkxOTg0NWZkOGRhMWI2ZmVkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2U4MGFhZDNmZTI1ZGE4ODdhODZlMjBjZTFkMzE3MTk2ZWQ3NmZlZWUwMDkxZjM1ZDExZjE1Njk3OWRjMmJhYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e44c3b8af784cb6ae7cd36f99f4cf0d",
+      "statement": "The module step of an export is bounded by MODULE_ERASE_TIMEOUT, 30 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/gdpr/mod.rs#L268-L269",
+          "version": "repo-lines-v1:sha256:549367855bfe23022aa8d349611214df501e87ea9527076430e1a235c7efe6b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODFlN2U3ZmE2MDJiMThjOGNhMTA3NWY5NzJhNTllN2NiODU2NTQxNmJlNTg1ODY4OThhZjQ4NzU0MDg4NDQwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2I5NGRlOWQ0NDM2YmJiZjY2OTU2MDQwMDdhMTU3MjU2MjI1NjY0ZGI1NjY1NDA2NTQ0MjhiYWQ5MWY3Yzk3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDAwOTk0YmQ1ZDg0MTU1OWU0ODFhMGIyMWQ0MjY2OTkwMWY2MzA1NDlmMGZjOTIzNzFiMTVkZWJjYzU4NDY3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzk3MGJiYWQzZmQ5NjMzODEwYmQ0ZmYwYmUzY2ViYjJlNjI3MjQ0YTVjOTMxMWE4ZjUwOGJhY2Q2Yzg3ZWQ2NCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T14:41:10.814Z"
+    "at": "2026-12-07T19:16:14.203Z"
   }
 }

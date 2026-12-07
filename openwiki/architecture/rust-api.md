@@ -50,7 +50,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T21:04:20.557Z
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 

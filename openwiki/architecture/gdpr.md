@@ -13,14 +13,20 @@ sources:
   - resource: repo://crates/bosco-db/src/person_erase.rs
   - id: openwiki-source-35d4c06c630a7fdf3ca5b190
     resource: repo://crates/bosco-api/src/config.rs
+  - id: openwiki-source-ed79b0eff4a1e65035fa0002
+    resource: repo://crates/bosco-contract/src/gdpr/mod.rs
   - id: openwiki-source-d29350fed702c7e19fe63010
     resource: repo://crates/bosco-contract/src/jobs.rs
   - id: openwiki-source-aa2c10f7d5bd32049a60822f
     resource: repo://crates/bosco-core/src/retention_job.rs
+  - id: openwiki-source-da6128382be283fcea684133
+    resource: repo://crates/bosco-db/src/access.rs
+  - id: openwiki-source-57b5978b95b1429726f84aff
+    resource: repo://crates/bosco-db/src/people_lock.rs
 generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T14:41:10.814Z
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # GDPR and audit (lot 8)
