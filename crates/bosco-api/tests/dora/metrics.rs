@@ -150,21 +150,42 @@ async fn the_overview_computes_the_five_metrics_on_a_known_fixture() {
             "the period's deployments, newest first"
         );
         assert_eq!(deployments["truncated"], json!(false), "all of them");
-        // Resolved exactly when the period starts: not open at any instant of [from, to).
+        // Resolved exactly when the period starts: counted by the figure, as `resolved_at >= from`.
         let (_, mine) = f.token(&f.owner, &f.team).await;
         let closed = incident("i6", "2026-02-20T00:00:00Z", Some("2026-03-01T00:00:00Z"));
         push(&f, &mine, "/incidents", closed).await;
+        // Resolved exactly when the period ends: not counted, so open at its end.
+        let at_end = incident("i7", "2026-03-13T00:00:00Z", Some("2026-03-15T00:00:00Z"));
+        push(&f, &mine, "/incidents", at_end).await;
+        let (_, overview) = f.get(&f.owner, &uri).await;
         let (_, incidents) = f.get(&f.owner, &format!("/incidents?{period}")).await;
-        let ids: Vec<&str> = incidents["incidents"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|row| row["externalId"].as_str().unwrap())
-            .collect();
+        let ids = |list: &str| -> Vec<String> {
+            incidents[list]
+                .as_array()
+                .unwrap_or_else(|| panic!("{list}: {incidents}"))
+                .iter()
+                .map(|row| row["externalId"].as_str().unwrap().to_owned())
+                .collect()
+        };
         assert_eq!(
-            ids,
-            ["i5", "i4", "i2", "i1", "i3"],
-            "incidents open in the period"
+            ids("resolved"),
+            ["i2", "i1", "i3", "i6"],
+            "incidents resolved in the period, newest resolution first"
+        );
+        assert_eq!(
+            overview["timeToRestore"]["rows"],
+            json!(ids("resolved").len()),
+            "the figure rests on exactly the resolved list"
+        );
+        assert_eq!(
+            ids("open"),
+            ["i5", "i7", "i4"],
+            "incidents still open at the end of the period, newest first"
+        );
+        assert_eq!(
+            (&incidents["resolvedTruncated"], &incidents["openTruncated"]),
+            (&json!(false), &json!(false)),
+            "all of them"
         );
     })
     .await;

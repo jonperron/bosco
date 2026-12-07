@@ -249,11 +249,16 @@ pub struct DoraIncidentView {
 #[serde(rename_all = "camelCase")]
 #[schema(rename_all = "camelCase")]
 pub struct DoraIncidentsResponse {
-    /// Incidents open at some point of the period (started before its end, not resolved
-    /// before its start), newest first.
-    incidents: Vec<DoraIncidentView>,
-    /// More than 500 incidents: the oldest are left out.
-    truncated: bool,
+    /// The incidents time to restore rests on: resolved in the period, newest resolution
+    /// first. Its length is the metric's `rows` unless `resolvedTruncated`.
+    resolved: Vec<DoraIncidentView>,
+    /// More than 500 resolved incidents: the oldest are left out.
+    resolved_truncated: bool,
+    /// Incidents started before the end of the period and not resolved by then, newest
+    /// first. Time to restore does not count them.
+    open: Vec<DoraIncidentView>,
+    /// More than 500 open incidents: the oldest are left out.
+    open_truncated: bool,
 }
 
 /// The first [`DRILL_DOWN_LIMIT`] rows, and whether there were more.
@@ -346,7 +351,8 @@ async fn deployments(
     security(("cookie" = [])),
     params(PeriodParams),
     responses(
-        (status = 200, description = "The incidents open during the period.",
+        (status = 200, description = "The incidents resolved in the period, and those still \
+            open at its end.",
             body = DoraIncidentsResponse),
         (status = 400, description = "Give team (a UUID), and from and to as dates at most \
             366 days apart."),
@@ -362,34 +368,61 @@ async fn incidents(
     Query(params): Query<PeriodParams>,
 ) -> Result<Json<DoraIncidentsResponse>, Response> {
     let (team, period) = owned_period(&core, &params).await?;
-    let rows = sqlx::query(
+    // Same bounds as the overview's `restored`, so the list is the figure's source.
+    let (resolved, resolved_truncated) = incident_list(
+        &db,
         "select id, external_id, service, started_at, resolved_at, url from incident \
-         where team_id = $1 and started_at < $3 and (resolved_at is null or resolved_at > $2) \
-         order by started_at desc, id limit $4",
+         where team_id = $1 and resolved_at >= $2 and resolved_at < $3 \
+         order by resolved_at desc, id limit $4",
+        team,
+        &period,
     )
-    .bind(team)
-    .bind(period.start)
-    .bind(period.end)
-    .bind(DRILL_DOWN_LIMIT + 1)
-    .fetch_all(db.pool())
-    .await
-    .map_err(database)?
-    .iter()
-    .map(|row| {
-        Ok(DoraIncidentView {
-            id: row.try_get("id")?,
-            external_id: row.try_get("external_id")?,
-            service: row.try_get("service")?,
-            started_at: row.try_get("started_at")?,
-            resolved_at: row.try_get("resolved_at")?,
-            url: row.try_get("url")?,
-        })
-    })
-    .collect::<Result<Vec<_>, sqlx::Error>>()
-    .map_err(database)?;
-    let (incidents, truncated) = truncate(rows);
+    .await?;
+    let (open, open_truncated) = incident_list(
+        &db,
+        "select id, external_id, service, started_at, resolved_at, url from incident \
+         where team_id = $1 and started_at < $3 and (resolved_at is null or resolved_at >= $3) \
+         order by started_at desc, id limit $4",
+        team,
+        &period,
+    )
+    .await?;
     Ok(Json(DoraIncidentsResponse {
-        incidents,
-        truncated,
+        resolved,
+        resolved_truncated,
+        open,
+        open_truncated,
     }))
+}
+
+/// The incidents `query` selects for the team (`$1`) over the period (`$2`, `$3`), at most
+/// [`DRILL_DOWN_LIMIT`] (`$4` asks for one more), and whether there were more.
+async fn incident_list(
+    db: &ModuleDatabase,
+    query: &'static str,
+    team: Uuid,
+    period: &Period,
+) -> Result<(Vec<DoraIncidentView>, bool), Response> {
+    let rows = sqlx::query(query)
+        .bind(team)
+        .bind(period.start)
+        .bind(period.end)
+        .bind(DRILL_DOWN_LIMIT + 1)
+        .fetch_all(db.pool())
+        .await
+        .map_err(database)?
+        .iter()
+        .map(|row| {
+            Ok(DoraIncidentView {
+                id: row.try_get("id")?,
+                external_id: row.try_get("external_id")?,
+                service: row.try_get("service")?,
+                started_at: row.try_get("started_at")?,
+                resolved_at: row.try_get("resolved_at")?,
+                url: row.try_get("url")?,
+            })
+        })
+        .collect::<Result<Vec<_>, sqlx::Error>>()
+        .map_err(database)?;
+    Ok(truncate(rows))
 }

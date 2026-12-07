@@ -975,21 +975,34 @@
       },
       "DoraIncidentsResponse": {
         "properties": {
-          "incidents": {
-            "description": "Incidents open at some point of the period (started before its end, not resolved\nbefore its start), newest first.",
+          "open": {
+            "description": "Incidents started before the end of the period and not resolved by then, newest\nfirst. Time to restore does not count them.",
             "items": {
               "$ref": "#/components/schemas/DoraIncidentView"
             },
             "type": "array"
           },
-          "truncated": {
-            "description": "More than 500 incidents: the oldest are left out.",
+          "openTruncated": {
+            "description": "More than 500 open incidents: the oldest are left out.",
+            "type": "boolean"
+          },
+          "resolved": {
+            "description": "The incidents time to restore rests on: resolved in the period, newest resolution\nfirst. Its length is the metric's `rows` unless `resolvedTruncated`.",
+            "items": {
+              "$ref": "#/components/schemas/DoraIncidentView"
+            },
+            "type": "array"
+          },
+          "resolvedTruncated": {
+            "description": "More than 500 resolved incidents: the oldest are left out.",
             "type": "boolean"
           }
         },
         "required": [
-          "incidents",
-          "truncated"
+          "resolved",
+          "resolvedTruncated",
+          "open",
+          "openTruncated"
         ],
         "type": "object"
       },
@@ -7829,7 +7842,7 @@
                 }
               }
             },
-            "description": "The incidents open during the period."
+            "description": "The incidents resolved in the period, and those still open at its end."
           },
           "400": {
             "description": "Give team (a UUID), and from and to as dates at most 366 days apart."

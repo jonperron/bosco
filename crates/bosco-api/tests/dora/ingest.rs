@@ -111,7 +111,7 @@ async fn a_second_push_updates_the_same_rows() {
             .collect();
         assert_eq!(shas, ["abcdef2", "abcdef3"], "changes replaced, lowercased");
         let (_, incidents) = f.get(&f.owner, &format!("/incidents?{period}")).await;
-        let rows = incidents["incidents"].as_array().unwrap();
+        let rows = incidents["resolved"].as_array().unwrap();
         assert_eq!(rows.len(), 1, "one incident: {incidents}");
         assert_eq!(
             rows[0]["resolvedAt"],

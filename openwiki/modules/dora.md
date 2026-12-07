@@ -51,7 +51,10 @@ last 28 days ending today, at most 366 days. `deploymentFrequency` (per week),
 `timeToRestore` (median over incidents resolved in the period). Each
 `{value, rows}`; `value` null when `rows` is 0. `GET deployments` (newest first,
 at most 500, `truncated`, first 100 changes plus `changeCount`) and `GET
-incidents` (open at some point of the period, at most 500, `truncated`).
+incidents`: `resolved` (exactly the rows `timeToRestore` counts, same bounds,
+newest resolution first) and `open` (started before the period's end, not
+resolved by then; not counted), each at most 500 with `resolvedTruncated` /
+`openTruncated`.
 
 ## GDPR
 

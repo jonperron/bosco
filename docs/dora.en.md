@@ -80,8 +80,12 @@ today, at most 366 days.
   `value` is null when `rows` is 0. Medians use Postgres `percentile_cont`.
 - `GET deployments?team&from&to`: newest first, at most 500 (`truncated` says
   more exist), each with its first 100 changes and `changeCount`.
-- `GET incidents?team&from&to`: the incidents open at some point of the period,
-  at most 500, with `truncated`.
+- `GET incidents?team&from&to`: `resolved`, exactly the incidents
+  `timeToRestore` rests on (resolved in the period, newest resolution first:
+  its length is the metric's `rows`), and `open`, the incidents started before
+  the end of the period and not resolved by then (newest first), which the
+  metric does not count. Each list holds at most 500, with `resolvedTruncated`
+  and `openTruncated`.
 
 ## GDPR
 

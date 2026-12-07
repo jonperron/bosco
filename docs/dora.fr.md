@@ -85,8 +85,12 @@ derniers jours jusqu'à aujourd'hui, 366 jours au plus.
 - `GET deployments?team&from&to` : du plus récent au plus ancien, 500 au plus
   (`truncated` signale qu'il y en a d'autres), chacun avec ses 100 premiers
   changes et `changeCount`.
-- `GET incidents?team&from&to` : les incidents ouverts à un moment de la
-  période, 500 au plus, avec `truncated`.
+- `GET incidents?team&from&to` : `resolved`, exactement les incidents sur
+  lesquels repose `timeToRestore` (résolus dans la période, du plus récemment
+  résolu au plus ancien : sa longueur est le `rows` de la métrique), et `open`,
+  les incidents commencés avant la fin de la période et non résolus à cette
+  date (du plus récent au plus ancien), que la métrique ne compte pas. Chaque
+  liste en contient 500 au plus, avec `resolvedTruncated` et `openTruncated`.
 
 ## RGPD
 
