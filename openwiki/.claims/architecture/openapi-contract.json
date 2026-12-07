@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:911326bc01d451aa763c4fbf292122ebc8101c5e3351dd5c8afebbda4cea5971",
+  "pageVersion": "sha256:09c0b3e0f970de9b2b4e83857d8ce5dfd01ce0887e4a96ee6da2bdd1ac8e4735",
   "claims": [
     {
       "id": "claim_2c70d4e1df8c44c7bc5ca8a20f20417d",
@@ -11,8 +11,8 @@
           "version": "repo-lines-v1:sha256:072d6f348923fc96f93f2cd8bf28aa6b67386f095168a11b6af64789343e04b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc5NTQzYjJmOTIxNzVkZTA2MWIxZmVmYTc1NjdjZjkzYmFlYmFlYmZmOTNlZTY3NzE3NmI1YjViZGU5MDc3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjNjYyYjU2MDMxOWRkMDM2MThjY2Q4ODU1YmUzMWFkOWRhYjFkZDMwNDllYTM1MWFkZWFjNDRlYTRmYTNiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWIyN2YxMWFlMmIzZDRiNDhjMGI2N2Y5MzMxMTA2MWYzNmY2ZjkwNzA1NmEzMDk1YWRlNWM5MTliNGM5NWYwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc4MGM2OTgwOWExOTgwYjc0ZTFkNTA1NWE5ZTNiOGVhYjhkNzIwMzU4YTc0MTE4ZjFhZWNjYmI4MDRiOGNjMCJ9"
         },
         {
-          "resource": "repo://crates/bosco-api/src/openapi.rs#L71-L99",
-          "version": "repo-lines-v1:sha256:8e2e1341636726ddf96705af9dcc87252243d16c32ca6ef74325a0d5d86b827d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMWI5Y2RlMDQ5NTcxNWYwNjBiZmJmMGRiNGU1MTAwY2U2M2ViOTkxNWNlZmI0NGU4NzViMzAxNGY3OWEzZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYzI3ZjBmODBiNGY3MjMzZjZjZDJmOWFhYmQ1NzE4N2Y2NjRmMDJlYjVlMDNlODUxYWM1Y2RmYWRjOTgyZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmMDc0ZGJhMThhMDNlNDBhNTJiNmEyMmE5Y2NhYTUwYTdkYTA1Mjc1MTAwNTVmZGYwZDg2ZDc4ZGRmOTA3ZTkifQ"
+          "resource": "repo://crates/bosco-api/src/openapi.rs#L72-L113",
+          "version": "repo-lines-v1:sha256:575e081962e2de8d3e23243276d79b90a7989294b670e679d276892e097ca0aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMDgzNjdlOGE2OWYzMGE1NjY3N2Q4NWE1ZjJmMzcyMTVmODMxYWZhZmM5NjBjYTg4ZTEzMjY1OTNhY2UwM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YjNiNTUxNjQwOWM5ZjdkZWFiYzQ3YTVkMTQ2NzVmNThmNmYwOWZkNGE1Yjc0MGY0YTA5ZWQwZTkzYWU5NDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2Y2IwMmI3M2FhMzI0MDI3ZDg3ZjQ3MGEzNDY3OWIzY2M4MDQ2YWUyOTBmZTljMDIxODg2Y2M1ZDBmNDNjMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0YzA5NWI0M2Y2OGU2ZDNjNGNiNjAyMzg1MDVjY2ZhOWM1ZWQ1YzM3ZWYzZjhhMDQ0ZTUxMGIwYjI4OTgyNjgifQ"
         }
       ]
     },
@@ -70,11 +70,11 @@
     },
     {
       "id": "claim_6e60f80f05f042ac944d24691cf1c482",
-      "statement": "The document always nests every registered module (career, example-notes and tasks), regardless of BOSCO_MODULES, so the contract does not depend on configuration.",
+      "statement": "The document always nests every registered module (career, example-notes, surveys with its public document, tasks and budget), regardless of BOSCO_MODULES, so the contract does not depend on configuration.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/openapi.rs#L71-L88",
-          "version": "repo-lines-v1:sha256:6633292d9f254d825532184ce6700ff5662a476f3d23943b3eb61841c6ce12e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMWI5Y2RlMDQ5NTcxNWYwNjBiZmJmMGRiNGU1MTAwY2U2M2ViOTkxNWNlZmI0NGU4NzViMzAxNGY3OWEzZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMTgyZmMyNTNmZGFiYzY5NDUxYzg1ZTc5NTBhYmNhMjA3MjcxNjNlODlmMTJlN2EzZGFjNmZhMGM0MmZmNWUifQ"
+          "resource": "repo://crates/bosco-api/src/openapi.rs#L72-L101",
+          "version": "repo-lines-v1:sha256:d5ea72aadd1855684a04ecf995f1f5ec53c2120f2c2769e9fba316a48d29873e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMDgzNjdlOGE2OWYzMGE1NjY3N2Q4NWE1ZjJmMzcyMTVmODMxYWZhZmM5NjBjYTg4ZTEzMjY1OTNhY2UwM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2Y2IwMmI3M2FhMzI0MDI3ZDg3ZjQ3MGEzNDY3OWIzY2M4MDQ2YWUyOTBmZTljMDIxODg2Y2M1ZDBmNDNjMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMTgyZmMyNTNmZGFiYzY5NDUxYzg1ZTc5NTBhYmNhMjA3MjcxNjNlODlmMTJlN2EzZGFjNmZhMGM0MmZmNWUifQ"
         }
       ]
     },
@@ -91,6 +91,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T21:04:20.557Z"
+    "at": "2026-12-07T19:16:14.203Z"
   }
 }

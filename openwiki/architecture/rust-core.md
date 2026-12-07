@@ -20,10 +20,10 @@ sources:
     resource: repo://modules/example-notes/Cargo.toml
   - id: openwiki-source-3ff4d9efe1ff139ba1154c25
     resource: repo://modules/tasks/Cargo.toml
-generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
+generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T21:04:20.557Z
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # Core-only operations in Rust (bosco-core)
@@ -86,7 +86,7 @@ types (`ErasureStep`, `GdprCall`, `GdprError`, `MODULE_ERASE_TIMEOUT`) stay in
   `bosco-core` for every crate except `bosco-api`, and `bosco-crypto` (which would hand out
   `MasterKey`) for every crate except `bosco-contract`, `bosco-core` and the fuzz harness
   (`wrappers`). So the module crates (`bosco-module-career`, `bosco-module-example-notes`,
-  `bosco-module-tasks`, and the test-only `bosco-module-fixture`) can depend on `bosco-contract` only, and each module crate may be depended on by
+  `bosco-module-surveys`, `bosco-module-tasks`, `bosco-module-budget`, and the test-only `bosco-module-fixture`) can depend on `bosco-contract` only, and each module crate may be depended on by
   `bosco-api` alone, so no module reaches another module's tables.
 - Compile-fail doctests in `crates/bosco-core/src/lib.rs` show that, with `bosco-contract`
   alone, `RightsService::local` and `ManagerKeys::new` (without a grant, or with

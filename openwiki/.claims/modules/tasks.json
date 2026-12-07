@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:00616b1540f7a47924d20711c3d8de247e2c2700c08a843fb42cb16ad1fae5d0",
+  "claims": [
+    {
+      "id": "claim_d548e63c2d4c4adf868c675ac48718ed",
+      "statement": "The tasks module asks only the people:read right and declares a purge hook.",
+      "evidence": [
+        {
+          "resource": "repo://modules/tasks/src/lib.rs#L24-L38",
+          "version": "repo-lines-v1:sha256:74f5d9f2cdbe9ebeb47304469a86322afba09e6490c203661d37f54dca13b34c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYTE3YjViMTQ1M2VkNzE4NWE3YmJkNGRmOGUwNGQyYjhhNWE2ZWNmNmVlODMwOTdjMjdkNjVkMjk3YzI1ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhOTUyZGQwNzEzMDU0MjE3NjMxMzU2Yzk3MjEzOTYwN2Y0Zjg3NThmOTEzY2M3MDZhMmQ0OWI3MmIzZmFmYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4Y2I4N2U1OGYwNjViMjBkMjhiYzg2OGJkNmMwMjMyMmZlMmQwYjk4N2U1NGI0YzhlNzkxNTk5N2VmM2JkZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f37ec45a8047488f86947ddc031d587d",
+      "statement": "A task title is 1 to 200 characters and its notes at most 4000; start times and durations use 15-minute steps, a time needs a date and a duration needs a time, enforced in the body parser and by CHECK constraints.",
+      "evidence": [
+        {
+          "resource": "repo://modules/tasks/migrations/0000_tasks.sql#L15-L26",
+          "version": "repo-lines-v1:sha256:e41c4c3e53e42bf5afd772c3f87184cd5a9d81d3a7b09ade3d8f6fd0597862b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMzMyNGI4MGFlMDVhNzY4MjM0ZmZhMWNhODg4NGQ5OTJjMDgzODE2ODAyYTFmMzExMjkyM2IwZTJlZTg0MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjN2JmNjNjM2NjZTU1OWQyNTk3ZDc1MmU1MDk0MjQzNDQzZDYzMzYyYmIxOWY1MmZkYTdiMGQ1ODNmYjc5MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5MDEwNWRmZTllOWNmNjQxOTNiNjhiMmM1OGQxZmJjOTdiOTIwODJmMTcwMDIyNTRlZTg5YTBiZDQyYzJiMGMifQ"
+        },
+        {
+          "resource": "repo://modules/tasks/src/body.rs#L9-L13",
+          "version": "repo-lines-v1:sha256:22acc796f8e5387acbba0c045ba453ff3bfbb97149f7ff45cdbb41ff656f2533:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTIwZTQ4OWQwNDkyZjM3MGQ4ZmFiZjgwOGQyOGNhMWI2Y2NiZTAzZjlmOWQ5ZTU0YzE4MjljOWI4OGYwYWNkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDIzYmFkYTMwMjVjZTIwMTE2Y2QxYzAwOGEwZmIxZDRmZTgwMmQyZDdjMmRkYmFhMzgyODk2ODNkNTY5NzI1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg2NzlkOWQ5YWRkY2E5NjkwOGNkMjMwOTgyMGYxNmNlMGNkMDcwM2U2NDM2MDc2YzkxNDVjZjlhNjA2MjhkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2QzM2VhMDUzOTQ2YjZiZjI0OTJhODNiMmI5OTM3ZTYyNzM4ZmU4MTcwN2Y0NzY3NWRkMWU2OTBmOTU2NjQxZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_76b49799dabb4f51bf7dda8f7592ce12",
+      "statement": "The tasks GDPR hooks export the exporting manager's tasks linked to the person and erase every task naming the person.",
+      "evidence": [
+        {
+          "resource": "repo://modules/tasks/src/gdpr.rs#L22-L53",
+          "version": "repo-lines-v1:sha256:c1f18e079429cfb18c24e70984e2c22dd0f9b0903ca1e366fadfa4b90d795640:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MjFmOGJkZGU1YTU2OTIyN2ViZGMwNjdmYThmZTkyN2U5ZmRmYmZhY2JmMjY0MDM1YzE1MmQ2YzdlMWRmZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiODgxZGQ2Y2FlOTBmNjBlNzQ0MGE5MTU4ZWY5MWU4Y2ZlZTY3YTRkNDhhYTIzN2EyOTJhZTZkNDdjNWEzYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d9a2ca5b2464d0ea867792a2b3f3096",
+      "statement": "The tasks purge deletes done tasks whose done_at is before the retention cutoff.",
+      "evidence": [
+        {
+          "resource": "repo://modules/tasks/src/lib.rs#L72-L80",
+          "version": "repo-lines-v1:sha256:ed2fed4715726018968332e147bc2dc6f50b71f07bf50f549d39744f1f3d5b8f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzFlNGE1MjIwYTlhNWVjZDYwNzQxNDQ1ZWNlOTIyZmZjN2FkMTUyOTM3MmFiOWUxN2Y4YWUyOGQwMTcwMjVkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTE4YTQxZjRmYTg2OTVmYmNmNTIyZWU5MmRkNTBlMzI0MjgwZTFjOTYzMjBlZGZmNjkwNTk3Mzc5M2NkNzc0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDEzNjBlNzg5MzcyNzQ5MDc2OWFjMzhlNjEyNGE3NmEwYjI4ZmRkYmJmMWVhMzVkMmI5OTgwNjMyM2IxZmM4NSJ9"
+        },
+        {
+          "resource": "repo://modules/tasks/src/store.rs#L197-L206",
+          "version": "repo-lines-v1:sha256:9b44217366ed1a3b7d52ce022cd484573211dc56d1132c3e45f38f60cc643c48:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczOTZjYjQ0NWU5NmI5MWYxNDhlNDlmZThjNmExNjRjMThkYzJjMmM0M2ZkNGQ0ZDI5YzdkYzBmN2Q3NTZhMTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZjQ2MzhlNWNmNDI5M2E2MmJhNTRmZjBiMDYxZTdmYjNlMGZkN2MxOTFmZGViNmJmNzdlMmRmZTY1NzMyYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-07T19:16:14.203Z"
+  }
+}

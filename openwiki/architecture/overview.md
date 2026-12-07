@@ -16,6 +16,8 @@ sources:
     resource: repo://crates/bosco-api/src/app.rs
   - id: openwiki-source-f608e1f2f930232a6d54a807
     resource: repo://crates/bosco-api/src/main.rs
+  - id: openwiki-source-5cae2828e1450cea4316aeb1
+    resource: repo://crates/bosco-api/src/modules.rs
   - id: openwiki-source-bb1ebe868e35e9e500714501
     resource: repo://Dockerfile
   - id: openwiki-source-2fda883e9b76745f69f487f7
@@ -30,10 +32,10 @@ sources:
     resource: repo://tsconfig.base.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T17:14:03.461Z
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # Monorepo architecture
@@ -63,6 +65,9 @@ modules under `modules/*` are Cargo workspace members only.
 | `modules/fixture` | crate `bosco-module-fixture` | Test-only module proving the framework; dev-dependency of `bosco-api` only, never registered | [Module framework](modules.md) |
 | `modules/career` | crate `bosco-module-career` | The career product module (1:1s, objectives, paths, training plan, plan builder) | [Career module](../modules/career.md) |
 | `modules/example-notes` | crate `bosco-module-example-notes` | Example module (encrypted notes) | [Module framework](modules.md) |
+| `modules/tasks` | crate `bosco-module-tasks` | The manager's own tasks and week calendar | [Tasks module](../modules/tasks.md) |
+| `modules/surveys` | crate `bosco-module-surveys` | Anonymous surveys answered through a tokenized mail link | [Surveys module](../modules/surveys.md) |
+| `modules/budget` | crate `bosco-module-budget` | Team budget per year: allocations, open positions, licences, expenses | [Budget module](../modules/budget.md) |
 | `crates/bosco-api` | `@bosco/api-rs` | The shipped axum server (the Docker image's entrypoint since R7): API, web app, job runner, `healthcheck` and `rotate-master-key` subcommands | [Rust API crate](rust-api.md) |
 | `crates/bosco-contract` | `@bosco/contract-rs` | Rust rights, people, teams, GDPR and module contract services | [Rights core in Rust](rust-contract-rights.md) |
 | `crates/bosco-core` | `@bosco/core-rs` | Core-only Rust operations (master key, local rights, sign-in, erasure, module setup) | [bosco-core](rust-core.md) |

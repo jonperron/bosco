@@ -16,7 +16,18 @@ sources:
     resource: repo://modules/surveys/migrations/0000_surveys.sql
   - id: surveys-source-tests
     resource: repo://crates/bosco-api/tests/surveys
+  - id: openwiki-source-6b3a90ff29f39a048da1dfc0
+    resource: repo://modules/surveys/src/gdpr.rs
+  - id: openwiki-source-459a3778d3ea38f66993388c
+    resource: repo://modules/surveys/src/model.rs
+  - id: openwiki-source-22eb4f2664890e88f7a223ef
+    resource: repo://modules/surveys/src/results.rs
+  - id: openwiki-source-1537944d4cc6014462d32bfe
+    resource: repo://modules/surveys/src/store.rs
 generated: { by: "claude-code", at: "2026-12-05T00:00:00.000Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # Surveys module

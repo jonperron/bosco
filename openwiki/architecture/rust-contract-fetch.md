@@ -9,6 +9,9 @@ sources:
   - resource: repo://crates/bosco-contract/src/module/contract/fetch.rs
   - resource: repo://crates/bosco-contract/src/module/mod.rs
   - resource: repo://crates/bosco-contract/tests/fetch.rs
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-07T19:16:14.203Z
 ---
 # Feed fetch in Rust (bosco-contract)
 

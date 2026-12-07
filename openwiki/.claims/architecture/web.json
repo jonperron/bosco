@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:46f41c456fd3ed1a551842f6044f00834c392c96d17a1e0abb24bda9c75b351d",
+  "pageVersion": "sha256:557953c50faf6d9886180980dba87288f4bb82a62229a98949acd696ac8c98dc",
   "claims": [
     {
       "id": "claim_c4441129ad0148b98f4f7f9ce2b8f1aa",
       "statement": "main.tsx imports the i18n module and renders Root, given window.location.pathname, in StrictMode into #root, throwing if the element is missing.",
       "evidence": [
         {
-          "resource": "repo://apps/web/src/main.tsx#L1-L24",
-          "version": "repo-lines-v1:sha256:73db54d28688bad2d6490e6367078254a1ff1a52622775d9001d0cabeba07a61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlODcyZGFlNjFmMDQ5OTNhZDY2ZTQ4MzgxZjczNzA2NjU0ZTQ0NDdlNjJjMTE4MDg5YWM1NmQ3MzYxZThlMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/src/main.tsx#L1-L26",
+          "version": "repo-lines-v1:sha256:ae434f67ad433282b152e5be26500efee81321019da1bca9cf75a0afbd304e1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlODcyZGFlNjFmMDQ5OTNhZDY2ZTQ4MzgxZjczNzA2NjU0ZTQ0NDdlNjJjMTE4MDg5YWM1NmQ3MzYxZThlMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -106,31 +106,35 @@
     },
     {
       "id": "claim_def0c2b73b624abb942427b7ee849304",
-      "statement": "Every 401 the typed client receives triggers startSilentSignIn, which in Google mode navigates once to /api/auth/login?silent=1 and then waits 5 minutes, shared by every tab of the browser, before trying again.",
+      "statement": "Every 401 the typed client receives triggers startSilentSignIn, which, for a browser marked signed in with Google and outside a public token page, navigates once to /api/auth/login?silent=1 and then waits 5 minutes, shared by every tab of the browser, before trying again.",
       "evidence": [
         {
           "resource": "repo://apps/web/src/api.ts#L12-L19",
           "version": "repo-lines-v1:sha256:96b22867400d95efbc27324917d74d5ac2c7064433c253ab2b63b4c01d40a958:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNWI0MGIxNTg0NTdkMTc4NjRmMjE3OTA3ODZkZDVhMmVjZGI2NGI2NmE2NTFmNzg4ZDRlMjVjZDMzMDNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMwNmM3MTVhNDU3MTI5N2I3MWRhNmI5Nzc4MjlhZWQ3MDgzMzQ1NThlMTVlY2M0MjJiMDc0YjczOTY1MWJmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
-          "resource": "repo://apps/web/src/silent-sign-in.ts#L14-L75",
-          "version": "repo-lines-v1:sha256:05906d877167d44858bfc381033ea871b1ff769e5ea40f7131c0d5ed396822e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYzk1M2Q5MmZiNjlhMzgxNzUyZDg1ZDE3YWEzZmM3NTM5MGY1Y2E4NTM2YzUzMDM2NDdjMDhhYzVlYTc5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxN2M2ZDQ0NDY3MDhlNGEzM2EzYjcwZDM2OWQ1ODMwMmYwYTlhMjExZGQyNzYzYjk1NTBiNjY3YmUyZDBmMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0Y2EzMmM1MThjZmQwYzkwOWNhZDQ1Y2IzYTY4ZTMzM2EwNzUxYThjZjMwYTcyOTg4ODI5N2EzMmY5NDkzZmEifQ"
+          "resource": "repo://apps/web/src/silent-sign-in.ts#L1-L18",
+          "version": "repo-lines-v1:sha256:ab17b8d6530f7eef30bff8fd3ede8070c23b8be0182cdb1bae09bc22ed0af68a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YjA0Y2Y2NmE0M2VmMjkzNTEyYzY0MTg5MDllNzlkMTRlODFkYmZhMjlmN2NhNTFiYzk5MzY5Y2Y1MWI3MzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0ZGNlYmY2MTZlNzkxYWU0ZTE5NmQ2ZjFjZDRlOGIzYTJjMDEzYTYzOTA2YjlkYjEwZmRjMGYzMDIxZDQxMDYifQ"
+        },
+        {
+          "resource": "repo://apps/web/src/silent-sign-in.ts#L60-L82",
+          "version": "repo-lines-v1:sha256:d9f8f98b04cd9b00bdffba1a80bb9c3d939fdd68ca5f9dd68b477e111afb3b1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmZjNhYjVkNTkyMTAxNThjZmY0OWU4MmNhNWRiZjBkNTQ1ODE1ZDQ0M2Y4MmIxNGJlNjZjNWFlZGU0YmM5ODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmOGY2M2Y3N2JkNDVjN2I4MjZiNWEzMGJmOTc3MzIyMzA3NTYzMTYxNWE1YzhjZjA3NWMxMWU5NWJkNDI2YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1NWE4MjRmMjhhNDAyZDg5YjA2ZTRjMGVmNjFkYmQ4MzVlNWU5NTg1NTY1ZTRlZTdiYTRmOTZlNDk2NTBlYzgifQ"
         }
       ]
     },
     {
       "id": "claim_60d67df7e628454eb24f5e740ba384c2",
-      "statement": "main.tsx imports the self-hosted Inter and Space Grotesk fonts and the app, rows, teams and tasks stylesheets.",
+      "statement": "main.tsx imports the self-hosted Inter and Space Grotesk fonts and the app, rows, teams, tasks, surveys and budget stylesheets.",
       "evidence": [
         {
-          "resource": "repo://apps/web/src/main.tsx#L4-L10",
-          "version": "repo-lines-v1:sha256:fe1695889187acd109e255bd25c9b58fd9d0e41630351d3830599c48cc51a590:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZkNTVmN2VkY2EyMzEwYWNlNmZkM2Y0Yjg4ODQzMGExNzIxMTcxMTg0OTI0NDEyNjM3OGUyNWQ1ZWExOGY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAxYjI4MGVhN2UxNDQxOGMxNTQzZjE5ZGY3MjczZmE0NDk5MTRlZDg2ZTc4ZTU0ODVmYzhlMzQ4M2U0OTY5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjk4YmZmNmRmNzIwMGM5NWI5MDBlZTFlZjY5MTliYWYyMDNiNGNiYzU1YmEzMzZiNDA0Y2FmODc1YmY1MzNhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYwODgwYmZiOTZjZWFiNzYwNmRhNjQ4Y2I1ODE1YWU4NTFlZDExOWZjMGM4YjZmMDBlZTg0ZjMzMjFjYmQ0NiJ9"
+          "resource": "repo://apps/web/src/main.tsx#L4-L12",
+          "version": "repo-lines-v1:sha256:077101bf96f61f333cf9a954316bca1eda7d3b40f85e661c7c0ebd48092a143f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZkNTVmN2VkY2EyMzEwYWNlNmZkM2Y0Yjg4ODQzMGExNzIxMTcxMTg0OTI0NDEyNjM3OGUyNWQ1ZWExOGY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThiZTg4ZWRkZDczMmMzODg3MzA5NDRkYzZiMzYxYjU0MDkxNDc2NWFiMjU3NDE0NTk5MWRmNjczN2JhNmEwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjk4YmZmNmRmNzIwMGM5NWI5MDBlZTFlZjY5MTliYWYyMDNiNGNiYzU1YmEzMzZiNDA0Y2FmODc1YmY1MzNhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYwODgwYmZiOTZjZWFiNzYwNmRhNjQ4Y2I1ODE1YWU4NTFlZDExOWZjMGM4YjZmMDBlZTg0ZjMzMjFjYmQ0NiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T21:04:20.557Z"
+    "at": "2026-12-07T19:16:14.203Z"
   }
 }

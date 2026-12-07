@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1f0ce84632f5d313a4ecd65f520f9628c787d09a73dfeba93edc42b6c90f4cf0",
+  "pageVersion": "sha256:bd03f720929d4d739a4016d22e4e450ec3613a94c6e50fa82d9ddb17faf19e78",
   "claims": [
     {
       "id": "claim_4bc5d98dc0604712914b70c6be826364",
@@ -37,8 +37,8 @@
       "statement": "Playwright starts the built Rust binary (target/debug/bosco-api) on port 4310 or E2E_PORT, and in Google mode on the next port, waits for /api/health and runs Chromium against it.",
       "evidence": [
         {
-          "resource": "repo://apps/web/playwright.config.ts#L14-L91",
-          "version": "repo-lines-v1:sha256:79e028c242067805683e45e066b0e7289a07d7d50efd7b412d72566c00b80632:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMDFiNzliZjMyMGE1MGE0MGIzZGM5YTA1NDEzZjk2NTBhNjBiODE2MTEzY2E4ZGVkNDkxYTM0MDc5YjQ3NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYWI5ZjY0NGNkYTI0ZmY0ODkxMmU2MjZjYmI4M2Q1ZWVjMzkwNDIwMGM4NTlhMzc3YTAyODBiNDJiYjY3YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/playwright.config.ts#L14-L95",
+          "version": "repo-lines-v1:sha256:d4828833c9dd8b1b4aa3779132dd43fd52ce445656b3e896cd14336893a50f04:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMDFiNzliZjMyMGE1MGE0MGIzZGM5YTA1NDEzZjk2NTBhNjBiODE2MTEzY2E4ZGVkNDkxYTM0MDc5YjQ3NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYWI5ZjY0NGNkYTI0ZmY0ODkxMmU2MjZjYmI4M2Q1ZWVjMzkwNDIwMGM4NTlhMzc3YTAyODBiNDJiYjY3YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -51,8 +51,8 @@
           "version": "repo-file-v1:sha256:985eab63c6563e66c19bf462ca23d39aa0459dc02c6fe29f7059688e45da5a9f"
         },
         {
-          "resource": "repo://apps/web/e2e/home.spec.ts#L1-L86",
-          "version": "repo-lines-v1:sha256:6d1eab25202b8c1cad8a93ba22a1d96009126f3d32d0d4ae86537bda2fca3c5b:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmODdlZGY2ZDkyMzNjODI4YTc5ZGRhZjM5NWY5YWUyMzI3NTIwOWU0YmZkM2M4YWRlZjFkY2UyNGY2NzlkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/e2e/home.spec.ts#L1-L95",
+          "version": "repo-lines-v1:sha256:a739ff6d99c6d9d2df3539fba4dd55d61a8a8be646866343f6ccf878cfef2e11:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmODdlZGY2ZDkyMzNjODI4YTc5ZGRhZjM5NWY5YWUyMzI3NTIwOWU0YmZkM2M4YWRlZjFkY2UyNGY2NzlkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -61,8 +61,8 @@
       "statement": "test:e2e depends on the web build and @bosco/api-rs#build and is never cached.",
       "evidence": [
         {
-          "resource": "repo://turbo.json#L23-L27",
-          "version": "repo-lines-v1:sha256:134ab326c8c526c87d603aa14cfd4a754a00c0350af00df6e79ee4d438165454:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTA5ZDA5ODkxYzc2NjRjZmZjNzJkY2JmOGJjNWZkZDE3Y2VlNzNhMDAzZDJkNTRkZTZlNTQyYmEzMzk0NGRhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjE0MmZmNjA2MjQ5MDk5Mzc5OTJiN2JhZTc3ZjRjYzE5ZDk4Y2NjOGUwN2Y1NGViMmM2ZWIxNmQxZWExOWFhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjVkYTcwOGI3OGVjNzMzZTA0MTYxNjZjOGZiZjBhZDNlMjE5NTkwM2I1ODc1ODFlOGY1ZjZhZjRiYmIyMmI4NSJ9"
+          "resource": "repo://turbo.json#L24-L27",
+          "version": "repo-lines-v1:sha256:c5e6480c14a128033abcdba7cb7d4d5f3ecefba5a85b3efea5bc1e41c561f83b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWM2YmU0Yjc5N2Q4NWM3MjFmMjRhNDBlYWEzNTE1NWM4NTM1ODI5YzdmZjRlNWEyYTRhYTJjMDVkOTE1MmY4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RhMjk1NGVlMThiZWZhMDYwYzA5YzRlZTI2NjNmNjQ0NTdjNGJlMzIxYTA5YTJlMDQ5NTBmNjgxM2UxZmIxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWE4MTQ2M2I1ZDZjMzRmNzAwYTE5Y2E1NDNlYTY5NTBjYzUxMDEwNDUyNWZmNzEyZGQ5NzAxMjkyMmUyMmU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2VkMTc3ZTI0ODk5MjJhZTA2OTA2ZDMwYjA4ZTk1MmRhMTYyOTAzMmJlOTUzYTYyMDdjYTU5YThjOGI3NjRhZiJ9"
         }
       ]
     },
@@ -109,8 +109,8 @@
       "statement": "In local mode the e2e tests add a person and see them listed, and create a team, add a person to it, then remove them.",
       "evidence": [
         {
-          "resource": "repo://apps/web/e2e/home.spec.ts#L1-L86",
-          "version": "repo-lines-v1:sha256:6d1eab25202b8c1cad8a93ba22a1d96009126f3d32d0d4ae86537bda2fca3c5b:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmODdlZGY2ZDkyMzNjODI4YTc5ZGRhZjM5NWY5YWUyMzI3NTIwOWU0YmZkM2M4YWRlZjFkY2UyNGY2NzlkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/e2e/home.spec.ts#L72-L95",
+          "version": "repo-lines-v1:sha256:efc51b4d33d24bd018594ac1a4e43b760ece8f74fa2c7af7da082981c66d5f41:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZjk3MGZjODA2NTMzODhkMzJiM2Y2MjczYzk0ODBkOTQxMjRkMzgzMTZiNjVlZjNiZDFjMDU4YmNjMWU1NDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYzk4Mjg0ZjM4OWEwNGQxZWRhNWU0YTkwZjJlNTA5MGI0Zjc4Mjc4ZTBjZjc3ODY5NzBhODYyNzcyMWEzNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://apps/web/e2e/teams.spec.ts",
@@ -144,11 +144,11 @@
     },
     {
       "id": "claim_fe1f2ab3df4e4fefb372bd4ae61dd5b4",
-      "statement": "The local-mode e2e server runs with BOSCO_MODULES=career,tasks.",
+      "statement": "The local-mode e2e server runs with BOSCO_MODULES=career,tasks,surveys,budget and SMTP_URL pointing at a loopback sink on E2E_SMTP_PORT (default 2525).",
       "evidence": [
         {
-          "resource": "repo://apps/web/playwright.config.ts#L27-L32",
-          "version": "repo-lines-v1:sha256:16b33ae7cabf9205a387240e211e890fa061514381145e151afeae226e93f236:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJhM2IzNjk3M2NkNjMyNTc4NmVjZTkzYjU3YjVhOGY5N2FjZDRjYTdhYzVlOTM4NGFkYTJjMzgzZDhmN2MzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI1NWNjN2M0Mzg1NmJjNWJjMjgxODE4ZDk0N2ViYTAwY2RjMWJhYTg5ZjYzOTFhY2Q0M2Q3Y2UwMjkzMDhiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM2YzZmZTY1NTI4N2ZhZjgyZjZiYjUyNmJlNWFhNWE3YTY1ZDE4NjNiNTNlN2IyMTYzNDY2Y2U2ZWUzZDkwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk4YTZjNDg2ZGVlN2E5OWU1NWM4NDY0YjYyNmJmMzVlMWNmOTgzZjQyNTBlMTljNWJhZGRkNWVmZTZiY2JkMCJ9"
+          "resource": "repo://apps/web/playwright.config.ts#L28-L36",
+          "version": "repo-lines-v1:sha256:c7ceaafa8d2154fb1a264b786d87c16e8af3dceb88616b0ebba9da1d525c6102:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE2NzNkNjBiOWY2ODVjOGRjNDI1NDA5MWJiMTc2ZmEyNGEwNjhjMDM1YTc5ZmI1NzRkMDc3MmE0NTdhYzFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJkZTA4ZDNmZmE2N2RkZDkxZTc4OTRhNWQ5MDNkNTQ4NTg2NTc5Y2MyYTk1NTE2NGJiNzE1MjEzMWYyODc4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjVjZTJmZjU3OWRkMzg0OWMwODVjM2NhN2ZjMWU3MjA4ODhhYmNkMzFhNTVhZDQ3OTM4YTc5ZGVkYjA4ZjQxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk4YTZjNDg2ZGVlN2E5OWU1NWM4NDY0YjYyNmJmMzVlMWNmOTgzZjQyNTBlMTljNWJhZGRkNWVmZTZiY2JkMCJ9"
         }
       ]
     },
@@ -165,6 +165,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T21:04:20.557Z"
+    "at": "2026-12-07T19:16:14.203Z"
   }
 }

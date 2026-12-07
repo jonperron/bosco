@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c517696691ea3622aaa3b2008699045407c51e1ab21c21702647c1c96caf4843",
+  "claims": [
+    {
+      "id": "claim_28aff24c45724f159ef70ec3d109459d",
+      "statement": "The surveys module declares the people:read, jobs, mail and public rights.",
+      "evidence": [
+        {
+          "resource": "repo://modules/surveys/src/lib.rs#L31-L37",
+          "version": "repo-lines-v1:sha256:96168cee5cb0e9d59ff7663cabe34ac219b8f33a41e30fff87c162a809c828bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2YTE4MDc1MjJjZThjZTA0YWYyM2IzMjE1MDg4NmIwNTJkODQwODM2YmIzM2JiY2FlMDkwOTQ3YTBkYzU1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzYzZDUzNWNlMzgwNjNkNmI0YzUxZDhjMzg2YTdmOWIzZTU4MGExNGExMGMwN2IxOThkZmFmMTljOTNhM2JmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjg3MDFhOTEyNDEzZGU0Nzc3NTgxMzRkMTgyNjhmNDNjMjA4NjUwMzk5NzUwODExNDNjZDhmZDIzZGEyNmI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTc1ZTA5MmYyMzU3ODg0N2JlMDdkMGU5MzkzNzI4MmUwN2IzYmY1ZWQyM2FkNDBiZWEzY2Q2M2Q0MWFlZDM0ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_03ba1f58b53849cab3704856e4cbcded",
+      "statement": "A survey has a title of at most 200 characters, 1 to 20 questions and choice questions with 2 to 6 options; it needs 3 to 100 recipients.",
+      "evidence": [
+        {
+          "resource": "repo://modules/surveys/src/model.rs#L10-L25",
+          "version": "repo-lines-v1:sha256:f8ee7e7c1cdae30fa762ac3ec9d1e0d224262ca316cd4201029b57f876e6b5a3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMGI0MWEyMWFlNDkzNjk2OTk4MWZhNDc2OTU2MTg0ODM5NmI5MjkwMzMyNmMyZTAxZjkzYjY0ZWNhM2QzZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiNTUzOGM1NjUwMzY4ZWVlYjM3YzlkMzZiYTBkZGU0Y2ZhYTM3MmM4YTA0Mjc2NDZlNTM1ODFjYjcwMzdlMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MmQxODU4YmMyNDAwNTg5NDBhNThlNDQzZGZjZDRlMzljZTY1MGVhNWY2YzExYWQwOWU2NzE5NDQ3YTg4MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4NGNiMDkxMGYwNzM5ZTQzOWRhMTdlZGYxZWIzNDgyOTljMzA0MzQ4N2FlNWQ2Njg1NWEyYTdmOWJiOGM2NDgifQ"
+        },
+        {
+          "resource": "repo://modules/surveys/src/routes.rs#L162-L166",
+          "version": "repo-lines-v1:sha256:9bba66da7431cf30871d75d4f6dfb484ca3691f262cf063a620c03627f2d9a72:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JhMjQ1ZjBjMTlmNmMzZGFkODVjMzVmYzUzZjE3M2E4NThmNzhlNjdiMmFlZjM5M2QzNjNkMDgzOTkyZmY3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdhOGY1NDIyZDRhNzNmYzBiNWJiYmE3YTQzNjVkODc3YzJhNmE2OWNkZWZmYmVjNDliOTllOTgxODZmNGUzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjJjY2E1N2ViZDRlZWQxNjFkNDQzNjAxMDA3MzQ3Zjk4MjM4ZmJjOWE2NTM3YjI0NzQyY2VmYzU3OWNhNGQ3MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d6b1f890c35a43c08af19263ee4fb7dd",
+      "statement": "The answer table holds only id, survey_id and answers, with no recipient id and no timestamp, and results read answers in random order.",
+      "evidence": [
+        {
+          "resource": "repo://modules/surveys/migrations/0000_surveys.sql#L41-L45",
+          "version": "repo-lines-v1:sha256:e763763871b79485ae367321681b00cbb57ef429b15c3828ec240644d69d5e81:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVhNWY2OTA4NGQ5Zjc1N2E4Y2FlNjVhY2E2MWM0Y2FlMWY2ZDU5NjUyNDFmZWE4Mjk3MGU0YmFiNjFkOGZmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk5NjdlYzFlZDM4MzZmOGViMTdhZmYxNzJiNWJmZWY3ZGU2MDQ4NWE0MzljNmNhMTFjNTkxZTE3NTU3MzlhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA3ZGUyMDI0YjY4MmMzNzRjZDA1YmIyMmRlOGViN2NhMmM3YTA5YTNjYTFhNWI3ZTk0NDljNDVkYTcxNWU0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3ZmY1ZmViMjdmZDdjZjFiYzNiNDkyMjFiYTFlOWZkYzFhZWMzNjM4YWM2YmY0MThmNjUyYzQzYTExY2Q5MiJ9"
+        },
+        {
+          "resource": "repo://modules/surveys/src/store.rs#L296-L296",
+          "version": "repo-lines-v1:sha256:04555fce183e690968748f7550fc9185c8bc07b9ce1ca773bd504282fbf1303c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ1NTVmY2UxODNlNjkwOTY4NzQ4Zjc1NTBmYzkxODVjOGJjMDdiOWNlMWNhNzczYmQ1MDQyODJmYmYxMzAzYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ1NTVmY2UxODNlNjkwOTY4NzQ4Zjc1NTBmYzkxODVjOGJjMDdiOWNlMWNhNzczYmQ1MDQyODJmYmYxMzAzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzFlN2EwZDQ4N2UxOTRlMTY5NTMwYzZjOWNjMmMyY2RmZDAwODk3MWY4NGFhM2ZmMGM0MjAwZDVlYzlhMmJmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDM1ZGJjZGU4MmQ5M2U4NmM3ZjlmNDUyYjgzNmNkOTk3NWIzZTYyZWUzMGY4ZGYyOGE4MDE0Mjk1NDA0ZTY1YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a4efbddbe5c04c449371a0e208deb296",
+      "statement": "Results show only from 5 answers (MIN_ANSWERS).",
+      "evidence": [
+        {
+          "resource": "repo://modules/surveys/src/results.rs#L10-L10",
+          "version": "repo-lines-v1:sha256:048f7a4516aea5dd4c44b5ef0fa8037518ecc0f56f5ce440d5332eed8a2b77c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4ZjdhNDUxNmFlYTVkZDRjNDRiNWVmMGZhODAzNzUxOGVjYzBmNTZmNWNlNDQwZDUzMzJlZWQ4YTJiNzdjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4ZjdhNDUxNmFlYTVkZDRjNDRiNWVmMGZhODAzNzUxOGVjYzBmNTZmNWNlNDQwZDUzMzJlZWQ4YTJiNzdjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiYmMzNTRmYmViMjFmNzAxMzk0MTExYzU3MDJmMzAzMjkxMGJiNjU2NmY4MzYwNGQ4Njc1OGUzMWVlZjQ1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ5NmI2ZGY5MzJmZGM0OWRhNGQwMzQ1MjExZDg5YzRkMzMyZDExNDE4NWYyYWJkNDNkOWVlNTRiNDljMDhjMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_53472d240d4549b3a23ee1b3397475e1",
+      "statement": "A reminder is allowed at most once per 24 hours per survey, else 429 reminder_too_soon.",
+      "evidence": [
+        {
+          "resource": "repo://modules/surveys/src/routes.rs#L600-L626",
+          "version": "repo-lines-v1:sha256:8c29c763f1778aab29a6c9e8bcaf9111cd7e871fd511af8ac2b67f41ed53ad7c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZTQwMjJlOGE1YzM4Y2YyMDdjNWY4Y2UxNzg0YTYwMWU2ZGQ1ODRhYzkxYTliNzc4NjhmMGRkZTUxZmI2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MGY1OTkyMzYwZWQ5OThjMzBjZjMzNTI0ZWE5YWQ4N2Q0YjMzMDkyYTE5N2YwNzliM2I1ZmY1NzAwYzMxMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiZDFlNmYwN2YzMzZjYjExN2JjMmQ2ZjlmZjQ0YmM2ZTM5ODRlODNhZDMzMzhjY2Q3NjE4ZGE1OGY5N2VhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxMmJhNTUzYzkwOWQ3MmNhZGJiN2JiOTI3ZjA1ODFmNGJhN2FjYWQxNTI0ZjZkZmRlOGIwOWI3YWU1MGIyNmEifQ"
+        },
+        {
+          "resource": "repo://modules/surveys/src/routes.rs#L75-L97",
+          "version": "repo-lines-v1:sha256:cb117c77516e048d01eddfdd5643fc899fda9e3de5f26a90aaabeabbc68a6e9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliYTk3ZTFjNTdkMDE5ZTMyYmFjMGNlMzk2N2Q0YmY0OGUyNDgwYzEyMWU3MGE2ODVhYzJiMjQ5YjE3YWYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2NDNmNjcyZGZiNmU0NDY3NzYyMzBhNWRmYzM1NGZmYWJiYTc1Y2IyY2I1NTFkNGQ3NWY4ZDI1MjdhMDVhYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1OWUwYzI3NWE5NTMwZmNmNDM5ZDMwYzBkNzYyY2NkODIwYzhlOTMwODlhZTk4N2Y3MGM4NTYwOTQwNjUyODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwNzNjM2RkMzE3NzNlNmJiZDUxNjA4MDE4NzQ1YzhjYzY4NDdkNmM2MzQwMDI0YzExM2MyOGE4ZDlhM2M4NmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f06a575deee8442ca617cb5adcdd70b2",
+      "statement": "Send jobs and public answers lock the survey row for share before the recipient row.",
+      "evidence": [
+        {
+          "resource": "repo://modules/surveys/src/jobs.rs#L60-L68",
+          "version": "repo-lines-v1:sha256:fdc12bb9e8042b9c1f42bfd53f1df26e5d2119cdc40329cd55cb86731794c7b4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QwODQ2NDlkYWI4MGNkNDNiZDU3MjdmZjBkZGI2NTA3Mjk4OGVjMjM0YjBhYzEyZTQ3NTY1NTljNDc2MDlhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGUwOTQ3M2Q5MzZmNmI2YWM4NjQzYjBlMjBlMmI3NjNhNWM5YTRhY2NkMWI2NTcyYTA0MGM1N2Y4NmE1Njg3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNkMDI5NjM3NzFiMWRhNTg4ODUyZThjNGI2ZTQzMjg3YTQ3MzE3ZDk3NjA5NzI3NmQxMWYxY2VmMzQ2NWU0NyJ9"
+        },
+        {
+          "resource": "repo://modules/surveys/src/public.rs#L160-L170",
+          "version": "repo-lines-v1:sha256:42dd3485cf5614d9c53bbb518252c3f900a2f25b4ab434cd7db6101a46f539ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1Nzc5YTE5ZDA4ZDc1YTNkMzc3MzFmMmJlOWRmNTM0NDVjY2JjNDZkYmI5ZjBlZjlmMDc3Yzc4YjFlZDgxYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwMDY3NTkyNzU2MGI3MTE2ZjQ3NzFlOTE5NzU1YmI4N2EyNTY2OTQwN2E3NWU0ODk3MTNmYzc4MzU2M2M4OTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NTZmYWYzODIwZWMxOGRlYzQxOTVkM2Y5NzE1Mjc0OWIxMGI2ZDJkZWRlNzI5YmIwOTUzMTJmYzRhN2YzNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhZDZlMTczMWE1ZWI0OTg5ZDAxMmFmODZiZGM2M2U5Mjg4M2VmNGY1ZmNjYzc0MzU0MzNiNTkyZGUxYTFjNWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ccb33b6e70341098735079ed152754e",
+      "statement": "The surveys GDPR export lists the surveys the person was sent with title and sent time, never the answers, and erasing a person deletes their recipient rows.",
+      "evidence": [
+        {
+          "resource": "repo://modules/surveys/src/gdpr.rs#L18-L60",
+          "version": "repo-lines-v1:sha256:6776a5a408a705b8d97d2cdd0f9e1d39000deeeb8524462ad819a607a7b7b565:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmZGJiOTdjZTM3YjlmY2I3YTY2NDllZjExYjFjZDUzYzY4MjI4MDFkMzgyMGYwYTU1ZTFkOTgzZmI5ZWU2NDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4MzNhNzY0Y2FiNzRmODg2NmFmNGVjODk2MDNmMjIxM2U3NmIwMmJkM2VkNzc2MDE0NDk0MTEyMWVkNTE5OTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-07T19:16:14.203Z"
+  }
+}

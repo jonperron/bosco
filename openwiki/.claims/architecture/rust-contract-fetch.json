@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:2d63a24d9fafa960507f03e7bb644fe8c654dacbf85dde276d2605bfa8559b09",
+  "claims": [
+    {
+      "id": "claim_48c321030cad4192a9d4f4d722951ce0",
+      "statement": "CoreContract::fetch_feed needs the fetch right and delegates to the core's guarded FeedFetcher.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/module/contract/fetch.rs#L8-L19",
+          "version": "repo-lines-v1:sha256:c334dfaa2388081f384e5410905514a0421364d63aad7e687f894c2a833abd85:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YWE3YjRkNmIxYjJhM2IxNjE4Y2NjYTFjOWI0YzU5ZDBiNzI1YzkzNTRkNDRhODVjYmE4MmNiNTRiZjVlYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMjMzODQwODM4NTVlNTgzZjRkM2Q0ZTFmYjc5YjYzM2ZmM2ZmODg4NDBlMDdkMmM4NzRiNjAzOTFhZjNkYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1MjE2MDRiMzVmYzQwYWYwMGNiYTRlZWEyZmQ1ZTJjM2FmMTg2M2IzOTExODVkN2JmNGJiMDllNzJkMGM4YjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_df60d7f12bb54a63a0b3ef7b7a2075cf",
+      "statement": "A feed fetch is bounded to 10 seconds, a 2 MiB body and 3 redirects, with at most 16 concurrent name lookups and the User-Agent 'Bosco feed reader'.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/fetch.rs#L24-L37",
+          "version": "repo-lines-v1:sha256:3e71608eb7c0405b0c7bf3b4f839cffd764462b44f70c93fb2c39da8b74eaa6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjY2IzNWYyZjU1NzRiNWRlOGNlNTE1MDMzNGMxMDZhNWYwZWZiZjI5YmI3YWNhOThkZmVjNTQwMjgwZjk5YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNWE3OGZiOWUwMGIyZDFjOWY0ODEzZGRhYmYzZDNjNjY2YTI0MGIyYjM5ZWQ3MDYyMTM5ZmI0ZDQxMzlkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliOWU1MWYzNzRhZDJhZGM3MmYxMTk5OTYyZGE1MmQ0OGQ4Yjg1YTRkNjVjYWU1NTY1YjRhYmE3MjdiMGE0NDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmMGQxM2ZmZWE3ZmE5YTQxNjc5ZDJkYjZlYTMzM2E3MzkxMjZlYzRjYzBmZTRmNTQyNzRmNTc2OGMyOTNhYTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_74be2bf9167e4c8593273a9f10d364ea",
+      "statement": "Only http and https URLs without credentials are fetched, with no proxy, redirects followed by hand and reqwest's own DNS resolution disabled so the connection uses the pinned, checked addresses.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/fetch.rs#L178-L194",
+          "version": "repo-lines-v1:sha256:5dc538b65871cf541d24cf8d39f0dd540b6220246ba7e74a5b309d3f2ce4b49b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNDg1NGIwYTQ1YmRmYTZiY2JiOTVkZTA5NDhiZWI0OWMzZTc5M2U4MDUxNWE0YjUwOTBmYTg2MDgwOTE4ZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZmYzMmQ4YmI2MmE3MmZjMzhjNThmMWE0NTEyY2FlM2JhMTg0NWY1YjcwNzYzN2I0MTQ1MjAxZThhOTcwMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4MDFkZDQzNGY5ZGQ4OTliZWU1YTE2NzE5ZTlkNTY1N2ZmYmQ2ZDViMzY0YzYyZDY1OTNkYWFjOTYwZjY5MTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwYWMzOTdlNzgwYTQxNTMxNGYwYzZmY2VkODMzNDMzZWExN2VkYWQxZTk5YzM3ZTZmZWQ0MjY0Zjk4NDM3YTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7201a9d9d09d413d8a508dc4743dae20",
+      "statement": "The address guard refuses private, loopback, link-local (cloud metadata), CGNAT, multicast, test-net, benchmarking ranges and Azure's 168.63.129.16.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/fetch/address.rs#L8-L33",
+          "version": "repo-lines-v1:sha256:f72bad28ac0e2340e9fb50cadbc84dc05cb078f8341becb29deab353b9d1496d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNDljNThiNGNiMTFmNjJjZmI4NWIzYzg5YzcyYzdlOGQzZjE5Y2EzOWZkYThjYmMxYzNmMjVjZGE5OTBiODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiMDYzMzdkMzg5OGE2YTFjMjdkMTBkODUyNmY2OGMxYmI0YmNlMmFlNWQ1MGM4ZjNkYjQxMzA3OTFhMjk4OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlMGE1OGI3MTdjMDczMWZkNjJlYmUzNmZhY2MyZTI5YmMzZDhmNjFlNGE1ZGVhYTg4ZGI3ODQ3NzRiZDJiNmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_980dbf81913c464ea365dbdb8ba349fb",
+      "statement": "FeedFetcher::allowing_loopback_for_tests lets tests reach a loopback server, and crates/bosco-contract/tests/fetch.rs covers the guard.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/fetch.rs#L116-L124",
+          "version": "repo-lines-v1:sha256:2702b8754e9ce32c490cae7d7fc42aed5ae8df7c92108026cde17dd1ee594b66:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcyYzQxOTZhNmRhZjIzM2IyOGE5NTc4ZDdkZjQ1NWMxNDA4Yzg3Y2E3MTBmOTdhYWY0NmRkOGI1ZjMwMzUzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTM3OTdlNTQ5OWFmYmQ1ZWJiZGMyMzc1OGYyODViODM0MTI2MWQ5ZDVmNjM4ZmY0OWIyMzQwYzJjMDZhODY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzhiYzg3ZjI0NjhhMzAyYzk0ZTg2YTBkZDNjZGRiZGNkNTRmMjJhMzg5MWIyMTFjNDg3Y2QyZjRkNGViMTk1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2U4NDE4ZWIwM2ZiMzdmODM0NDY0ZTU2YWI1YjI2YTQyMTZmMmI3NjM1NjFkNjcxYjg4MjY2OTcxNThmMWJiYSJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-contract/tests/fetch.rs",
+          "version": "repo-file-v1:sha256:9c9ff72effa9a045163298d2c8db2149eafdb477d3bb92eb86e74240e2c917e7"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-07T19:16:14.203Z"
+  }
+}

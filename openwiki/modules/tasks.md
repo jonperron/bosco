@@ -14,7 +14,18 @@ sources:
     resource: repo://apps/web/src/tasks
   - id: tasks-source-e2e
     resource: repo://apps/web/e2e/tasks.spec.ts
+  - id: openwiki-source-1dda7485b4cc140fd6a14ff7
+    resource: repo://modules/tasks/migrations/0000_tasks.sql
+  - id: openwiki-source-fc892e8670e2a40af85df100
+    resource: repo://modules/tasks/src/body.rs
+  - id: openwiki-source-3bb48740053f2e60edf19283
+    resource: repo://modules/tasks/src/gdpr.rs
+  - id: openwiki-source-af276c8efad00ecd53e1e49a
+    resource: repo://modules/tasks/src/store.rs
 generated: { by: "claude-code", at: "2026-12-05T00:00:00.000Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-07T19:16:14.203Z
 ---
 
 # Tasks module

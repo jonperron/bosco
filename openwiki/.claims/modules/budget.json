@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3afbc81567c202adce6fc2e230b9ff50b2481a114afd39aa58d0f99c22fbd263",
+  "claims": [
+    {
+      "id": "claim_97a03aea11cb4b53a9ad7afeffab3e7d",
+      "statement": "The budget module's manifest asks only the people:read right and declares no jobs and no purge hook.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/src/lib.rs#L26-L40",
+          "version": "repo-lines-v1:sha256:a7a4d066ca998d4b5bab9ac9b4418083ee4f1e54f9d435f511dc3c6e22bca0f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYTE3YjViMTQ1M2VkNzE4NWE3YmJkNGRmOGUwNGQyYjhhNWE2ZWNmNmVlODMwOTdjMjdkNjVkMjk3YzI1ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2NDg0MGRmZTMxZmFiMWRhMTQ5OTVjMDExYTkxMmRiMTExNzYwOGZjZmNlOTVjYzliZDM2OWNjMjI2NGI4MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0ZWE3YjY5OTEzMzIwZTU0NTNkNTljZDVmODVhNGI5YzVjMzlhZTI0MTIzODMzMGU3N2QzNjZkN2NlYThiNTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0742d084a424d27a4af45c516d7a32b",
+      "statement": "Budget amounts are integer cents from 0 to below 10^12 and years run from 2000 to 2100, enforced both in the route validation and by table CHECK constraints.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/migrations/0000_budget.sql#L13-L15",
+          "version": "repo-lines-v1:sha256:cda791289125483899df5631d8b8f36aba58b9bbad82da6dfb0dffa8fb640d99:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBhOTlkNzNlZjkyMzIzYjk3NTYwNjcwOGIyOWNkOTQzYjMxNzRhNDdkZDZiODNmYmVhY2RjZmRlYmE1MzBjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYxMjAyYzM3MTI3NTVjZDc5YTU4ZjEyOGZiNWMzMGEyY2U3YTgyODFkN2YxNDNmZjRjM2JiYzE2ODY3ZmM0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDVhNzliZTgzMGUxOTljMDQxYWFlZDYwYmYzYWY5YTA5Y2I0NzExZTFhNTRkNmU0NDU5ZDg4NWRjMTQ2ZGU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI0MTVmNmM1ZTQ1ZjViYzA3NWE4N2NjMDlkYmFjZWFhMWExZTNjZGQ1MzIzY2JmMDU5ZmIzNmE1Nzg0YjRkMSJ9"
+        },
+        {
+          "resource": "repo://modules/budget/src/common.rs#L19-L22",
+          "version": "repo-lines-v1:sha256:ac982e7852554680c724f7b674c85522f40215b56fc3c222eb359681d98c05d1:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ1Y2ZmYWU1MTg1NzhmNzVmODk3N2MyZjMwYjUxOWIwZWQ5Mjk4MDU4M2FkMGJlOGUwNWJhZTU1NTgyZjIwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY0NjMzOGE4MDI1MTczNGZjNWI4MTliN2IxNjUxYTE2M2Y3NzEyMGY4ODlhNmJlNTRmMmU3ZWJhMGI3Mjg1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGYxYmY3MzQ5NDZmZWUyMGVjMDFlYjFlYTkyMDg0Nzc3OWYyYzhiOGQzM2E3MTg2Y2E5ZDJlYTYyYzBjOGJhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFiODEzM2YyMjdhZjBkOTQxNDllMTliNjliYTBjMzI5MjQ5ZTYwMjY3ZDc4YzQ2OWVhZTAxZjBlZGM4ZWRlNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_92722bd6a3e1498ea3ce0d4771203808",
+      "statement": "A team the manager does not own answers 404 team_not_found whether or not it exists.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/src/common.rs#L29-L51",
+          "version": "repo-lines-v1:sha256:33a9cdc219b81d29316c349f1cc034390370828510ecc9b3833084257cd00a95:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmYjBmY2MyZDI4NzM0MTgyN2EwNjA4YWY3YmRjMjM5ZmM3OGZlOTAwMmFlMjBiZTkxN2YzY2UzMzY4OTkwYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNzRiODQ5OGRmNWQ3YzM2YTQwMDNkZWJkMzhmODY2M2ZkM2Y2YzZjYTIzMWVlODU4MjQ4ZmRhYjZhZTE4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhNjE2NTkyNzBkNDJjOTllNDliYjRjYzg0NjlmODIzZWMyMWU3Mjk5YTE1NWViMDM5ZmJiM2M1ZjA5NWYyYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzYzIxNTAyMWMyMGQzNGU3NmVmNmNlYTY5ZWUzMmEwZDkwZTJjYjEyZmZiMjcwNTQ1ZmUyMmVlMDYwYzIxZTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c2a8be26d7154c8bbbb6e05f647af6fb",
+      "statement": "Allocations are per team, year and line, the line being headcount, licences or expenses.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/migrations/0000_budget.sql#L13-L15",
+          "version": "repo-lines-v1:sha256:cda791289125483899df5631d8b8f36aba58b9bbad82da6dfb0dffa8fb640d99:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBhOTlkNzNlZjkyMzIzYjk3NTYwNjcwOGIyOWNkOTQzYjMxNzRhNDdkZDZiODNmYmVhY2RjZmRlYmE1MzBjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYxMjAyYzM3MTI3NTVjZDc5YTU4ZjEyOGZiNWMzMGEyY2U3YTgyODFkN2YxNDNmZjRjM2JiYzE2ODY3ZmM0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDVhNzliZTgzMGUxOTljMDQxYWFlZDYwYmYzYWY5YTA5Y2I0NzExZTFhNTRkNmU0NDU5ZDg4NWRjMTQ2ZGU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI0MTVmNmM1ZTQ1ZjViYzA3NWE4N2NjMDlkYmFjZWFhMWExZTNjZGQ1MzIzY2JmMDU5ZmIzNmE1Nzg0YjRkMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae4e689516f04858a78c07df56bc3fee",
+      "statement": "Open positions have a state open, filled or cancelled, defaulting to open, and carry an estimated yearly cost, not a salary.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/src/positions.rs#L1-L30",
+          "version": "repo-lines-v1:sha256:1e5be2547c7fe89a3f661095526d831d4f8b751d8e30ed494e7ddeb2911b990a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2YWMzNWE1ZWE4ODMyM2EyNGMwNzZmOTFmODA3ZjQxNGZiMWY5MTFiODBjNzVmZWE2NTM5ZjEyNGM3MWIwOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2MTM2ZmRkZmZhOTgwOGUzYTdiYmI4MDc3OWNmYjAwODU1YjY0YzFhOTM0NWY3MWExMDFhNmJlMmEzZDAxNmUifQ"
+        },
+        {
+          "resource": "repo://modules/budget/src/positions.rs#L100-L108",
+          "version": "repo-lines-v1:sha256:88e9d19ae215184ab15229ea964e4b2a8a97d0c41cbefd248a69b0fc5b40f7b6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc4MTU3ZjIyZjExZGUzODM5ODFiYTJkMWJhOGJkOGFlYzcyMDQ2Y2FlZWI5NmE4ZjRkMjNlNGI1OGVhMGQ0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ5ZTEyNTQ2NDI1NTc2ZDNkZWFlOGM5YjlkYmYxMjhkNWQ2ZGRhZjVkN2ZlODU3OTM0OTI3ZGVmZmEzYjlkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTIzNzZjYjNhM2I3NzQzZTg2NjgwMjg3NjlkZTYyZWRhYjQyMzQzZTRmNGU2ZmRjZWMyZmFhZTUyMGY3MWU3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdiODYyYWFkMWI1YjhiM2M1M2M4NDJhMTg1MzVlNzZjZDBjYTQ4YjYwMjUzMzIzMmY3MzQyNmZkNGFiZjJkYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_da50b38684ca48549e4f333923ab8835",
+      "statement": "Licences have 1 to 100000 seats, monthly or yearly billing and an optional renewal date; the renewals query window is at most 366 days.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/migrations/0000_budget.sql#L52-L60",
+          "version": "repo-lines-v1:sha256:d94cb4aab18bd0b2d922522405b1042dd5069d042ee984fcebd52bf777276da6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQwMjQ4ZjgwZWY4MjhiYTVhZTg2MTQ3ZmZkOWYzMTc2NWU5NjY3MmUzYjNiYjVkY2NkYjBlMjZjN2Q1NjlhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjc5MzVmYzYzMzQ2NWQ4NDhiNDBhNGVkNjk2N2U3YjdhMzIzZjgxY2Q1M2MxMTBhZTIxMDI5Njg3YWExMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU1ZjlkM2I2MjdlMjk1Mjc3MDU1MDhmN2U3MmY3MzZkZmZlMTEwMzU4Yzc0MDBhNjVhNDJhYzkzZDg1OWJlYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODk3ZjlmY2EwMTVmOWI1MWZjMWM1NWM3NTc2NGYyMGY5OTVmNTg5MDkyMmI3ZWZiNmU4MzQ1ODY2MzJkMzEzNSJ9"
+        },
+        {
+          "resource": "repo://modules/budget/src/licences.rs#L40-L40",
+          "version": "repo-lines-v1:sha256:a3ed197840c666db442afef85caefd88f4e4971c476a0b9c9ed837d42682a3d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlZDE5Nzg0MGM2NjZkYjQ0MmFmZWY4NWNhZWZkODhmNGU0OTcxYzQ3NmEwYjljOWVkODM3ZDQyNjgyYTNkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlZDE5Nzg0MGM2NjZkYjQ0MmFmZWY4NWNhZWZkODhmNGU0OTcxYzQ3NmEwYjljOWVkODM3ZDQyNjgyYTNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc4NjMwNTk1ZTZkMjA4YTQ3ZTg3Y2FjN2IzNmUxNGRjZDU5NjhkODdlMWVkMzlmNzllNzM3OTA2ZGNiN2UzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjZmYzI2MWM1MTdiNWQzOTZhNWViOWJmYzYwMDRjODVmMDAxNTY5OTAwMzkxZDg3YmZhNjUxNjZhZDEwYzM1YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a514d8ead4c944aca211faa4afbc27a1",
+      "statement": "The overview sums positions, licence yearly costs and expenses into the used amount of each line and totals allocated and used across lines.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/src/routes.rs#L155-L235",
+          "version": "repo-lines-v1:sha256:fafc6165fbeb1a1bf70c45d2430817bd6c76ad883489a0bf53aef70a1cd63b00:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMjA0YWU2MzAxNzc3Yjk1MDc2ZDM5ZDQ3ZDY5ZmM2ODk4NzhjNWMyNjNlNzkwMWI3MTcyODdhYWQwZDBjYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ZmM2YzMxYjdlNDA3Y2FiMmJlOTY0YmY1M2VjMWI5MTgzOTNlM2QxOTliN2MzZGRkMmMyYWQ1MmY5YmQ3NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzODFkNmYxOTg1MGQ0NzA3ZmM5MDEzZjQ3YWVmYmY5MDNhMDc1YmYwMzEwOGFiODc1OGU3YmVlMzc1OGIzYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkNzg0MTkwOWFlZTIyZGQ2MmMyNGQxOWFhYWQwYzJiOWU0YmFhOTA0NmJmZTk2OWRhZmVkOWQyYWNiN2Q1ZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_71d4b7746a4e45278adeaef1d489a2cc",
+      "statement": "The budget GDPR export returns a section only when the exported person is the exporting manager, with the allocations, positions, licences and expenses they wrote, selected by manager_id.",
+      "evidence": [
+        {
+          "resource": "repo://modules/budget/src/gdpr.rs#L1-L80",
+          "version": "repo-lines-v1:sha256:90c43c143a07c930bfc9e65a2440faf47039d7b95a5ec090bcb94cf9ca06f008:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ZWExNWNlM2IwMmJjNzc4MTQwYWQzMGQ2MjdhZWNhZTQxZTYyN2RkODUwMTA4MWRiNzQyOGRlZTVmMGJhZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZWIxODVlYmRjYjI2MDZjZTUxZTkxNzUyYzc4M2YwYjdlNDgwMDk4ZDg4OTkyZDVkYWQxNTIxNDFkMGJmNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4MWUwOGNlNTVkMTUxNjYzNTdjNTEyODFiZGM0NThiYzFhMjE5NWM1NGI5MzFkNTEzYzdmNzM0ODQzNTE5NDkifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-07T19:16:14.203Z"
+  }
+}
