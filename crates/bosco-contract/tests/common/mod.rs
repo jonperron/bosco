@@ -36,7 +36,9 @@ fn with_database(base: &str, name: &str) -> String {
 
 /// Throwaway databases served at once by the one Postgres every test process shares (a run
 /// in another worktree included): a scenario may fill two 10-connection pools (core and
-/// module) and the server takes 100 (`max_connections`), so more would exhaust it.
+/// module) and the server takes 100 (`max_connections`, 3 kept for superusers), so 4 slots
+/// use at most 4 x 21 = 84 of 97. A helper's body must not call another helper: nested, 4 such
+/// scenarios at once would wait on each other forever.
 const DATABASE_SLOTS: i32 = 4;
 /// Advisory-lock class of those slots.
 const DATABASE_SLOT_LOCK: i32 = 0x626f_7363;
