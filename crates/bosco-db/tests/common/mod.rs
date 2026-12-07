@@ -44,6 +44,34 @@ fn with_database(base: &str, name: &str) -> String {
     format!("{server}/{name}{query}")
 }
 
+/// Throwaway databases served at once by the one Postgres every test process shares (a run
+/// in another worktree included): a scenario may fill two 10-connection pools (core and
+/// module) and the server takes 100 (`max_connections`), so more would exhaust it.
+const DATABASE_SLOTS: i32 = 4;
+/// Advisory-lock class of those slots.
+const DATABASE_SLOT_LOCK: i32 = 0x626f_7363;
+
+/// An admin connection holding one of the [`DATABASE_SLOTS`]: a session lock, released when
+/// the connection closes, also when the process dies. Waiting holds no connection.
+async fn admin_holding_a_slot(base: &str) -> PgConnection {
+    loop {
+        let mut admin = PgConnection::connect(base).await.unwrap();
+        for slot in 0..DATABASE_SLOTS {
+            let taken: bool = sqlx::query_scalar("select pg_try_advisory_lock($1, $2)")
+                .bind(DATABASE_SLOT_LOCK)
+                .bind(slot)
+                .fetch_one(&mut admin)
+                .await
+                .unwrap();
+            if taken {
+                return admin;
+            }
+        }
+        admin.close().await.unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+}
+
 /// Runs `body` with `N` empty databases, then drops them, also when `body` panics.
 /// `body` must close every pool it opened: the drop is not forced (testing.md), so a leaked
 /// connection fails it loudly instead of being killed.
@@ -53,7 +81,7 @@ where
     Fut: Future<Output = ()> + Send + 'static,
 {
     let base = base_url();
-    let mut admin = PgConnection::connect(&base).await.unwrap();
+    let mut admin = admin_holding_a_slot(&base).await;
     let names: [String; N] = std::array::from_fn(|_| unique_name());
     for name in &names {
         sqlx::query(AssertSqlSafe(format!(r#"CREATE DATABASE "{name}""#)))
