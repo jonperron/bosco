@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Loaded } from '../people/people-api';
 import { loadDeployments, loadIncidents } from './dora-api';
-import type { Deployments, Incidents, Period } from './dora-api';
+import type { Deployments, Incident, Incidents, Period } from './dora-api';
 import Failure from './failure';
 import { formatDuration, formatMoment, safeUrl } from './format';
 
@@ -88,55 +88,77 @@ export function DeploymentRows({ period }: { period: Period }) {
   );
 }
 
-/** The incidents open during the period, with how long each took to resolve. */
-export function IncidentRows({ period }: { period: Period }) {
+/** A list of incidents with how long each took to resolve; still open ones say so. */
+function IncidentTable({ incidents, label }: { incidents: readonly Incident[]; label: string }) {
   const { t, i18n } = useTranslation();
+  return (
+    <table className="dora-rows" aria-label={label}>
+      <thead>
+        <tr>
+          <th scope="col">{t('dora.column.startedAt')}</th>
+          <th scope="col">{t('dora.column.service')}</th>
+          <th scope="col">{t('dora.column.resolvedAt')}</th>
+          <th scope="col">{t('dora.column.restoredIn')}</th>
+          <th scope="col">{t('dora.column.incident')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {incidents.map((incident) => {
+          const resolvedAt = incident.resolvedAt ?? null;
+          return (
+            <tr key={incident.id}>
+              <td>{formatMoment(incident.startedAt, i18n.language)}</td>
+              <td>{incident.service}</td>
+              <td>
+                {resolvedAt === null
+                  ? t('dora.rows.open')
+                  : formatMoment(resolvedAt, i18n.language)}
+              </td>
+              <td>
+                {resolvedAt === null
+                  ? '-'
+                  : formatDuration(
+                      (Date.parse(resolvedAt) - Date.parse(incident.startedAt)) / 1000,
+                      i18n.language,
+                    )}
+              </td>
+              <td>
+                <External url={incident.url}>{incident.externalId}</External>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * The incidents time to restore is computed from (resolved in the period), then, separately,
+ * those still open at its end, which the figure does not count.
+ */
+export function IncidentRows({ period }: { period: Period }) {
+  const { t } = useTranslation();
   const { rows, reload } = useRows<Incidents>(loadIncidents, period);
   if (rows === null) return <p role="status">{t('dora.rows.loading')}</p>;
   if (rows.kind === 'failed') return <Failure problem={rows.problem} onRetry={reload} />;
-  const { incidents, truncated } = rows.value;
-  if (incidents.length === 0) return <p>{t('dora.rows.noIncidents')}</p>;
+  const { resolved, resolvedTruncated, open, openTruncated } = rows.value;
   return (
     <>
-      {truncated && <p>{t('dora.rows.truncated')}</p>}
-      <table className="dora-rows" aria-label={t('dora.rows.incidents')}>
-        <thead>
-          <tr>
-            <th scope="col">{t('dora.column.startedAt')}</th>
-            <th scope="col">{t('dora.column.service')}</th>
-            <th scope="col">{t('dora.column.resolvedAt')}</th>
-            <th scope="col">{t('dora.column.restoredIn')}</th>
-            <th scope="col">{t('dora.column.incident')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {incidents.map((incident) => {
-            const resolvedAt = incident.resolvedAt ?? null;
-            return (
-              <tr key={incident.id}>
-                <td>{formatMoment(incident.startedAt, i18n.language)}</td>
-                <td>{incident.service}</td>
-                <td>
-                  {resolvedAt === null
-                    ? t('dora.rows.open')
-                    : formatMoment(resolvedAt, i18n.language)}
-                </td>
-                <td>
-                  {resolvedAt === null
-                    ? '-'
-                    : formatDuration(
-                        (Date.parse(resolvedAt) - Date.parse(incident.startedAt)) / 1000,
-                        i18n.language,
-                      )}
-                </td>
-                <td>
-                  <External url={incident.url}>{incident.externalId}</External>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <h3>{t('dora.rows.incidents')}</h3>
+      {resolvedTruncated && <p>{t('dora.rows.truncated')}</p>}
+      {resolved.length === 0 ? (
+        <p>{t('dora.rows.noIncidents')}</p>
+      ) : (
+        <IncidentTable incidents={resolved} label={t('dora.rows.incidents')} />
+      )}
+      <h3>{t('dora.rows.openIncidents')}</h3>
+      {openTruncated && <p>{t('dora.rows.truncated')}</p>}
+      {open.length === 0 ? (
+        <p>{t('dora.rows.noOpenIncidents')}</p>
+      ) : (
+        <IncidentTable incidents={open} label={t('dora.rows.openIncidents')} />
+      )}
     </>
   );
 }
