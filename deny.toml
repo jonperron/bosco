@@ -68,6 +68,7 @@ deny = [
   { crate = "bosco-module-surveys", wrappers = ["bosco-api"] },
   { crate = "bosco-module-tasks", wrappers = ["bosco-api"] },
   { crate = "bosco-module-budget", wrappers = ["bosco-api"] },
+  { crate = "bosco-module-dora", wrappers = ["bosco-api"] },
 ]
 
 [sources]

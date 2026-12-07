@@ -19,6 +19,7 @@ bosco-module-example-notes ={ version = "0.0.1", path = "../../modules/example-n
 bosco-module-surveys = { version = "0.0.1", path = "../../modules/surveys" }
 bosco-module-tasks = { version = "0.0.1", path = "../../modules/tasks" }
 bosco-module-budget = { version = "0.0.1", path = "../../modules/budget" }
+bosco-module-dora = { version = "0.0.1", path = "../../modules/dora" }
 httpdate = "1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["server", "server-graceful", "service", "tokio"] }

@@ -97,6 +97,11 @@ pub fn document() -> Result<Value, serde_json::Error> {
             "/api/modules/budget",
             bosco_module_budget::BudgetApi::openapi(),
         ),
+        ("/api/modules/dora", bosco_module_dora::DoraApi::openapi()),
+        (
+            "/api/ingest/modules/dora",
+            bosco_module_dora::DoraIngestApi::openapi(),
+        ),
     ])
 }
 

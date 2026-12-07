@@ -5,6 +5,7 @@ members = [
   "crates/*",
   "modules/budget",
   "modules/career",
+  "modules/dora",
   "modules/example-notes",
   "modules/fixture",
   "modules/surveys",
