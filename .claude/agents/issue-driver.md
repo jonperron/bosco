@@ -44,6 +44,8 @@ the primary checkout, never in worktrees: read it there (first line of
      report before the bot has posted or the wait budget has run out,
      unless your caller said it will run the bot review itself, or you hit
      the context budget with the PR open: then report whatever is pending.
+     Once the PR is ready, merge it yourself per the profile's Merging
+     section (exceptions go to the user); do not hand it back.
    - Stacked PR (your caller names a base PR): branch from
      `origin/<base PR's head branch>`, open the PR against the profile's
      base branch (never against another PR's branch: the base branch is

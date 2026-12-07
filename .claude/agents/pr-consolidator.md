@@ -46,5 +46,7 @@ read `.claude/factory/loop.md` and `.claude/factory/project.md`.
    conflicts needed resolving. Then open the PR. The body lists every
    included fix (1-2 lines each), the behaviour changes users will see,
    the baseline comparison, and any performance numbers.
-9. Follow the bot-review-responder instructions for the PR review.
+9. Follow the bot-review-responder instructions for the PR review, then
+   merge the PR yourself per the profile's Merging section (exceptions go
+   to the user).
 10. Report per `loop.md`, with conflicts and how you resolved them.
