@@ -13,7 +13,7 @@ export type Overview = Read<'/api/modules/dora/overview'>;
 export type Deployments = Read<'/api/modules/dora/deployments'>;
 export type Deployment = Deployments['deployments'][number];
 export type Incidents = Read<'/api/modules/dora/incidents'>;
-export type Incident = Incidents['incidents'][number];
+export type Incident = Incidents['resolved'][number];
 export type Token = Read<'/api/modules/dora/tokens'>[number];
 export type CreatedToken =
   ApiPaths['/api/modules/dora/tokens']['post']['responses'][201]['content']['application/json'];

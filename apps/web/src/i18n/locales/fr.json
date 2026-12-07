@@ -935,13 +935,15 @@
     "rows": {
       "loading": "Chargement des lignes…",
       "deployments": "Déploiements",
-      "incidents": "Incidents",
+      "incidents": "Incidents résolus",
       "noDeployments": "Aucun déploiement sur cette période.",
-      "noIncidents": "Aucun incident sur cette période.",
+      "noIncidents": "Aucun incident résolu sur cette période.",
       "truncated": "Seules les 500 lignes les plus récentes sont affichées.",
       "moreChanges_one": "et {{count}} autre",
       "moreChanges_other": "et {{count}} autres",
-      "open": "En cours"
+      "open": "En cours",
+      "openIncidents": "Ouverts à la fin de la période",
+      "noOpenIncidents": "Aucun incident ouvert à la fin de cette période."
     },
     "column": {
       "deployedAt": "Déployé le",

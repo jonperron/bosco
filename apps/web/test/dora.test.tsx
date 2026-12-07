@@ -76,6 +76,7 @@ interface Lists {
   overview?: Overview | null;
   deployments?: Deployment[];
   incidents?: Incident[];
+  open?: Incident[];
   tokens?: Token[];
 }
 
@@ -96,7 +97,14 @@ function answer(lists: Lists = {}) {
       );
     }
     if (path === `${BASE}/incidents`) {
-      return Promise.resolve(ok({ incidents: lists.incidents ?? [incident], truncated: false }));
+      return Promise.resolve(
+        ok({
+          resolved: lists.incidents ?? [incident],
+          resolvedTruncated: false,
+          open: lists.open ?? [],
+          openTruncated: false,
+        }),
+      );
     }
     if (path === `${BASE}/tokens`) return Promise.resolve(ok(lists.tokens ?? [token]));
     return Promise.resolve({ response: { status: 404 } });
@@ -206,11 +214,30 @@ describe('DoraPanel metrics', () => {
   it('opens the incidents behind time to restore', async () => {
     const figures = await renderPanel();
     await userEvent.click(within(figures).getByRole('button', { name: /Time to restore/ }));
-    const rows = await screen.findByRole('table', { name: 'Incidents' });
+    const rows = await screen.findByRole('table', { name: 'Resolved incidents' });
     expect(within(rows).getByRole('link', { name: /INC-7/ }).getAttribute('rel')).toBe(
       'noopener noreferrer',
     );
     expect(within(rows).getByText('3 hours')).toBeDefined();
+    expect(screen.getByText('No incident open at the end of this period.')).toBeDefined();
+  });
+
+  it('shows the incidents still open apart from those the figure counts', async () => {
+    const open: Incident = {
+      ...incident,
+      id: 'inc-2',
+      externalId: 'INC-8',
+      resolvedAt: null,
+      url: null,
+    };
+    const figures = await renderPanel({ open: [open] });
+    await userEvent.click(within(figures).getByRole('button', { name: /Time to restore/ }));
+    const resolved = await screen.findByRole('table', { name: 'Resolved incidents' });
+    expect(within(resolved).queryByText('INC-8')).toBeNull();
+    const still = screen.getByRole('table', { name: 'Open at the end of the period' });
+    expect(within(still).getByText('INC-8')).toBeDefined();
+    expect(within(still).getByText('Open')).toBeDefined();
+    expect(within(still).queryByText('INC-7')).toBeNull();
   });
 
   it('says when a figure has no rows', async () => {

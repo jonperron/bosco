@@ -935,13 +935,15 @@
     "rows": {
       "loading": "Loading the rows…",
       "deployments": "Deployments",
-      "incidents": "Incidents",
+      "incidents": "Resolved incidents",
       "noDeployments": "No deployments in this period.",
-      "noIncidents": "No incidents in this period.",
+      "noIncidents": "No incidents resolved in this period.",
       "truncated": "Only the 500 newest rows are shown.",
       "moreChanges_one": "and {{count}} more",
       "moreChanges_other": "and {{count}} more",
-      "open": "Open"
+      "open": "Open",
+      "openIncidents": "Open at the end of the period",
+      "noOpenIncidents": "No incident open at the end of this period."
     },
     "column": {
       "deployedAt": "Deployed",
