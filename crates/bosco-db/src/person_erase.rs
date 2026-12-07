@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::DriverError;
 use crate::access::{AccessError, is_managed_by};
 use crate::audit_log::{AuditAction, AuditEntry, append_audit_entry};
-use crate::people_lock::{PeopleLockError, busy_or_query, lock_people_writes};
+use crate::people_lock::{PeopleLockError, busy_or_query, lock_people_writes, lock_person_erasure};
 
 /// Why an erasure was refused; [`ErasureRefusal::code`] gives the stable code Nest uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,6 +100,9 @@ pub async fn begin_person_erasure(
     eraser: Eraser,
 ) -> Result<CheckedErasure, ErasureError> {
     let mut tx = pool.begin().await?;
+    // The person's own lock first (fixed order: person, then people-writes): it waits for the
+    // exports that show them without holding off every other people write meanwhile.
+    lock_person_erasure(&mut tx, person_id).await?;
     lock_people_writes(&mut tx).await?;
     match eraser {
         Eraser::RetentionPurge { departed_before } => {

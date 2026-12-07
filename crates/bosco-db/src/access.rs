@@ -6,7 +6,9 @@ use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::people_lock::{PeopleLockError, lock_people_writes, share_people_lock};
+use crate::people_lock::{
+    PeopleLockError, lock_people_writes, share_people_lock, share_person_locks,
+};
 use crate::{DriverError, violated_constraint};
 
 /// A row of `core.person`.
@@ -104,6 +106,32 @@ pub async fn hold_person_in_core(
     person_id: Uuid,
 ) -> Result<bool, AccessError> {
     share_people_lock(&mut *transaction).await?;
+    person_exists(&mut **transaction, person_id).await
+}
+
+/// Holds off the erasure of everyone whose erasure removes rows a GDPR export of `person_id`
+/// by `manager_id` shows, until `transaction` ends (their per-person erasure locks, shared),
+/// then answers whether the person still exists. Those are the person, the exporting manager
+/// and every manager in the person's attachment history: module rows about a person are written
+/// by a manager who managed them then (1:1s and notes of previous managers, surveys). Other
+/// people writes do not wait. Shortcut: a manager attached after the history is read is not
+/// held; they cannot be erased while they manage the person, so it takes a handover to them,
+/// their rows, a handover away and their erasure inside that window: the export then shows
+/// their attachment without their rows (incomplete, nothing leaks). Upgrade if exports must be
+/// exact under concurrent handovers: read the history again after the locks and lock the rest.
+pub async fn hold_export_people(
+    transaction: &mut Transaction<'_, Postgres>,
+    manager_id: Uuid,
+    person_id: Uuid,
+) -> Result<bool, AccessError> {
+    let mut people: Vec<Uuid> = sqlx::query_scalar(
+        "select distinct manager_id from core.manager_attachment where person_id = $1",
+    )
+    .bind(person_id)
+    .fetch_all(&mut **transaction)
+    .await?;
+    people.extend([manager_id, person_id]);
+    share_person_locks(&mut *transaction, &people).await?;
     person_exists(&mut **transaction, person_id).await
 }
 

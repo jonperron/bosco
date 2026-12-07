@@ -154,14 +154,16 @@ pub enum GdprError {
     /// 503 `erasure_incomplete`: a module could not erase; nothing of the core was deleted.
     #[error("a module could not erase its data")]
     ErasureIncomplete,
-    /// 503 `people_writes_busy`, `Retry-After: 5`.
+    /// 503 `people_writes_busy`, `Retry-After: 5`: another people write holds the people-writes
+    /// lock, an export showing the person holds their erasure lock (erasure), or an erasure of
+    /// someone the export shows is in progress (export).
     #[error("another people write is in progress")]
     PeopleWritesBusy,
     /// Export only, 503 `exports_busy`, `Retry-After: 5`: two exports already run in this
     /// process and none ended within 5 s.
     #[error("too many exports are in progress")]
     ExportsBusy,
-    /// Export only: the module step ran past [`MODULE_ERASE_TIMEOUT`], the people lock held.
+    /// Export only: the module step ran past [`MODULE_ERASE_TIMEOUT`], erasure locks held.
     #[error("a module export took too long")]
     ModuleExportTimeout,
     /// Retention purge only: the person was attached or signed up again meanwhile.
@@ -263,7 +265,7 @@ fn local_manager_error(error: RightsError) -> GdprError {
 /// The bound on an erasure's whole module step: the people lock is held meanwhile, so a hung
 /// module must not block every people write. Past it the erasure is
 /// [`GdprError::ErasureIncomplete`] and the core rolls back. An export's module step, which
-/// holds the lock shared, has the same bound ([`GdprError::ModuleExportTimeout`]).
+/// holds erasure locks shared, has the same bound ([`GdprError::ModuleExportTimeout`]).
 pub const MODULE_ERASE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Exports running at once, per API process (several instances each run two): each holds a
@@ -299,13 +301,15 @@ impl GdprService {
     /// The export of the subject: the core rows in one snapshot, then `modules`' section, then
     /// an `export` audit entry; the document is answered only once that entry is stored.
     ///
-    /// The whole export holds the people-writes lock shared, so it never sees an erasure half
-    /// done (core rows still there, module sections already gone): it waits for a running
-    /// erasure, and an erasure waits for it. The lock does not make exports wait for each other. A people write
-    /// holding the lock past 5 s answers [`GdprError::PeopleWritesBusy`]. The module step is
-    /// bounded by [`MODULE_ERASE_TIMEOUT`] and must not take the people lock itself: it would
-    /// queue behind a waiting erasure. At most two exports run at once; another waits up to 5 s
-    /// for one to end, then answers [`GdprError::ExportsBusy`].
+    /// The whole export holds the erasure locks of the people it shows, shared
+    /// ([`access::hold_export_people`]: the person, the exporter, the person's managers past
+    /// and present), so it never sees an erasure half done (core rows still there, module
+    /// sections already gone): it waits for a running erasure of one of them, and their erasure
+    /// waits for it. Exports do not wait for each other, and no other people write waits for an
+    /// export. An erasure holding a lock past 5 s answers [`GdprError::PeopleWritesBusy`]. The
+    /// module step is bounded by [`MODULE_ERASE_TIMEOUT`] and reads only. At most two exports
+    /// run at once; another waits up to 5 s for one to end, then answers
+    /// [`GdprError::ExportsBusy`].
     pub async fn export<F, Fut>(
         &self,
         subject: &GdprSubject,
@@ -330,7 +334,7 @@ impl GdprService {
         sqlx::query("set local lock_timeout = '5s'")
             .execute(&mut *hold)
             .await?;
-        if !access::hold_person_in_core(&mut hold, person.0).await? {
+        if !access::hold_export_people(&mut hold, manager.0, person.0).await? {
             return Err(GdprError::NotManaged);
         }
         let core = read_person_core_export(&self.pool, manager.0, person.0)

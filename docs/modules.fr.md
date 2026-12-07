@@ -141,15 +141,27 @@ data)` : `enqueue` reprendrait le verrou sur une seconde connexion et
    Déchiffrez par `core.decrypt` et omettez entièrement, sans chiffré, compte
    ni métadonnée, ce qu'il refuse avec `NotDecryptable`, `NoManagerKey` ou
    `EncryptionNotConfigured`. Les autres erreurs, défaillances de clé
-   comprises, remontent et font échouer l'export. L'export tient le verrou
-   des écritures sur les personnes en mode partagé pendant toute son
-   exécution : le hook est en lecture seule, n'appelez jamais
-   `CoreContract::hold_manager` ni `enqueue` depuis lui. Un export attend un
-   effacement en cours, et un effacement attend les exports en cours ; deux
-   exports au plus tournent en même temps par processus API (plusieurs
-   instances en font tourner deux chacune). Si le verrou n'est pas obtenu
-   sous 5 s, la route répond 503 `people_writes_busy` (`Retry-After: 5`) ;
-   un troisième export attend une place jusqu'à 5 s, puis répond 503
+   comprises, remontent et font échouer l'export. L'export tient des verrous
+   d'effacement par personne, partagés (consultatifs, liés à la
+   transaction), sur la personne exportée, le manager qui exporte et chaque
+   manager de l'historique de rattachement de la personne, passés et
+   présents, pris dans l'ordre des id ; le hook est en lecture seule,
+   n'appelez jamais `CoreContract::hold_manager` ni `enqueue` depuis lui.
+   Un effacement (manager, auto-effacement ou purge de rétention) prend
+   d'abord le verrou de la personne effacée en exclusif, puis le verrou
+   d'installation des écritures sur les personnes, chacun avec une attente
+   de 5 s au plus, sinon 503 `people_writes_busy` (`Retry-After: 5`). Un
+   export ne bloque donc aucune autre écriture sur les personnes (import
+   CSV, passation, première connexion, effacement de toute personne que
+   l'export ne montre pas) ; seul l'effacement d'une personne montrée par
+   l'export l'attend, et l'export attend un tel effacement. Les anciens
+   managers sont verrouillés car leur effacement supprime ou déplace des
+   lignes que l'export montre (leurs 1:1, notes et enquêtes envoyées).
+   Limite connue : un manager rattaché à la personne après la lecture de
+   l'historique par l'export n'est pas verrouillé ; l'export peut alors
+   montrer son rattachement sans ses lignes. Deux exports au plus tournent
+   en même temps par processus API (plusieurs instances en font tourner deux
+   chacune) ; un troisième attend une place jusqu'à 5 s, puis répond 503
    `exports_busy` (`Retry-After: 5`). L'étape module est bornée à 30 s,
    comme celle de l'effacement : au-delà, l'export échoue par un 500 simple
    (corps d'erreur interne générique ; `module_export_timeout` n'apparaît

@@ -131,14 +131,23 @@ startup. Modules get no queue handle, and module roles cannot read the schema
    `core.decrypt`, and leave out entirely, with no ciphertext, count or
    metadata, what it refuses with `NotDecryptable`, `NoManagerKey` or
    `EncryptionNotConfigured`. Other errors, key failures included,
-   propagate and fail the export. The export holds the people-writes lock in
-   shared mode for its whole run, so the hook is read only: never call
-   `CoreContract::hold_manager` or `enqueue` from it. An export waits for a
-   running erasure, and an erasure waits for running exports; at most two
-   exports run at once per API process (several instances each run two). If
-   the lock is not granted within 5 s the route answers 503
-   `people_writes_busy` (`Retry-After: 5`); a third export waits up to 5 s
-   for a slot, then answers 503 `exports_busy` (`Retry-After: 5`). The
+   propagate and fail the export. The export holds shared per-person erasure
+   locks (advisory, transaction-scoped) on the exported person, the
+   exporting manager and every manager in the person's attachment history,
+   past and present, taken in id order; the hook is read only: never call
+   `CoreContract::hold_manager` or `enqueue` from it. An erasure (manager,
+   self or retention purge) takes the erased person's lock exclusive, then
+   the install-wide people-writes lock, each waiting 5 s at most, else 503
+   `people_writes_busy` (`Retry-After: 5`). So an export never blocks other
+   people writes (CSV import, handover, first sign-in, erasure of anyone the
+   export does not show); only an erasure of a person the export shows
+   waits for it, and the export waits for such an erasure. Previous managers
+   are locked because their erasure removes or moves rows the export shows
+   (their 1:1s, notes and sent surveys). Known limit: a manager attached to
+   the person after the export read the history is not locked, so the export
+   may show their attachment without their rows. At most two exports run at
+   once per API process (several instances each run two); a third waits up
+   to 5 s for a slot, then answers 503 `exports_busy` (`Retry-After: 5`). The
    module step is bounded to 30 s, like the erasure's: past it the export
    fails with a plain 500 (generic internal error body; `module_export_timeout`
    only reaches the server log) and writes no audit entry.

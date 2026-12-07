@@ -6,10 +6,12 @@
 mod common;
 
 use bosco_contract::{
-    GdprCall, GdprError, GdprService, GdprSubject, ManagerContext, PersonId, RightsError,
-    RightsService,
+    GdprCall, GdprError, GdprService, GdprSubject, ManagerContext, PersonExport, PersonId,
+    RightsError, RightsService,
 };
-use common::fixture::{Actor, Fixture, build_fixture, hand_over};
+use bosco_db::access;
+use bosco_db::person_erase::{Eraser, begin_person_erasure};
+use common::fixture::{Actor, Fixture, build_fixture, hand_over, sign_in};
 use common::with_migrated_pool;
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
@@ -172,16 +174,6 @@ async fn a_failing_module_export_writes_no_audit_entry() {
     .await;
 }
 
-/// Holds the people-writes lock as an erasure does, until the transaction ends.
-async fn hold_erasure_lock(pool: &PgPool) -> sqlx::Transaction<'static, sqlx::Postgres> {
-    let mut tx = pool.begin().await.unwrap();
-    sqlx::query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))")
-        .execute(&mut *tx)
-        .await
-        .unwrap();
-    tx
-}
-
 /// Whether a session waits on an advisory lock in this (throwaway) database.
 async fn someone_waits_on_the_lock(pool: &PgPool) -> bool {
     sqlx::query_scalar(
@@ -193,67 +185,152 @@ async fn someone_waits_on_the_lock(pool: &PgPool) -> bool {
     .unwrap()
 }
 
+type HeldExport = tokio::task::JoinHandle<Result<PersonExport, GdprError>>;
+
+/// Taken by the tests that keep an export running: the export slots (two per process) are
+/// shared by this whole binary, so they would otherwise wait for each other's slots.
+static HOLDS_AN_EXPORT: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Starts an export of the fixture's target by its current manager and answers once it is in
+/// its module step, where it stays until the sender fires.
+async fn export_held_in_modules(
+    pool: &PgPool,
+    fixture: &Fixture,
+) -> (tokio::sync::oneshot::Sender<()>, HeldExport) {
+    let subject = subject(pool, fixture, Actor::Current, fixture.target).await;
+    let (in_modules, reached) = tokio::sync::oneshot::channel();
+    let (release, released) = tokio::sync::oneshot::channel::<()>();
+    let service = GdprService::new(pool.clone());
+    let export = tokio::spawn(async move {
+        service
+            .export(&subject, |_| async move {
+                in_modules.send(()).unwrap();
+                released.await.unwrap();
+                Ok(Map::new())
+            })
+            .await
+    });
+    reached.await.unwrap();
+    (release, export)
+}
+
 #[tokio::test]
-async fn an_export_waits_for_an_erasure_in_progress() {
+async fn an_export_waits_for_an_erasure_of_a_person_it_shows() {
     with_migrated_pool(|pool| async move {
+        let _slots = HOLDS_AN_EXPORT.lock().await;
         let fixture = build_fixture(&pool).await;
-        let subject = subject(&pool, &fixture, Actor::Current, fixture.target).await;
-        let erasure = hold_erasure_lock(&pool).await;
-        let service = GdprService::new(pool.clone());
-        let export = tokio::spawn(async move { service.export(&subject, no_modules).await });
-        while !someone_waits_on_the_lock(&pool).await {
+        let previous = fixture.person(Actor::Previous).0;
+        let current = fixture.person(Actor::Current).0;
+        // The person, and a previous manager: their erasure removes rows the export shows.
+        for (name, erased, eraser) in [
+            ("the person", fixture.target.0, current),
+            ("a previous manager", previous, previous),
+        ] {
+            let subject = subject(&pool, &fixture, Actor::Current, fixture.target).await;
+            let erasure = begin_person_erasure(&pool, erased, Eraser::Manager(eraser))
+                .await
+                .unwrap();
+            let service = GdprService::new(pool.clone());
+            let export = tokio::spawn(async move { service.export(&subject, no_modules).await });
+            while !someone_waits_on_the_lock(&pool).await {
+                assert!(
+                    !export.is_finished(),
+                    "{name}: the export ran while their erasure held its lock"
+                );
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
             assert!(
-                !export.is_finished(),
-                "the export ran while an erasure held the people lock"
+                audit(&pool).await.is_empty(),
+                "{name}: nothing exported yet"
             );
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            drop(erasure);
+            let exported = export.await.unwrap();
+            assert!(
+                exported.is_ok(),
+                "{name}: the export runs once the erasure ends"
+            );
+            sqlx::query("delete from core.audit_log")
+                .execute(&pool)
+                .await
+                .unwrap();
         }
-        assert!(audit(&pool).await.is_empty(), "nothing exported yet");
-        erasure.rollback().await.unwrap();
-        let exported = export.await.unwrap();
-        assert!(exported.is_ok(), "the export runs once the erasure ends");
     })
     .await;
 }
 
 #[tokio::test]
-async fn an_erasure_waits_for_an_export_in_progress() {
+async fn an_erasure_of_the_person_waits_for_an_export_in_progress() {
     with_migrated_pool(|pool| async move {
+        let _slots = HOLDS_AN_EXPORT.lock().await;
         let fixture = build_fixture(&pool).await;
-        let subject = subject(&pool, &fixture, Actor::Current, fixture.target).await;
-        let (in_modules, reached) = tokio::sync::oneshot::channel();
-        let (release, released) = tokio::sync::oneshot::channel::<()>();
-        let service = GdprService::new(pool.clone());
-        let export = tokio::spawn(async move {
-            service
-                .export(&subject, |_| async move {
-                    in_modules.send(()).unwrap();
-                    released.await.unwrap();
-                    Ok(Map::new())
-                })
+        let (release, export) = export_held_in_modules(&pool, &fixture).await;
+        let (target, current) = (fixture.target.0, fixture.person(Actor::Current).0);
+        let erase_pool = pool.clone();
+        let erasure = tokio::spawn(async move {
+            begin_person_erasure(&erase_pool, target, Eraser::Manager(current))
                 .await
+                .map(drop)
         });
-        reached.await.unwrap();
-        let mut erasure = pool.begin().await.unwrap();
-        sqlx::query("set local lock_timeout = '200ms'")
-            .execute(&mut *erasure)
-            .await
-            .unwrap();
-        let locked = sqlx::query("select pg_advisory_xact_lock(hashtext('bosco.people_import'))")
-            .execute(&mut *erasure)
-            .await;
-        erasure.rollback().await.unwrap();
+        while !someone_waits_on_the_lock(&pool).await {
+            assert!(
+                !erasure.is_finished(),
+                "the erasure went past its checks while an export of the person ran"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        // Under the 5 s people-lock wait: the waiting erasure holds off no other people write.
+        let other = fixture.person(Actor::Other).0;
+        let created = tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            access::create_managed_person(&pool, other, "Someone", "someone@example.test"),
+        )
+        .await;
         release.send(()).unwrap();
         assert!(export.await.unwrap().is_ok(), "the export completes");
-        let code = locked.err().and_then(|error| {
-            error
-                .as_database_error()
-                .and_then(|db| db.code().map(|code| code.into_owned()))
-        });
-        assert_eq!(
-            code.as_deref(),
-            Some("55P03"),
-            "the erasure cannot take the people lock while an export runs"
+        assert!(
+            erasure.await.unwrap().is_ok(),
+            "the erasure goes on once the export ends"
+        );
+        assert!(
+            matches!(created, Ok(Ok(_))),
+            "creating someone else does not wait for the waiting erasure"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_export_holds_off_no_people_write_about_someone_else() {
+    with_migrated_pool(|pool| async move {
+        let _slots = HOLDS_AN_EXPORT.lock().await;
+        let fixture = build_fixture(&pool).await;
+        let (release, export) = export_held_in_modules(&pool, &fixture).await;
+        let other = fixture.person(Actor::Other).0;
+        // Under the 5 s people-lock wait: a write queued behind the export would run past it.
+        let quick = std::time::Duration::from_secs(2);
+        let created = tokio::time::timeout(
+            quick,
+            access::create_managed_person(&pool, other, "Someone", "someone@example.test"),
+        )
+        .await;
+        let (_, newcomer) = tokio::time::timeout(quick, sign_in(&pool, "newcomer"))
+            .await
+            .expect("a first sign-in does not wait for the export");
+        let newcomer = newcomer.person.unwrap();
+        let erased = tokio::time::timeout(
+            quick,
+            begin_person_erasure(&pool, newcomer, Eraser::Manager(newcomer)),
+        )
+        .await;
+        release.send(()).unwrap();
+        assert!(export.await.unwrap().is_ok(), "the export completes");
+        assert!(
+            matches!(created, Ok(Ok(_))),
+            "creating someone else does not wait for the export"
+        );
+        assert!(
+            matches!(erased, Ok(Ok(_))),
+            "erasing someone the export does not show does not wait for it"
         );
     })
     .await;
@@ -262,6 +339,7 @@ async fn an_erasure_waits_for_an_export_in_progress() {
 #[tokio::test]
 async fn exports_run_side_by_side() {
     with_migrated_pool(|pool| async move {
+        let _slots = HOLDS_AN_EXPORT.lock().await;
         let fixture = build_fixture(&pool).await;
         let first = subject(&pool, &fixture, Actor::Current, fixture.target).await;
         let second = subject(&pool, &fixture, Actor::Current, fixture.target).await;

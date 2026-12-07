@@ -100,9 +100,9 @@ async fn module_sections(
         (status = 404, description = "No such person among the people you manage."),
         (
             status = 503,
-            description = "An erasure or another people write is in progress (code \
-                people_writes_busy), or two exports already run (code exports_busy). Retry \
-                after Retry-After seconds.",
+            description = "An erasure of this person, of one of their managers past or \
+                present, or of yourself is in progress (code people_writes_busy), or two \
+                exports already run (code exports_busy). Retry after Retry-After seconds.",
             headers(("Retry-After" = inline(RetryAfterSeconds), description = "Seconds to wait before retrying.")),
         ),
     ),

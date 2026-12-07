@@ -108,13 +108,25 @@ Each export appends an audit row `export` (actor the manager, subject the
 person) before the file is sent. Not done yet: job rows in the
 export.
 
-The export holds the people-writes lock shared for its whole run (core
-snapshot, module hooks, audit row), so it never returns core rows with
-module sections already erased: it waits for a running erasure, and
-erasures and other people writes wait for exports; exports run side by
-side, at most two at once per API process (each instance runs two). No
-people lock within 5 s: 503 `people_writes_busy` with `Retry-After`; no
-slot within 5 s: 503 `exports_busy` with `Retry-After: 5`. The module step
+The export holds shared per-person erasure locks (advisory,
+transaction-scoped, own key space) for its whole run (core snapshot, module
+hooks, audit row) on the exported person, the exporting manager and every
+manager in the person's attachment history (past and present), taken in id
+order. Previous managers are included because their erasure removes or
+moves rows the export shows (1:1s and notes of previous managers, surveys
+they sent). An erasure (manager, self, retention purge: all through
+`begin_person_erasure`) takes the erased person's lock exclusive first,
+then the install-wide people-writes lock (fixed order), each waiting 5 s at
+most: 503 `people_writes_busy` with `Retry-After`. Effect: exports never
+block other people writes (CSV import, handover, first sign-in, erasure of
+anyone the export does not show); only an erasure of a person the export
+shows waits for it, and an export waits for such an erasure; a waiting
+erasure does not hold off other people writes. Known limit: a manager
+attached to the person after the export reads the history is not locked
+(needs handover to them, their rows, handover away and erasure during the
+export): the export then shows their attachment without their rows.
+Exports run side by side, at most two at once per API process (each
+instance runs two); no slot within 5 s: 503 `exports_busy` with `Retry-After: 5`. The module step
 is bounded to 30 s (`MODULE_ERASE_TIMEOUT`): past it, a plain 500 (generic
 body; `module_export_timeout` is only logged), no audit row. Export hooks are read only (no `hold_manager`, no `enqueue`).
 
