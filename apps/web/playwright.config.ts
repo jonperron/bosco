@@ -11,13 +11,15 @@ if (existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv);
 }
 
-// shortcut: fixed ports (override with E2E_PORT; Google mode uses the next one); the servers fail
-// fast if one is taken.
+// shortcut: fixed ports (override with E2E_PORT; Google mode uses the next one, the erase spec
+// the one after); the servers fail fast if one is taken.
 const port = Number(process.env['E2E_PORT'] ?? 4310);
 const googlePort = port + 1;
+const erasePort = port + 2;
 const onCi = process.env['CI'] !== undefined;
 // Local mode (the default) listens on 127.0.0.1 only and accepts only that origin.
 const localUrl = `http://127.0.0.1:${port}`;
+const eraseUrl = `http://127.0.0.1:${erasePort}`;
 const googleUrl = `http://localhost:${googlePort}`;
 // A fixed test master key, outside the repo: the e2e database keeps the manager key across runs,
 // so every run must unwrap it with the same master key.
@@ -71,11 +73,12 @@ export default defineConfig({
     },
     {
       // Erasing a person while another worker's home page loads 1:1s per person answers that
-      // person's request 404 there: the erase runs once the other local specs are done.
+      // person's request 404 there: the erase runs once the other local specs are done. Its own
+      // server, so the local specs' writes do not spend its per-manager write limit (60/min).
       name: 'local-erase',
       testMatch: 'people-export.spec.ts',
       dependencies: ['local'],
-      use: { ...devices['Desktop Chrome'], baseURL: localUrl },
+      use: { ...devices['Desktop Chrome'], baseURL: eraseUrl },
     },
     {
       name: 'google',
@@ -85,6 +88,12 @@ export default defineConfig({
   ],
   webServer: [
     { command: apiCommand, url: `${localUrl}/api/health`, env: local, reuseExistingServer: false },
+    {
+      command: apiCommand,
+      url: `${eraseUrl}/api/health`,
+      env: { ...local, PORT: String(erasePort) },
+      reuseExistingServer: false,
+    },
     {
       command: apiCommand,
       url: `${googleUrl}/api/health`,
