@@ -1,6 +1,7 @@
 //! The people-writes lock: one advisory lock every people writer takes.
 
 use sqlx::{PgConnection, Postgres, Transaction};
+use uuid::Uuid;
 
 use crate::DriverError;
 use crate::migrate::LOCK_NOT_AVAILABLE;
@@ -52,6 +53,56 @@ pub(crate) async fn share_people_lock(
         .execute(connection)
         .await
         .map_err(busy_or_query)?;
+    Ok(())
+}
+
+/// The per-person erasure lock, exclusive, until `tx` ends: an erasure takes it on the erased
+/// person before the people-writes lock (always in that order: no one holding the people-writes
+/// lock waits for a person lock), so it waits for every export that shows the person
+/// ([`share_person_locks`]) without stalling other people writes, 5 s at most
+/// ([`PeopleLockError::Busy`]).
+pub(crate) async fn lock_person_erasure(
+    tx: &mut Transaction<'_, Postgres>,
+    person_id: Uuid,
+) -> Result<(), PeopleLockError> {
+    let conn: &mut PgConnection = tx;
+    sqlx::query("set local lock_timeout = '5s'")
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query(
+        "select pg_advisory_xact_lock(hashtext('bosco.person_erasure'), hashtext($1::text))",
+    )
+    .bind(person_id)
+    .execute(&mut *conn)
+    .await
+    .map_err(busy_or_query)?;
+    sqlx::query("set local lock_timeout = default")
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
+/// The per-person erasure locks of `people` in shared mode, in id order, on `connection` until
+/// its transaction ends: their erasures wait, nothing else does. The two-key form is a key
+/// space of its own, apart from the one-key people-writes lock; two ids hashing alike only make
+/// an erasure wait needlessly. The wait is bounded by the caller's `lock_timeout`.
+pub(crate) async fn share_person_locks(
+    connection: &mut PgConnection,
+    people: &[Uuid],
+) -> Result<(), PeopleLockError> {
+    let mut sorted = people.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    for person_id in sorted {
+        sqlx::query(
+            "select pg_advisory_xact_lock_shared(hashtext('bosco.person_erasure'), \
+             hashtext($1::text))",
+        )
+        .bind(person_id)
+        .execute(&mut *connection)
+        .await
+        .map_err(busy_or_query)?;
+    }
     Ok(())
 }
 

@@ -8280,7 +8280,7 @@
             "description": "Encryption is not configured: set BOSCO_MASTER_KEY_FILE."
           },
           "503": {
-            "description": "A module could not erase its data; nothing of the core was deleted. Retry the erasure. Code erasure_incomplete. Or another people write is in progress: code people_writes_busy, retry after Retry-After seconds.",
+            "description": "A module could not erase its data; nothing of the core was deleted. Retry the erasure. Code erasure_incomplete. Or another people write, or a GDPR export showing this person, is in progress: code people_writes_busy, retry after Retry-After seconds.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying.",
@@ -8466,7 +8466,7 @@
             "description": "No such person among the people you manage."
           },
           "503": {
-            "description": "An erasure or another people write is in progress (code people_writes_busy), or two exports already run (code exports_busy). Retry after Retry-After seconds.",
+            "description": "An erasure of this person, of one of their managers past or present, or of yourself is in progress (code people_writes_busy), or two exports already run (code exports_busy). Retry after Retry-After seconds.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying.",

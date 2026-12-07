@@ -79,8 +79,9 @@ pub struct EraseModules {
         (
             status = 503,
             description = "A module could not erase its data; nothing of the core was deleted. \
-                Retry the erasure. Code erasure_incomplete. Or another people write is in \
-                progress: code people_writes_busy, retry after Retry-After seconds.",
+                Retry the erasure. Code erasure_incomplete. Or another people write, or a \
+                GDPR export showing this person, is in progress: code people_writes_busy, retry \
+                after Retry-After seconds.",
             headers(("Retry-After" = inline(RetryAfterSeconds), description = "Seconds to wait before retrying.")),
         ),
     ),
