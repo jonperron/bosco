@@ -4,6 +4,8 @@ title: "Conventions: factory loop, worktrees and merging"
 description: Summary of how changes are made in Bosco by humans and agents, with links to the authoritative files for subagents, the quality loop, worktrees, commit messages, reviewer routing and merge rules.
 tags: [conventions, workflow, agents, git, review]
 sources:
+  - id: openwiki-source-a223d595ac448af9ecf5873f
+    resource: repo://.claude/agents/issue-driver.md
   - id: openwiki-source-2e250fd31a430ca08d8c2020
     resource: repo://.claude/factory/loop.md
   - id: openwiki-source-3b8afd6a09547a6a87c1516c
@@ -14,10 +16,10 @@ sources:
     resource: repo://.claude/rules/testing.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T14:41:10.814Z
+    at: 2026-12-08T06:32:38.689Z
 ---
 
 # Conventions: factory loop, worktrees and merging
@@ -92,6 +94,12 @@ ahead of the API and UI that use them.
 
 ## Merging
 
+- Who merges: every orchestrator merges the PRs it opened or drove (the
+  main session its own; an agent in `pr` mode, such as `issue-driver`,
+  `pr-consolidator`, `pr-rebaser` or `bot-review-responder`, the PR it was
+  given) instead of handing a ready PR back; only an auto-merge exception
+  goes to the user, and a PR another orchestrator owns is never merged.
+  Stacked PRs merge in order, the child retargeted to `main` first.
 - Merge only when every check on the head finished with SUCCESS, SKIPPED or
   NEUTRAL, no review thread is unanswered, the branch contains
   `origin/main` (fetched right before), and `mergeStateStatus` is neither

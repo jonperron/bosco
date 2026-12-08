@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:557953c50faf6d9886180980dba87288f4bb82a62229a98949acd696ac8c98dc",
+  "pageVersion": "sha256:54e1ea5da34b476aeaef99aca5f544b499926a7839ffb1be12827a568a4c3a81",
   "claims": [
     {
       "id": "claim_c4441129ad0148b98f4f7f9ce2b8f1aa",
       "statement": "main.tsx imports the i18n module and renders Root, given window.location.pathname, in StrictMode into #root, throwing if the element is missing.",
       "evidence": [
         {
-          "resource": "repo://apps/web/src/main.tsx#L1-L26",
-          "version": "repo-lines-v1:sha256:ae434f67ad433282b152e5be26500efee81321019da1bca9cf75a0afbd304e1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlODcyZGFlNjFmMDQ5OTNhZDY2ZTQ4MzgxZjczNzA2NjU0ZTQ0NDdlNjJjMTE4MDg5YWM1NmQ3MzYxZThlMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/src/main.tsx#L1-L28",
+          "version": "repo-lines-v1:sha256:d000bc183d45675c4459c33767a6b8f2fb4751ea991677f876396cc6fb2f5c57:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlODcyZGFlNjFmMDQ5OTNhZDY2ZTQ4MzgxZjczNzA2NjU0ZTQ0NDdlNjJjMTE4MDg5YWM1NmQ3MzYxZThlMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -124,17 +124,35 @@
     },
     {
       "id": "claim_60d67df7e628454eb24f5e740ba384c2",
-      "statement": "main.tsx imports the self-hosted Inter and Space Grotesk fonts and the app, rows, teams, tasks, surveys and budget stylesheets.",
+      "statement": "main.tsx imports the self-hosted Inter and Space Grotesk fonts and the app, rows, teams, tasks, surveys, budget, dora and feeds stylesheets.",
       "evidence": [
         {
-          "resource": "repo://apps/web/src/main.tsx#L4-L12",
-          "version": "repo-lines-v1:sha256:077101bf96f61f333cf9a954316bca1eda7d3b40f85e661c7c0ebd48092a143f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZkNTVmN2VkY2EyMzEwYWNlNmZkM2Y0Yjg4ODQzMGExNzIxMTcxMTg0OTI0NDEyNjM3OGUyNWQ1ZWExOGY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThiZTg4ZWRkZDczMmMzODg3MzA5NDRkYzZiMzYxYjU0MDkxNDc2NWFiMjU3NDE0NTk5MWRmNjczN2JhNmEwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjk4YmZmNmRmNzIwMGM5NWI5MDBlZTFlZjY5MTliYWYyMDNiNGNiYzU1YmEzMzZiNDA0Y2FmODc1YmY1MzNhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYwODgwYmZiOTZjZWFiNzYwNmRhNjQ4Y2I1ODE1YWU4NTFlZDExOWZjMGM4YjZmMDBlZTg0ZjMzMjFjYmQ0NiJ9"
+          "resource": "repo://apps/web/src/main.tsx#L4-L14",
+          "version": "repo-lines-v1:sha256:02dcd45c2ba1fc6fc7e516a148b04127620a8ee7adced83e94f193874e404006:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZDU1ZjdlZGNhMjMxMGFjZTZmZDNmNGI4ODg0MzBhMTcyMTE3MTE4NDkyNDQxMjYzNzhlMjVkNWVhMThmOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MTYxYzU4NzY0YWQ2YzIxMzkyYzBlYmQ4NGUwYWZhYjQyZjhkOGRhYjM3ZjI0N2NmOGYxNThiNWZlYWRiM2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5OGJmZjZkZjcyMDBjOTViOTAwZWUxZWY2OTE5YmFmMjAzYjRjYmM1NWJhMzM2YjQwNGNhZjg3NWJmNTMzYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmMDg4MGJmYjk2Y2VhYjc2MDZkYTY0OGNiNTgxNWFlODUxZWQxMTlmYzBjOGI2ZjAwZWU4NGYzMzIxY2JkNDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_191bcb22ae6343b4bbded52fb27a62c8",
+      "statement": "The #dora and #feeds pages exist only while their module is enabled: the home page falls back to Today when the module list says it is off, and the feeds module adds an unread items card to Today.",
+      "evidence": [
+        {
+          "resource": "repo://apps/web/src/current-page.ts#L1-L50",
+          "version": "repo-lines-v1:sha256:dadc03b7163afc1750c3f4b96c57f84bc71d43c7f83cf7bb7c07fcebe37cec6e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwOWU4NDA1OGU1ZDBlOWZkZDA3YjljMGViYjRmODBlYmU4Y2IwNWIwZWYwYmVjYmUzYWFlZGNiMWE4NmE5MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4NmFmODJjMDcyZTU5NjM0MDQxZDUwODhlZTEyYmRiMGEwMTYzOTc4NDA0MmRkNzlkMzc2MDJiNzZjNGI4Y2IifQ"
+        },
+        {
+          "resource": "repo://apps/web/src/home-page.tsx#L141-L160",
+          "version": "repo-lines-v1:sha256:fd784fdf2a10ec2ac6ea6f1b1b54a495be2a5fd2513a8660cafe06563f1e3623:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZDdiNjcxNDM4YWNhZDc1MWQ1MDNkMWE0ZTU3ZmFhZTJlMWYxNDQ5MDNkY2IyZGQ4YzdmMGQ0MDFlMGNlYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNDAyNjg1ZGEwOGMxYmYwNDBjYjhhM2E4OGM0OWUxN2Q3NWEyNzYxMzdkZmU4NmE3OWFiYzFmYzI0MDc5OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3MjEzZWFkNDk3NThiODA4NDJjMWQwYjdmNTFjYzlkMTljZmUzZTA4ZjVjYTc3YmIzNDYwNGI0ZGQxNzA1MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxNzg2ZDk0Y2ZmOTJlY2VmOWQ4NTVmYzE4ZWI0ZWJiZDE4NTQwNDhlODFiY2JhMjI5MDM5MzQxOGY3YzJjMGQifQ"
+        },
+        {
+          "resource": "repo://apps/web/src/home-page.tsx#L208-L240",
+          "version": "repo-lines-v1:sha256:be169e1cd959bddc627d524add4373eb68926b96549b264097443c759c4cafee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4YjkyZmYzOWM4YTFlZDAzMTQwNjlmMDc0OGQ2OWZlNDYxNzVmMTc2NTc2YTdhZmQxODc1NGJjMzgyYWYzODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZmJlYTE0MTM0ODkyMTVhODFjNTM2NjU5M2U1ODdlYjBhZjczNjM1ZGJkNzIwMGU1ZTc3MzlkY2E0OTg5OTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwY2I5MjM0YmY5NzdiODdkZmE3MDkyN2FkYTE0MzkzNjBlY2U1Mjg2MGI4MGEwNzc1OTkyNTY3YjMxZDViOGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiNWIxNTcxYzdkOGFhZjgwYThiNTc1MzE2ZjkwNjA2MjFiYjNjN2Q2OTllNjRhOGQxN2RkYjFjNTEwY2UzZDQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T06:32:38.689Z"
   }
 }

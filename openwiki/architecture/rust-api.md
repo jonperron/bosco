@@ -47,10 +47,10 @@ sources:
     resource: repo://Dockerfile
   - id: openwiki-source-0b2fbb001bfce963be344f52
     resource: repo://docs/install.en.md
-generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T06:32:38.689Z
 ---
 
 
@@ -81,7 +81,7 @@ each. `serve` also runs the job runner and the daily retention purge (R6 step 3,
 | --- | --- | --- |
 | `src/main.rs` | Composition root: reads `.env` and the process environment, builds the app, listens, stops on Ctrl-C or SIGTERM | `src/main.ts` |
 | `src/config.rs` | `ENV_KEYS`, `GOOGLE_KEYS`, `validate_env`, `load_env_from` | `src/config/env.ts` |
-| `src/app.rs` | Router, security headers, web distribution and SPA fallback, Nest-style 404 | `src/app.factory.ts`, `src/config/web-dist.ts` |
+| `src/app.rs` | Router, security headers, web distribution and SPA fallback, Nest-style 404; `build_app`, plus `build_app_with_fetcher` (tests: a loopback-allowing feed fetcher for the modules' `fetch` right) and `build_app_with_services` (the job runner's services) | `src/app.factory.ts`, `src/config/web-dist.ts` |
 | `src/health.rs` | `GET /api/health` and its schema | `src/health/` |
 | `src/logging.rs` | Log levels | `logger: ['error', 'warn', 'log']` in `createApp` |
 | `src/error.rs` | `ApiError`: Nest's statuses and bodies, one exhaustive `IntoResponse` match | Nest's built-in exceptions |

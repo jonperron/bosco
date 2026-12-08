@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f173b9eb44d4bda79e948595b0711347c7f341676b1c8fc8612997ca826d41a4",
+  "pageVersion": "sha256:ca6c614ef5bbdc077360023d15d671bcb9765df3e970a503c0203df7aa7953c3",
   "claims": [
     {
       "id": "claim_7bc7ef94c3ab4bc1ab16086649d9bb98",
-      "statement": "The server compiles in the career, example-notes, surveys, tasks and budget modules, which BOSCO_MODULES enables.",
+      "statement": "The server compiles in the career, example-notes, surveys, tasks, budget, dora and feeds modules, which BOSCO_MODULES enables.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/modules.rs#L23-L32",
-          "version": "repo-lines-v1:sha256:8a4b758cac440670b8ea1c42dc448ee05189a7824c21e5f6266ee8c2bf47684f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWYzNGUxZDMyYWM5MmU3ODE4NjQ5ZGExMWUxMTE4YTBkOTNmZDlhZWQ0ZDJjODgyZmVkODA2ZjY4MzEyNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZjY3OTAxOGQ4ZjllZTFkYThjM2MyNWI0YWYxMmUwNjljYTgxNTFjNGNmM2ZlOTFhMDk4MGI5ZTNkYzlhYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwMDNmMDQ4OTY1NGIyMTk1MjhiMjY1MDAzNWViM2M1MzcyNTQ4MTExNGRjZWY1ZDg1NTVmYjlhZDU2MWQ0ZjIifQ"
+          "resource": "repo://crates/bosco-api/src/modules.rs#L23-L34",
+          "version": "repo-lines-v1:sha256:420741a38132f0f099ec98566f610866134739941dfaca6289fbe1b522d0f2c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWYzNGUxZDMyYWM5MmU3ODE4NjQ5ZGExMWUxMTE4YTBkOTNmZDlhZWQ0ZDJjODgyZmVkODA2ZjY4MzEyNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZjY3OTAxOGQ4ZjllZTFkYThjM2MyNWI0YWYxMmUwNjljYTgxNTFjNGNmM2ZlOTFhMDk4MGI5ZTNkYzlhYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwMDNmMDQ4OTY1NGIyMTk1MjhiMjY1MDAzNWViM2M1MzcyNTQ4MTExNGRjZWY1ZDg1NTVmYjlhZDU2MWQ0ZjIifQ"
         }
       ]
     },
@@ -109,6 +109,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T06:32:38.689Z"
   }
 }

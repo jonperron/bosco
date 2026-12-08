@@ -29,10 +29,10 @@ sources:
     resource: repo://release-please-config.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T06:32:38.689Z
 ---
 
 # Development workflow, CI and releases
@@ -82,14 +82,20 @@ edited inside an unrelated change.
 
 `pnpm test:e2e` makes turbo build the web app and the Rust binary
 (`@bosco/api-rs#build`), then Playwright (`apps/web/playwright.config.ts`)
-starts two `target/debug/bosco-api` servers on one database
+starts three `target/debug/bosco-api` servers on one database
 (`DATABASE_URL`, read from the root `.env` locally; the server migrates it
 at startup): local mode (the default) on `127.0.0.1:4310`
-(override with `E2E_PORT`), with `BOSCO_MODULES=career,tasks,surveys,budget` (and `SMTP_URL` to a loopback sink on `E2E_SMTP_PORT`, default 2525), and Google mode, with placeholder credentials,
-on `localhost` at the next port. It waits for `/api/health` on both and
+(override with `E2E_PORT`), with `BOSCO_MODULES=career,tasks,surveys,budget,dora,feeds` (and `SMTP_URL` to a loopback sink on `E2E_SMTP_PORT`, default 2525); a second local-mode server two ports up for the `local-erase` project; and Google mode, with placeholder credentials,
+on `localhost` at the next port. It waits for `/api/health` on each and
 drives Chromium against the app exactly as it ships: one process, real
 security headers. Every spec runs against the local-mode server except
-`e2e/google.spec.ts`. They check that:
+`e2e/google.spec.ts` and `e2e/people-export.spec.ts`: the erase spec runs
+in the `local-erase` project after the other local specs (an erase while
+another worker loads 1:1s would 404 there), on its own server so their
+writes do not spend its per-manager write limit. The page-problem fixture
+(`e2e/fixtures.ts`) fails a spec on any console or page error, except the
+expected 404 `placement_not_found` and the 422 the SSRF guard answers to
+the loopback feed `feeds.spec.ts` follows. They check that:
 
 - the home page loads in French and shows the API version from health;
 - switching to English updates the page and survives a reload;

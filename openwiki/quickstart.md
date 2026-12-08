@@ -22,10 +22,10 @@ sources:
     resource: repo://docs/install.en.md
   - id: openwiki-source-851a24a3325287ce3fe44e86
     resource: repo://packages/db/src/seed.ts
-generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T06:32:38.689Z
 ---
 
 # Quickstart
@@ -37,10 +37,12 @@ server with sign-in (local mode by default, Google Workspace opt-in), rights
 derived from manager attachments, people and team routes, per-manager
 encryption keys under an installation master key, and the module framework;
 a CI-checked OpenAPI contract and the typed client generated from it; and a
-bilingual (French / English) React + Vite interface served by the API. Five
-modules are compiled in, the `career`, `tasks`, `surveys` and `budget` product
-modules (see [Career](modules/career.md), [Tasks](modules/tasks.md),
-[Surveys](modules/surveys.md), [Budget](modules/budget.md)) and the
+bilingual (French / English) React + Vite interface served by the API. Seven
+modules are compiled in, the `career`, `tasks`, `surveys`, `budget`, `dora`
+and `feeds` product modules (see [Career](modules/career.md),
+[Tasks](modules/tasks.md), [Surveys](modules/surveys.md),
+[Budget](modules/budget.md), [DORA](modules/dora.md),
+[Feeds](modules/feeds.md)) and the
 `example-notes` example, and `BOSCO_MODULES` enables them.
 
 The server is the axum binary `bosco-api` under `crates/`; the Docker image

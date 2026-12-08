@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7219b28fe8bd67d077d7d33f6f735de37816501a67f66deb89c24848b2fb9545",
+  "pageVersion": "sha256:18cb986152af70c90a89db42480682b2b7abaf29bb075298af77cfb00b73b964",
   "claims": [
     {
       "id": "claim_d47692389a9f4cfea80f26092daf7938",
@@ -17,8 +17,8 @@
       "statement": "Unmatched requests answer Nest's 404 body with message 'Cannot <METHOD> <target>', error 'Not Found' and statusCode 404.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/app.rs#L255-L268",
-          "version": "repo-lines-v1:sha256:40e3d5132a2df3ee23e8b2d0410a92fcd009ca0a908e6bc45d1df9b0fd3a5be6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyZDkyMTVhOTNhZDVmZmVkYTZkOWYyNjg0MDgyNWRmMGNiYjYzNThkYjBjNGMyOThjMGJkMDNiMDdkN2Q2NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkNmE2ZWQyNjI5YTVlMjhmZWM2MTljNWU3ZjAzMDMwOWI5OGFmNzdkMzNlNzdhZmExZmQ0Nzc4MmUxMzFjNWYifQ"
+          "resource": "repo://crates/bosco-api/src/app.rs#L323-L335",
+          "version": "repo-lines-v1:sha256:90bbdcb2e523bf874fe9ce263d9a43304ba028bab2328a8dda255f3dc0770abc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyZDkyMTVhOTNhZDVmZmVkYTZkOWYyNjg0MDgyNWRmMGNiYjYzNThkYjBjNGMyOThjMGJkMDNiMDdkN2Q2NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhMWM4OGUzM2UyZTdlNjdmZjcxMjY1NzBlMWJjMjU4NGVlNjBiMWYzNjRlZWUwOTIyNTE1YmNhNjE3ZGU4NGIifQ"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "The router merges the health, auth, docs-json, GDPR, session, people, people import, manager key, modules and teams routes.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/app.rs#L115-L172",
-          "version": "repo-lines-v1:sha256:52f71920f36076a0abd2bbcc0800b92723fee8764725639ea646fab6e5cb5da2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNjNjMDMyYjhlZThmZjI1ZDAwMTVkMjhiOWQwNjY5YmEzMjhmYjQyM2IyOWZkMWNiYWJmM2U3ODZiM2ZlYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMGQ1MTY3YjFmMDhjMGM2MjI5NDFmYmE3ODE3MGNiYzMzYTE2MDhhYTAzMTU1Yzc3MGYwZmI1N2IzMGM4NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNjNhMjZmNDM0OWE5NWU3ZTc3Y2M3YTI5Y2JiZjUzODdlNThjZmIxZDc3NTRkY2RlNzVmNjc2ZDY0NDk0MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2NzY3MTRiNWJlYjk0NmY5MjVlMWY4ZjI3ZjE0Y2M0NmJjY2UxNTE0MjRiMGUyZDFlNmQ5NjFmNGFlZTIyNDYifQ"
+          "resource": "repo://crates/bosco-api/src/app.rs#L121-L183",
+          "version": "repo-lines-v1:sha256:afdf0978b265396b06e1014d611ddd9efda6d14266297977bcef4350dff33d07:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOTU1ZGVhZjA3OWIzN2FlOGE1NTQ4NzAwZmRmZTc3NGNjYzUyNDBiYmE4OGFhNDgxYmQ0MzA5NDBkMGEzMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwMTk2MjU1MzljMDNmOWZjMzMyMzc3MzQ4OTI3ZjJiZjMwZjZiY2IzNWUxOTRlNDE5YjY4YWE0ZDJhYzc2MzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmZjY5MjdiNmIzNTQyOTQ4YmRiNzY2OGJlNmQ4NTA5NTZmY2RiNGRhMzI3YjVhM2QwMjgyMDRjODhhOGU2NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0NWIwNWExZmZiODcxYjU0NGE2Zjk0OTgzNmZmYWY3YTY2M2EyMGFlNzQzYTQ5YjljMzZmNDQ5Yjc5MzkxNGIifQ"
         }
       ]
     },
@@ -125,14 +125,28 @@
       "statement": "The modules router also merges the public routes of modules with the public right and the ingest routes of modules with the ingest right.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/modules.rs#L186-L198",
-          "version": "repo-lines-v1:sha256:49da5463b25cbea5de2ab65654382ddb6bab07cb59b94218b34f73caf5b424c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmOWRlOTY4ZDJlOWQwM2IwYzdlNjEzMGFmM2QwZjQ5YjhmNGZkNjM0OGEyNTNiY2JkNDk4MTE1MmI4Y2RjZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YzAxYjExZWE5YjEzZmM4MmRhYzgwYjkzYzUwMjM4OWZkY2EwNmEzNDJlZmM2YTdlMjRhZWU5YjM1MWQxMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNWVmMGNjMGUxNmRkNWI0YWU4YzVlNWU4MDUyNDEwMjhlYTFlZTI4ZWIyOWU2NTQ2NDczYjJmN2MxZjAwZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiZTUxYjk3YjZjZjIxZjIwMzlkOGVkMWYzZjcyOWQ2NzdlMTAwZjRmZGU5MDMzN2ZjMjliOWQ0NGZhOWI2OTEifQ"
+          "resource": "repo://crates/bosco-api/src/modules.rs#L186-L200",
+          "version": "repo-lines-v1:sha256:638c8c49264670c6b4eb00b0f03be29267f576beffc0119fe74ecf23f67bfd73:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NGFiYzMxNDRkNDRkYTFjNDM4ZWUzM2VlMmYxMzVhZTQ3NzhhYWY4OTFjZDE3ZTYwOGI5YjMyNmM2ZWZkNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YzAxYjExZWE5YjEzZmM4MmRhYzgwYjkzYzUwMjM4OWZkY2EwNmEzNDJlZmM2YTdlMjRhZWU5YjM1MWQxMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwMzI3ZTE3MDM5OWM4MGY2NWNiMWZhODNkNDgxM2MyMzVkZTg5MmYzNGFiMTg0M2ViMzkyMjI5MDM3ZmJjNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiZTUxYjk3YjZjZjIxZjIwMzlkOGVkMWYzZjcyOWQ2NzdlMTAwZjRmZGU5MDMzN2ZjMjliOWQ0NGZhOWI2OTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc3155d3892b4dd7a1913741b1e5d6cb",
+      "statement": "build_app_with_fetcher builds the app with another FeedFetcher handed to the module services (ModuleServices::with_fetcher), so tests can serve feeds on loopback; the other builders keep the default fetcher.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/Cargo.toml#L47-L51",
+          "version": "repo-lines-v1:sha256:880044972b51718a29213d2fbb1fe4af63db38720d4bf3c1a392cf7c7da819b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY5OTJjMDVjNDgxNjQxMDAyOTRhMDM1MTU0ODNmZTgxNGFkMDAwNjVmNTVlYjhlNzAyZjhhZGNjZGI1ZWE4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJlNTRmNDBiOGE3MTY1ODNlYzJkMDdiYzgxZjFkOTg0MTMxNTZjOWNlNDFhYTMwNTNlZDFhNDdiYTk2MzUxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjM2NWJjYTNkMmEwNTVjMjdkMTJjOTBiOTlmOGVjNmI4MWVhY2U2ZTdhMzJhYjM5ODFhY2JkYWY0MDBiODI3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmM4ZWZmYWEwODJiMjgzNjk2ODkwY2NiZjIyYTAyNjViZjAyYWEyNmZiZTQ1NWJhYzNjNTliNGMwNjJmNTgyZiJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-api/src/app.rs#L106-L150",
+          "version": "repo-lines-v1:sha256:306ac88c75c28cc73aaed119c5a43b4e11714c088e565c185997a9ed578103ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMTZiMTJkNzc3ZDMyM2E2MjkxMGZjNThmMThkY2YzZjU3MGE5YWMxODY0MDU1ZTViYzI1ZWE2MjBmZDYyZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YzEzNTkwNjY1NjMyM2QxYzVlYTQxNjU0ZWU2NmFmYjU4NWFjZGNmYWVhY2ExMjFkNWUzMGJmMTkzZWVkZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5MDMyNzE0YzU5OWUyOTNiZDcwYzBiM2MyM2UzMGUzMDRhYmFhMWQyNWY0Y2JmM2FlZGM2Y2Y0MzdiYTkzYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkMWU1MzQ2ZmQ3ZDlkNjA5Y2MzYzMxNGFjNWIyNzBhNmYzMTBlMTg2ZmY1MGI0YzJjNDFhYjkwZGI3OWMyNTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T06:32:38.689Z"
   }
 }

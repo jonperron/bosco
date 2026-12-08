@@ -22,10 +22,10 @@ sources:
     resource: repo://packages/api-client/src/client.ts
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-12-05T14:41:10.814Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T06:32:38.689Z
 ---
 
 # OpenAPI contract flow
@@ -52,6 +52,10 @@ createApiClient(baseUrl)            (used by apps/web)
 
 `openapi::document` in `crates/bosco-api/src/openapi.rs` is the single place
 the document is built; a Rust module also mounts its own document there.
+It always nests every registered module under its mount point, whatever
+`BOSCO_MODULES` says: `career`, `example-notes`, `surveys` (plus its public
+part under `/api/public/modules/surveys`), `tasks`, `budget`, `dora` (plus
+its ingest part under `/api/ingest/modules/dora`) and `feeds`.
 The live `/api/docs-json` (when `API_DOCS_ENABLED=true`) and the committed
 file both come from it, so they cannot drift apart.
 

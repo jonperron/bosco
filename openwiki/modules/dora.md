@@ -3,18 +3,31 @@ type: specification
 title: DORA module - functional and data specification
 description: DORA delivery metrics per owned team, pushed by CI with per-team bearer tokens. Routes under /api/modules/dora and /api/ingest/modules/dora, validation, metric rules, GDPR.
 tags: [module, dora, ingest, gdpr, specification]
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-08T06:32:38.689Z
 sources:
-  - id: dora-source-lib
-    resource: repo://modules/dora/src/lib.rs
-  - id: dora-source-ingest
+  - id: openwiki-source-cf24c852d07c03900f7ed640
+    resource: repo://apps/web/src/dora/dora-panel.tsx
+  - id: openwiki-source-d0e2f4b85a8812e20efec568
+    resource: repo://apps/web/src/dora/tokens-panel.tsx
+  - id: openwiki-source-e43f741e6302b21b81a65f17
+    resource: repo://apps/web/test/dora.test.tsx
+  - id: openwiki-source-04d5fd41f809b7813a44b758
+    resource: repo://crates/bosco-api/tests/dora/main.rs
+  - id: openwiki-source-2001051d310773ebb6c3fc38
+    resource: repo://modules/dora/migrations/0000_dora.sql
+  - id: openwiki-source-de6d76e1633932ede9dccbe7
+    resource: repo://modules/dora/src/common.rs
+  - id: openwiki-source-72805dde504a1fd01b9abd1b
     resource: repo://modules/dora/src/ingest.rs
-  - id: dora-source-metrics
+  - id: openwiki-source-4e9a8114d17515317f90821b
+    resource: repo://modules/dora/src/lib.rs
+  - id: openwiki-source-2e6a436eef14b80a4249de82
     resource: repo://modules/dora/src/metrics.rs
-  - id: dora-source-tokens
+  - id: openwiki-source-11c52fc2601955fa82c916ae
     resource: repo://modules/dora/src/tokens.rs
-  - id: dora-source-tests
-    resource: repo://crates/bosco-api/tests/dora
-generated: { by: "claude-code", at: "2026-12-06T00:00:00.000Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 ---
 
 # DORA module
@@ -42,6 +55,23 @@ User guide: `docs/dora.en.md` and `docs/dora.fr.md`. Enabled with
   `committedAt` at most `deployedAt`). Incident: `externalId`, `service`,
   `startedAt`, optional `resolvedAt` (not before `startedAt`), optional `url`.
 
+## Mechanisms
+
+- Ingest authorization (`ingest::authorize`): one bounded transaction runs
+  `update ingest_token set last_used_at = now() where token_hash = $1`
+  with the hash the core passed as `IngestBearer`, holding the token row
+  for the write. A concurrent revocation or erasure waits for it; one that
+  committed first leaves no row, answered 401 like an unknown token.
+- Revoking deletes the token row; `ingest_token.token_hash` is a unique
+  32-byte column (SHA-256), the raw token is never stored.
+- Upserts use `on conflict (team_id, external_id) do update`; the schema
+  has unique (`team_id`, `external_id`) constraints on `deployment` and
+  `incident`, and a deployment's `change` rows are replaced with it.
+- Session writes (`common::begin_write`) hold the manager through
+  `CoreContract::hold_manager`: an erased manager answers 401
+  `manager_gone`, a people write holding the lock answers 503
+  `people_writes_busy` with `Retry-After`.
+
 ## Metrics
 
 `GET overview?team&from&to`: dates `YYYY-MM-DD` UTC, both included, default the
@@ -65,8 +95,7 @@ their teams. No retention purge in v1 (`purge: false`).
 ## Not in v1
 
 Pulling from GitHub or GitLab, performance tiers, per-service breakdown,
-charts, alerts, retention purge, non-production environments. An
-`openwiki --update` would add the claims.
+charts, alerts, retention purge, non-production environments.
 
 ## Web page
 

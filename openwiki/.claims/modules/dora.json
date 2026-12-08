@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5815b4d0581a06e0f46f68e506501bd9e42fb3ef02d8cef01bf28eb3aae8c008",
+  "claims": [
+    {
+      "id": "claim_c86233cce7d940be8e617f56ad8bf0e0",
+      "statement": "The dora manifest asks only the people:read and ingest rights, uses the module_dora schema and declares no retention purge (purge: false).",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/src/lib.rs#L20-L40",
+          "version": "repo-lines-v1:sha256:c2ef659f45632272519b687504caa10ec17d1810fcea2a4cef1a1b39ed0090fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYzhmNDIwOTI3YjQwM2M3NGUwMjk0Mzc4OGM1OTRkYzY3YWE0ODU0YWRhMmM4MzYxYTUzMmQzYzJmNTFiZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MGRiZDYwZjYyMzNkN2EyMmU5ZTc2NzUxZjMyZTcyNzg5OTU4NTMxMjZlMTI1NGI2NzQ2MGM0YzdkOWFjYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwZWJkZDk3NDA2MTMwNWM4NjdjMTcyNDdkYWY3YWQ0NjJkYWM0OTFlOTg3YTk3OTEyNjkwNGQwYzQyNzYyZTYifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/lib.rs#L99-L103",
+          "version": "repo-lines-v1:sha256:865475aae9a74877f8d3958321c74856d18295bb53d3ee26993aaac3d8b79442:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJiNWVkZjU5NDljZmVhNjc4MjJjZjY5MTEzMjM2M2Q2OGQ2ZjFlMTY5ZjVlMGQ0ZjdjMTRlNWZhMWU2ZDRlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFmZTg3YTM4MzlhYjQ3MTFiYTdjNzk4NDY0NTRiN2Q5N2Y0MmZhMzllNmYwMmFiMDQ4MjdmYzExODA4N2EzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDllYzNiM2ZjOWNlZGYwODIwNGJjYzRhZTBhNWYxMzBjOGQ4MTNiODE1NDRlZDQ0ZWFhYmNhMDg4MTM5ODYzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWE3MzhkNWRhNTQwNmM3YjllNDJlOGIxYmM2ZmY4NjM5NjY0NDE0NDNlMjBhZjUwYjE5MDZiOTRhMWFiMzIxYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e287d7d77744d6b9d1a74651242f456",
+      "statement": "CI writes through POST /deployments and POST /incidents on the ingest router, each answering 204 after an upsert on (team_id, external_id); a deployment's change rows are deleted and reinserted with it.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/migrations/0000_dora.sql#L23-L66",
+          "version": "repo-lines-v1:sha256:df1972ce9cb7420daebabb25bb25f0c13b973eeb1f0a04c7c64b57ebaf0a61c6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZTZmNzhmYjcwZDliY2EyMmY4ODQzZTRlZWE2YmMwNmQ2OTY5MjNjMjE1YTNjMWIwYTFmODg5MDc4N2UyNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyODEwOTk5MDQ2ZGViMTJlZDg5MTRhZWIzMDNjOTgyNTM3MTgxMDEzYzk3N2NhMjQ5OTYyMDY5ZDMyZjVlNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2NzIyNDIwNDYwMWM3MzJjMzY1NTc5NjEyNzcxNGFiZmMwYWZjZGQ2ZTA0Y2U4NzU3MDkzNTU0ODMzYzJmZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiZDE5M2NjZWNmZmVhNjk3MzMzYWY3ODdhNjU2YmQ5YmMyZjMyZTQzM2JlMmMwZjAxOWRmOWM4ODM1ZmQ1NWUifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/ingest.rs#L235-L273",
+          "version": "repo-lines-v1:sha256:3252ffb0749c1ef58f27599dbca9e461936be4346ddb7a0c0340b219f0ff58f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYjg3YzE3ZTUzZGVhNmI5ZDA3MDExZGEzNWE2NmExZGQ5NzJhYTNmZDhjM2U0YjMzZWIxMTIwOWViNzY0Y2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmNzI4OGZlMmZkZmViYzRmYjhkY2NlNWY5MDNmNjNiYmQxMTQ5NjcxODBjN2RhNzJjMDEwMWIwNmU2MmQyMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MDI1ZmJhZThmYmNmOWEyYzY0MzAzZThlZTk4ZmQ1NTJjZjZlMDE3MzM3YjFjMzE2YjA0NDlkZWIyZDRjNTIifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/ingest.rs#L308-L327",
+          "version": "repo-lines-v1:sha256:24ad2da578f079ff72e889c0a3645a79b2b34d7f3cf6b76e555f5bc7fa3a0a3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYjg3YzE3ZTUzZGVhNmI5ZDA3MDExZGEzNWE2NmExZGQ5NzJhYTNmZDhjM2U0YjMzZWIxMTIwOWViNzY0Y2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxMGVhMWRkN2MxYTIyNTZkM2I5YjM0ZWVjYzFkMWI3NzYxYTFkNzcxZTNkZGMyODZjZDEwNTY1M2U1NzdhNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/ingest.rs#L46-L50",
+          "version": "repo-lines-v1:sha256:4c8f25656922025d1474427fc51746d04607addde058469509b1049a8af89e6d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRjMTZhY2I0YThkNmQ5YjVhZjI3NzYxOTJmNjJmNzA5MzA2Mzg4NjVlZTk2NmVlYzQwNDQ3ZWZiMGE2Y2IxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJkMjY2YjI5N2RiMmQwZGMyZTZjOGVjOWQxYWUzN2U1NjFiNDg5NWNlNGExNDNmMWU5MDk5ZDAwYmE4OWZmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjdhM2E2YTFmOTE5NmU2NmU4MGQxY2E2OTI3MTEwYmQ1ZTNjZjY2NjA2NTg4MGE4NDFlZGQwMWMzMWQ0OTg1ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_119e20e454f84c46adcbc60e9010a4cd",
+      "statement": "An ingest request is authorized by updating last_used_at on the ingest_token row whose hash is the core-provided IngestBearer, in a transaction that holds that row; no row (unknown, revoked or erased) answers 401.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/src/ingest.rs#L170-L191",
+          "version": "repo-lines-v1:sha256:e9ba813d8223d1dbda2d74b1406b99949f77b4383983a4ad179bcbfc911cabfe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwMDY0ZDk3NjU2ZDU3NWY4YmFiZTQyNDc5MDQ2MjliM2Q3ZmEwNjEwYzU1OGM0ZDkyZTgzYjAwYjlkZDE3NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlYjk4MGI3NTRmNGEwYWJmZmEzNzJmYThkZjM2MmJhNzRjOGVjMzgwMDAyNmVkZjBlNmY0MjI5OWJiNzViNzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_afa981f3cac443cfa41a83419bd0b0c3",
+      "statement": "Ingest tokens are stored only as a unique 32-byte hash; creating one answers 201 with the token once and Cache-Control: no-store, and revoking deletes the row, limited to the manager's teams.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/migrations/0000_dora.sql#L6-L16",
+          "version": "repo-lines-v1:sha256:24bbd9ec0a45f8df9dc881e2734c017bc2f957d9a8b5cf46f46c6d87a0ecf479:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMWMzNzMwMDlmZTc5MWMyYWVlNGIzZmZkM2U4MDAwZjdmYmRmNDBlOTVmNGEyZTI0MGJjYWFjMjcwNWY4MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhNDNlMGQwNWIwYmEyMDU4ZjlmZjE1ODcwYjQzOTNlYmU1YzI1MjQ5NmEwNmI4ZjVkYWI5OTJhNTcwOTk3ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NjRjNTEzMmU2OTlkM2E2NDNmNDY3MzUzNjBhYmI5ZjZlYjIxYTUxZTk3ODYyYTFkM2ZhY2JkMjM2YjhmMzkifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/tokens.rs#L135-L145",
+          "version": "repo-lines-v1:sha256:40d99c6b176f9e49e3c86724cba73ed286bbdb9239d789b7a5c48c3775fb0e31:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyMmU2YmQ5ZDIxYTc0MmFjYTAyM2JhYTBmYmQ5MTYyNjQ3MjgxZmUxOGJkYzMzYjg1YjMzOTM1ZDQ2ZTUyMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmOWZmMzk2ZjIyZTk4YmM2MWRiNGVjYmQxNTIyYTAzYmY4ODY0N2FhZTk3OTVlOGZhODk3MjFmZTRhMWJjNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhNzgwY2UyOWEwODZiYjkzZWEyMTEwMTU3ZjJhMjAwNDY0NGFmOTU1YWZjMTU0MjgwMjRkYWEwMGRlMTc4YTAifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/tokens.rs#L210-L226",
+          "version": "repo-lines-v1:sha256:f1ee5b84c172f094e2b23357efc53aa730fd0983d40cc46870df6917b44f7d67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZjE1OTY2ODdkOWYzMDFlMWFkYmQ5MTgzZTAxMDAzYjk5NDYzOGQ5YjBlYzY3ODg2NmM3NjBkNzllMWE0YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYjg3YzE3ZTUzZGVhNmI5ZDA3MDExZGEzNWE2NmExZGQ5NzJhYTNmZDhjM2U0YjMzZWIxMTIwOWViNzY0Y2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0YjM0YTE2MTcyYzgwZDVhYWM3N2QxNmZhOTIzYjcyOTEwZTVmOTAwNmM1NjdjYTM5YmM0NzUwZjYzMDYxMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViNjMzZDQ2YjcxZmQ3ZjA1NzZkZTAyMWU4M2FkYTczMjM2NGExOWU3MGNlNmQ5NDVkYmYxODEzN2VmZmYzYTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8d0303a01ecf4e67847850c36d2a3047",
+      "statement": "Request bodies deny unknown fields, so a payload carrying a person field such as author is refused with 400; URLs must be https links of at most 2000 printable ASCII characters.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/src/ingest.rs#L53-L160",
+          "version": "repo-lines-v1:sha256:3cc8ae9b157c7c0e0ba9cc29b1e26fc07d9481fe59f9b9f240601af00c9f7f77:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyMTE2M2I0MmMwM2U1NjVhMDQ2NjBkNmZjMTUzNDMzZmFkNTExNWExOTY0NjU2N2FiNDk4OTYyYWJkNzJjZThiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMDliNzQwZGVmNzRmODNkYzgzNjhjYmQzOGNlMDgwZDE5N2M3ZWFlNWRkYmIxNjc1YjQ2Njk2ZDUwY2E4ZTBkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwNjMwMTI0YjYxMmI1YzhhODE4YjBlYmU0M2U5ZmI3NTc5NjgxNGZhOGE4N2Y1YjZlZTgzZThjMTNjYzI0YjExIn0"
+        },
+        {
+          "resource": "repo://modules/dora/src/tokens.rs#L28-L35",
+          "version": "repo-lines-v1:sha256:b93aa6fd6336dead37a71d412ee911f99bcbca60d12324849e9c0f9a1954279f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWExNTc2N2IxNmM3YTAxYTI0ZGYwMDQzZjJjZWNkMGQ3ODlhZGQ5MjA0YWU0M2NjNjlmNzQ3ZmNiY2JjOGM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE0ODcxYmU5N2U5ZjQwZWY2NzY3MTU5MmY1ZmM1OWZmNTM3YzgxZjA3MGJlZjYxMzE1MGM2MTBjMjA1YTgxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2YxMjgwZTEyNGM5ZDUxY2I4ZGZkMjlmNmYyYzNlNjcxNTcyNGU3YzZmMjU4OTViOTRjNjQ2Njk1NWFjOGRkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDI1NTM4Yjk2NGE0NzViNTY4YTgyODhiOWJkOTY2NzViZWZlOTczNTBlYTRjOGQ2NGRjYjQyMTcxMmJkYzkxNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab1faa2275804424aaad80143829babc",
+      "statement": "Metric periods are UTC dates, both included, defaulting to the last 28 days and spanning at most 366 days; medians are computed by Postgres percentile_cont and drill-down lists stop at 500 rows.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/src/common.rs#L110-L133",
+          "version": "repo-lines-v1:sha256:81ea1789c8bbca5df583ef20ed15041fd872712fcf0937d62fcbcc26abd71057:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NTYzYjU0MDExODVjYTA3MzUwM2RhOTNkNzg5NDdjMmM1NjRkMmIzYzAzYTIxNjFiMDA4ZjkwZmIzMDZmMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5MzQ3ZDZiYTk0ZDFiYjM1MTg0NzkxNmU4Y2RhYjIwNTFjOGM0YzcwNTBlZDZjYWM2MDA1YzllZmNkYTAyZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2NjkyZWI5MmUyODYwYjMzYjdhYWUxMDdkOWMzOTQ3MmQ0MmRjNzg0Y2YwN2E3ZGQzODgyNjhkY2E5ODgzNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExMmEyYzM0NmFjNTRhODg3NDYyMjJiZWZhOWVhZDRjM2M2OGMwNTA3MGM1ZDZiMTUwYzIyZTdhZDZkZGQxNWYifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/common.rs#L20-L21",
+          "version": "repo-lines-v1:sha256:7fe5c89b1deda6fa4605da314780b9b7517761eefea0f155acd4f0c336c2cf56:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2VjN2MwMDgxODVlMmUxZjRmYTNjYzI1NDVjOTdkZjc5NzU1NDJkOTgzZmZkNDgwYmNjYmE2Y2ZlMmNhYTYxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA4MDgwNzBlMDc1NzU1OTk5ZTNhMDc4Nzk3ODIxY2E3YzAzZjcyNTc5OWM4ZDc3NjhjODVlZTNlMmQ5NmFlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU3ZjM0ZjUyNTgxNTYyNzE5ZDg1M2IyM2Q0N2ZiZDE3ZGM0NDdmNzMxMTczNTJhZWRkOWFiODExOGE1N2FjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFiODEzM2YyMjdhZjBkOTQxNDllMTliNjliYTBjMzI5MjQ5ZTYwMjY3ZDc4YzQ2OWVhZTAxZjBlZGM4ZWRlNyJ9"
+        },
+        {
+          "resource": "repo://modules/dora/src/metrics.rs#L1-L47",
+          "version": "repo-lines-v1:sha256:8e00de6813577e808b06eeb8e91d1b21bec24a7d8f571d9fc107bfe32c376a3a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjZGUwOGI4ODc5YTgzM2NlZDk4MzNmNTc2ZjYzMjg0MzhiMTc0MWJhMGQxYjRlMjVlNzI5NTA5ZDJmY2FiYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNDA1ZmMxZjFlNWJkMGQwYWQ4OWQ5MjRjZGIyMzA4N2MwMDlmMmZhN2FkYTg4OWQyODI3NjgwMWI0MGI5YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzNmUxZWIxMWY3MGQ0NWNhYjc5ZDY1ODFjNmJjY2FiNDk2MTNkMWI1ZTYxZDFhYTllM2RjODdmMzM4OWVlZGQifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/metrics.rs#L150-L160",
+          "version": "repo-lines-v1:sha256:c3d3cca8e989f300ee330c7416707123bf246495ee5a325d66363fcb6fc98d23:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNTA5NzFlODkwOGM1YzQ2ZmVjZjQ5ODEyNjMzOTM3MzgwYTY0ZjdkZTNkZDNhM2I2ZDUzNzgxZGQ0ODcyOTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmZDJlMmFiMzBhNmFlZjdmMmE0OGQ1OWUzMzdiOGY0NzIyYmI1MDFiNjQ5ZmJjZTc3YThkNDU5MzZhNmQ1MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0MzgzOWZjY2ZhMTE3MTMzOWJjNTg2YmYyZGYyNTliMDA5ZWVjOTVkYzgyZTkxZWQxM2ZkNjcyMDc2MTc1ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlM2JkNmRkMzI4ZDYyNDhmZTZhYWYxYmI2Njc0YjllMGEyMTJjNWY1ZmUyYmUzZDc2OWQwMjk0ZWYxZDI0MzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0642ce6d55864058b465f4e76995de07",
+      "statement": "The session routes are GET overview, deployments and incidents, and GET/POST tokens plus DELETE tokens/{id}, under /api/modules/dora.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/src/metrics.rs#L35-L42",
+          "version": "repo-lines-v1:sha256:df1bd04eca969d3cb97fe27129e96b67bb66ec296a9598d93a33b5bac739eba1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRjMTZhY2I0YThkNmQ5YjVhZjI3NzYxOTJmNjJmNzA5MzA2Mzg4NjVlZTk2NmVlYzQwNDQ3ZWZiMGE2Y2IxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjE5ZWZkNTMyN2UyODIyZWQxZmMwNTU4MTY2NzU5MmY5M2NmYTMyNzE2NTJkMWJhMDU1NTVhN2EzMTllZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdkZjQ2ZjQ0NWVlOTlhNDRiYzRiNmY1ZGY3MDE4ZTJlMjU3YzUxMDBiMTA3M2NlNzAwNjk0MWM1NWRmNzcwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA5Yjc0MGRlZjc0ZjgzZGM4MzY4Y2JkMzhjZTA4MGQxOTdjN2VhZTVkZGJiMTY3NWI0NjY5NmQ1MGNhOGUwZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e36d6929a294adca765d9e007b405ae",
+      "statement": "The export gives the manager's own tokens' labels and dates only; erasing a manager deletes their ingest tokens first (waiting for any ingest holding a token row), then their deployments and incidents.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/src/lib.rs#L59-L92",
+          "version": "repo-lines-v1:sha256:beb0f1b3f19003b898af890c52b075ed3a6f6c4c1ef0934f561962216a11568e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzOWQ3YzU4NDNkMDE2OWJhNTViYWEyM2U3ZGU2N2VlMWEyMDg4NWIwMTJlOWZjNmJkN2MzNDMzZmI4MzdlMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjOThiMzY2M2E0NjI5NzljZGE2OTBhZDgzYmI4ZThhNWY0Zjc3OTljNzNmOWI4YTU1MWFhZWU1ZTMyOTkxOGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1MjE2MDRiMzVmYzQwYWYwMGNiYTRlZWEyZmQ1ZTJjM2FmMTg2M2IzOTExODVkN2JmNGJiMDllNzJkMGM4YjMifQ"
+        },
+        {
+          "resource": "repo://modules/dora/src/tokens.rs#L230-L249",
+          "version": "repo-lines-v1:sha256:a5a21b7766e1e6dbebd270448a5b56e9ab806dd823b07ff1314ba80ba5db03b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNzkwNzYxNTNlMTJkYTAwMTgxNjAyMTkwYWVjNDM3YzQ0YmQyNTA1Nzk2ZDc5NGVmNTY2ZjI4YmY0YWZmZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViNjMzZDQ2YjcxZmQ3ZjA1NzZkZTAyMWU4M2FkYTczMjM2NGExOWU3MGNlNmQ5NDVkYmYxODEzN2VmZmYzYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c7ac2aeff90d47a79e11fcdf13c98669",
+      "statement": "Session writes hold the manager through CoreContract::hold_manager: an erased manager answers 401 manager_gone and a busy people lock answers 503 people_writes_busy with Retry-After 5.",
+      "evidence": [
+        {
+          "resource": "repo://modules/dora/src/common.rs#L137-L168",
+          "version": "repo-lines-v1:sha256:7cd614ac305b37ae67d276ff80576444a98ea37b413bb3e67a1329417c52bdab:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMWU5MjUxNDY3ZDYwYTQ4YmJlZmYwYjVhYzFkMzllYmM1ZWY2OTM3ZGE4ZGZhZDYxMTMyNzY4Y2VlMGU5MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMmEyYzM0NmFjNTRhODg3NDYyMjJiZWZhOWVhZDRjM2M2OGMwNTA3MGM1ZDZiMTUwYzIyZTdhZDZkZGQxNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMzJjZDE1ZGRiZGQyYTgwNGNiYzZlZDAyOWY4ZDdjMzBmOTUzMzBkOTdmZjk0MjcyYTQ5MTdjMzg4N2QxM2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3793e8218a914866b61380bf465f7ac0",
+      "statement": "The web page lives in apps/web/src/dora (dora-panel, metric-rows, tokens-panel, format, snippets, dora-api) and is tested in apps/web/test/dora.test.tsx and the dora e2e spec; the backend is tested in crates/bosco-api/tests/dora.",
+      "evidence": [
+        {
+          "resource": "repo://apps/web/src/dora/dora-panel.tsx",
+          "version": "repo-file-v1:sha256:0b726eb93154c17b5ec63ce5c568aa6edbac168536864091ff3dbdff8297778f"
+        },
+        {
+          "resource": "repo://apps/web/src/dora/tokens-panel.tsx",
+          "version": "repo-file-v1:sha256:21491e536057e9c8e41ae1e9657292faa7460fc83a97e9b9054daeb8c5df6396"
+        },
+        {
+          "resource": "repo://apps/web/test/dora.test.tsx",
+          "version": "repo-file-v1:sha256:2251a7e29aca90472cbd54c0546b14a44c2d5d48ea85c709945d9b7a08b4377e"
+        },
+        {
+          "resource": "repo://crates/bosco-api/tests/dora/main.rs",
+          "version": "repo-file-v1:sha256:c610d8971ad334ad1a6f1bbe921639bcad8e6306f5a62bd9c1b7d1b180035c89"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-08T06:32:38.689Z"
+  }
+}

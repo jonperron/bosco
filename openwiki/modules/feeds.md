@@ -3,18 +3,31 @@ type: specification
 title: Feeds module - functional and data specification
 description: Personal RSS, Atom and JSON feeds (Veille). Feed and item rules, routes under /api/modules/feeds, hourly refresh job, retention, GDPR.
 tags: [module, feeds, gdpr, specification]
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-08T06:32:38.689Z
 sources:
-  - id: feeds-source-lib
-    resource: repo://modules/feeds/src/lib.rs
-  - id: feeds-source-routes
-    resource: repo://modules/feeds/src/routes.rs
-  - id: feeds-source-jobs
+  - id: openwiki-source-8c1fc4726bfd5b8c2e58899c
+    resource: repo://apps/web/src/feeds/feeds-panel.tsx
+  - id: openwiki-source-9792f6c6d567b69bb5cec84b
+    resource: repo://apps/web/src/feeds/unread-card.tsx
+  - id: openwiki-source-988031324509e36a30fb18cd
+    resource: repo://apps/web/test/feeds.test.tsx
+  - id: openwiki-source-05f7d82bfd93bf38e9a13c4c
+    resource: repo://crates/bosco-api/Cargo.toml
+  - id: openwiki-source-80681a673d312ceb97f5e0e4
+    resource: repo://crates/bosco-api/tests/feeds/fixture.rs
+  - id: openwiki-source-e8f9cafcdcc82dbc0dc758de
     resource: repo://modules/feeds/src/jobs.rs
-  - id: feeds-source-registry
-    resource: repo://crates/bosco-api/src/modules.rs
-  - id: feeds-source-tests
-    resource: repo://crates/bosco-api/tests/feeds
-generated: { by: "claude-code", at: "2026-12-06T00:00:00.000Z" }
+  - id: openwiki-source-05d8215e2bfcb096d91ca36b
+    resource: repo://modules/feeds/src/lib.rs
+  - id: openwiki-source-6df27d0119a9c11b81236d91
+    resource: repo://modules/feeds/src/parse.rs
+  - id: openwiki-source-1ad72efe29347f8bcab4de29
+    resource: repo://modules/feeds/src/routes.rs
+  - id: openwiki-source-f1bd130ad07a04b5eaa78545
+    resource: repo://modules/feeds/src/store.rs
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 ---
 
 # Feeds module
@@ -44,8 +57,11 @@ public, stored in plaintext in the `module_feeds` schema.
 
 ## Refresh job
 
-Hourly job per feed, a chain numbered by a generation (a stale generation
-stops). Each run queues the next with `CoreContract::enqueue_in_after`. It
+Hourly job per feed, a chain numbered by the feed's `generation` (a job
+older than the feed's generation stops; pausing, resuming and a manual
+refresh bump it, so only one chain stays live; a paused feed's queued run
+does nothing). A retried run queues its successor again; the twin is retired
+by the generation once either has run, unless both twins run at the same time. Each run queues the next with `CoreContract::enqueue_in_after`. It
 sends a conditional GET (ETag, Last-Modified). 24 failures in a row pause the
 feed (the last error `code` is shown). Each refresh deletes read items older
 than 90 days.

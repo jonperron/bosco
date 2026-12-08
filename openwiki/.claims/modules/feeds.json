@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:743c443f124d4cfa56332b4a64c50f62f9f134141932b217cbdd00e9c73b7471",
+  "claims": [
+    {
+      "id": "claim_310ce784947744e59f627c185a77021b",
+      "statement": "The feeds manifest asks the jobs and fetch rights, declares the single refresh job and no events, and has a purge hook.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/lib.rs#L27-L43",
+          "version": "repo-lines-v1:sha256:b724ee3f3261eb0239eec7d5157b7165c7c2ebe6690b0e78bb563b37c151d64f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYjQxZGExMDRiOWFhODg3YTY5M2M3MDBkYzMxNDJlOWM3Y2Q1MjcwZmNlNThkOTM1NGY2ZTcwOTA1YmE1ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4ODYxYTU2ZmQwZWQ4MDE0MmNlYTNjOWFlM2Y0ZWM5ODI3M2FhMWY1NDJlNjI1NjZlNmQ4MTgwMzNmYmRiZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNDI3NDFmYTU0NTc3ODM5NjRjMTU2ZWM4YTI1MzM0NGIzMmZiYmQ1NzRmNDI2ODZmZmJhOTNhNGU0ZDI3MDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d29cca6141dc47d68a1d5afd8caf3b4f",
+      "statement": "The session routes are GET/POST feeds, PATCH/DELETE feeds/{id}, POST feeds/{id}/refresh, GET items and POST items/read under /api/modules/feeds; a manager follows at most 50 feeds and a manual refresh is allowed once a minute per feed.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/routes.rs#L34-L49",
+          "version": "repo-lines-v1:sha256:41936a085e78235a8af10a432f6218864ea95c9f3ce287755ed43e4bdb14637b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0YzE2YWNiNGE4ZDZkOWI1YWYyNzc2MTkyZjYyZjcwOTMwNjM4ODY1ZWU5NjZlZWM0MDQ0N2VmYjBhNmNiMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYzVmYjQ1NTg1ZGVjNDkwNzBlMjk2ZWI2MmI5MGY2MWE1OWRjNGUyY2E3YjhiYjI2OTdmZTUyN2QyNWQzMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhM2Q4MDdmNzJmNTBkNTBiNWY4NmY4YTU4YzgzMWE1YTE0ZWQxMjI2MTMzOTAxMzAyNzFjYzlmNDRhZTNjNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMDNlMGM3NWVmODdjNGFmODEyYTE2OTkxNGU5NGM0Zjk2NGUyZjNhZjBiYmM0MjI1YTQzODk3ZjNiNzgzOTkifQ"
+        },
+        {
+          "resource": "repo://modules/feeds/src/routes.rs#L470-L516",
+          "version": "repo-lines-v1:sha256:b871096b1cf9f9de62ec22d941daa03ba06eaca3b1b220c9cc08429ad57d47b2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMDQ1N2U3NGFiNjg2MDFiODMxZTI5MzNhNDliNDA3MGRkYWZiM2M4Y2IyNjRmMjlhZmUxYjZiYzIyMzEyMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2NzFjZGYwM2I1N2E2ODdjZGY1NmRiYmNkOWIzMjAxMTlmYTZiNzIzMWI0NDI5YzNkMzU3NmI4NGMwOTFlMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2ODMxN2UyN2Y0MzRjNjc4YTVkMDkyYjIzMzliMWYwNDY4ODIwZDlhNzc1MDQ2ODkzMzczNzQzMjgxODIzYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMTU5ZGZkOGQ1NjcxZDZmNzY5NTA3NDE5ZDJkMTMxZWMyMjJjMjkyZTJhMzdmNzMxOWU5OWFhYzAxNDQyNmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_24a0481e79eb43c3b945e00c48237cc1",
+      "statement": "The refresh runs hourly as a chain of jobs numbered by the feed's generation: each run queues the next with CoreContract::enqueue_in_after after REFRESH_EVERY (3600 s), a job older than the feed's generation stops, and pausing, resuming or a manual refresh bump the generation.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/jobs.rs#L1-L25",
+          "version": "repo-lines-v1:sha256:a5792ddef5b47dec91c0598a1bf78e8c2eba208d4c33b58444afa1021fb50187:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYmJjZTc4YzdiN2YxNzRjN2U1ZTYwYjM0M2QzMGQ1ZWM3MTM5N2FiYjEyNjdiZWE0Njk2ZjZmMTA3NmJjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NGUzNmFjN2QxNzhmMjhjZmJmYjJiZjY4OTg4NzJmYmQ3ZWUxYjA0NTJlOTA2Mjk4OTAyY2QxZTg1NjdiZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMjg5ZGQ5ZWU0NjJmNGFhNjNhODZiZmQ4MDNiMzAyYmFhY2RhNmFjYWZmMTBjNjc3MmNjN2E1MjY0Y2U0YWQifQ"
+        },
+        {
+          "resource": "repo://modules/feeds/src/jobs.rs#L67-L103",
+          "version": "repo-lines-v1:sha256:e3a8b63bb400de6775db5b425e2382ff6cc09c3ad68a05eb69d489e752a259ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmNTEwNzE5ZTAyYjk0OGUyYWI4N2Q3ZTk0YjAwNWEwZThiNzQ4ZjExNjlkYjBiNTUyNzA1NjQ0NjhiZDNiZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NWFkNDgxNzkzNTMwY2Q2ODcxOGVmN2I2NmYxZTI4MzU3M2EyOGY4MjYxYWZhNWIyOTdmNmFiYTAwY2FiNDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkYTIzYWYwMWU4ODdhNWYyMjExNWYxZWE0ZjcyNTY2OGQyNWM5MDg2YTU3ZWYzOGYzODlkYjA2OTRlNWE5MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhY2JiYjJlYjBlZmY1Y2EzZDAwNTkzNjJhOTkwNmE3Njg0NmFjNzkzMmEyNGQ1MGY3ZmU0ZDJhN2ZkMjQzZTIifQ"
+        },
+        {
+          "resource": "repo://modules/feeds/src/routes.rs#L377-L395",
+          "version": "repo-lines-v1:sha256:c9fb4c2e1d3c5269a01c99731ec962ee04ea20fdd4112b7590848a88080970e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxZmJlYzMwYzc5YzZlZjIzNDcwNzZkOTdjZmQ2YjlmMGQwMWVjOWNmZmVjMzYwZjY1N2NmZjIzY2E3YmQ5Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMWVhNjgxZjEzZjgwYmMxM2RiOWQ2MmMyZjQxZWIyNTY5MzU3YjBjYmM2NTU4M2ZhNDg1ZWM5MDhmOWQ2MGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmYzlhNTBmMDMzODU3YTgzYjdjMDYwYWI4OTNlNTE4NjFiMDkyZGVlOTlhN2MyNGZhMmJlYzg4NmRhMzNiODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwMjk2Mjc5YWI2ZjEwNDAzODcyMWFmNDVlNTUyNDA4YzA2NGY4NzliNGU4YTkzNDg4Y2Y4ZjgyNDllNjdhNTUifQ"
+        },
+        {
+          "resource": "repo://modules/feeds/src/routes.rs#L505-L516",
+          "version": "repo-lines-v1:sha256:e6a07a0deec33a79ebbf5a99d5aed211d9c9e73addfd12774b6c5711941b0084:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MWI1NmEwMjgxMGM2NzdmMTBkYTJiMGY0ZjMxMzM0ZDkzODU2ODY0YTYwMjc2MjhjZjkzMmI0ZjY5MTA3YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2NzFjZGYwM2I1N2E2ODdjZGY1NmRiYmNkOWIzMjAxMTlmYTZiNzIzMWI0NDI5YzNkMzU3NmI4NGMwOTFlMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyZWYzNTE0ZTRmODdmOTMwNjY2NzE5NmI4MTYwZGM0ZmMzMGI3YzU3YTA3NGI1MWUyY2U0OTVmYzE1OGE0OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMTU5ZGZkOGQ1NjcxZDZmNzY5NTA3NDE5ZDJkMTMxZWMyMjJjMjkyZTJhMzdmNzMxOWU5OWFhYzAxNDQyNmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_09409057741b4ae680469e66647fe389",
+      "statement": "Feeds are fetched through the core's guarded fetch (store::fetch) and parsed with feed-rs; a feed is paused after 24 failures in a row.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/jobs.rs#L105-L112",
+          "version": "repo-lines-v1:sha256:850b7e845d7eef34d049fa80020777836c23a25680600428853fbb4ce397031d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA4Yjc1N2VkOTA4ZDA0ZTk1YTk5Yzk1ZDIyZjhlZTNmOGRjYmM5MzVlZjZmMWE2OTZhMDg2MzRhZjY3ZDBlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM0MGY3NzMwMzk1M2Q4MGViNzVlYTQxODhjMDZmYWNiOTYwYTQ2ZTY1MmU4MDg5M2Y2NzQ4ZWNjY2QxYmQxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTc1YjEwODliYjQ0YjA5NTQwZDNlNjY1OGU1N2E4NzVkMWFiZWQ0YjQzMmFlNmYyOGNhM2I0MWI1NzliZGQzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2FkYmQ3NjljY2VkNzA3YmIyZjhjNDU4MjZhOTYwM2ZhY2Y5Y2E4YmIxYzhhZDA1OGNmNGNmNjlmMGJjNTA2OSJ9"
+        },
+        {
+          "resource": "repo://modules/feeds/src/parse.rs#L40-L50",
+          "version": "repo-lines-v1:sha256:00ef4254f3ee4eceacb2bb3a11b522f8d97754c7351ef709e91abefab18a5368:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxY2NhY2VhMTI4YmMzYjIxNTNlMWZkMmNkNGU1YmI4YmYyYzdkMTdiNjMxYjUxMjE3ZDc1ZjgyNzg1N2RkODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3MzY0N2E3ODNjMGE0ODc2MDg3MWM1NmFjMWUxNzZjYjU0ZDI1MTE1NGFkNGNlNDI0NmUzZmJmMzdjNWVmN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiYmIwNmNhNzhkYmNiY2JiNDNhM2UxMGY3YmUyM2Y5M2VmZDBkYWRiNTM5NzBmNTA2ZTlhOTBmYWRlODJkM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkN2MxNWJkNzZiMjBkMjM1Y2NiMWFiYzZhOTFlYWZkODVhMzZjMjQ0MTdmOWNmMDRmMzdkY2RiMzc0YzMwOWYifQ"
+        },
+        {
+          "resource": "repo://modules/feeds/src/store.rs#L14-L17",
+          "version": "repo-lines-v1:sha256:40e44f8088256b9fbda5f00e44d6455a3ff1ceb4169f9ed4adca94b6ab422a53:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViZTEwODE3ZjIyNWExMGExMzJkMDYzZTA5N2FjNTkxYjYzY2RiMzg5ODhkZWQ4OTAzMzMwMWIyN2UwYTBlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRiNTY3ZjZkNzJkNDQ5NDc2ZDFlMGYxNTVhZDFhZjA2ZmFjZTU3MDVlYzlhZDJlYmZiY2FmNTk0YjU2ZDk3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTQ3OGZjOTFhYjFmODNkNTY2Y2EzODdlYWYxNmEyMTcxM2QwZTQ2NDY4NWE0NDAyOTk4YzkxYTA1NTExZjRhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVmNzI3MWU0ZmIwZGYxMThlZWY5YTMzNjc4NDYzZDM4NzM4YWEwODhiMjU5ZmFhYjg2MjJhYzJlYTZhNjJjYyJ9"
+        },
+        {
+          "resource": "repo://modules/feeds/src/store.rs#L79-L90",
+          "version": "repo-lines-v1:sha256:5ab886ab3708cd4214bcf8f1857f4608a1166870a17af97872650229e071a145:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZWNiMjUzYmM5OTFlNzNhODk4OGI3MDRmZDlmNjEyMTM2YzcwZjBiYzBlZTUzNjY3YzEyODRjMTdkODgxODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjA4OTc0MDgyYjAzMGJhZmZkZjllYjNmZGJjNjE2NWU4MmVmZTRiNTg4NDRiMzU2NWM3OWEzOTE0ZjRiYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5YWU5MzE4MWYxYzI2NWJlODNjNWY3NGI2OWQwYmQ3ODA4OTM4N2JkNWM1MjNhYzFlYTUzZmRlZDVjMzYzOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiYjJmMWViYmRiNmEwMTBhMDQ2ZGVkOTY1NjUxOWFkNTk5ZjdiNzBiNTA4Yzc3YjkxNjAzNmI5MGE1MTA1MzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3fd9398b999446b2b733706e7cea471d",
+      "statement": "Items keep a plain-text summary of at most 2000 characters and at most 200 items per feed; read items older than 90 days are dropped, and the retention purge deletes only read items older than the retention.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/lib.rs#L116-L124",
+          "version": "repo-lines-v1:sha256:8952d42e7b0a5ca4f02d6d3ea4400ea97d4d0cb4abe7486687949bddd8d8cece:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRlYTE1OWVjNjc5YWFjMTg1ODQzOGQ2OTJiMGVhMmY5ZGRhMWEzM2QwMjhiYzA3OWQ4ZmFlNWMyZDU5Y2Q5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2NiODJmYTA1MjNlN2RjNGU2ZWZkYWRiZjBlNzM4ZDVjZDNmZTliYTNmZTEwNWZjOTExMzc0ZjM2Yjg4MjBkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTUyMTYwNGIzNWZjNDBhZjAwY2JhNGVlYTJmZDVlMmMzYWYxODYzYjM5MTE4NWQ3YmY0YmIwOWU3MmQwYzhiMyJ9"
+        },
+        {
+          "resource": "repo://modules/feeds/src/parse.rs#L11-L19",
+          "version": "repo-lines-v1:sha256:d42044e98e0d0963e91db51464cc4ed39900d4ee822086967351aea0ac13d1d4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUxMTkyYjE2OWI1MDVlODc3Njk5NDgxNmJhZWI2NGRiOThlOTMzNjI3N2ZlYjA4MGU1ZjgyMzFhMDQ4YWU2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNlZTI5MjcxY2U5MjBkZDU4ZTIxODEyN2FhMTA3MjgzZTk0OTcxYWZjNWE1Y2E2Y2E0NGM2ODY5NjhiNGYzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2JlYmQ5ZWUwMjRiNTdmMWE4YTdjYmVhYTZiNDAxY2NmZWM3NDk5MmNmNTYzYjBiYTU5NWQ2MDE5OGI3YTUwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzU3M2IzMDJmY2ZmOWY5MzNmNzEzNDI4MzFiNWUwYzRlNDQwODgwYzc4ZjE2YTI0OGRkNWQ5MDY0ZGYxNWY1ZSJ9"
+        },
+        {
+          "resource": "repo://modules/feeds/src/store.rs#L14-L17",
+          "version": "repo-lines-v1:sha256:40e44f8088256b9fbda5f00e44d6455a3ff1ceb4169f9ed4adca94b6ab422a53:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViZTEwODE3ZjIyNWExMGExMzJkMDYzZTA5N2FjNTkxYjYzY2RiMzg5ODhkZWQ4OTAzMzMwMWIyN2UwYTBlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRiNTY3ZjZkNzJkNDQ5NDc2ZDFlMGYxNTVhZDFhZjA2ZmFjZTU3MDVlYzlhZDJlYmZiY2FmNTk0YjU2ZDk3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTQ3OGZjOTFhYjFmODNkNTY2Y2EzODdlYWYxNmEyMTcxM2QwZTQ2NDY4NWE0NDAyOTk4YzkxYTA1NTExZjRhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVmNzI3MWU0ZmIwZGYxMThlZWY5YTMzNjc4NDYzZDM4NzM4YWEwODhiMjU5ZmFhYjg2MjJhYzJlYTZhNjJjYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c1f151692bd45e3ba4d04b90561be90",
+      "statement": "The export of a manager about themselves lists their feeds' URL and title, no items, and nothing for anyone else; erasing a manager deletes their feeds and so their items.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/lib.rs#L64-L103",
+          "version": "repo-lines-v1:sha256:e51de1452dd74b2f69c1c14f0142b17a1094ff30af00c6fe3933b8c23fce6471:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5YjE5ODJlOGRkNzQ4MTE4MTQ2YjM5YTJkMDA2MmY0MDgxZTM0Nzc5Yjg2NzVjMjM0YzRmYjEyNGRjMzkzOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyYjIxOTU1NGViNzJkNDBjYTdlMGQyODU1MzI0M2VmODBhZGRmODljNzFiM2IzMzEwNmU0MWU3NzRiYzEwYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjOWViNjZjNzI5YTcyMDU1MmM5ZTI1ZWQxMmM3YTg4MzZhNmM1MWE1MjQ1ZjhiNTZhZTdmNGE1ZDAzYmQ3YzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_715e3fc0ae784cafaaac493e2a8bbfbb",
+      "statement": "The feeds integration tests inject a loopback-allowing fetcher through build_app_with_fetcher, which needs bosco-contract's test-support feature as a dev-dependency.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/Cargo.toml#L47-L51",
+          "version": "repo-lines-v1:sha256:880044972b51718a29213d2fbb1fe4af63db38720d4bf3c1a392cf7c7da819b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY5OTJjMDVjNDgxNjQxMDAyOTRhMDM1MTU0ODNmZTgxNGFkMDAwNjVmNTVlYjhlNzAyZjhhZGNjZGI1ZWE4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJlNTRmNDBiOGE3MTY1ODNlYzJkMDdiYzgxZjFkOTg0MTMxNTZjOWNlNDFhYTMwNTNlZDFhNDdiYTk2MzUxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjM2NWJjYTNkMmEwNTVjMjdkMTJjOTBiOTlmOGVjNmI4MWVhY2U2ZTdhMzJhYjM5ODFhY2JkYWY0MDBiODI3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmM4ZWZmYWEwODJiMjgzNjk2ODkwY2NiZjIyYTAyNjViZjAyYWEyNmZiZTQ1NWJhYzNjNTliNGMwNjJmNTgyZiJ9"
+        },
+        {
+          "resource": "repo://crates/bosco-api/tests/feeds/fixture.rs",
+          "version": "repo-file-v1:sha256:9bd179783fb322e8a570399406f257b74a47a9e63404c75fee76bf28f639712a"
+        }
+      ]
+    },
+    {
+      "id": "claim_03890097b3e144279f89b5d37b5e2e48",
+      "statement": "The web page in apps/web/src/feeds lists unread items and manages feeds, and adds an unread card to the home page, tested in apps/web/test/feeds.test.tsx.",
+      "evidence": [
+        {
+          "resource": "repo://apps/web/src/feeds/feeds-panel.tsx",
+          "version": "repo-file-v1:sha256:abd17b10a877af7b3ae02456e0dc25ad94db837f98f086858edf90aa6058c37b"
+        },
+        {
+          "resource": "repo://apps/web/src/feeds/unread-card.tsx",
+          "version": "repo-file-v1:sha256:c1632efc7ca5b25327bd3e5d770a7f0410e30cd7d68bb21dcbeea7362705f5c3"
+        },
+        {
+          "resource": "repo://apps/web/test/feeds.test.tsx",
+          "version": "repo-file-v1:sha256:874f820ccb73430565aea3afde0ebcd1596e171f5166af25775696b1bc142145"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.4.3",
+    "at": "2026-12-08T06:32:38.689Z"
+  }
+}
