@@ -82,8 +82,11 @@ export default function TeamBudget({ teamId, teamName }: { teamId: string; teamN
     if (allocatedCents === null || Number.isNaN(allocatedCents)) return;
     setSending(true);
     setNotice('');
+    const load = latestLoad.current;
     const saved = await setTeamBudget(teamId, year, allocatedCents);
     setSending(false);
+    // The year changed while saving: the new year's load owns the card now.
+    if (load !== latestLoad.current) return;
     setProblem(saved.kind === 'failed' ? saved.problem : null);
     if (saved.kind === 'loaded') {
       latestLoad.current += 1; // a load still in flight would undo the save

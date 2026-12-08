@@ -2,7 +2,7 @@ import { parseCents } from '../src/career/money';
 import TeamBudget from '../src/career/team-budget';
 import TrainingTab from '../src/career/training-tab';
 import { i18n } from '../src/i18n';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -423,6 +423,36 @@ describe('TeamBudget', () => {
     expect(
       await screen.findByRole('heading', { name: `Training budget · ${YEAR - 1}` }),
     ).toBeTruthy();
+    expect(mocks.get).toHaveBeenLastCalledWith(BUDGET, {
+      params: { path: { teamId: MY_TEAM, year: YEAR - 1 } },
+    });
+  });
+
+  it('drops a save that answers after the year changed', async () => {
+    let answerSave: (result: Result) => void = () => {};
+    mocks.put.mockReturnValue(
+      new Promise<Result>((resolve) => {
+        answerSave = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
+    const field = await screen.findByLabelText('Allocated (EUR)');
+    await user.clear(field);
+    await user.type(field, '6500');
+    await user.click(screen.getByRole('button', { name: 'Save the budget' }));
+    await user.click(screen.getByRole('button', { name: 'Next year' }));
+    await screen.findByRole('heading', { name: `Training budget · ${YEAR + 1}` });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Allocated (EUR)')).toHaveProperty('value', '5000.00');
+    });
+    await act(async () => {
+      answerSave(ok(budget(MY_TEAM, { allocatedCents: 650000 })));
+      await Promise.resolve();
+    });
+    expect(screen.getByLabelText('Allocated (EUR)')).toHaveProperty('value', '5000.00');
+    expect(screen.queryByText('€6,500.00')).toBeNull();
+    expect(screen.queryByText('Budget saved.')).toBeNull();
   });
 
   it("names the team's pool, shows three tiles and their source", async () => {
