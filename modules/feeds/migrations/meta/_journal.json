@@ -8,6 +8,13 @@
       "when": 1796700000000,
       "tag": "0000_feeds",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796760000000,
+      "tag": "0001_scheduled_generation",
+      "breakpoints": true
     }
   ]
 }

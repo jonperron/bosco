@@ -60,8 +60,13 @@ public, stored in plaintext in the `module_feeds` schema.
 Hourly job per feed, a chain numbered by the feed's `generation` (a job
 older than the feed's generation stops; pausing, resuming and a manual
 refresh bump it, so only one chain stays live; a paused feed's queued run
-does nothing). A retried run queues its successor again; the twin is retired
-by the generation once either has run, unless both twins run at the same time. Each run queues the next with `CoreContract::enqueue_in_after`. It
+does nothing). Each run queues the next with `CoreContract::enqueue_in_after`,
+once per generation: the column `feed.scheduled_generation` (migration
+`0001_scheduled_generation.sql`) records the newest successor queued, a run
+updates it under the row lock and enqueues only when it was below the next
+generation. A retried run so queues no twin, and twins of one generation
+(after a crash between the job commit and the module commit) queue a single
+successor between them. It
 sends a conditional GET (ETag, Last-Modified). 24 failures in a row pause the
 feed (the last error `code` is shown). Each refresh deletes read items older
 than 90 days.
