@@ -66,6 +66,54 @@ async fn a_refresh_adds_new_items_once_by_guid_and_queues_the_next_hour() {
 }
 
 #[tokio::test]
+async fn a_retried_or_twin_refresh_queues_one_successor_per_generation() {
+    with_fixture(|f| async move {
+        f.serve("blog", &rss("Blog", &[("a", "A")]), None);
+        let feed = f.add(&f.owner, "blog").await;
+        f.make_due().await;
+        f.run_jobs().await;
+        let next = |generation: i64| json!({"feedId": feed["id"], "generation": generation});
+        assert_eq!(f.pending().await, [next(1)], "the chain moved on");
+        // A crash after the run of generation 0 queued its successor, before it stored: the
+        // feed still at 0, and the same job queued again for its retry.
+        let id = feed["id"].as_str().unwrap();
+        sqlx::query("update module_feeds.feed set generation = 0 where id = $1::uuid")
+            .bind(id)
+            .execute(&f.pool)
+            .await
+            .unwrap();
+        let copy = |generation: i64| {
+            sqlx::query(
+                "insert into bosco_jobs.job (queue, kind, name, manager_id, data, max_attempts) \
+                 select queue, kind, name, manager_id, \
+                 jsonb_set(data, '{generation}', to_jsonb($1::bigint)), max_attempts \
+                 from bosco_jobs.job where queue = 'bosco-module.feeds' and state = 'pending' \
+                 limit 1",
+            )
+            .bind(generation)
+        };
+        copy(0).execute(&f.pool).await.unwrap();
+        f.run_jobs().await;
+        assert_eq!(f.pending().await, [next(1)], "the retry queued no twin");
+        assert_eq!(
+            f.column::<i64>(&feed, "generation").await,
+            1,
+            "the retry stored"
+        );
+        // Twins of one generation (queued before this fix) running together: one successor.
+        copy(1).execute(&f.pool).await.unwrap();
+        f.make_due().await;
+        f.run_jobs().await;
+        assert_eq!(
+            f.pending().await,
+            [next(2)],
+            "the twins queued one successor"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn a_refresh_sends_the_etag_and_a_304_changes_nothing() {
     with_fixture(|f| async move {
         f.serve("blog", &rss("Blog", &[("a", "A")]), Some("\"v1\""));

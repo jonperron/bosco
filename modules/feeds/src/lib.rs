@@ -33,7 +33,13 @@ static MANIFEST: ModuleManifest = ModuleManifest {
     // journal.
     migrations: ModuleMigrations {
         journal: include_str!("../migrations/meta/_journal.json"),
-        files: &[("0000_feeds", include_str!("../migrations/0000_feeds.sql"))],
+        files: &[
+            ("0000_feeds", include_str!("../migrations/0000_feeds.sql")),
+            (
+                "0001_scheduled_generation",
+                include_str!("../migrations/0001_scheduled_generation.sql"),
+            ),
+        ],
     },
     // Nothing about the people managed: no handover.
     events: &[],

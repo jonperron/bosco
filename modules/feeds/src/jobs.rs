@@ -2,8 +2,10 @@
 //! stores what came. Each feed has one live chain of jobs, numbered by the feed's `generation`:
 //! a job runs only when its generation is the feed's or newer, and moves the feed one past it,
 //! so a "refresh now", a pause or a retry leaves at most one chain running, and a failed run
-//! still leaves its next one queued. A paused feed's queued run does nothing; resuming starts a
-//! new chain. The job data holds ids and the generation only.
+//! still leaves its next one queued. The feed's `scheduled_generation` records the newest
+//! successor queued, so a generation queues its successor once, even when retried or twinned.
+//! A paused feed's queued run does nothing; resuming starts a new chain. The job data holds ids
+//! and the generation only.
 
 use std::time::Duration;
 
@@ -95,11 +97,24 @@ pub async fn run(
         return Ok(());
     }
     let next = generation.saturating_add(1);
-    // The next run first, so no failure of this one ends the chain; if this one is retried,
-    // the twin it queues again is retired by the generation once either has run.
+    // The next run first, so no failure of this one ends the chain. Once per generation: the
+    // row lock makes a retry of this run, or a twin of its generation, find it queued.
     let mut tx = begin_held(core, db).await?;
-    core.enqueue_in_after(&mut tx, REFRESH, self::data(feed, next), REFRESH_EVERY)
-        .await?;
+    let claimed = sqlx::query(
+        "update feed set scheduled_generation = $3 \
+         where id = $1 and manager_id = $2 and scheduled_generation < $3",
+    )
+    .bind(feed)
+    .bind(manager)
+    .bind(next)
+    .execute(&mut *tx)
+    .await?;
+    if claimed.rows_affected() > 0 {
+        // The job commits before `tx`: if `tx` then fails, the retry queues a twin, and the
+        // twins' runs share this check, so they still queue one successor between them.
+        core.enqueue_in_after(&mut tx, REFRESH, self::data(feed, next), REFRESH_EVERY)
+            .await?;
+    }
     tx.commit().await?;
     let url: String = row.try_get("url")?;
     let validators = FeedValidators {
