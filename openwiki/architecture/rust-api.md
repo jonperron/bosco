@@ -47,10 +47,10 @@ sources:
     resource: repo://Dockerfile
   - id: openwiki-source-0b2fbb001bfce963be344f52
     resource: repo://docs/install.en.md
-generated: { by: "claude-code", at: "2026-12-05T17:14:03.461Z" }
+generated: { by: "claude-code", at: "2026-12-08T20:19:15.075Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T20:19:15.075Z
 ---
 
 
@@ -398,3 +398,9 @@ possible.
 `pnpm test:e2e` runs the Playwright specs against this binary only (turbo builds
 `@bosco/api-rs` first), one server per project (local, google) over the same database; the
 mixed Nest and Rust proxy is gone. See [Development workflow](../workflows/development.md).
+
+## Feed fetcher in tests
+
+`build_app_with_fetcher` (`src/app.rs`) builds the app with a given `FeedFetcher` plugged into
+the module services (`ModuleServices::with_fetcher`). The feeds integration tests use it to
+inject a loopback fetcher; the release build has no such fetcher, so the SSRF guard always applies.

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:557953c50faf6d9886180980dba87288f4bb82a62229a98949acd696ac8c98dc",
+  "pageVersion": "sha256:b03b679cd07a561bece86de88a90c6447022223d560490e96b6838220f82a9ee",
   "claims": [
     {
       "id": "claim_c4441129ad0148b98f4f7f9ce2b8f1aa",
       "statement": "main.tsx imports the i18n module and renders Root, given window.location.pathname, in StrictMode into #root, throwing if the element is missing.",
       "evidence": [
         {
-          "resource": "repo://apps/web/src/main.tsx#L1-L26",
-          "version": "repo-lines-v1:sha256:ae434f67ad433282b152e5be26500efee81321019da1bca9cf75a0afbd304e1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlODcyZGFlNjFmMDQ5OTNhZDY2ZTQ4MzgxZjczNzA2NjU0ZTQ0NDdlNjJjMTE4MDg5YWM1NmQ3MzYxZThlMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/src/main.tsx#L1-L28",
+          "version": "repo-lines-v1:sha256:d000bc183d45675c4459c33767a6b8f2fb4751ea991677f876396cc6fb2f5c57:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlODcyZGFlNjFmMDQ5OTNhZDY2ZTQ4MzgxZjczNzA2NjU0ZTQ0NDdlNjJjMTE4MDg5YWM1NmQ3MzYxZThlMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -124,17 +124,17 @@
     },
     {
       "id": "claim_60d67df7e628454eb24f5e740ba384c2",
-      "statement": "main.tsx imports the self-hosted Inter and Space Grotesk fonts and the app, rows, teams, tasks, surveys and budget stylesheets.",
+      "statement": "main.tsx imports the self-hosted Inter and Space Grotesk fonts and the app, rows, teams, tasks, surveys, budget, dora and feeds stylesheets.",
       "evidence": [
         {
-          "resource": "repo://apps/web/src/main.tsx#L4-L12",
-          "version": "repo-lines-v1:sha256:077101bf96f61f333cf9a954316bca1eda7d3b40f85e661c7c0ebd48092a143f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZkNTVmN2VkY2EyMzEwYWNlNmZkM2Y0Yjg4ODQzMGExNzIxMTcxMTg0OTI0NDEyNjM3OGUyNWQ1ZWExOGY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThiZTg4ZWRkZDczMmMzODg3MzA5NDRkYzZiMzYxYjU0MDkxNDc2NWFiMjU3NDE0NTk5MWRmNjczN2JhNmEwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjk4YmZmNmRmNzIwMGM5NWI5MDBlZTFlZjY5MTliYWYyMDNiNGNiYzU1YmEzMzZiNDA0Y2FmODc1YmY1MzNhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYwODgwYmZiOTZjZWFiNzYwNmRhNjQ4Y2I1ODE1YWU4NTFlZDExOWZjMGM4YjZmMDBlZTg0ZjMzMjFjYmQ0NiJ9"
+          "resource": "repo://apps/web/src/main.tsx#L4-L14",
+          "version": "repo-lines-v1:sha256:02dcd45c2ba1fc6fc7e516a148b04127620a8ee7adced83e94f193874e404006:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZDU1ZjdlZGNhMjMxMGFjZTZmZDNmNGI4ODg0MzBhMTcyMTE3MTE4NDkyNDQxMjYzNzhlMjVkNWVhMThmOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MTYxYzU4NzY0YWQ2YzIxMzkyYzBlYmQ4NGUwYWZhYjQyZjhkOGRhYjM3ZjI0N2NmOGYxNThiNWZlYWRiM2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5OGJmZjZkZjcyMDBjOTViOTAwZWUxZWY2OTE5YmFmMjAzYjRjYmM1NWJhMzM2YjQwNGNhZjg3NWJmNTMzYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmMDg4MGJmYjk2Y2VhYjc2MDZkYTY0OGNiNTgxNWFlODUxZWQxMTlmYzBjOGI2ZjAwZWU4NGYzMzIxY2JkNDYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T20:19:15.075Z"
   }
 }

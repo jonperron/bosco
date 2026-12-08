@@ -14,7 +14,26 @@ sources:
     resource: repo://crates/bosco-api/src/modules.rs
   - id: feeds-source-tests
     resource: repo://crates/bosco-api/tests/feeds
-generated: { by: "claude-code", at: "2026-12-06T00:00:00.000Z" }
+  - id: openwiki-source-8c1fc4726bfd5b8c2e58899c
+    resource: repo://apps/web/src/feeds/feeds-panel.tsx
+  - id: openwiki-source-988031324509e36a30fb18cd
+    resource: repo://apps/web/test/feeds.test.tsx
+  - id: openwiki-source-4087cd7a62b8d78d3e42c6da
+    resource: repo://crates/bosco-api/src/app.rs
+  - id: openwiki-source-f3e1fd25fbfd3f3497fb45a3
+    resource: repo://crates/bosco-api/src/openapi.rs
+  - id: openwiki-source-27d67db97413b721c2bf2a9c
+    resource: repo://crates/bosco-api/tests/feeds/main.rs
+  - id: openwiki-source-1df847f2b62bfb94f5c848bd
+    resource: repo://modules/feeds/src/items.rs
+  - id: openwiki-source-6df27d0119a9c11b81236d91
+    resource: repo://modules/feeds/src/parse.rs
+  - id: openwiki-source-f1bd130ad07a04b5eaa78545
+    resource: repo://modules/feeds/src/store.rs
+generated: { by: "claude-code", at: "2026-12-08T20:19:15.075Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-08T20:19:15.075Z
 ---
 
 # Feeds module
@@ -27,7 +46,8 @@ public, stored in plaintext in the `module_feeds` schema.
 
 - A feed belongs to one manager; another manager's feed answers 404
   `feed_not_found`. At most 50 feeds per manager (409 `too_many_feeds`); a
-  repeated URL is 409 `feed_exists`.
+  repeated URL is 409 `feed_exists`; the URL fragment is dropped before that
+  check and the insert, so `...#a` and `...` are one feed.
 - Routes under `/api/modules/feeds`: `GET feeds`, `POST feeds {url}` (fetched
   at once), `PATCH feeds/{id} {title?, paused?}` (resume refreshes at once),
   `DELETE feeds/{id}`, `POST feeds/{id}/refresh`, `GET items?feed&unread`
@@ -46,7 +66,8 @@ public, stored in plaintext in the `module_feeds` schema.
 
 Hourly job per feed, a chain numbered by a generation (a stale generation
 stops). Each run queues the next with `CoreContract::enqueue_in_after`. It
-sends a conditional GET (ETag, Last-Modified). 24 failures in a row pause the
+sends a conditional GET (ETag, Last-Modified); when the fetch ended on another
+address than the stored URL (a redirect), no validators are saved. 24 failures in a row pause the
 feed (the last error `code` is shown). Each refresh deletes read items older
 than 90 days.
 

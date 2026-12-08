@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7219b28fe8bd67d077d7d33f6f735de37816501a67f66deb89c24848b2fb9545",
+  "pageVersion": "sha256:0dc9e28ba47e798dfa607f40b1947d5b4213b42f94aa18d3b03d969a366687fe",
   "claims": [
     {
       "id": "claim_d47692389a9f4cfea80f26092daf7938",
@@ -37,8 +37,8 @@
       "statement": "The router merges the health, auth, docs-json, GDPR, session, people, people import, manager key, modules and teams routes.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/app.rs#L115-L172",
-          "version": "repo-lines-v1:sha256:52f71920f36076a0abd2bbcc0800b92723fee8764725639ea646fab6e5cb5da2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNjNjMDMyYjhlZThmZjI1ZDAwMTVkMjhiOWQwNjY5YmEzMjhmYjQyM2IyOWZkMWNiYWJmM2U3ODZiM2ZlYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMGQ1MTY3YjFmMDhjMGM2MjI5NDFmYmE3ODE3MGNiYzMzYTE2MDhhYTAzMTU1Yzc3MGYwZmI1N2IzMGM4NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNjNhMjZmNDM0OWE5NWU3ZTc3Y2M3YTI5Y2JiZjUzODdlNThjZmIxZDc3NTRkY2RlNzVmNjc2ZDY0NDk0MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2NzY3MTRiNWJlYjk0NmY5MjVlMWY4ZjI3ZjE0Y2M0NmJjY2UxNTE0MjRiMGUyZDFlNmQ5NjFmNGFlZTIyNDYifQ"
+          "resource": "repo://crates/bosco-api/src/app.rs#L117-L183",
+          "version": "repo-lines-v1:sha256:fbc4ab0d59cd11de3e47f089e56dff6b24633f75103d8a916703c800efac4257:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMjYxMmVkZDg5Yzk2ZjhmMWQ4ZTBlNjAyZGM2MGMxYTNiZmFhMGQ0MzViOTI2NGFlYjBkNTIyOWMwYzdhNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwMTk2MjU1MzljMDNmOWZjMzMyMzc3MzQ4OTI3ZjJiZjMwZjZiY2IzNWUxOTRlNDE5YjY4YWE0ZDJhYzc2MzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ODljZGI4YmMzYTg1NTFmZDdjYTUwMmJiYTQ1NjliMzgxZmUzMzljNDEzZjAyMGQwNGJmNmVjZjk1NjRhY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0NWIwNWExZmZiODcxYjU0NGE2Zjk0OTgzNmZmYWY3YTY2M2EyMGFlNzQzYTQ5YjljMzZmNDQ5Yjc5MzkxNGIifQ"
         }
       ]
     },
@@ -129,10 +129,20 @@
           "version": "repo-lines-v1:sha256:49da5463b25cbea5de2ab65654382ddb6bab07cb59b94218b34f73caf5b424c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmOWRlOTY4ZDJlOWQwM2IwYzdlNjEzMGFmM2QwZjQ5YjhmNGZkNjM0OGEyNTNiY2JkNDk4MTE1MmI4Y2RjZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YzAxYjExZWE5YjEzZmM4MmRhYzgwYjkzYzUwMjM4OWZkY2EwNmEzNDJlZmM2YTdlMjRhZWU5YjM1MWQxMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNWVmMGNjMGUxNmRkNWI0YWU4YzVlNWU4MDUyNDEwMjhlYTFlZTI4ZWIyOWU2NTQ2NDczYjJmN2MxZjAwZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiZTUxYjk3YjZjZjIxZjIwMzlkOGVkMWYzZjcyOWQ2NzdlMTAwZjRmZGU5MDMzN2ZjMjliOWQ0NGZhOWI2OTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_d003ed70e3874e5ba5ac0fc240fb22c6",
+      "statement": "build_app_with_fetcher builds the app with a given FeedFetcher plugged into the module services; the integration tests use it to inject a loopback fetcher.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-api/src/app.rs#L106-L150",
+          "version": "repo-lines-v1:sha256:306ac88c75c28cc73aaed119c5a43b4e11714c088e565c185997a9ed578103ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMTZiMTJkNzc3ZDMyM2E2MjkxMGZjNThmMThkY2YzZjU3MGE5YWMxODY0MDU1ZTViYzI1ZWE2MjBmZDYyZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YzEzNTkwNjY1NjMyM2QxYzVlYTQxNjU0ZWU2NmFmYjU4NWFjZGNmYWVhY2ExMjFkNWUzMGJmMTkzZWVkZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5MDMyNzE0YzU5OWUyOTNiZDcwYzBiM2MyM2UzMGUzMDRhYmFhMWQyNWY0Y2JmM2FlZGM2Y2Y0MzdiYTkzYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkMWU1MzQ2ZmQ3ZDlkNjA5Y2MzYzMxNGFjNWIyNzBhNmYzMTBlMTg2ZmY1MGI0YzJjNDFhYjkwZGI3OWMyNTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T20:19:15.075Z"
   }
 }

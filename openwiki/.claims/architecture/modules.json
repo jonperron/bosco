@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6961776e0d947087fd52081981ac2b1b15a15179637ab6ad05c11ecb58aa49d",
+  "pageVersion": "sha256:2293df19ba4beff28c2db16ffbde1f59bdf81d58aace2de15c5cf80db46d0515",
   "claims": [
     {
       "id": "claim_b8911dc86f0f4ee493382de6654bbae6",
-      "statement": "REGISTERED_MODULES is a static list holding the career, example-notes, surveys, tasks and budget modules, and BOSCO_MODULES naming a module that is not registered stops startup.",
+      "statement": "REGISTERED_MODULES is a static list holding the career, example-notes, surveys, tasks, budget, dora and feeds modules, and BOSCO_MODULES naming a module that is not registered stops startup.",
       "evidence": [
         {
           "resource": "repo://crates/bosco-api/src/modules.rs#L23-L70",
-          "version": "repo-lines-v1:sha256:0ca7306c57fd32a74f98314ae54ca295440fe323efa27056627d74a46c0e5a4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWYzNGUxZDMyYWM5MmU3ODE4NjQ5ZGExMWUxMTE4YTBkOTNmZDlhZWQ0ZDJjODgyZmVkODA2ZjY4MzEyNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNGY0MzkwZDIyYjY5ZmVlZTQ5MDZkZWI0MmFjMTE2YTFhZjJlNzBlMzM3YjI3NDEzZjI0Nzc5ODZiZWQxZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZjY3OTAxOGQ4ZjllZTFkYThjM2MyNWI0YWYxMmUwNjljYTgxNTFjNGNmM2ZlOTFhMDk4MGI5ZTNkYzlhYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4OWJmMzExYTgwOWQ3ZmM5NjY3YWNhMDZhZDlkZGRmZmU2YzA4NThmNjk0ZjdkNTA1YTBkMzRmZTMxNjNlNjAifQ"
+          "version": "repo-lines-v1:sha256:3377f63e88cdfe3f7549acd3fd32ceb0c39630cf0da34a7603f719288545bfe8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWYzNGUxZDMyYWM5MmU3ODE4NjQ5ZGExMWUxMTE4YTBkOTNmZDlhZWQ0ZDJjODgyZmVkODA2ZjY4MzEyNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNGY0MzkwZDIyYjY5ZmVlZTQ5MDZkZWI0MmFjMTE2YTFhZjJlNzBlMzM3YjI3NDEzZjI0Nzc5ODZiZWQxZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZjY3OTAxOGQ4ZjllZTFkYThjM2MyNWI0YWYxMmUwNjljYTgxNTFjNGNmM2ZlOTFhMDk4MGI5ZTNkYzlhYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4OWJmMzExYTgwOWQ3ZmM5NjY3YWNhMDZhZDlkZGRmZmU2YzA4NThmNjk0ZjdkNTA1YTBkMzRmZTMxNjNlNjAifQ"
         }
       ]
     },
@@ -109,12 +109,12 @@
       "statement": "CoreContract::enqueue stores the job in its own core transaction holding the people-writes lock shared (5 s bound), with the session manager's id whatever the data says, and accepts at most 64 KiB of JSON holding only numbers, booleans, null and UUID strings (JobDataNotIds otherwise).",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-contract/src/module/contract.rs#L580-L611",
-          "version": "repo-lines-v1:sha256:7e8c901e1e9808583a56c231bb1b4e00133af537a4e464d2c5108580055dbe84:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZDYyMzZmMTM4NzM4ODk4ZDExYmUzYWY3OTEwM2EyNmQ1N2M5Y2MzNDNmZTg4ZGQ0NWUzNmMyOWM5OTRhZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZDM2MzgyYjg2OTIzMjhmM2E2MzU1ZTYzMzI0MjkwODZlMGJkODFlZWVmMjRkYjY1MjY5MDMzN2E4MmI3MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzYzA4ZTA0ZDZmNzJjNDhhZjgxMmNmM2E4ZTVlZjU2ZDg2MmM1ODk5NWJkNmFhZDgyNjQ5ZGYyZDUzYTQ5ZDQifQ"
+          "resource": "repo://crates/bosco-contract/src/module/contract.rs#L590-L612",
+          "version": "repo-lines-v1:sha256:021fe92bbf95b030fcf4ee39440393dcd116a542d226e763fea3c3b4c0e9e910:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ODc2NWE4ZDhiMGVjNDJiOGQzYThkZmJjMmU0OTk2YmNkZmNiNWUxMzFmYjA4ZTc1MjFhNmM2MDY0ZWZkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YjhjNzJiOTBkMThiMzllMDRmN2Y2MTllYmM3Nzc3ZTVhZWZkMjA3N2UwNGQ4Y2MxOWEwMjY2OTIwYmNmYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzZTkxMGVkNjc2ZjIzMTVjMjQ1YzExMjA3NGE3MjY4MDZkZTU0MGQxZTVhNjAxOTZjMTFkY2IxZDY5YTJkY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4ZjY3Y2UzNDJlM2UyM2Q0ZTgyYTZiM2ZkYTkxMDEyZDRkZmRkOTYxNGM3MGMyZGY2ODFlMzY4NjM5ODE0NGQifQ"
         },
         {
-          "resource": "repo://crates/bosco-contract/src/module/contract.rs#L646-L663",
-          "version": "repo-lines-v1:sha256:2cd8fdc6cfd0ae8079b63195c3de45effb270141483c68de37a037327e597695:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYzVmNTBhODhlZTBkY2IwM2YzODI2N2Y0ODFlYzU0NzA4NGE3YWY3OTE2ZGVhN2U5ZTYxYmE0ZTgxNjlmMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4NTU3YmZlNDI4NjM5YTNiMmNlNTU5MWI4OWQwZmQ0MmViMzBlNDhlNTY2MGFlYjVhMTViNWMyMDAzNjhkNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmYWRkYTgyZDY1N2ViZTg2MGJmZDk3ZDk1ZmIxYWEzNzI3NDlkOGFjOTc4ZWYwNzg3OTNkZDE4OTdkY2MxOGIifQ"
+          "resource": "repo://crates/bosco-contract/src/module/contract.rs#L670-L685",
+          "version": "repo-lines-v1:sha256:37ac4246a9775bd623fd92d7d5bae8a9d36321ffd517326db21b0ef81cdf03fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzODkxZWM2NjkzMmRjOTc3ZjYzNGMwNDJiMGIzM2EzMzBiYjBjZjE0Y2JkZTA1MWRkZjRiYWQ3NDZiNDA1ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ZGNjMmZjZjBmNWM0ZmU4NDMwM2YwMjI3NTgwYjZkYjM4ZTRkMTU1ZjFkZmRmMjcyMzM4YTFjOTg1M2I2MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmYWRkYTgyZDY1N2ViZTg2MGJmZDk3ZDk1ZmIxYWEzNzI3NDlkOGFjOTc4ZWYwNzg3OTNkZDE4OTdkY2MxOGIifQ"
         }
       ]
     },
@@ -137,10 +137,20 @@
           "version": "repo-lines-v1:sha256:8c5f487ca28ef15c63fc6a385d9fc01f74d20876f739a2dc3c7556c5bb004f8e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMzZkMjM4ZjhlZjk2YzQwOWE3YTczOWYzZDdiOTljMGIxMmE0N2E2OTUwNjA5OGM4ZjQ4ZjM3MTkyZTM4YzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhYzQzZDdjYmYzN2E4YmI5ODdjMGYzY2E5NDRjMTk0ZDllMjAwMWE0MDMzYjM0YWVjYjJmOWVjN2Q1MGM1YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyMDIyNGYzNTcwMDM2MjY3MzdlZjcyZWU4OGRlNjc1NDFlMWFkODA5YjE5YjQ1OTUwZmNjY2NiZjg1MmExYWIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_6afe2da02e4443108e403df0548cd424",
+      "statement": "CoreContract::enqueue_in_after queues a job due a delay after it is queued, by the database clock, on the caller's transaction like enqueue_in; it needs the jobs right and serves recurring work such as an hourly refresh that queues its next run.",
+      "evidence": [
+        {
+          "resource": "repo://crates/bosco-contract/src/module/contract.rs#L640-L650",
+          "version": "repo-lines-v1:sha256:bfb4af04fd3fd866975275c8b4ead5967d8c8077043e7c561f928c1b54bfa934:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiMTY4Mzg4NTA2MDNkOTY0NWNjMjYzMmUxZDNmMWUyNTk3NWM0MmZiZDg0OTM5MWEyYTk5OTczYTAwMzJiNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwYzI5YjJlYmNlYWM5OGRhNDhmNThmYjI3ODE3MDI3Mjg3NGY3ZmIyMDBlN2M0MTBmZWFhYzM5NjA3NzA4M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxN2FlMTRiNmJhNDE4MDRhZGZkNWZmNjQxNGJiM2NhNjE2ZDcwMDA3NWMyMzQ4YWQxM2ViZTkyMzkwNDM3MWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T20:19:15.075Z"
   }
 }

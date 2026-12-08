@@ -14,10 +14,10 @@ sources:
     resource: repo://.claude/rules/testing.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
-generated: { by: "claude-code", at: "2026-12-04T20:09:48.950Z" }
+generated: { by: "claude-code", at: "2026-12-08T20:19:15.075Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-05T14:41:10.814Z
+    at: 2026-12-08T20:19:15.075Z
 ---
 
 # Conventions: factory loop, worktrees and merging
@@ -97,6 +97,11 @@ ahead of the API and UI that use them.
   `origin/main` (fetched right before), and `mergeStateStatus` is neither
   `DIRTY` nor `BLOCKED`. The merge runs as its own command,
   never chained after a wait script.
+- Who merges: every orchestrator merges the PRs it opened or drove (the
+  main session its own, an agent in `pr` mode the PR it was given), never
+  one another orchestrator owns; only an auto-merge exception goes to the
+  user. Stacked PRs merge in order, each child retargeted to `main` before
+  its parent merges.
 - Method: always `gh pr merge --rebase` (the `main` ruleset requires a
   linear history).
 - Never auto-merged, always left to the user: PRs touching the "guardians"

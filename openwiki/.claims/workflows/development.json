@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bd03f720929d4d739a4016d22e4e450ec3613a94c6e50fa82d9ddb17faf19e78",
+  "pageVersion": "sha256:d5000d59949099e9340f0e30abb5696ad445dcd62975d34de63dae2f5e315691",
   "claims": [
     {
       "id": "claim_4bc5d98dc0604712914b70c6be826364",
@@ -34,11 +34,11 @@
     },
     {
       "id": "claim_33d57f015e24426cbea52e09b40c4043",
-      "statement": "Playwright starts the built Rust binary (target/debug/bosco-api) on port 4310 or E2E_PORT, and in Google mode on the next port, waits for /api/health and runs Chromium against it.",
+      "statement": "Playwright starts the built Rust binary (target/debug/bosco-api) on port 4310 or E2E_PORT, in Google mode on the next port, and for the person-erase spec on its own local-mode server two ports up, waits for /api/health and runs Chromium against it.",
       "evidence": [
         {
-          "resource": "repo://apps/web/playwright.config.ts#L14-L95",
-          "version": "repo-lines-v1:sha256:d4828833c9dd8b1b4aa3779132dd43fd52ce445656b3e896cd14336893a50f04:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMDFiNzliZjMyMGE1MGE0MGIzZGM5YTA1NDEzZjk2NTBhNjBiODE2MTEzY2E4ZGVkNDkxYTM0MDc5YjQ3NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYWI5ZjY0NGNkYTI0ZmY0ODkxMmU2MjZjYmI4M2Q1ZWVjMzkwNDIwMGM4NTlhMzc3YTAyODBiNDJiYjY3YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/web/playwright.config.ts#L14-L104",
+          "version": "repo-lines-v1:sha256:5dceef8565a9bca637193b57ffebc86b58878dc311bf47b6ee70c37df6aa8863:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5YTgyMWQzYTc0OWMxMjRmZWM2N2NjYWFmZTY2ZmRiZjgyOWFmNjJlYjE0ZDczN2Y2MTA2NmI5ZmEwZGJkMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYWI5ZjY0NGNkYTI0ZmY0ODkxMmU2MjZjYmI4M2Q1ZWVjMzkwNDIwMGM4NTlhMzc3YTAyODBiNDJiYjY3YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -47,8 +47,8 @@
       "statement": "The e2e smoke tests check the French home page with the API version, a persisted switch to English, and a deep link served at its own URL, failing on any console error or page error.",
       "evidence": [
         {
-          "resource": "repo://apps/web/e2e/fixtures.ts",
-          "version": "repo-file-v1:sha256:985eab63c6563e66c19bf462ca23d39aa0459dc02c6fe29f7059688e45da5a9f"
+          "resource": "repo://apps/web/e2e/fixtures.ts#L1-L33",
+          "version": "repo-lines-v1:sha256:19fbf9b84281a4a67c9c7266588e4ecb6b5a101b4fff3158a539a6407a4e2a72:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0NDE5ZjYyMDA2OWFmYTI0MTczN2ExZGMyYWZlNjNlZmY2M2I3Y2YzMDIzZDBjYTY2YzZkZDhjNzc0MTlkMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1YjU4MDM4ZTk2NWQyNzM2ODE4Y2UxMzNjMTJjZGUyMDAzZjNlMWE0MzQ0MjgxN2FhODAyYmMwNzBkNDkyNWYifQ"
         },
         {
           "resource": "repo://apps/web/e2e/home.spec.ts#L1-L95",
@@ -144,11 +144,11 @@
     },
     {
       "id": "claim_fe1f2ab3df4e4fefb372bd4ae61dd5b4",
-      "statement": "The local-mode e2e server runs with BOSCO_MODULES=career,tasks,surveys,budget and SMTP_URL pointing at a loopback sink on E2E_SMTP_PORT (default 2525).",
+      "statement": "The local-mode e2e server runs with BOSCO_MODULES=career,tasks,surveys,budget,dora,feeds and SMTP_URL pointing at a loopback sink on E2E_SMTP_PORT (default 2525).",
       "evidence": [
         {
-          "resource": "repo://apps/web/playwright.config.ts#L28-L36",
-          "version": "repo-lines-v1:sha256:c7ceaafa8d2154fb1a264b786d87c16e8af3dceb88616b0ebba9da1d525c6102:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE2NzNkNjBiOWY2ODVjOGRjNDI1NDA5MWJiMTc2ZmEyNGEwNjhjMDM1YTc5ZmI1NzRkMDc3MmE0NTdhYzFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJkZTA4ZDNmZmE2N2RkZDkxZTc4OTRhNWQ5MDNkNTQ4NTg2NTc5Y2MyYTk1NTE2NGJiNzE1MjEzMWYyODc4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjVjZTJmZjU3OWRkMzg0OWMwODVjM2NhN2ZjMWU3MjA4ODhhYmNkMzFhNTVhZDQ3OTM4YTc5ZGVkYjA4ZjQxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk4YTZjNDg2ZGVlN2E5OWU1NWM4NDY0YjYyNmJmMzVlMWNmOTgzZjQyNTBlMTljNWJhZGRkNWVmZTZiY2JkMCJ9"
+          "resource": "repo://apps/web/playwright.config.ts#L29-L38",
+          "version": "repo-lines-v1:sha256:e925be369b73fb47f57fa9d1515acc76ebc13d6ca1a171e2b8293028119a16d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYTNiMzY5NzNjZDYzMjU3ODZlY2U5M2I1N2I1YThmOTdhY2Q0Y2E3YWM1ZTkzODRhZGEyYzM4M2Q4ZjdjMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZGUwOGQzZmZhNjdkZGQ5MWU3ODk0YTVkOTAzZDU0ODU4NjU3OWNjMmE5NTUxNjRiYjcxNTIxMzFmMjg3OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzNmM2ZmU2NTUyODdmYWY4MmY2YmI1MjZiZTVhYTVhN2E2NWQxODYzYjUzZTdiMjE2MzQ2NmNlNmVlM2Q5MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5OGE2YzQ4NmRlZTdhOTllNTVjODQ2NGI2MjZiZjM1ZTFjZjk4M2Y0MjUwZTE5YzViYWRkZDVlZmU2YmNiZDAifQ"
         }
       ]
     },
@@ -165,6 +165,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T20:19:15.075Z"
   }
 }

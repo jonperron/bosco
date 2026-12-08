@@ -22,7 +22,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T20:19:15.075Z
 ---
 
 # Module framework

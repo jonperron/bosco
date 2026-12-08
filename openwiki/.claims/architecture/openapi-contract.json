@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:09c0b3e0f970de9b2b4e83857d8ce5dfd01ce0887e4a96ee6da2bdd1ac8e4735",
+  "pageVersion": "sha256:c6437cdbd504ecb7baf144f120430583199c7e107aaf4fc57b87351694e77996",
   "claims": [
     {
       "id": "claim_2c70d4e1df8c44c7bc5ca8a20f20417d",
@@ -11,8 +11,8 @@
           "version": "repo-lines-v1:sha256:072d6f348923fc96f93f2cd8bf28aa6b67386f095168a11b6af64789343e04b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc5NTQzYjJmOTIxNzVkZTA2MWIxZmVmYTc1NjdjZjkzYmFlYmFlYmZmOTNlZTY3NzE3NmI1YjViZGU5MDc3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjNjYyYjU2MDMxOWRkMDM2MThjY2Q4ODU1YmUzMWFkOWRhYjFkZDMwNDllYTM1MWFkZWFjNDRlYTRmYTNiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWIyN2YxMWFlMmIzZDRiNDhjMGI2N2Y5MzMxMTA2MWYzNmY2ZjkwNzA1NmEzMDk1YWRlNWM5MTliNGM5NWYwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc4MGM2OTgwOWExOTgwYjc0ZTFkNTA1NWE5ZTNiOGVhYjhkNzIwMzU4YTc0MTE4ZjFhZWNjYmI4MDRiOGNjMCJ9"
         },
         {
-          "resource": "repo://crates/bosco-api/src/openapi.rs#L72-L113",
-          "version": "repo-lines-v1:sha256:575e081962e2de8d3e23243276d79b90a7989294b670e679d276892e097ca0aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMDgzNjdlOGE2OWYzMGE1NjY3N2Q4NWE1ZjJmMzcyMTVmODMxYWZhZmM5NjBjYTg4ZTEzMjY1OTNhY2UwM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YjNiNTUxNjQwOWM5ZjdkZWFiYzQ3YTVkMTQ2NzVmNThmNmYwOWZkNGE1Yjc0MGY0YTA5ZWQwZTkzYWU5NDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2Y2IwMmI3M2FhMzI0MDI3ZDg3ZjQ3MGEzNDY3OWIzY2M4MDQ2YWUyOTBmZTljMDIxODg2Y2M1ZDBmNDNjMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0YzA5NWI0M2Y2OGU2ZDNjNGNiNjAyMzg1MDVjY2ZhOWM1ZWQ1YzM3ZWYzZjhhMDQ0ZTUxMGIwYjI4OTgyNjgifQ"
+          "resource": "repo://crates/bosco-api/src/openapi.rs#L71-L111",
+          "version": "repo-lines-v1:sha256:ba8e456206a05f7b6ac132cfbaf8ae0b0fdfe92db61f71c8c0a7048c8d2a866e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMWI5Y2RlMDQ5NTcxNWYwNjBiZmJmMGRiNGU1MTAwY2U2M2ViOTkxNWNlZmI0NGU4NzViMzAxNGY3OWEzZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljYWE2NmQ2ODVhMDRjYzNkNzQ3ZTExNGMyMGFlZmU1ZTYwN2ZlNDEwM2YxMWFjMTZiYjRjNWNmNzVkMjg5ZTcifQ"
         }
       ]
     },
@@ -70,11 +70,11 @@
     },
     {
       "id": "claim_6e60f80f05f042ac944d24691cf1c482",
-      "statement": "The document always nests every registered module (career, example-notes, surveys with its public document, tasks and budget), regardless of BOSCO_MODULES, so the contract does not depend on configuration.",
+      "statement": "The document always nests every registered module (career, example-notes, surveys with its public document, tasks, budget, dora with its ingest document, and feeds), regardless of BOSCO_MODULES, so the contract does not depend on configuration.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/openapi.rs#L72-L101",
-          "version": "repo-lines-v1:sha256:d5ea72aadd1855684a04ecf995f1f5ec53c2120f2c2769e9fba316a48d29873e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMDgzNjdlOGE2OWYzMGE1NjY3N2Q4NWE1ZjJmMzcyMTVmODMxYWZhZmM5NjBjYTg4ZTEzMjY1OTNhY2UwM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2Y2IwMmI3M2FhMzI0MDI3ZDg3ZjQ3MGEzNDY3OWIzY2M4MDQ2YWUyOTBmZTljMDIxODg2Y2M1ZDBmNDNjMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMTgyZmMyNTNmZGFiYzY5NDUxYzg1ZTc5NTBhYmNhMjA3MjcxNjNlODlmMTJlN2EzZGFjNmZhMGM0MmZmNWUifQ"
+          "resource": "repo://crates/bosco-api/src/openapi.rs#L71-L111",
+          "version": "repo-lines-v1:sha256:ba8e456206a05f7b6ac132cfbaf8ae0b0fdfe92db61f71c8c0a7048c8d2a866e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMWI5Y2RlMDQ5NTcxNWYwNjBiZmJmMGRiNGU1MTAwY2U2M2ViOTkxNWNlZmI0NGU4NzViMzAxNGY3OWEzZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljYWE2NmQ2ODVhMDRjYzNkNzQ3ZTExNGMyMGFlZmU1ZTYwN2ZlNDEwM2YxMWFjMTZiYjRjNWNmNzVkMjg5ZTcifQ"
         }
       ]
     },
@@ -91,6 +91,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T20:19:15.075Z"
   }
 }

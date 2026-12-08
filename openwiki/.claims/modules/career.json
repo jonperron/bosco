@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7446bb686523e56a5734d182a0a66d09ff63cc3bb19e90cbb0164bee30f89e09",
+  "pageVersion": "sha256:acc2b434fcbc06c72bb87b7405e1976142ca295417695a997510689809ce5d59",
   "claims": [
     {
       "id": "claim_81421d57e34a4936b5129e8e0d25f67c",
       "statement": "The career module is fully ported to the Rust crate (1:1s, profile, objectives, career paths, growth, training plan, plan builder and every GDPR slice) and registered in bosco-api since step 4c.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/modules.rs#L26-L32",
-          "version": "repo-lines-v1:sha256:3c939c7a398e353902389b462c9ab625303f68474937cfc2aa95b91fe358bef6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhZGM5OTA2NmU1OTFlZThhYTAzZmI1YzE3MjJjZmM0ZTcwZDdlZTIyY2U5NmFkYzBmZTM3ZDY4MWVmOGU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjIxZDg4OWZmYTU0NWQ4YjNkOTQwZThiMmJmOGM3Y2ZjMDQyMDY0OTQ2MmM5MWM3N2ZkNTA4MmI2NjQ5YzQ2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
+          "resource": "repo://crates/bosco-api/src/modules.rs#L26-L34",
+          "version": "repo-lines-v1:sha256:5a5ad86cbb41828f4fe2681f56b0395752e31ebc106f0a933645c1ad8cf43189:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhZGM5OTA2NmU1OTFlZThhYTAzZmI1YzE3MjJjZmM0ZTcwZDdlZTIyY2U5NmFkYzBmZTM3ZDY4MWVmOGU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjIxZDg4OWZmYTU0NWQ4YjNkOTQwZThiMmJmOGM3Y2ZjMDQyMDY0OTQ2MmM5MWM3N2ZkNTA4MmI2NjQ5YzQ2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
         },
         {
           "resource": "repo://modules/career/src/lib.rs#L1-L6",
@@ -43,6 +43,6 @@
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T20:19:15.075Z"
   }
 }
