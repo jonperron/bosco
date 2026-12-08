@@ -12,7 +12,7 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1796786400000,
+      "when": 1796760000000,
       "tag": "0001_scheduled_generation",
       "breakpoints": true
     }
