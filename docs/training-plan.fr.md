@@ -41,8 +41,11 @@ formation prévue peut passer sur l'une de vos équipes ; une formation
 dépensée ne peut pas être supprimée, et le message d'erreur l'explique (409
 `training_charge_locked`).
 
-**Équipes.** Une équipe ouverte affiche « Budget de formation <année> » avec
-Année précédente et suivante, les totaux et un formulaire pour fixer le
+**Équipes.** Une équipe ouverte affiche « Budget de formation · <année> » avec
+Année précédente et suivante, « Enveloppe de l’équipe <nom> », les montants
+alloué, dépensé et prévu en trois tuiles, un avertissement avec le dépassement
+quand dépensé plus prévu excède l'alloué (aucun si rien n'est alloué ou si les
+montants sont égaux), une ligne de source, et un formulaire pour fixer le
 montant alloué. Seul le manager de l'équipe voit les équipes ; l'API refuse
 tous les autres.
 

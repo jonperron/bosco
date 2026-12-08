@@ -387,7 +387,7 @@ describe('TeamBudget', () => {
   it("shows the team's totals and saves the allocated amount in cents", async () => {
     mocks.put.mockResolvedValue(ok(budget(MY_TEAM, { allocatedCents: 650000 })));
     const user = userEvent.setup();
-    render(<TeamBudget teamId={MY_TEAM} />);
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
     const field = await screen.findByLabelText('Allocated (EUR)');
     expect(field).toHaveProperty('value', '5000.00');
     expect(screen.getByText('€800.00')).toBeTruthy();
@@ -404,25 +404,79 @@ describe('TeamBudget', () => {
 
   it('moves to the next year', async () => {
     const user = userEvent.setup();
-    render(<TeamBudget teamId={MY_TEAM} />);
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
     await screen.findByLabelText('Allocated (EUR)');
     await user.click(screen.getByRole('button', { name: 'Next year' }));
     expect(
-      await screen.findByRole('heading', { name: `Training budget ${YEAR + 1}` }),
+      await screen.findByRole('heading', { name: `Training budget · ${YEAR + 1}` }),
     ).toBeTruthy();
     expect(mocks.get).toHaveBeenLastCalledWith(BUDGET, {
       params: { path: { teamId: MY_TEAM, year: YEAR + 1 } },
     });
   });
 
+  it('moves to the previous year', async () => {
+    const user = userEvent.setup();
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
+    await screen.findByLabelText('Allocated (EUR)');
+    await user.click(screen.getByRole('button', { name: 'Previous year' }));
+    expect(
+      await screen.findByRole('heading', { name: `Training budget · ${YEAR - 1}` }),
+    ).toBeTruthy();
+  });
+
+  it("names the team's pool, shows three tiles and their source", async () => {
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
+    await screen.findByLabelText('Allocated (EUR)');
+    expect(screen.getByRole('heading', { name: `Training budget · ${YEAR}` })).toBeTruthy();
+    expect(screen.getByText('Platform team pool')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous year' })).toBeTruthy();
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Allocated',
+      'Spent',
+      'Planned',
+    ]);
+    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual([
+      '€5,000.00',
+      '€800.00',
+      '€1,200.00',
+    ]);
+    expect(
+      screen.getByText('Source: the training items charged to this team for the year.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/exceed the allocation/)).toBeNull();
+  });
+
+  it('warns when spent and planned costs exceed the allocation', async () => {
+    answers[MY_TEAM] = ok(budget(MY_TEAM, { allocatedCents: 150000 }));
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
+    expect(
+      await screen.findByText('Spent and planned costs exceed the allocation by €500.00.'),
+    ).toBeTruthy();
+  });
+
+  it('does not warn when the costs use the whole allocation', async () => {
+    answers[MY_TEAM] = ok(budget(MY_TEAM, { allocatedCents: 200000 }));
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
+    await screen.findByLabelText('Allocated (EUR)');
+    expect(screen.queryByText(/exceed the allocation/)).toBeNull();
+  });
+
+  it('does not warn while no amount is allocated', async () => {
+    answers[MY_TEAM] = ok(budget(MY_TEAM, { allocatedCents: null }));
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
+    await screen.findByText('Not set');
+    expect(screen.queryByText(/exceed the allocation/)).toBeNull();
+  });
+
   it('shows "Not set" before the first allocation', async () => {
     answers[MY_TEAM] = ok(budget(MY_TEAM, { allocatedCents: null }));
-    render(<TeamBudget teamId={MY_TEAM} />);
+    render(<TeamBudget teamId={MY_TEAM} teamName="Platform" />);
     expect(await screen.findByText('Not set')).toBeTruthy();
   });
 
   it('hides the form when the API says the team is not yours', async () => {
-    render(<TeamBudget teamId={OTHER_TEAM} />);
+    render(<TeamBudget teamId={OTHER_TEAM} teamName="Platform" />);
     expect((await screen.findByRole('alert')).textContent).toContain(
       'This team is not one of yours.',
     );

@@ -205,7 +205,7 @@ export default function TeamDetail({
       ) : (
         <AddMemberForm candidates={candidates} onSubmit={add} />
       )}
-      {careerEnabled && <TeamBudget teamId={teamId} />}
+      {careerEnabled && <TeamBudget teamId={teamId} teamName={team.name} />}
     </div>
   );
 }

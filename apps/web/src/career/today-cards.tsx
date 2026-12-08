@@ -9,32 +9,13 @@ import {
   SurveyAttentionProblem,
 } from '../surveys/survey-attention';
 import type { SurveyAttention } from '../surveys/survey-attention';
+import AlertIcon from './alert-icon';
 import { loadOneOnOneOverview } from './one-on-one-overview';
 import type { OneOnOneEntry, OverviewLoad } from './one-on-one-overview';
 import { useFormatDate } from './use-format-date';
 
 /** How many 1:1s the card lists; the rest are one click away in My people. */
 const SHOWN = 5;
-
-function AlertIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={20}
-      height={20}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v5M12 16v.01" />
-    </svg>
-  );
-}
 
 /** Loading text, or the failure with a retry, while the overview is not there. */
 function Pending({ load, onRetry }: { load: OverviewLoad | null; onRetry: () => void }) {

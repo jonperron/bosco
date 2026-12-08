@@ -7,6 +7,7 @@ import '@fontsource-variable/space-grotesk';
 import './app.css';
 import './rows.css';
 import './teams/teams.css';
+import './career/budget.css';
 import './tasks/tasks.css';
 import './surveys/surveys.css';
 import './budget/budget.css';

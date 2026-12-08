@@ -435,7 +435,7 @@
     },
     "budget": {
       "title": "Budget {{year}}",
-      "teamTitle": "Budget de formation {{year}}",
+      "teamTitle": "Budget de formation · {{year}}",
       "loading": "Chargement du budget…",
       "allocated": "Alloué",
       "spent": "Dépensé",
@@ -449,7 +449,10 @@
       "form": "Montant alloué pour {{year}}",
       "allocatedField": "Alloué ({{currency}})",
       "submit": "Enregistrer le budget",
-      "saved": "Budget enregistré."
+      "saved": "Budget enregistré.",
+      "teamPool": "Enveloppe de l’équipe {{name}}",
+      "overrun": "Les coûts dépensés et prévus dépassent le montant alloué de {{amount}}.",
+      "source": "Source : les formations imputées à cette équipe pour l’année."
     },
     "skills": {
       "title": "Compétences à développer",

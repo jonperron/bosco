@@ -435,7 +435,7 @@
     },
     "budget": {
       "title": "Budget for {{year}}",
-      "teamTitle": "Training budget {{year}}",
+      "teamTitle": "Training budget · {{year}}",
       "loading": "Loading the budget…",
       "allocated": "Allocated",
       "spent": "Spent",
@@ -449,7 +449,10 @@
       "form": "Allocated amount for {{year}}",
       "allocatedField": "Allocated ({{currency}})",
       "submit": "Save the budget",
-      "saved": "Budget saved."
+      "saved": "Budget saved.",
+      "teamPool": "{{name}} team pool",
+      "overrun": "Spent and planned costs exceed the allocation by {{amount}}.",
+      "source": "Source: the training items charged to this team for the year."
     },
     "skills": {
       "title": "Skills to grow",

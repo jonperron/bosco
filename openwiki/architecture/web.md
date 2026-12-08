@@ -78,8 +78,11 @@ so an unsaved form is dropped. In production it is built to `apps/web/dist` and 
   44px tall, Space Grotesk headings over Inter body text. `src/rows.css`
   holds the list rows the people and teams cards share (`row-avatar`,
   `row-name`, `row-sub`, `row-actions`, `row-more`, `row-danger`) and
-  `src/teams/teams.css` the teams card layout; `main.tsx` imports both, and
-  `src/tasks/tasks.css`.
+  `src/teams/teams.css` the teams card layout; `main.tsx` imports both plus
+  the per-feature sheets `src/career/budget.css` (the
+  team training budget card), `src/tasks/tasks.css`, `src/surveys/surveys.css`,
+  `src/budget/budget.css` (the Budget module), `src/dora/dora.css` and
+  `src/feeds/feeds.css`.
 - Inter and Space Grotesk are self-hosted (bundled): no CDN or third-party
   font request.
 

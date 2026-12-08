@@ -8,16 +8,25 @@ export default function BudgetTotals({ budget }: { budget: TeamBudget }) {
   const { t } = useTranslation();
   const formatMoney = useFormatMoney();
   const money = (cents: number) => formatMoney(cents, budget.currency);
+  // One tile per figure: a div may group a dt with its dd.
   return (
     <dl className="budget-totals">
-      <dt>{t('career.budget.allocated')}</dt>
-      <dd>
-        {budget.allocatedCents === null ? t('career.budget.notSet') : money(budget.allocatedCents)}
-      </dd>
-      <dt>{t('career.budget.spent')}</dt>
-      <dd>{money(budget.spentCents)}</dd>
-      <dt>{t('career.budget.planned')}</dt>
-      <dd>{money(budget.plannedCents)}</dd>
+      <div>
+        <dt>{t('career.budget.allocated')}</dt>
+        {budget.allocatedCents === null ? (
+          <dd className="budget-unset">{t('career.budget.notSet')}</dd>
+        ) : (
+          <dd>{money(budget.allocatedCents)}</dd>
+        )}
+      </div>
+      <div>
+        <dt>{t('career.budget.spent')}</dt>
+        <dd>{money(budget.spentCents)}</dd>
+      </div>
+      <div>
+        <dt>{t('career.budget.planned')}</dt>
+        <dd>{money(budget.plannedCents)}</dd>
+      </div>
     </dl>
   );
 }
