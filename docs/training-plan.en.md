@@ -36,8 +36,11 @@ Handover) keeps its cost, status and year; a planned one can move to one of
 your teams; a spent one cannot be removed, and the error message explains it
 (409 `training_charge_locked`).
 
-**Teams.** An opened team shows "Training budget <year>" with Previous and
-Next year, the totals and a form to set the allocated amount. Only the
+**Teams.** An opened team shows "Training budget · <year>" with Previous and
+Next year, "<name> team pool", the allocated, spent and planned amounts as
+three tiles, a warning with the overrun amount when spent plus planned costs
+exceed the allocation (none when nothing is allocated or when equal), a source
+line, and a form to set the allocated amount. Only the
 team's manager sees teams; the API refuses anyone else.
 
 **Person page, "Profile" button** (next to "1:1s" and "Training plan"). The career
