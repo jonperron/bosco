@@ -32,21 +32,28 @@ export default function PlacementForm({
 }: PlacementFormProps) {
   const { t } = useTranslation();
   const [pathId, setPathId] = useState(placement?.pathId ?? paths[0]?.id ?? '');
-  const [levels, setLevels] = useState(path?.id === pathId ? path.levels : null);
+  // Fetched levels carry their path: a load that lands late never fills another path's list.
+  const [fetched, setFetched] = useState<{ pathId: string; levels: CareerPath['levels'] } | null>(
+    null,
+  );
   const [currentLevelId, setCurrentLevelId] = useState(placement?.currentLevelId ?? '');
   const [targetLevelId, setTargetLevelId] = useState(placement?.targetLevelId ?? '');
   const [targetDate, setTargetDate] = useState(placement?.targetDate ?? '');
   const [problem, setProblem] = useState<CareerProblem | null>(null);
   const [sending, setSending] = useState(false);
 
-  // Another path picked: its levels replace the list, and the picks restart from them.
+  let levels: CareerPath['levels'] | null = null;
+  if (path?.id === pathId) levels = path.levels;
+  else if (fetched?.pathId === pathId) levels = fetched.levels;
+
+  // A path with no levels yet (just picked, or never loaded): fetch them.
   useEffect(() => {
     if (pathId === '' || levels !== null) return;
     let current = true;
     void loadPath(pathId).then((loaded) => {
       if (!current) return;
       if (loaded.kind === 'failed') setProblem(loaded.problem);
-      else setLevels(loaded.value.levels);
+      else setFetched({ pathId, levels: loaded.value.levels });
     });
     return () => {
       current = false;
@@ -54,8 +61,9 @@ export default function PlacementForm({
   }, [pathId, levels]);
 
   const pick = (id: string) => {
+    // The same path again (a change event without a change): keep its levels and the picks.
+    if (id === pathId) return;
     setPathId(id);
-    setLevels(path?.id === id ? path.levels : null);
     setCurrentLevelId('');
     setTargetLevelId('');
   };
