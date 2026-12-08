@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8f58ad086378aba6590391ef9eeb26a8165326977b329fdf8074099acaa3bb3a",
+  "pageVersion": "sha256:55e79341ba377d6890456dc63ca70333f18d97edbf6be4b3d32e462acc60b432",
   "claims": [
     {
       "id": "claim_13ace083706944d5ad4545ec77965c1c",
@@ -41,8 +41,8 @@
       "statement": "After a push, agents watch every CI check to completion and handle automated review comments in exactly one round.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/loop.md#L125-L182",
-          "version": "repo-lines-v1:sha256:f30b925b82c57f5d510a25d37a23ee0c9a47beb8c07b6dd98a01285005c7df83:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiN2FiMjgzYzIwYmRjYzMxNTM0YzVlMTRjYThhMzU2Nzc4ZGE3MzNjOGRhOGUxYTgyMGYwNWZjYmY3NDlhZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjNjBiMTgxZjFjMTgxOGQ3MjRlNzFhMWI3NjU2MzFhZjI3MDA1OGZhNzkzOTBlMDkwOTFhYjk5NDNjMjlhNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5ZjliYjY4MDg3MmUzYmUyZjE5ZWRhMTExMmFlMGRlZWRlZmRkNzMyNTY3NTlkMDUzZWRjODBmZWI5MTU1ZmMifQ"
+          "resource": "repo://.claude/factory/loop.md#L131-L189",
+          "version": "repo-lines-v1:sha256:d66d6d3902feb5247e3293ba0a9624cc360a5c6568d55b02f74881f4dd9e5a76:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiN2FiMjgzYzIwYmRjYzMxNTM0YzVlMTRjYThhMzU2Nzc4ZGE3MzNjOGRhOGUxYTgyMGYwNWZjYmY3NDlhZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjNjBiMTgxZjFjMTgxOGQ3MjRlNzFhMWI3NjU2MzFhZjI3MDA1OGZhNzkzOTBlMDkwOTFhYjk5NDNjMjlhNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5ZjliYjY4MDg3MmUzYmUyZjE5ZWRhMTExMmFlMGRlZWRlZmRkNzMyNTY3NTlkMDUzZWRjODBmZWI5MTU1ZmMifQ"
         }
       ]
     },
@@ -81,8 +81,8 @@
       "statement": "PRs merge with gh pr merge --rebase only when all checks finished green, no thread is unanswered, the branch contains origin/main and mergeStateStatus is not DIRTY or BLOCKED, and PRs touching guardians such as .github workflows, .claude/factory, .claude/rules or root manifests, or breaking existing installs, are never auto-merged.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L256-L301",
-          "version": "repo-lines-v1:sha256:1a677468df66eb4ce880b371d253cf230c7d48ae49c5cecd700815aa8644cfc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMmM3ZDRlODE2OGE2NDBmMGJlMmM3YjM4ZGIyYzI3NTAzMWIyZDU2YmFjZTJkZjQyMjQ3YmI1ZTJiNjBkNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZjgzNDdiMjIzNWZlNWFmYWU1ODNlMGEyMzgwMmRlNWY3OTI4ZmY5YTIzZDQxM2ExNGQ3M2RmYzlhMjc4YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMGJjZmZlNDYyMzc0Zjg5YjliZGRhNjA0MzMzOWJkMjRmMTc2OTY4NDY3YjAzYmEyMmUxN2U4ODE3MzViNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3YjY0NGUyZTNhNjllMWJiZjE1OTk3ZmY0MWRiY2JlNDIyYzEwNTgyNTRiY2JhYjZlYWEwM2QzNWQ1NWI0MGIifQ"
+          "resource": "repo://.claude/factory/project.md#L264-L319",
+          "version": "repo-lines-v1:sha256:4358cfb54b33c4d0197dcb77a6eb20061f7100bfd677643bc647e4f8585274f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMmM3ZDRlODE2OGE2NDBmMGJlMmM3YjM4ZGIyYzI3NTAzMWIyZDU2YmFjZTJkZjQyMjQ3YmI1ZTJiNjBkNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMGJjZmZlNDYyMzc0Zjg5YjliZGRhNjA0MzMzOWJkMjRmMTc2OTY4NDY3YjAzYmEyMmUxN2U4ODE3MzViNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZTEzOTQ1M2U1NTNmNjNmYzFmM2RhZjFmOTg4MTYxN2YyNGIxMDhkOTg5OTA2ZDQ1NjI1ODIyYjBlYjk2ZmYifQ"
         }
       ]
     },
@@ -91,7 +91,7 @@
       "statement": "The behaviour baseline is the committed sorted OpenAPI document, the schema dump of a database built from empty with every registered module set up, and the GDPR export of seed person 4, checked in CI and compared between refs.",
       "evidence": [
         {
-          "resource": "repo://.claude/factory/project.md#L360-L377",
+          "resource": "repo://.claude/factory/project.md#L367-L384",
           "version": "repo-lines-v1:sha256:0201c3ae4f3cdd29e343fe3f1aa9fa8ab3ca57fab208803ceca9bf28f8e5c8ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZjVkMjdlMjBlY2JjNmJiYTkyMGQ2NTFhZjI5NTY4YjZiZDc2OGNiODIyZmQ0OTQ3ZmI5M2Y5ZGM0YWY3M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjM2NGQ4NjE2NzhlMTk3OTE1MTExMmI3ZTQxYzMxNjMzYTlmNGY4YjcxZjllYjAwNjQwY2I2OTNjYjE5ODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNTk4NDAzYTE2MDk0ZDBhYzYxOGQ4MTdiZTVlZmFiOGNhMGI3MzNmNjc4YjFlYWZhM2I5NDdmZTI3YWU5Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3MzA4Y2E0MDk2M2FlYjBlNWQ3YmU4MTVlMWYxN2VlZjY2MTNkZWE5NDIxZTlkODBiZWVjNDMwNTQyOGFjZGIifQ"
         }
       ]
@@ -105,10 +105,24 @@
           "version": "repo-lines-v1:sha256:989edaa196adaba705b81d6d9cfa44a48402b79f127ef7bd48db1977669582a2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODM4MWI2YWI2ZjY3MTMzOGNjNzk3NWUyZGU4YzUzMjkzODZjY2Y2MDhkZTY0NDc4ZWVlNjM2NWRhZjdmNWQzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFiM2YzOWQ1NjEyYzBkZDAwMTkxOTViZjEyZjYxMDIzM2U0MTg3N2U3MWRlNWMzZTM0MzQyZGY3ZWEwNDNhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdkZDc0NDY5ODk3ZTYxN2Q5YTJlZjFhNjU5MjFlMTY1YjIzZWMyMmZkNGVjYjcxODViMTkxOThkNDExYWVlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdlNDFmMGMwMWYwNzkzMDYzMTQwNmEwZWQ3MjI4YTI3YmNkYTA5YmRiZjY4Zjg2ODU4ZjU2YWRmMWU4OWM4OSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_bce7ed53c60d4e93bd2aff50ab8ae0dd",
+      "statement": "Every orchestrator merges the PRs it opened or drove (the main session its own, an agent in pr mode the PR it was given) rather than handing a ready PR back; only auto-merge exceptions go to the user, and a PR another orchestrator owns is never merged.",
+      "evidence": [
+        {
+          "resource": "repo://.claude/agents/issue-driver.md#L44-L46",
+          "version": "repo-lines-v1:sha256:40a803a692d882f38b64a2d5e47484e3e074639f3c1c10241fa5ae6e9fb8cf4e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI1NjA4YmQ0NjRhYjAxNjUwNTVmODg5ZWFmOGQyN2E4Y2ZiNGJhODMyYWE1ZTVkMTVjNjhiMzhiYWEwNWUxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVkNGU1NTE0Y2JjOTdkZWNmZmQwMmE4ODRmNWUzYzQ5MDkxYzEwZGVmYjdhNDUzZTlmZTdjNDg0OGUwZjI1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ4MDUzMjBhNzRmNWIxZjY5YTc3MWFkNjgwNzg4ZjYxODI1NGE1OTc0MDI5MzA4ZGQwOTBiZmQxZDc4MWNmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Y4Njk4ZGJhNmM5N2IyYTNjYWEyOGIxZjRiOGJhYjIyZGY1MWI1NTY4ZjQxNTgxY2U4OGE1NGJhYjA3Y2E5MyJ9"
+        },
+        {
+          "resource": "repo://.claude/factory/project.md#L272-L278",
+          "version": "repo-lines-v1:sha256:7d894a22fa25c85b7a0884f11ceed5f3bdd2472ab5e290ccbc322bae8ff2afd3:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTEyZDgyMDRjZDc1NThhMzBiMjAxNjFhOTI4NGY0NTc3MDgxZjY3NjliN2RkZGIwNjc3YWQzMTFiZGFiZWE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI3YWExNGFkZDZjMDNkOGFiOTY0ZDVmYThiMzExNGZiY2NlMGMzMTcwNGJhZTA5ZGQ3NGNhZmM5ZmU1ZTZhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZkNmVlM2ViOTY0OGExYzZmMGM0MzlmOWI2MWU2NWM2M2Y2ZWRkMmMyMzc0M2JmY2I3N2JiMDdmZDQ0ZmM5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTRjNmM4MWE3ZTI2NWFlYmMzY2UwYzU0ODgzOTYxMzRjZTIyNmVkMTQ5MzdmZTdiZjI4NGQ2MzBhZmMxMzM2MiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-05T14:41:10.814Z"
+    "at": "2026-12-08T06:32:38.689Z"
   }
 }

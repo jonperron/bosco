@@ -14,6 +14,8 @@ sources:
     resource: repo://apps/web/scripts/i18n-check.mjs
   - id: openwiki-source-5ee4ba731c4a5b079c89c801
     resource: repo://apps/web/src/api.ts
+  - id: openwiki-source-6788a1b81f508e946f69b478
+    resource: repo://apps/web/src/current-page.ts
   - id: openwiki-source-36c627bb09b26171706b3959
     resource: repo://apps/web/src/home-page.tsx
   - id: openwiki-source-723e1217c42eee91c77b2b34
@@ -28,10 +30,10 @@ sources:
     resource: repo://apps/web/vite.config.ts
   - id: openwiki-source-6fe10cfb5ec054ca681eb262
     resource: repo://apps/web/vitest.config.ts
-generated: { by: "claude-code", at: "2026-12-05T21:04:20.557Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T06:32:38.689Z
 ---
 
 # Web application (React + Vite) and i18n
@@ -39,8 +41,8 @@ verified:
 `apps/web` (`@bosco/web`) is the React 19 + Vite frontend. It has one page per
 screen in one Vite app, selected by the URL hash (no router, see
 `src/current-page.ts`): Today (no hash, `#home` or any unknown hash: a
-localised date and greeting, plus the career 1:1 cards and a "Today's tasks" card (see [Tasks](../modules/tasks.md)) and a "Licences to renew" card (see [Budget](../modules/budget.md)) when those modules are
-enabled; an open survey with missing answers adds a "Needs your attention" line, in the 1:1 card when career runs, on its own card otherwise), `#people` (the list), `#person-<id>` (one person's page, People stays highlighted in the sidebar), `#teams`, `#tasks` (tasks module only; falls back to Today when it is off), `#surveys` (surveys module only; falls back to Today when it is off), `#budget` (budget module only, with a sidebar entry; falls back to Today when it is off), `#dora` (dora module only, with a sidebar entry "DORA"; falls back to Today when it is off; see [DORA](../modules/dora.md)), `#plan-builder` (career module only; falls
+localised date and greeting, plus the career 1:1 cards and a "Today's tasks" card (see [Tasks](../modules/tasks.md)) a "Licences to renew" card (see [Budget](../modules/budget.md)) and an unread feed items card (see [Feeds](../modules/feeds.md)) when those modules are
+enabled; an open survey with missing answers adds a "Needs your attention" line, in the 1:1 card when career runs, on its own card otherwise), `#people` (the list), `#person-<id>` (one person's page, People stays highlighted in the sidebar), `#teams`, `#tasks` (tasks module only; falls back to Today when it is off), `#surveys` (surveys module only; falls back to Today when it is off), `#budget` (budget module only, with a sidebar entry; falls back to Today when it is off), `#dora` (dora module only, with a sidebar entry "DORA"; falls back to Today when it is off; see [DORA](../modules/dora.md)), `#feeds` (feeds module only, with a sidebar entry; falls back to Today when it is off; see [Feeds](../modules/feeds.md)), `#plan-builder` (career module only; falls
 back to Today when it is off) and `#settings` (Account panel with sign-in and
 sign-out, encryption key panel, language switch and API health).
 `#encryption-key` opens Settings. Signed out, every hash shows Today with the

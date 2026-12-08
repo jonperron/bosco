@@ -32,10 +32,10 @@ sources:
     resource: repo://tsconfig.base.json
   - id: openwiki-source-440ae1e215cb02721dda855c
     resource: repo://turbo.json
-generated: { by: "claude-code", at: "2026-12-07T19:16:14.203Z" }
+generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
 verified:
   - by: openwiki/0.4.3
-    at: 2026-12-07T19:16:14.203Z
+    at: 2026-12-08T06:32:38.689Z
 ---
 
 # Monorepo architecture
@@ -68,6 +68,8 @@ modules under `modules/*` are Cargo workspace members only.
 | `modules/tasks` | crate `bosco-module-tasks` | The manager's own tasks and week calendar | [Tasks module](../modules/tasks.md) |
 | `modules/surveys` | crate `bosco-module-surveys` | Anonymous surveys answered through a tokenized mail link | [Surveys module](../modules/surveys.md) |
 | `modules/budget` | crate `bosco-module-budget` | Team budget per year: allocations, open positions, licences, expenses | [Budget module](../modules/budget.md) |
+| `modules/dora` | crate `bosco-module-dora` | DORA delivery metrics per team, pushed by CI with per-team tokens (`ingest` right) | [DORA module](../modules/dora.md) |
+| `modules/feeds` | crate `bosco-module-feeds` | The manager's personal RSS, Atom and JSON feeds, refreshed hourly (`fetch` right) | [Feeds module](../modules/feeds.md) |
 | `crates/bosco-api` | `@bosco/api-rs` | The shipped axum server (the Docker image's entrypoint since R7): API, web app, job runner, `healthcheck` and `rotate-master-key` subcommands | [Rust API crate](rust-api.md) |
 | `crates/bosco-contract` | `@bosco/contract-rs` | Rust rights, people, teams, GDPR and module contract services | [Rights core in Rust](rust-contract-rights.md) |
 | `crates/bosco-core` | `@bosco/core-rs` | Core-only Rust operations (master key, local rights, sign-in, erasure, module setup) | [bosco-core](rust-core.md) |

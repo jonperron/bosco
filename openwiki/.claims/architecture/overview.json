@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6760b30ce5048e1d61bf3bede7fb83fc849e4f1c72a82f57ac39cccbaddab777",
+  "pageVersion": "sha256:b4f0ffed61d2cdf5d60a430d433c14babac4389c87a154324e6fed3c4f8a2116",
   "claims": [
     {
       "id": "claim_fa9ac08ac880491e9f8f0e4e4544e490",
@@ -140,17 +140,17 @@
     },
     {
       "id": "claim_84ed1e2491d74739b010d324a9f65937",
-      "statement": "The product module crates compiled into the image are career, example-notes, surveys, tasks and budget.",
+      "statement": "The product module crates compiled into the image are career, example-notes, surveys, tasks, budget, dora and feeds.",
       "evidence": [
         {
-          "resource": "repo://crates/bosco-api/src/modules.rs#L26-L32",
-          "version": "repo-lines-v1:sha256:3c939c7a398e353902389b462c9ab625303f68474937cfc2aa95b91fe358bef6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhZGM5OTA2NmU1OTFlZThhYTAzZmI1YzE3MjJjZmM0ZTcwZDdlZTIyY2U5NmFkYzBmZTM3ZDY4MWVmOGU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjIxZDg4OWZmYTU0NWQ4YjNkOTQwZThiMmJmOGM3Y2ZjMDQyMDY0OTQ2MmM5MWM3N2ZkNTA4MmI2NjQ5YzQ2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
+          "resource": "repo://crates/bosco-api/src/modules.rs#L26-L34",
+          "version": "repo-lines-v1:sha256:5a5ad86cbb41828f4fe2681f56b0395752e31ebc106f0a933645c1ad8cf43189:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhZGM5OTA2NmU1OTFlZThhYTAzZmI1YzE3MjJjZmM0ZTcwZDdlZTIyY2U5NmFkYzBmZTM3ZDY4MWVmOGU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZDJjMGQ2ZGM1ZTc0ZDkyZmExNGI5MWRiZWEyNjQwOTBiZWIzNWZkYjkxODhkOWIzNDExODFkY2U5ZjRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjIxZDg4OWZmYTU0NWQ4YjNkOTQwZThiMmJmOGM3Y2ZjMDQyMDY0OTQ2MmM5MWM3N2ZkNTA4MmI2NjQ5YzQ2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODAwM2YwNDg5NjU0YjIxOTUyOGIyNjUwMDM1ZWIzYzUzNzI1NDgxMTE0ZGNlZjVkODU1NWZiOWFkNTYxZDRmMiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-07T19:16:14.203Z"
+    "at": "2026-12-08T06:32:38.689Z"
   }
 }
