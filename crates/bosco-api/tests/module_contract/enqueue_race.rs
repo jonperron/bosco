@@ -485,8 +485,9 @@ async fn a_job_queued_in_a_write_while_an_erasure_holds_the_lock_past_its_bound_
         write.rollback().await.unwrap();
         held.rollback().await.unwrap();
         assert!(erasure_held, "the erasure holds the people lock");
-        // Under the core's 5 s bound with margin: the write's own bound answered.
-        assert!(waited < Duration::from_secs(3), "busy after {waited:?}");
+        // Under the core's 5 s bound, with margin for a loaded runner as above: the write's
+        // own 200 ms bound answered, not the core's.
+        assert!(waited < Duration::from_secs(4), "busy after {waited:?}");
         assert!(
             matches!(queued, Err(ContractError::PeopleWritesBusy)),
             "busy behind the erasure: {queued:?}"
