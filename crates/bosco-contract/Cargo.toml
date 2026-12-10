@@ -17,7 +17,7 @@ base64 = "0.22"
 bosco-crypto = { path = "../bosco-crypto" }
 bosco-db = { path = "../bosco-db" }
 # MIT: the core's outbound SMTP mail, rustls (ring) with the platform's root certificates.
-lettre = { version = "0.11.25", default-features = false, features = [
+lettre = { version = "0.11.26", default-features = false, features = [
   "builder",
   "hostname",
   "ring",
