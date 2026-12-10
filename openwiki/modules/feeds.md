@@ -3,9 +3,6 @@ type: specification
 title: Feeds module - functional and data specification
 description: Personal RSS, Atom and JSON feeds (Veille). Feed and item rules, routes under /api/modules/feeds, hourly refresh job, retention, GDPR.
 tags: [module, feeds, gdpr, specification]
-verified:
-  - by: openwiki/0.4.3
-    at: 2026-12-08T06:32:38.689Z
 sources:
   - id: openwiki-source-8c1fc4726bfd5b8c2e58899c
     resource: repo://apps/web/src/feeds/feeds-panel.tsx
@@ -17,6 +14,8 @@ sources:
     resource: repo://crates/bosco-api/Cargo.toml
   - id: openwiki-source-80681a673d312ceb97f5e0e4
     resource: repo://crates/bosco-api/tests/feeds/fixture.rs
+  - id: openwiki-source-2a80a9f37d1c03dde910fbd7
+    resource: repo://modules/feeds/migrations/0001_scheduled_generation.sql
   - id: openwiki-source-e8f9cafcdcc82dbc0dc758de
     resource: repo://modules/feeds/src/jobs.rs
   - id: openwiki-source-05d8215e2bfcb096d91ca36b
@@ -28,6 +27,9 @@ sources:
   - id: openwiki-source-f1bd130ad07a04b5eaa78545
     resource: repo://modules/feeds/src/store.rs
 generated: { by: "claude-code", at: "2026-12-08T06:32:38.689Z" }
+verified:
+  - by: openwiki/0.4.3
+    at: 2026-12-10T20:28:33.252Z
 ---
 
 # Feeds module
@@ -40,7 +42,8 @@ public, stored in plaintext in the `module_feeds` schema.
 
 - A feed belongs to one manager; another manager's feed answers 404
   `feed_not_found`. At most 50 feeds per manager (409 `too_many_feeds`); a
-  repeated URL is 409 `feed_exists`.
+  repeated URL is 409 `feed_exists`; the URL fragment is dropped before that
+  check and the insert, so `...#a` and `...` are one feed.
 - Routes under `/api/modules/feeds`: `GET feeds`, `POST feeds {url}` (fetched
   at once), `PATCH feeds/{id} {title?, paused?}` (resume refreshes at once),
   `DELETE feeds/{id}`, `POST feeds/{id}/refresh`, `GET items?feed&unread`
@@ -67,7 +70,8 @@ updates it under the row lock and enqueues only when it was below the next
 generation. A retried run so queues no twin, and twins of one generation
 (after a crash between the job commit and the module commit) queue a single
 successor between them. It
-sends a conditional GET (ETag, Last-Modified). 24 failures in a row pause the
+sends a conditional GET (ETag, Last-Modified); when the fetch ended on another
+address than the stored URL (a redirect), no validators are saved. 24 failures in a row pause the
 feed (the last error `code` is shown). Each refresh deletes read items older
 than 90 days.
 

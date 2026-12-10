@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:743c443f124d4cfa56332b4a64c50f62f9f134141932b217cbdd00e9c73b7471",
+  "pageVersion": "sha256:159254eded8c4a6112939122ad86c95cf952fead2090918fe5158448996fff1d",
   "claims": [
     {
       "id": "claim_310ce784947744e59f627c185a77021b",
       "statement": "The feeds manifest asks the jobs and fetch rights, declares the single refresh job and no events, and has a purge hook.",
       "evidence": [
         {
-          "resource": "repo://modules/feeds/src/lib.rs#L27-L43",
-          "version": "repo-lines-v1:sha256:b724ee3f3261eb0239eec7d5157b7165c7c2ebe6690b0e78bb563b37c151d64f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYjQxZGExMDRiOWFhODg3YTY5M2M3MDBkYzMxNDJlOWM3Y2Q1MjcwZmNlNThkOTM1NGY2ZTcwOTA1YmE1ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4ODYxYTU2ZmQwZWQ4MDE0MmNlYTNjOWFlM2Y0ZWM5ODI3M2FhMWY1NDJlNjI1NjZlNmQ4MTgwMzNmYmRiZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNDI3NDFmYTU0NTc3ODM5NjRjMTU2ZWM4YTI1MzM0NGIzMmZiYmQ1NzRmNDI2ODZmZmJhOTNhNGU0ZDI3MDkifQ"
+          "resource": "repo://modules/feeds/src/lib.rs#L27-L48",
+          "version": "repo-lines-v1:sha256:fe5c8d072c71c369a88454ab60413fca5325f4d75dea22821c84ab24335341d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYjQxZGExMDRiOWFhODg3YTY5M2M3MDBkYzMxNDJlOWM3Y2Q1MjcwZmNlNThkOTM1NGY2ZTcwOTA1YmE1ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4N2IyYjJiMDA4YjBlMTE4YjE2YjZkYmIwOTkyNWNlYzYzYTNmMDFlMDRlMDZkY2NkZGNlOGIzOWJiNGIyYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4ODYxYTU2ZmQwZWQ4MDE0MmNlYTNjOWFlM2Y0ZWM5ODI3M2FhMWY1NDJlNjI1NjZlNmQ4MTgwMzNmYmRiZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2N2FhOTdjYTJiZTgxZDI2ODdhYzBlZWE0ZTRjOTc3YTk5MGYwNTBhMmIwMzJkOTY3ODVmM2EyZjk1OTcxOGEifQ"
         }
       ]
     },
@@ -28,15 +28,19 @@
     },
     {
       "id": "claim_24a0481e79eb43c3b945e00c48237cc1",
-      "statement": "The refresh runs hourly as a chain of jobs numbered by the feed's generation: each run queues the next with CoreContract::enqueue_in_after after REFRESH_EVERY (3600 s), a job older than the feed's generation stops, and pausing, resuming or a manual refresh bump the generation.",
+      "statement": "The refresh runs hourly as a chain of jobs numbered by the feed's generation: each run first queues the next with CoreContract::enqueue_in_after after REFRESH_EVERY (3600 s), only when the feed's scheduled_generation is below it so a generation queues one successor, a job older than the feed's generation stops, and pausing, resuming or a manual refresh bump the generation.",
       "evidence": [
         {
-          "resource": "repo://modules/feeds/src/jobs.rs#L1-L25",
-          "version": "repo-lines-v1:sha256:a5792ddef5b47dec91c0598a1bf78e8c2eba208d4c33b58444afa1021fb50187:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYmJjZTc4YzdiN2YxNzRjN2U1ZTYwYjM0M2QzMGQ1ZWM3MTM5N2FiYjEyNjdiZWE0Njk2ZjZmMTA3NmJjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NGUzNmFjN2QxNzhmMjhjZmJmYjJiZjY4OTg4NzJmYmQ3ZWUxYjA0NTJlOTA2Mjk4OTAyY2QxZTg1NjdiZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMjg5ZGQ5ZWU0NjJmNGFhNjNhODZiZmQ4MDNiMzAyYmFhY2RhNmFjYWZmMTBjNjc3MmNjN2E1MjY0Y2U0YWQifQ"
+          "resource": "repo://modules/feeds/migrations/0001_scheduled_generation.sql",
+          "version": "repo-file-v1:sha256:3d85641f0617c3fb796e72d2a50746128e6f2600324826296ede48c7200b22c7"
         },
         {
-          "resource": "repo://modules/feeds/src/jobs.rs#L67-L103",
-          "version": "repo-lines-v1:sha256:e3a8b63bb400de6775db5b425e2382ff6cc09c3ad68a05eb69d489e752a259ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmNTEwNzE5ZTAyYjk0OGUyYWI4N2Q3ZTk0YjAwNWEwZThiNzQ4ZjExNjlkYjBiNTUyNzA1NjQ0NjhiZDNiZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NWFkNDgxNzkzNTMwY2Q2ODcxOGVmN2I2NmYxZTI4MzU3M2EyOGY4MjYxYWZhNWIyOTdmNmFiYTAwY2FiNDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkYTIzYWYwMWU4ODdhNWYyMjExNWYxZWE0ZjcyNTY2OGQyNWM5MDg2YTU3ZWYzOGYzODlkYjA2OTRlNWE5MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhY2JiYjJlYjBlZmY1Y2EzZDAwNTkzNjJhOTkwNmE3Njg0NmFjNzkzMmEyNGQ1MGY3ZmU0ZDJhN2ZkMjQzZTIifQ"
+          "resource": "repo://modules/feeds/src/jobs.rs#L1-L23",
+          "version": "repo-lines-v1:sha256:6a98cfd83ec2cf324423992d578166a8f17da41d9e8d60af0633f40c44b03f71:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYmJjZTc4YzdiN2YxNzRjN2U1ZTYwYjM0M2QzMGQ1ZWM3MTM5N2FiYjEyNjdiZWE0Njk2ZjZmMTA3NmJjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZGZjOTVmZDIwY2EwZDQ1MjdhMWIyZWFhOWFiMzRhNzgyMzA3MTNmZDVmNWE5ZDFhYzRmOWYxODQ0ZjRkZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiOTIxNmNhYTdhZTlmYjlmNDZiZjEzNTBkYzI5YTBjYjY3ZjkwZGViZTk4ZjkwYjk5OWI3MDM0MjEzZDBmZGEifQ"
+        },
+        {
+          "resource": "repo://modules/feeds/src/jobs.rs#L83-L111",
+          "version": "repo-lines-v1:sha256:ca63c3756a8ce96b36fc7b241c48745da86a25ca47acd28ed80cd18bc74649c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NjI0MmE5ZDY5M2VhMTVkZmJiY2RkN2I3NmYxYmNhYzNjNGVlMGVlMWY4MWU5YWM2YmExODE5YTQ2ZDQxOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkYmFiZDA1ZmQ2Njg5YTY1YTgwMDNjNGRkM2ExMDkwZTc2NDBkYjRjM2M4NDM4NzU4ZTU5ZmI0ZTIxM2NkZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzYWRkZTgxNzE0N2YyNGY1MDc4N2JhZDIzNDYwNGFkMTk4MmRkOTY4NTFlZmUwZjk1ODkwNWEwNGI5MWIzMDEifQ"
         },
         {
           "resource": "repo://modules/feeds/src/routes.rs#L377-L395",
@@ -129,10 +133,30 @@
           "version": "repo-file-v1:sha256:874f820ccb73430565aea3afde0ebcd1596e171f5166af25775696b1bc142145"
         }
       ]
+    },
+    {
+      "id": "claim_70219ce44f0e4f04862b7b2e7e97ad55",
+      "statement": "The URL fragment is dropped before the duplicate check and the insert, so the same address with and without a fragment is one feed.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/routes.rs#L118-L122",
+          "version": "repo-lines-v1:sha256:354a826b5e6c724571af31774dcef010e49398b492611b10bd8f713066484bce:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEyMDlkNTk5MjRiNDMyYmE2YmU3YTJlZGQyZTAyZGEzOGEzMTBjZmQ0NGY4YWNmYzE3NzdjODU2NTM2YTlhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI1OWI0MThhNzY5ZGRmNjFmODUwMWEzYjc2Y2M2MDA4Y2Q5MDkyZDE3OTNmZTMzNTg2OTdiY2JiMDA0MjM5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGU3NmI5ZjM5MDU0MDA5YTQxYmEwY2YwMWY2YjUzNzBjOTkwMGZhNzRmZWQzNWE3YWVmZDhjZDQ2ZTJlZWYyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmE0ZDFlNTRhZGVmYmZkNGY4NDk0OGFjOTg1Njg4YmYxODVmZDg2NjQ0MzU4NWJhMzg0NzQwYjg5OWQyODAyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1042b776af17454fa3be6868a50e309e",
+      "statement": "When a fetch ended on another address than the feed's stored URL, the new ETag and Last-Modified are not saved.",
+      "evidence": [
+        {
+          "resource": "repo://modules/feeds/src/store.rs#L90-L105",
+          "version": "repo-lines-v1:sha256:630e2f7e494433567ecde8071aace8b598649c487cd5678eb980f88659fda6ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjA4OTc0MDgyYjAzMGJhZmZkZjllYjNmZGJjNjE2NWU4MmVmZTRiNTg4NDRiMzU2NWM3OWEzOTE0ZjRiYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYjMzOWMxN2Q0Y2M1NGU3MGM0ZmNmZWNiNjExYmI5ZTdkMzYzZjI1YjE4ZTA5MjNhMWQzMDZjYzk1OTI0ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0N2JkZTBjZTQ1ZmQyNDUyOGZjMTRlOTU2ZjhjYjZiYWEyMzkwNzViZjczYmZlMGJhZDU5ZTI3MzBjODM4YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllOTQ3OGJkOWExOWI4Yzk0NzExMWNiNTdmNTQxNDc0MzkwMDgzYjc0OWQxMTc2MTA2ZTVkM2VkMDhlNDkzM2IifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.4.3",
-    "at": "2026-12-08T06:32:38.689Z"
+    "at": "2026-12-10T20:28:33.252Z"
   }
 }
