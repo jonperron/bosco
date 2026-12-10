@@ -1,6 +1,6 @@
 {
   "name": "@bosco/api",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Bosco API contract and integration suite: openapi.json and the black-box tests run against the Rust server (crates/bosco-api)",
   "license": "Apache-2.0",
