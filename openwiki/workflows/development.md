@@ -151,6 +151,13 @@ permissions and in-progress runs cancelled per ref. The `quality`, `rust`,
   checks that Google mode and local mode (loopback only) start healthy
   under docker compose, then tears down.
 
+## Claude PR review (`.github/workflows/claude-code-review.yml`)
+
+Runs `anthropics/claude-code-action` on every non-draft pull request opened
+by a person (bot and release-please PRs are skipped). Claude reads the diff
+and posts inline comments plus a summary. Needs the repository secret
+`CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`).
+
 ## Releases
 
 `.github/workflows/release-please.yml` runs release-please on each push to
