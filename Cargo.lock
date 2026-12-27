@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "bosco-api"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -263,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "bosco-crypto"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "base64ct",
  "blake2",
@@ -277,7 +277,7 @@ dependencies = [
 
 [[package]]
 name = "bosco-db"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.4.3",
